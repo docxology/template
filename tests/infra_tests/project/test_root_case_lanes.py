@@ -5,12 +5,8 @@ from __future__ import annotations
 import copy
 import json
 import os
-import signal
 import shutil
-import subprocess
-import threading
 import time
-import uuid
 from pathlib import Path
 from typing import Any
 
@@ -25,6 +21,7 @@ from infrastructure.project.public_root_lane_producer import coordinator_command
 from infrastructure.project.public_root_lane_readback import read_lane
 from infrastructure.project.public_root_lane_diagnostics import read_output, read_reports
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
+from tests.infra_tests.project._root_descendant import detached_case
 
 pytestmark = pytest.mark.timeout(1200)
 
@@ -554,62 +551,7 @@ def test_actual_lane_deadline_or_interruption_cleans_launched_detached_child(
 ) -> None:
     root, census, _ = genuine_lane
     whole_seconds = 90
-    token = uuid.uuid4().hex
-    action = root / "output/readiness/action.json"
-    startup = root / "output/readiness/descendant-startup.json"
-    reached = root / "output/readiness/actual-case-reached"
-    escaped = root / "output/readiness/descendant-escaped"
-    acknowledgement = root / "output/readiness/descendant-live-ack"
-    live: list[int] = []
-    errors: list[str] = []
-    stop = threading.Event()
-    monitor_deadline = time.monotonic() + whole_seconds + 2
-
-    def native_state(pid: int) -> str | None:
-        observed = subprocess.run(
-            ["ps", "-ww", "-p", str(pid), "-o", "pid=", "-o", "stat=", "-o", "args="],
-            capture_output=True,
-            text=True,
-            timeout=5,
-            check=False,
-        )
-        if observed.returncode == 1 and observed.stdout == observed.stderr == "":
-            return None
-        fields = observed.stdout.strip().split(maxsplit=2)
-        if observed.returncode != 0 or observed.stderr or len(fields) < 2 or fields[0] != str(pid):
-            raise ValueError("native observation did not establish exact owned descendant identity")
-        if not fields[1].startswith("Z") and (len(fields) != 3 or token not in fields[2]):
-            raise ValueError("native executable descendant differs from the actual owned token")
-        return fields[1]
-
-    def monitor_startup() -> None:
-        while not stop.is_set() and time.monotonic() < monitor_deadline:
-            try:
-                actual = json.loads(startup.read_bytes())
-                pid = actual["pid"]
-                if (
-                    type(pid) is not int
-                    or pid <= 1
-                    or type(actual["started_ns"]) is not int
-                    or actual["token"] != token
-                ):
-                    raise ValueError("actual descendant startup differs from its owned invocation")
-                state = native_state(pid)
-                if state is not None and not state.startswith("Z"):
-                    live.append(pid)
-                    acknowledgement.write_text(token, encoding="utf-8")
-                    return
-            except (FileNotFoundError, json.JSONDecodeError):
-                pass
-            except (OSError, ValueError, subprocess.TimeoutExpired) as error:
-                errors.append(type(error).__name__)
-                return
-            stop.wait(0.02)
-
-    monitor = threading.Thread(target=monitor_startup)
-    try:
-        action.write_text(json.dumps({"case": action_name, "token": token}), encoding="utf-8")
-        monitor.start()
+    with detached_case(root, action_name, whole_seconds):
         started = time.monotonic()
         bundle = _epoch_call(
             produce_root_lane,
@@ -620,39 +562,16 @@ def test_actual_lane_deadline_or_interruption_cleans_launched_detached_child(
             timeout_seconds=whole_seconds,
             test_timeout_seconds=600,
         )
-        stop.set()
-        monitor.join(timeout=7)
-        assert not monitor.is_alive() and not errors
-        assert bundle["exit_code"] == expected_code, bundle
-        assert time.monotonic() - started < whole_seconds + 15
-        assert reached.read_text() == token, "deadline before actual case call cannot prove descendant cleanup"
-        assert live, "native observation must prove the actual detached descendant was executable"
-        state = native_state(live[0])
-        assert state is None or state.startswith("Z")
-        assert not escaped.exists()
-        outer = json.loads((root / bundle["coordinator_artifact"]["path"]).read_bytes())
-        if expected_code == 124:
-            assert outer["timed_out"] is True or outer["returncode"] == 124
-        else:
-            assert outer["original_returncode"] == outer["returncode"] == 130
-            assert outer["timed_out"] is False
-        with pytest.raises(ValueError):
-            read_lane(SnapshotReader(root), bundle)
-    finally:
-        stop.set()
-        if monitor.ident is not None:
-            monitor.join(timeout=7)
-        if startup.exists():
-            actual = json.loads(startup.read_bytes())
-            if actual.get("token") == token and type(actual.get("pid")) is int:
-                state = native_state(actual["pid"])
-                if state is not None and not state.startswith("Z"):
-                    try:
-                        os.kill(actual["pid"], signal.SIGKILL)
-                    except ProcessLookupError:
-                        pass
-        for path in (action, startup, reached, escaped, acknowledgement):
-            path.unlink(missing_ok=True)
+    assert bundle["exit_code"] == expected_code, bundle
+    assert time.monotonic() - started < whole_seconds + 15
+    outer = json.loads((root / bundle["coordinator_artifact"]["path"]).read_bytes())
+    if expected_code == 124:
+        assert outer["timed_out"] is True or outer["returncode"] == 124
+    else:
+        assert outer["original_returncode"] == outer["returncode"] == 130
+        assert outer["timed_out"] is False
+    with pytest.raises(ValueError):
+        read_lane(SnapshotReader(root), bundle)
 
 
 @pytest.mark.parametrize(
@@ -958,6 +877,56 @@ def test_actual_source_owned_policy_and_prerequisites_cannot_be_replaced(
             path.write_bytes(original)
 
 
+def test_coverage_merge_keeps_only_measured_files_even_with_zero_hits(tmp_path: Path) -> None:
+    import infrastructure.core.implementation_custody as custody
+    from infrastructure.project.public_root_lane_coverage import SCHEMA, measurement, merge, report
+
+    (tmp_path / "pyproject.toml").write_text("[tool.coverage.run]\nbranch = true\n")
+    measured = measurement(tmp_path)
+    path = Path(custody.__file__).resolve().parent.parent / "_version.py"
+    digest = custody.source_file_digest(path)
+    key = "infrastructure/_version.py"
+    implementation = {"files": {key: digest}}
+    row = {"path": path.name, "source_sha256": digest, "arcs": []}
+    raw = {"schema_version": SCHEMA, "files": [row]}
+    merge(measured, raw, implementation)
+    assert measured.get_data().has_arcs()
+    assert measured.get_data().measured_files() == {str(path)}
+    coverage = report(measured)
+    assert set(coverage["files"]) == {key}
+    assert coverage["files"][key]["executed_lines"] == []
+    assert coverage["totals"]["missing_lines"] > 0
+    assert coverage["totals"]["percent_covered"] == 0
+    with pytest.raises(ValueError, match="unbound"):
+        merge(measured, {**raw, "files": [{**row, "source_sha256": "0" * 64}]}, implementation)
+
+
+def test_external_fixture_timings_keep_every_case_in_policy_order(tmp_path: Path) -> None:
+    from infrastructure.core.testing.ci_module_durations import SCHEMA_VERSION
+    from infrastructure.project.public_root_case_units import RootCaseUnit
+    from infrastructure.project.public_root_lane_contract import ROOT_DURATIONS, chunk_plan
+
+    sizes = (14, 13, 5, 7, 5)
+    modules = {f"tests/test_{i}.py": cost for i, cost in enumerate((2679, 1236, 1112, 1, 14))}
+    nodes = tuple(f"{name}::test_case[{n}]" for name, size in zip(modules, sizes, strict=True) for n in range(size))
+    lane = "external-fixture"
+    unit = RootCaseUnit(lane, lane, (), nodes, (), ("3.14", "3.15"), ("darwin", "linux"))
+    timing = tmp_path / ROOT_DURATIONS
+    timing.parent.mkdir(parents=True)
+    for hints, expected in (({}, [11] * 4), (dict(list(modules.items())[:3]), [11] * 4), (modules, [7, 7, 13, 17])):
+        record = {
+            "schema_version": SCHEMA_VERSION,
+            "provenance": "owned estimates",
+            "unit": "seconds",
+            "modules": hints,
+        }
+        timing.write_text(json.dumps(record))
+        workers, pieces = chunk_plan(unit, root=tmp_path)
+        assert workers == 2
+        assert [len(piece) for piece in pieces] == expected
+        assert sum(pieces, ()) == nodes
+
+
 def test_core_chunks_keep_module_ownership_and_exact_case_order() -> None:
     from infrastructure.project.public_root_case_units import RootCaseUnit
     from infrastructure.project.public_root_lane_contract import chunk_workers, groups
@@ -982,6 +951,49 @@ def test_core_chunks_keep_module_ownership_and_exact_case_order() -> None:
             assert parts == expected
         else:
             assert parts == (nodes[:1000], nodes[1000:])
+
+
+def test_core_timing_hints_only_move_module_boundaries(tmp_path: Path) -> None:
+    from infrastructure.core.testing.ci_module_durations import MANIFEST_RELATIVE_PATH, SCHEMA_VERSION
+    from infrastructure.project.public_root_case_units import RootCaseUnit
+    from infrastructure.project.public_root_lane_contract import ROOT_DURATIONS, chunk_plan
+
+    names = [f"tests/test_{number}.py" for number in range(6)]
+    modules = tuple(tuple(f"{name}::test_item[{i}]" for i in range(200)) for name in names)
+    nodes = sum(modules, ())
+    unit = RootCaseUnit("core", "core", (), nodes, (), ("3.14", "3.15"), ("darwin", "linux"))
+    ci, root = tmp_path / MANIFEST_RELATIVE_PATH, tmp_path / ROOT_DURATIONS
+    ci.parent.mkdir(parents=True)
+
+    def record(path: Path, measurements: dict[str, float]) -> None:
+        payload = {
+            "schema_version": SCHEMA_VERSION,
+            "provenance": "fixture",
+            "unit": "seconds",
+            "modules": measurements,
+        }
+        path.write_text(json.dumps(payload), encoding="utf-8")
+
+    # With no observations the existing count and module caps apply.
+    assert chunk_plan(unit, root=tmp_path) == (2, (nodes[:1000], nodes[1000:]))
+    record(ci, {name: 600.0 for name in names})
+    assert chunk_plan(unit, root=tmp_path) == (4, modules)
+    # A single very expensive module stays intact. Unrelated weights cannot
+    # select a node. The Root timings take precedence over routine CI.
+    record(root, {names[0]: 10.0, names[2]: 3200.0, "tests/unselected.py": 4000.0})
+    workers, chunks = chunk_plan(unit, root=tmp_path)
+    assert workers == 4
+    assert chunks == (modules[0] + modules[1], *modules[2:])
+    assert sum(chunks, ()) == nodes
+    assert chunk_plan(unit, root=tmp_path) == (workers, chunks)
+    for limit in (1, 2, 3):
+        assert chunk_plan(unit, root=tmp_path, core_worker_limit=limit) == (limit, chunks)
+    for invalid in (True, 0, 5):
+        with pytest.raises(ValueError, match="worker limit"):
+            chunk_plan(unit, root=tmp_path, core_worker_limit=invalid)
+    record(root, {names[0]: -1.0})
+    with pytest.raises(ValueError, match="positive"):
+        chunk_plan(unit, root=tmp_path)
 
 
 def test_root_retained_leaf_encoding_is_lossless_and_rejects_changed_streams(tmp_path: Path) -> None:

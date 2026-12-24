@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import time
 from typing import Any
 
 TABLE_ATTRIBUTE_SCRIPT = r"""
@@ -116,7 +117,7 @@ def inspect_table_alignment(
 def inspect_table_columns(source: dict[str, Any], actual: dict[str, Any]) -> dict[str, Any]:
     """Retain widths and require writer declarations plus native column geometry."""
     findings: list[dict[str, Any]] = []
-    blockers = []
+    blockers: list[str] = []
     columns = actual.get("colgroup")
     if not isinstance(columns, list):
         raise ValueError("native table omitted full column presentation census")
@@ -133,12 +134,22 @@ def inspect_table_columns(source: dict[str, Any], actual: dict[str, Any]) -> dic
                 fraction = float(style.removesuffix("%")) / 100 if style.endswith("%") else float("nan")
             except (ValueError, AttributeError):
                 fraction = float("nan")
-            # Pandoc rounds column percentages to an integer percentage.
-            if not math.isfinite(fraction) or abs(fraction - expected["width"]) > 0.005001:
+            # Pandoc writes the integer portion, e.g. 56% and 43%. Reject
+            # even a one-point change to either declaration.
+            if not math.isfinite(fraction) or fraction != math.floor(expected["width"] * 100) / 100:
                 findings.append({"code": "html.table.column-width", "source_id": source["source_id"]})
-        # CSS min-content, spans and border layout can override the writer's
-        # width. A declaration alone never grants source geometry approval.
-        blockers.append(f"{source['source_id']}: explicit column widths require calibrated native allocation proof")
+        # Require both the declaration and physical edges, even in a standalone
+        # structure probe. Full fidelity also joins the projected and original AST.
+        from infrastructure.reporting.native_format_html_column_allocation import (
+            compile_column_allocation,
+            inspect_column_allocation,
+        )
+
+        deadline = time.monotonic() + 5
+        allocation = compile_column_allocation(source, source, deadline=deadline)
+        observed = inspect_column_allocation(allocation, actual, deadline=deadline)
+        findings.extend(observed["findings"])
+        blockers.extend(observed["blockers"])
     return {
         "source_id": source["source_id"],
         "source_column_specs": widths,

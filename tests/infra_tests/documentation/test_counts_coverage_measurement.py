@@ -172,7 +172,7 @@ def test_active_inference_coverage_measurement_has_scoped_ceiling() -> None:
 
     assert policy.policy_id == "coverage-measurement-active-inference"
     assert policy.timeout_seconds == override.timeout_seconds == DEFAULT_PROJECT_VERIFIER_TIMEOUT_SECONDS == 6900
-    assert policy.timeout_seconds < PIPELINE_STAGE_TIMEOUT_SECONDS == 7200
+    assert policy.timeout_seconds < PIPELINE_STAGE_TIMEOUT_SECONDS == 12000
     assert override.strategy_id == "state-isolated-chunked-coverage"
     assert override.uv_run_args[-2:] == ("--profile", "release")
 
@@ -400,17 +400,14 @@ def test_coverage_diagnostics_refuse_source_directories_before_measurement(tmp_p
 
 
 @pytest.mark.parametrize(
-    "mode, exit_code, delay, timeout_seconds",
-    # The timeout case must still reach its mutations before the deadline, so its
-    # budget covers interpreter startup under load and its sleep far exceeds it.
-    (("success", 0, 0.0, 2.0), ("failure", 7, 0.0, 2.0), ("timeout", 0, 30.0, 3.0)),
+    "mode, exit_code, delay",
+    (("success", 0, 0.0), ("failure", 7, 0.0), ("timeout", 0, 30.0)),
 )
 def test_active_coverage_workspace_confines_mutation_and_cleans_after_subprocess(
     tmp_path: Path,
     mode: str,
     exit_code: int,
     delay: float,
-    timeout_seconds: float,
 ) -> None:
     from infrastructure.core.subprocess_policy import SubprocessPolicy, run_with_policy
 
@@ -452,18 +449,26 @@ def test_active_coverage_workspace_confines_mutation_and_cleans_after_subprocess
         assert (disposable / ".coveragerc").read_bytes() == b"[run]\nbranch = true\n"
         assert not (disposable / ".coverage.measure_stale").exists()
         result = run_with_policy(
-            (sys.executable, "-c", worker, str(disposable), str(delay), str(exit_code)),
+            # This worker only needs the standard library. Avoid importing the
+            # installed environment on the clock of a short-lived sentinel.
+            (sys.executable, "-I", "-S", "-B", "-c", worker, str(disposable), str(delay), str(exit_code)),
             cwd=disposable,
             env={"PATH": os.environ.get("PATH", "")},
             policy=SubprocessPolicy(
                 policy_id=f"coverage-copy-{mode}",
                 source_path="infrastructure/documentation/counts_coverage.py",
-                timeout_seconds=timeout_seconds,
+                # The same clock covers guardian startup, worker launch and
+                # mutations. Only the sleeping child should outlive it.
+                timeout_seconds=10,
             ),
         )
-        assert result.timed_out is (mode == "timeout")
-        if mode == "failure":
-            assert result.returncode == exit_code
+        assert result.timed_out is (mode == "timeout"), (result.command_error, result.stderr[-500:])
+        assert result.pid is not None and not result.custody_refused
+        if mode == "timeout":
+            assert result.returncode < 0
+            assert result.original_returncode is not None and result.original_returncode < 0
+        else:
+            assert result.returncode == result.original_returncode == exit_code
         assert not (temporary_repository / "projects" / "AGENTS.md").exists()
         assert (temporary_repository / "AGENTS.md").read_bytes() == b"SUPPORT-MUTATED\n"
         assert (temporary_repository / "docs" / "created-by-test.md").is_file()

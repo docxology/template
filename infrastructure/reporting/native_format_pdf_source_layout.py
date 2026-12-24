@@ -38,8 +38,18 @@ def inspect_pdf_source_pagebreaks(plan: PDFSemanticPlan, literal: dict[str, Any]
                 f"{row['identity']}: original source pagebreak lacks independently matched surrounding prose"
             )
             continue
-        previous, following = plan.text[cursor - 1].id, plan.text[cursor].id
-        if previous not in matches or following not in matches:
+        # A newpage ends the current text page without flushing pending
+        # floats. A caption can therefore occur after the first following
+        # paragraph. Its own ink and placement still require native parity.
+        before, after = cursor - 1, cursor
+        if command[1] == "newpage":
+            while before >= 0 and plan.text[before].kind == "caption":
+                before -= 1
+            while after < len(plan.text) and plan.text[after].kind == "caption":
+                after += 1
+        previous = plan.text[before].id if before >= 0 else None
+        following = plan.text[after].id if after < len(plan.text) else None
+        if not matches.get(previous) or not matches.get(following):
             blockers.append(f"{row['identity']}: original source pagebreak anchors are incomplete")
             continue
         previous_pages = {words[index]["page"] for index in matches[previous]}

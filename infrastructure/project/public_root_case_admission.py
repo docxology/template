@@ -9,7 +9,7 @@ import sys
 import tomllib
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from typing import Any
 from urllib.parse import urlsplit
@@ -18,11 +18,10 @@ from infrastructure.project.public_acceptance_case_policy import (
     POLICY_SCHEMA,
     RootCasePlan,
     RootCasePolicy,
-    compile_case_plan,
 )
 from infrastructure.project.public_acceptance_scope import MissingRootCasePolicy, RuntimeScope
 from infrastructure.project.public_root_case_contract import _json
-from infrastructure.project.public_root_case_readback import read_root_census
+from infrastructure.project.public_root_case_readback import classified_census
 from infrastructure.project.public_root_policy_encoding import decode_policy
 from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot, SnapshotReader
 
@@ -50,6 +49,9 @@ class RootCaseAdmission:
     prerequisites_artifact: dict[str, str]
     prerequisites: tuple[Prerequisite, ...]
     root: Path
+    # Physical provenance and the classified plan are checked together. Keep
+    # their observed metadata local to this invocation, never across readers.
+    cases: tuple[dict[str, Any], ...] = field(default=(), repr=False, compare=False)
 
 
 # The platform pins this value last in every Root lane environment, so a
@@ -241,11 +243,10 @@ def load_policy(
 
 def admit_plan(reader: SnapshotReader, bundle: object, *, origin: Any = None) -> RootCaseAdmission:
     policy, policy_binding, prerequisites_binding, prerequisites = load_policy(reader)
-    census = read_root_census(reader, bundle, policy, origin=origin)
-    plan = compile_case_plan(policy, census, source_identity=RuntimeScope(reader.root, "root").source_identity())
-    if not reader.unchanged():
+    _, plan, cases = classified_census(reader, bundle, policy, origin=origin)
+    if plan.source_identity != RuntimeScope.for_publication(reader).source_identity() or not reader.unchanged():
         raise ValueError("Root policy or current full census changed after plan admission")
-    return RootCaseAdmission(policy, plan, policy_binding, prerequisites_binding, prerequisites, reader.root)
+    return RootCaseAdmission(policy, plan, policy_binding, prerequisites_binding, prerequisites, reader.root, cases)
 
 
 def lane_blockers(admission: RootCaseAdmission, lane_id: str, mode: str) -> list[dict[str, str]]:

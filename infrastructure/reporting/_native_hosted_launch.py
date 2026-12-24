@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import hashlib
 import os
+from collections.abc import Sequence
 from contextlib import contextmanager
 from contextvars import ContextVar
 from pathlib import Path
 from typing import Any, Iterator
 
 from infrastructure.project.public_reference_git import remaining
+from infrastructure.project.public_scope import public_cell_scope
 
 _ACTIVE: ContextVar[_ReaderLaunch | None] = ContextVar("actual_fixed_hosted_reader_launch", default=None)
 _KEY = object()
@@ -77,7 +79,33 @@ class _ReaderLaunch:
         _validate_hosted_reader_environment(self._custody, self._environment)
 
 
-def _arguments(prepared: Any, arguments: tuple[str, ...], implementation: Path, raw: bytes) -> None:
+def validate_reader_cell_options(arguments: Sequence[str]) -> None:
+    """Reject ambiguous selections before argparse can overwrite a value or exit for help."""
+    flags = [arg.partition("=")[0] for arg in arguments if arg.startswith("-")]
+    if "--reader-cell" not in flags:
+        return
+    incompatible = {
+        "--matrix-cell",
+        "--native-cell-union",
+        "--receipt",
+        "--root-receipt",
+        "--auxiliary-receipt",
+        "--stage-bundle",
+        "--acceptance-artifact-id",
+        "--acceptance-receipt-sha256",
+        "--help",
+    }
+    if not incompatible.isdisjoint(flags) or any(flag.startswith("-h") for flag in flags):
+        raise ValueError("fixed hosted reader cell excludes matrix cells, receipts, union, staging, handoff and help")
+    repeatable = {"--office-font-file", "--office-font-directory", "--provider-wheel"}
+    single = [flag for flag in flags if flag not in repeatable]
+    if len(single) != len(set(single)):
+        raise ValueError("fixed hosted reader cell refuses repeated options")
+
+
+def _reader_values(arguments: tuple[str, ...]) -> dict[str, str]:
+    """Admit the complete reader or one declared Current verification cell."""
+    validate_reader_cell_options(arguments)
     repeated = {"--provider-wheel", "--office-font-file", "--receipt", "--root-receipt", "--auxiliary-receipt"}
     allowed = repeated | {
         "--repo-root",
@@ -100,12 +128,13 @@ def _arguments(prepared: Any, arguments: tuple[str, ...], implementation: Path, 
         "--timeout",
         "--acceptance-artifact-id",
         "--acceptance-receipt-sha256",
+        "--reader-cell",
     }
     values: dict[str, str] = {}
     index = 0
     while index < len(arguments):
         flag = arguments[index]
-        if flag in {"--stage-bundle", "--help"}:
+        if flag in {"--native-cell-union", "--stage-bundle", "--help"}:
             if flag in values:
                 raise ValueError("fixed hosted reader refuses repeated flags")
             values[flag] = "present"
@@ -113,8 +142,21 @@ def _arguments(prepared: Any, arguments: tuple[str, ...], implementation: Path, 
             continue
         if flag not in allowed or index + 1 >= len(arguments) or flag in values and flag not in repeated:
             raise ValueError("fixed hosted reader arguments differ from its Source CLI")
-        values[flag] = arguments[index + 1]
+        value = arguments[index + 1]
+        if value.startswith("-"):
+            raise ValueError("fixed hosted reader requires an explicit value for each option")
+        if flag == "--reader-cell":
+            try:
+                public_cell_scope(value)
+            except ValueError as error:
+                raise ValueError(f"fixed hosted reader cell refused: {error}") from error
+        values[flag] = value
         index += 2
+    return values
+
+
+def _arguments(prepared: Any, arguments: tuple[str, ...], implementation: Path, raw: bytes) -> None:
+    values = _reader_values(arguments)
     expected = {
         "--repo-root": str(prepared.current_root),
         "--revision": prepared.source_commit,

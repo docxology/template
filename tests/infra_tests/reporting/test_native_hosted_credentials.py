@@ -14,7 +14,7 @@ import pytest
 
 from infrastructure.core.execution_boundary import build_bounded_env, build_bounded_run_env
 from infrastructure.core.pipeline.fingerprints import canonical_digest
-from infrastructure.reporting._native_hosted_launch import fixed_prepared_reader_launch
+from infrastructure.reporting._native_hosted_launch import _reader_values, fixed_prepared_reader_launch
 from infrastructure.reporting.native_environment_custody import (
     _capture_hosted_reader_environment,
     _validate_hosted_reader_environment,
@@ -155,6 +155,7 @@ def test_genuine_installed_reader_popen_has_only_fixed_credential_route(
         repr(started),
         "--timeout",
         str(budget),
+        "--native-cell-union",
         "--help",
     )
     result = launch_prepared_native(
@@ -177,3 +178,15 @@ def test_genuine_installed_reader_popen_has_only_fixed_credential_route(
     assert all(sentinel not in p.read_text() for p in evidence.rglob("*.json"))
     assert result["cleanup"]["guardian_finished"]
     assert time.monotonic() < deadline
+
+
+def test_fixed_reader_accepts_one_full_union_and_refuses_partial_or_duplicate_selection() -> None:
+    union = ("--native-cell-union",)
+    cell = ("--matrix-cell", "template_code_project")
+    assert _reader_values((*union, "--stage-bundle")) == {
+        "--native-cell-union": "present",
+        "--stage-bundle": "present",
+    }
+    for invalid in (union + union, cell, union + cell, cell + union):
+        with pytest.raises(ValueError, match="fixed hosted reader"):
+            _reader_values(invalid)

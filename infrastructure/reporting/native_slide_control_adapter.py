@@ -2,11 +2,8 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 import math
-import os
-import platform
 import tempfile
 import time
 from contextlib import ExitStack
@@ -28,130 +25,18 @@ def supervise_slide_source_controls(
     run_id: str,
 ) -> list[dict[str, Any]]:
     """Admit and supervise each real child through the genuine parent ToolAPI."""
-    from infrastructure.core.files.secure_write import atomic_write_bytes_confined
-    from infrastructure.project.public_acceptance_evidence import write_json
-    from infrastructure.reporting.native_format_acceptance_checks import native_tool_record
-    from infrastructure.reporting.native_format_acceptance_contracts import create_private_native_directory
-    from infrastructure.reporting.native_print_child_custody import SLIDE_CHILD_SCHEMA, SlideControlReaderOperation
-    from infrastructure.reporting.native_slide_controls import SLIDE_CONTROL_CODES
-    from infrastructure.reporting.native_source_provider_bootstrap import format_selected_sdk_native_bootstrap
-    from infrastructure.reporting.native_tool_producer import current_native_producer_operation
+    from infrastructure.reporting.native_fixture_control import _supervise_controls
 
-    owner = current_native_producer_operation()
-    if (
-        owner is None
-        or owner.source.bindings.current_root != root
-        or owner.run_id != run_id
-        or owner.deadline != deadline
-    ):
-        raise ValueError("slide controls require this actual live Source/tool owner and unchanged clock")
-    source = owner.source
-    selected_runtime = json.loads(source.bindings.expected_implementation_bytes)["runtime_environment"]
-    if not interpreter.is_absolute() or str(interpreter.resolve(strict=True)) != selected_runtime["python_executable"]:
-        raise ValueError("slide controls differ from the actual admitted selected interpreter")
-    parent_reader = SnapshotReader(root, native_producer_operation=owner)
-    records: list[dict[str, Any]] = []
-    for ordinal, (name, code) in enumerate(SLIDE_CONTROL_CODES.items()):
-        remaining(deadline)
-        child_deadline = min(deadline, time.monotonic() + 120.0)
-        leaf = directory / f"slide-source-control-{ordinal}"
-        create_private_native_directory(root, leaf)
-        create_private_native_directory(root, leaf / "closure")
-        source.verify_correspondence(source.reference, root, parent_reader, child_deadline)
-        implementation_path = leaf / "implementation.json"
-        atomic_write_bytes_confined(
-            root, implementation_path, source.bindings.expected_implementation_bytes, mode=0o600
-        )
-        implementation = parent_reader.read(implementation_path.relative_to(root).as_posix())
-        identity = (leaf / "closure").stat()
-        specification = {
-            "schema_version": SLIDE_CHILD_SCHEMA,
-            "scope": scope,
-            "name": name,
-            "run_id": run_id,
-            "directory": leaf.relative_to(root).as_posix(),
-            "source": json.loads(source.descriptor(scope, deadline=child_deadline)),
-            "implementation": {"path": implementation.relative, "sha256": implementation.sha256},
-            "expected_exit": 0 if code is None else 1,
-            "parent_pid": os.getpid(),
-            "parent_platform": platform.system(),
-            "deadline_monotonic": child_deadline,
-            "caller_deadline_monotonic": deadline,
-            "closure_identity": [identity.st_dev, identity.st_ino],
-        }
-        spec = write_json(root, leaf / "specification.json", specification)
-        sdk = source.bindings.selected_sdk_package_root
-        hook = source.current_source_reader.read("infrastructure/core/bytecode_audit.py").content
-        expected = json.loads(source.bindings.expected_implementation_bytes)["files"]
-        if expected["infrastructure/core/bytecode_audit.py"] != hashlib.sha256(hook).hexdigest():
-            raise ValueError("slide child raw hook differs from the admitted installed SDK")
-        bootstrap = format_selected_sdk_native_bootstrap(
-            hook,
-            sdk,
-            (),
-            implementation_path,
-            implementation.sha256,
-            leaf / "closure",
-            (identity.st_dev, identity.st_ino),
-            child_deadline,
-            required_worker_module="infrastructure.reporting.native_slide_controls",
-        )
-        command = [
-            str(interpreter),
-            "-I",
-            "-c",
-            bootstrap,
-            "--root",
-            str(root),
-            "--specification",
-            spec["path"],
-            "--specification-sha256",
-            spec["sha256"],
-            "--implementation-sha256",
-            implementation.sha256,
-            "--deadline",
-            repr(child_deadline),
-            "--run-id",
-            run_id,
-        ]
-        process = native_tool_record(
-            root,
-            leaf,
-            str(interpreter),
-            command[1:],
-            env=env,
-            deadline=child_deadline,
-            run_id=run_id,
-            purpose="slide-child",
-            preserve_nominated_launcher=True,
-        )
-        expected_exit = specification["expected_exit"]
-        if process["exit_code"] != expected_exit or process["original_exit_code"] != expected_exit:
-            raise ValueError("actual slide child failed its required original native oracle")
-        observation = parent_reader.read((leaf / "control-observation.json").relative_to(root).as_posix())
-        closure = parent_reader.read((leaf / "closure/receipt.json").relative_to(root).as_posix())
-        item = {
-            "name": name,
-            "artifact": {"path": observation.relative, "sha256": observation.sha256},
-            "process_artifact": process["artifact"],
-            "specification_artifact": spec,
-            "closure_artifact": {"path": closure.relative, "sha256": closure.sha256},
-            "original_exit_code": expected_exit,
-        }
-        context = SlideControlReaderOperation(
-            source, parent_reader, [item], scope=scope, run_id=run_id, deadline=deadline
-        )
-        context.child(item, SnapshotReader(root, native_control_operation=context))
-        actual = observation.json_object()
-        if (
-            actual.get("name") != name
-            or actual.get("expected_code") != code
-            or actual.get("oracle_exit_code") != expected_exit
-        ):
-            raise ValueError("slide original child result differs from its Source-owned native oracle")
-        records.append(item)
-        source.verify_correspondence(source.reference, root, parent_reader, deadline)
-    return records
+    return _supervise_controls(
+        root,
+        directory,
+        scope,
+        "slide_source",
+        env=env,
+        deadline=deadline,
+        run_id=run_id,
+        interpreter=interpreter,
+    )
 
 
 def replay_slide_source_controls(
@@ -310,7 +195,8 @@ def replay_slide_source_controls(
                     "artifact": item["artifact"],
                 }
             )
-    if not controls.unchanged() or not reader.unchanged():
+    reader.retain_child_snapshots(controls)
+    if not reader.unchanged():
         raise ValueError("slide-source control custody changed during independent readback")
     remaining(deadline)
     return {"suite_id": "manuscript_slides", "scope": scope, "original_run_id": run_id, "outcomes": outcomes}

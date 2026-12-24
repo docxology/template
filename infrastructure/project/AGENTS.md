@@ -761,6 +761,7 @@ The `infrastructure/project/` module enables multi-project support by:
 | `installed_reference_oracle.py` | Bounded current-reference recomputation, distinct from installed execution. |
 | `native_format_library_custody.py` | Bounded installed decoder file observations; hashes alone do not attest origin. |
 | `native_linux_calibre_custody.py` | Bounded sparse installed-package DATA for the selected Linux Calibre reader. |
+| `native_linux_office_custody.py` | Observe the packaged LibreOffice programs, filters, linked files and settings before and after Linux conversions. |
 | `native_reader_runtime_custody.py` | Complete bounded native app file observations, independent of loaded-memory claims. |
 | `public_acceptance.py` | Source-bound 25-project × supported-runtime acceptance using the existing matrix. |
 | `public_acceptance_auxiliary.py` | Source-bound supervision for genuine auxiliary acceptance producers. |
@@ -769,6 +770,7 @@ The `infrastructure/project/` module enables multi-project support by:
 | `public_acceptance_auxiliary_domains.py` | Concrete deterministic domain computations and independent raw-value admission. |
 | `public_acceptance_auxiliary_native.py` | Adapters for native scientific producers, retaining their complete raw facts. |
 | `public_acceptance_auxiliary_pipeline.py` | Portable custody of a genuine complete core pipeline in disposable public source. |
+| `public_portable_output.py` | Recognize the original Linux matrix pipeline manifest and the project files stored beneath its exact output directory. |
 | `public_acceptance_auxiliary_pipeline_environment.py` | Source-confined disposable pipeline setup and its declared environment. |
 | `public_acceptance_auxiliary_pipeline_failure.py` | Preserve failed child facts, streams and exit outcomes before positive-report validation. |
 | `public_acceptance_auxiliary_reference.py` | Admit original complete Root DATA for disposable Pitch pipelines under the original operation deadline; never import DATA. |

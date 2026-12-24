@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import hashlib
 import shutil
 import json
 import uuid
@@ -18,6 +19,23 @@ from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
 from tests.infra_tests.project import test_root_runtime_v2 as controls
 
 pytestmark = [pytest.mark.slow, pytest.mark.timeout(1200)]
+
+
+def test_repeated_providers_must_agree_and_are_observed_again_after_mutation(tmp_path: Path) -> None:
+    from infrastructure.project.public_root_portable import _providers
+
+    provider = tmp_path / "owned.py"
+    provider.write_bytes(b"def fixture(): return 1\n")
+    expected = hashlib.sha256(provider.read_bytes()).hexdigest()
+    locations = {"purelib": str(tmp_path), "platlib": str(tmp_path)}
+    item = {"scope": "runtime-site", "path": provider.name, "sha256": expected}
+    cases = [{"fixtures": [item, dict(item)]}, {"markers": [dict(item)]}]
+    assert _providers(cases, locations) == {"runtime-site:owned.py": expected}
+    with pytest.raises(ValueError, match="contradictory"):
+        _providers([item, {**item, "sha256": "0" * 64}], locations)
+    provider.write_bytes(b"def fixture(): return 2\n")
+    with pytest.raises(ValueError, match="provider changed"):
+        _providers(cases, locations)
 
 
 @pytest.fixture(scope="module")
@@ -93,6 +111,31 @@ def test_genuine_original_process_census_cases_and_coverage_survive_origin_path_
     assert any(binding["path"].endswith("census.json") for binding in bindings)
     assert any(binding["path"].endswith("coverage-data.json") for binding in bindings)
     assert any(binding["path"].endswith("process.json") for binding in bindings)
+
+
+def test_portable_replay_is_private_to_one_unchanged_reader(genuine_portable):
+    from infrastructure.project.public_root_portable import PortableCohort
+
+    root, produced, context, _ = genuine_portable
+    reader = SnapshotReader(root)
+    cohort = PortableCohort(reader, produced["bundle_artifact"], context)
+    first = cohort.read(reader)
+    assert first["passed_counts"] == {"core": 2}
+    first["passed_counts"]["core"] = 0
+    first["coverage"]["files"].clear()
+    second = cohort.read(reader)
+    assert second["passed_counts"] == {"core": 2} and second["coverage"]["files"]
+    with pytest.raises(ValueError, match="original reader"):
+        cohort.read(SnapshotReader(root))
+    extra = root / "output/readiness/extra-held-observation.json"
+    extra.write_bytes(b"{}")
+    try:
+        reader.read(str(extra.relative_to(root)))
+        extra.write_bytes(b"{}\n")
+        with pytest.raises(ValueError, match="changed"):
+            cohort.read(reader)
+    finally:
+        extra.unlink()
 
 
 def test_portable_public_admission_requires_authenticated_handoff_context(genuine_portable):

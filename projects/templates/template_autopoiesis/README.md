@@ -152,7 +152,7 @@ Last published release: v1.0.1. Recorded publication links refer to that release
 
 Concept DOI: [10.5281/zenodo.21227869](https://doi.org/10.5281/zenodo.21227869) | Last published version DOI: [10.5281/zenodo.21229620](https://zenodo.org/records/21229620) | Repository: [docxology/template_autopoiesis](https://github.com/docxology/template_autopoiesis)
 
-Publishing surface — 20 platforms, 0 published for the intended release:
+Publishing surface — 21 platforms, 0 published for the intended release:
 
 | Platform | Tier | Status | Reference | Credentials |
 | --- | --- | --- | --- | --- |
@@ -168,6 +168,7 @@ Publishing surface — 20 platforms, 0 published for the intended release:
 | netlify | first-class | ⚪ available | — | `NETLIFY_AUTH_TOKEN` |
 | huggingface_hub | first-class | ⚪ available | — | `HUGGINGFACE_TOKEN`, `HF_TOKEN` |
 | osf | first-class | 📚 historical reference | [https://osf.io/ksmzp/](https://osf.io/ksmzp/) | `OSF_TOKEN` |
+| alphaxiv | first-class | ⚪ available | — | `ALPHAXIV_API_KEY`, `ALPHAXIV_TOKEN` |
 | amazon_kdp | documented | 🟡 planned | — | `AMAZON_KDP_EMAIL`, `AMAZON_KDP_PASSWORD` |
 | google_play_books | documented | 🟡 planned | — | `GOOGLE_PLAY_BOOKS_SERVICE_ACCOUNT_JSON` |
 | gumroad | documented | 🟡 planned | — | `GUMROAD_ACCESS_TOKEN` |

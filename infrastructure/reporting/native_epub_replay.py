@@ -3,16 +3,150 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import re
 import zipfile
-from io import BytesIO
-from pathlib import PurePosixPath
 from collections.abc import Callable
-from typing import Any
+from functools import partial
+from io import BytesIO
+from pathlib import Path, PurePosixPath
+from typing import TYPE_CHECKING, Any
 
+from infrastructure.project.native_linux_calibre_custody import POLICY as LINUX_CALIBRE_POLICY, QT_LOGGING
 from infrastructure.reporting.native_format_acceptance_checks import parse_native_bytes
 from infrastructure.reporting.native_format_acceptance_contracts import TOOL_FIELDS, TOOL_SCHEMA
 from infrastructure.reporting.native_format_portable_custody import validate_executable_observation
+
+if TYPE_CHECKING:
+    from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot, SnapshotReader
+
+_PHASES = ("before", "after")
+_PURPOSES = (
+    "java-runtime-version",
+    "epubcheck-version",
+    "epubcheck-validation",
+    "epub-reader-version",
+    "epub-reader-conversion",
+)
+
+
+def _require_epub_tool_paths(directory: str, binding: dict[str, Any], tool: dict[str, Any]) -> None:
+    """Tie a real command and both streams to one conversion and discovery phase."""
+    stem = f"{directory}/{tool['purpose']}"
+    if (
+        binding.get("path") != stem + ".json"
+        or tool["native_process_artifact"]["path"] != stem + ".native-process.json"
+        or tool["raw_stdout"]["path"] != stem + ".stdout.bin"
+        or tool["raw_stderr"]["path"] != stem + ".stderr.bin"
+    ):
+        raise ValueError("EPUB tool belongs to another conversion or discovery phase")
+
+
+def _calibre_selections(raw: dict[str, Any]) -> dict[str, Any]:
+    selections = raw["linux_calibre_selection"]
+    if not isinstance(selections, dict) or set(selections) != set(_PHASES):
+        raise ValueError("Linux Calibre requires both actual package/embedded Qt selections")
+    return selections
+
+
+def _original_epub_events(
+    raw: dict[str, Any], directory: str, reader: SnapshotReader
+) -> tuple[tuple[dict[str, Any], dict[str, Any]], ...]:
+    """Read only this conversion's commands in portable replay order."""
+    primary = raw["tool_artifacts"]
+    if not isinstance(primary, list) or len(primary) != len(_PURPOSES):
+        raise ValueError("portable EPUB requires all actual version/validation/reader commands")
+    groups = [(directory, primary)]
+    if raw["schema_version"] == "template-native-epub-reader-v3":
+        from infrastructure.reporting.native_linux_calibre_runtime import calibre_discovery_tools
+
+        selections = _calibre_selections(raw)
+        for phase in _PHASES:
+            groups.append((f"{directory}/calibre-{phase}", calibre_discovery_tools(selections[phase])))
+    elif raw["schema_version"] != "template-native-epub-reader-v2" or "linux_calibre_selection" in raw:
+        raise ValueError("unexpected original EPUB conversion schema or selection")
+    return _read_epub_commands(groups, reader)
+
+
+def _read_epub_commands(
+    groups: list[tuple[str, list[dict[str, Any]]]], reader: SnapshotReader
+) -> tuple[tuple[dict[str, Any], dict[str, Any]], ...]:
+    """Bind each tool to its own retained command and both stream paths."""
+    from infrastructure.reporting.native_format_acceptance_evidence import _file
+
+    events = []
+    for phase_directory, bindings in groups:
+        for binding in bindings:
+            snapshot = _file(binding, reader)
+            if snapshot.path.parent != reader.root / phase_directory:
+                raise ValueError("original EPUB tool belongs to another conversion or discovery phase")
+            tool = snapshot.json_object()
+            if frozenset(tool) != TOOL_FIELDS:
+                raise ValueError("portable EPUB original tool fieldset differs")
+            _require_epub_tool_paths(phase_directory, binding, tool)
+            events.append((binding.copy(), tool))
+    return tuple(events)
+
+
+def replay_original_office_epub(
+    directory: Path,
+    package: ArtifactSnapshot,
+    raw: dict[str, Any],
+    reader: SnapshotReader,
+    *,
+    run_id: str,
+    custody: dict[str, str],
+    deadline: float,
+) -> ArtifactSnapshot:
+    """Authenticate one original conversion before replaying its retained commands."""
+    from infrastructure.project.public_reference_git import remaining
+    from infrastructure.reporting.native_format_acceptance_evidence import _file
+    from infrastructure.reporting.native_format_portable_custody import producer_path
+    from infrastructure.reporting.native_tool_replay import validate_original_native_tools
+
+    root = reader.root
+    control, operation = reader.native_control_operation, reader.native_operation
+
+    def check_owner() -> None:
+        remaining(deadline)
+        if (
+            (control is None and operation is None)
+            or reader.native_control_operation is not control
+            or reader.native_operation is not operation
+            or reader.native_producer_operation is not None
+        ):
+            raise ValueError("original EPUB reader owner missing or changed during replay")
+
+    check_owner()
+    leaf = directory.relative_to(root).as_posix()
+    if raw["input"]["path"] != f"{leaf}/input.epub" or raw["pdf"]["path"] != f"{leaf}/reader.pdf":
+        raise ValueError("original EPUB input or output belongs to another conversion")
+    events = _original_epub_events(raw, leaf, reader)
+    # Freeze values before authentication. Each independently parsed record must
+    # consume exactly its own slot, including all JSON scalar types.
+    expected = iter(tuple(json.dumps(event, sort_keys=True, allow_nan=False) for event in events))
+    check_owner()
+    validate_original_native_tools(events, reader, run_id=run_id)
+    check_owner()
+
+    def authenticate(binding: dict[str, Any], tool: dict[str, Any]) -> None:
+        check_owner()
+        if json.dumps((binding, tool), sort_keys=True, allow_nan=False) != next(expected, None):
+            raise ValueError("EPUB command differs from the authenticated original conversion")
+
+    replay_epub_conversion(
+        raw,
+        package.content,
+        read_artifact=lambda binding: _file(binding, reader).content,
+        authenticate_tool=authenticate,
+        producer_path=lambda relative: str(producer_path(custody, root, root / relative)),
+        run_id=run_id,
+    )
+    pdf = _file(raw["pdf"], reader)
+    if next(expected, None) is not None or not reader.unchanged():
+        raise ValueError("original EPUB conversion incomplete or changed during replay")
+    check_owner()
+    return pdf
 
 
 def replay_epub_conversion(
@@ -39,6 +173,10 @@ def replay_epub_conversion(
             raise ValueError("portable EPUB artifact differs from original admitted bytes")
         return data
 
+    def authenticate_in(directory: str, binding: dict[str, Any], tool: dict[str, Any]) -> None:
+        _require_epub_tool_paths(directory, binding, tool)
+        authenticate_tool(binding, tool)
+
     linux_calibre = raw["schema_version"] == "template-native-epub-reader-v3"
     if (
         raw["schema_version"] not in {"template-native-epub-reader-v2", "template-native-epub-reader-v3"}
@@ -54,17 +192,15 @@ def replay_epub_conversion(
         "schema_version": "template-native-epub-reader-environment-v3"
         if linux_calibre
         else "template-native-epub-reader-environment-v2",
-        **(
-            {"QT_QPA_PLATFORM": "offscreen", "calibre_policy": "debian-owned-calibre-embedded-qt-offscreen-v1"}
-            if linux_calibre
-            else {}
-        ),
+        **({"QT_QPA_PLATFORM": "offscreen", "calibre_policy": LINUX_CALIBRE_POLICY} if linux_calibre else {}),
         "run_id": run_id,
         "CALIBRE_CONFIG_DIRECTORY": producer_path(directory + "/calibre-profile"),
         "CALIBRE_CACHE_DIRECTORY": producer_path(directory + "/calibre-cache"),
         "QTWEBENGINE_CHROMIUM_FLAGS": "--disable-gpu",
         "QT_DEBUG_PLUGINS": "1",
-        "QT_LOGGING_RULES": "qt.core.plugin.factoryloader.debug=false;qt.core.plugin.loader.debug=false",
+        "QT_LOGGING_RULES": QT_LOGGING
+        if linux_calibre
+        else "qt.core.plugin.factoryloader.debug=false;qt.core.plugin.loader.debug=false",
     }:
         raise ValueError("portable EPUB reader environment differs from exact source-owned software rendering")
     engine = raw["engine"]
@@ -112,14 +248,7 @@ def replay_epub_conversion(
         if line.startswith("Class-Path:") and any(name not in jars for name in line.partition(":")[2].split()):
             raise ValueError("portable EPUB manifest dependency is outside frozen consumed JARs")
     tools = [json_object_from_bytes(admitted(binding)) for binding in raw["tool_artifacts"]]
-    purposes = (
-        "java-runtime-version",
-        "epubcheck-version",
-        "epubcheck-validation",
-        "epub-reader-version",
-        "epub-reader-conversion",
-    )
-    if len(tools) != len(purposes):
+    if len(tools) != len(_PURPOSES):
         raise ValueError("portable EPUB requires all actual version/validation/reader commands")
     reader_exe = tools[3]["executable"]
     commands = (
@@ -134,10 +263,10 @@ def replay_epub_conversion(
             "--disable-font-rescaling",
         ],
     )
-    for index, (tool, purpose, command) in enumerate(zip(tools, purposes, commands, strict=True)):
+    for index, (tool, purpose, command) in enumerate(zip(tools, _PURPOSES, commands, strict=True)):
         if frozenset(tool) != TOOL_FIELDS:
             raise ValueError("portable EPUB original tool fieldset differs")
-        authenticate_tool(raw["tool_artifacts"][index], tool)
+        authenticate_in(directory, raw["tool_artifacts"][index], tool)
         for name in ("executable_observation_before", "executable_observation_after"):
             validate_executable_observation(tool[name], tool["executable"], tool["executable_sha256"])
         if (
@@ -176,20 +305,18 @@ def replay_epub_conversion(
             require_linux_calibre_plugin_trace,
         )
 
-        selections = raw["linux_calibre_selection"]
-        if not isinstance(selections, dict) or set(selections) != {"before", "after"}:
-            raise ValueError("Linux Calibre requires both actual package/embedded Qt selections")
+        selections = _calibre_selections(raw)
         runtimes = [
             replay_linux_calibre_runtime(
                 selections[phase],
                 raw["reader_runtime_before"],
                 raw["reader_runtime_after"],
                 read_artifact=admitted,
-                authenticate_tool=authenticate_tool,
+                authenticate_tool=partial(authenticate_in, f"{directory}/calibre-{phase}"),
                 run_id=run_id,
                 reader_tool=tools[4],
             )
-            for phase in ("before", "after")
+            for phase in _PHASES
         ]
         if {k: v for k, v in selections["before"].items() if k != "tools"} != {
             k: v for k, v in selections["after"].items() if k != "tools"

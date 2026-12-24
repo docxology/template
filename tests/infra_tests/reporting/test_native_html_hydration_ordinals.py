@@ -2,16 +2,20 @@
 
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 import shutil
 import subprocess
 from html.parser import HTMLParser
 from pathlib import Path
+from typing import Any
 
 import pytest
 
 from infrastructure.core.exceptions import RenderingError
+from infrastructure.reporting._native_html_endpoints import _paired_roles, _projected_page
+from infrastructure.reporting.native_format_html_text_edition import resolve_text_edition
 from infrastructure.rendering._pandoc_filters import formalism_filter_path
 from infrastructure.rendering._web_mermaid_source import (
     WEB_MERMAID_WRITER_RELATIVE,
@@ -177,11 +181,11 @@ def test_real_mermaid_writer_keeps_complete_hydration_ordinals_and_raw_original(
         == [1, 2]
     )
     assert diagram.raster_uri.encode() in actual_ast
-    first = hydration.output.index(b"Readers]")
-    last = first + len(b"Readers")
+    start = hydration.output.index(b"Readers]")
+    stop = start + len(b"Readers")
     marked, anchors = annotate_manuscript_ordinals(
         bodies,
-        ((1, 1, "DSL", first, last, hashlib.sha256(hydration.output[first:last]).hexdigest()),),
+        ((1, 1, "DSL", start, stop, hashlib.sha256(hydration.output[start:stop]).hexdigest()),),
     )
     with pytest.raises(ValueError, match="ordinal carrier intersects a projected Mermaid"):
         transport_web_ordinal_markers(compose_html_ordinal_input(marked, boundary_bodies=bodies), anchors, web)
@@ -310,7 +314,7 @@ def test_real_source_projection_retains_owned_definitions_and_global_reference_v
     pandoc = shutil.which("pandoc")
     if pandoc is None:
         pytest.skip("pandoc not available on PATH")
-    scope = "working/reference-proof"
+    scope = "templates/template_formal"
     manuscript = tmp_path / "projects" / scope / "manuscript"
     manuscript.mkdir(parents=True)
     bodies = (
@@ -337,6 +341,11 @@ def test_real_source_projection_retains_owned_definitions_and_global_reference_v
         path=f"projects/{scope}/output/web/manuscript__01_later.html",
     )
     projected = semantic_contract_ast(tmp_path, scope, artifact, tuple(sources), actual)
+    first = NativeArtifact("section:00_opening.md:html", "html", "web/first.html")
+    first_page = semantic_contract_ast(tmp_path, scope, first, tuple(sources), actual)
+    assert b"Opening" in first_page
+    assert b"def:first" in first_page and b"def:second" not in first_page
+    assert first_page != projected
     rendered = subprocess.run(
         [pandoc, "--from=json", "--to=html5"], input=projected, capture_output=True, check=True
     ).stdout
@@ -346,6 +355,41 @@ def test_real_source_projection_retains_owned_definitions_and_global_reference_v
     assert document.links == [("#def:first", "Contract 1"), ("#def:second", "Contract 2")]
     assert json.loads(projected)["meta"] == {}
 
+    # The held parser input and exact resolved page determine the glyph edition.
+    # This projects checked DATA only and creates no native browser authority.
+    parser = manuscript.parent / "output" / "semantic-ast.json"
+    parser.parent.mkdir(parents=True, exist_ok=True)
+    parser.write_bytes(actual)
+    raw = {"path": parser.relative_to(tmp_path).as_posix(), "sha256": hashlib.sha256(actual).hexdigest()}
+    observer = {
+        "id": artifact.id,
+        "input": {"path": artifact.path},
+        "semantic_source": {"body": {"ast": raw, "bibliographies": []}},
+    }
+    entries = [{"path": path, "sha256": hashlib.sha256(content).hexdigest()} for path, content in sources]
+    selection = {
+        "scope": scope,
+        "artifact_id": artifact.id,
+        "source_inputs": [{**entries[1], "bytes": len(bodies[1])}],
+    }
+    source: dict[str, Any] = {
+        "source_admission": {"consumption": selection},
+        "source_bytes": entries,
+        "projected_ast_sha256": hashlib.sha256(projected).hexdigest(),
+        "characters": compile_source_character_runs(
+            projected, edition=resolve_text_edition(actual, bodies, 1, projected)
+        ),
+    }
+    reader = SnapshotReader(tmp_path)
+    assert _projected_page(observer, source, reader) == projected
+    for key in ("source_sha256", "page_sha256", "section"):
+        altered = copy.deepcopy(source)
+        altered["characters"]["edition"][key] = None
+        with pytest.raises(ValueError, match="writer edition"):
+            _projected_page(observer, altered, reader)
+    selection["source_inputs"] = [{**entries[0], "bytes": len(bodies[0])}]
+    with pytest.raises(ValueError, match="source roster"):
+        _projected_page(observer, source, reader)
     damaged = json.loads(actual)
     first_boundary = next(index for index, block in enumerate(damaged["blocks"]) if block["t"] == "RawBlock")
     del damaged["blocks"][first_boundary]
@@ -403,6 +447,29 @@ def test_real_table_ordinals_follow_owned_projection_not_repeated_values(tmp_pat
     with pytest.raises(ValueError):
         _contract_ordinal_positions(tmp_path, scope, other, tuple(sources), annotated, actual, anchors)
 
+    # One simultaneous parse keeps both identities even for identical columns,
+    # labels, values and authored ordinals. Only this page's marker is owned.
+    joined, all_anchors = annotate_manuscript_ordinals(
+        bodies,
+        tuple((i, 1, "TABLE", first, first + len(b"a | 7"), hashlib.sha256(b"a | 7").hexdigest()) for i in (0, 1)),
+    )
+    combined = compose_html_ordinal_input(joined, boundary_bodies=bodies)
+    spans = require_unannotated_parser_bytes(combined, compose_html_ordinal_input(bodies), all_anchors)
+    assert spans[0] != spans[1] and all_anchors[owned_index].start != anchors[0].start
+    both = subprocess.run(arguments, input=combined, capture_output=True, check=True).stdout
+    positions = require_complete_ordinal_ast_equivalence(both, actual, all_anchors)
+    assert [row["input_index"] for row in positions] == [0, 1]
+    full_page, local_page = _contract_ordinal_positions(
+        tmp_path, scope, artifact, tuple(sources), both, actual, all_anchors
+    )
+    assert full_page == (positions[owned_index],) == full
+    assert local_page == owned
+    assert _contract_ordinal_positions(tmp_path, scope, other, tuple(sources), both, actual, all_anchors)[0] == (
+        positions[1 - owned_index],
+    )
+    with pytest.raises(ValueError):
+        _contract_ordinal_positions(tmp_path, scope, artifact, tuple(sources), both, actual, anchors)
+
     for defect in ("missing", "changed", "reordered"):
         damaged_pair = []
         for original_ast in (annotated, actual):
@@ -422,7 +489,9 @@ def test_real_table_ordinals_follow_owned_projection_not_repeated_values(tmp_pat
                 damaged["blocks"][left], damaged["blocks"][right] = damaged["blocks"][right], damaged["blocks"][left]
             damaged_pair.append(json.dumps(damaged).encode())
         with pytest.raises((ValueError, RenderingError)):
-            _contract_ordinal_positions(tmp_path, scope, artifact, tuple(sources), *damaged_pair, anchors)
+            _contract_ordinal_positions(
+                tmp_path, scope, artifact, tuple(sources), damaged_pair[0], damaged_pair[1], anchors
+            )
 
 
 def test_modern_figure_caption_has_own_visible_source_run_and_no_alt_relabel() -> None:
@@ -434,7 +503,10 @@ def test_modern_figure_caption_has_own_visible_source_run_and_no_alt_relabel() -
 
 
 def test_figure_math_and_code_keep_existing_role_predicates() -> None:
-    caption = [{"t": "Math", "c": [{"t": "InlineMath"}, "x+1"]}, {"t": "Code", "c": [["", [], []], "run"]}]
+    caption: list[dict] = [
+        {"t": "Math", "c": [{"t": "InlineMath"}, "x+1"]},
+        {"t": "Code", "c": [["", [], []], "run"]},
+    ]
     result = compile_source_character_runs(_ast([_figure(caption)]))
     assert [row["text"] for row in result["runs"]] == ["run"]
     assert any("MathJax shaping/contours" in value for value in result["blockers"])
@@ -599,3 +671,132 @@ def test_table_projection_cannot_borrow_raw_path_or_partial_native_cells(defect:
     else:
         case[6][0]["source_digest"] = "other-allocation"
     assert _table_native_projection(*case) is None
+
+
+@pytest.mark.parametrize("wrapper", [True, False])
+def test_generated_multiblock_table_keeps_caption_and_following_prose(wrapper: bool) -> None:
+    from infrastructure.reporting.native_code_native_endpoints import selected_ast_roles
+
+    pandoc = shutil.which("pandoc")
+    if pandoc is None:
+        pytest.skip("pandoc not available on PATH")
+    table = b"| Name | Value |\n| --- | --- |\n| sample | -7 |"
+    payload = (
+        b"\\begingroup\\footnotesize\n\n" + table + b"\n\n: Evidence. {#tbl:source}\n\n\\endgroup"
+        if wrapper
+        else table + b"\n\n**Narrative moves**\n\n**Methods** and evidence"
+    )
+    before = b"Prior paragraph.\n\n"
+    body = before + payload + b"\n\nFollowing paragraph.\n"
+    first, last = len(before), len(before) + len(payload)
+    marked, anchors = annotate_manuscript_ordinals(
+        (body,), ((0, 1, "TABLE", first, last, hashlib.sha256(payload).hexdigest()),)
+    )
+    assert require_unannotated_parser_bytes(marked[0], body, anchors) == ((first, last),)
+
+    def parse(markdown: bytes) -> bytes:
+        return subprocess.run(
+            [pandoc, "--from=markdown+tex_math_dollars+raw_tex+header_attributes", "--to=json"],
+            input=markdown,
+            capture_output=True,
+            check=True,
+            timeout=20,
+        ).stdout
+
+    actual = parse(body)
+    annotated = parse(marked[0])
+    (mapping,) = require_complete_ordinal_ast_equivalence(annotated, actual, anchors)
+    assert mapping["block_roles"] == (
+        ["BeginGroup", "CaptionedTable", "EndGroup"] if wrapper else ["Table", "Para", "Para"]
+    )
+    roles = selected_ast_roles(actual, mapping)
+    assert [row["kind"] for row in roles].count("Table") == 1
+    assert set(row["ast_path"][1] for row in roles) == ({2} if wrapper else {1, 2, 3})
+    assert all(row["kind"] != "RawBlock" for row in roles)
+    for text in (b"-7", b"Evidence." if wrapper else b"Narrative"):
+        assert text in annotated
+        with pytest.raises(ValueError, match="complete original AST"):
+            require_complete_ordinal_ast_equivalence(annotated.replace(text, b"changed"), actual, anchors)
+    if wrapper:
+        with pytest.raises(ValueError, match="TeX framing"):
+            selected_ast_roles(actual.replace(b"footnotesize", b"othercommand"), mapping)
+
+
+def _duplicate_projection(count: int = 2) -> tuple[bytes, bytes, list[dict]]:
+    values = [_str("-7") if index % 2 == 0 else {"t": "Space"} for index in range(2 * count - 1)]
+    body = {"t": "Para", "c": values}
+    left = _ast([body])
+    right = _ast([{"t": "Para", "c": [_str("resolved")]}, body])
+    selected = []
+    for ordinal, position in enumerate(range(0, 2 * count, 2), 1):
+        digest = hashlib.sha256(b"-7").hexdigest()
+
+        def mapping(block: int) -> dict:
+            boundary = {"ast_path": ["blocks", block, "c", position, "c"], "kind": "literal-codepoint"}
+            return {
+                "input_index": 0,
+                "ordinal": ordinal,
+                "key": "VALUE",
+                "payload_sha256": digest,
+                "input_payload_byte_range": [3 * ordinal, 3 * ordinal + 2],
+                "boundary_kind": "exact-occurrence",
+                "start": {**boundary, "offset": 0},
+                "end": {**boundary, "offset": 2},
+            }
+
+        selected.append(
+            {
+                "hydration": {"ordinal": ordinal, "key": "VALUE", "replacement_sha256": digest},
+                "original_ast": mapping(0),
+                "contract_ast": mapping(1),
+            }
+        )
+    return left, right, selected
+
+
+def test_projected_duplicate_sites_follow_paired_anchors_through_shifted_blocks() -> None:
+    left, right, selected = _duplicate_projection()
+    pairs = _paired_roles(left, right, selected)
+    assert [(a["ast_path"], b["ast_path"]) for group in pairs for a, b in group] == [
+        (["blocks", 0, "c", offset], ["blocks", 1, "c", offset]) for offset in (0, 2)
+    ]
+
+
+@pytest.mark.parametrize("defect", ["sign", "offset", "duplicate", "swap", "ordinal", "removed"])
+def test_projected_roles_refuse_changed_sign_missing_role_or_equal_value_swaps(defect: str) -> None:
+    left, right, selected = _duplicate_projection()
+    a, b = [item["contract_ast"] for item in selected]
+    if defect == "sign":
+        right = right.replace(b"-7", b"+7", 1)
+    elif defect == "offset":
+        a["start"]["offset"] = 1
+    elif defect == "ordinal":
+        a["ordinal"] = b["ordinal"]
+    elif defect == "removed":
+        right = right.replace(b'"Str"', b'"FutureNode"')
+    else:
+        for side in ("start", "end"):
+            saved = a[side]
+            a[side] = b[side]
+            if defect == "swap":
+                b[side] = saved
+    with pytest.raises(ValueError):
+        _paired_roles(left, right, selected)
+
+
+def test_one_index_covers_hundreds_of_identical_signed_sites_in_each_fresh_projection() -> None:
+    left, right, selected = _duplicate_projection(421)
+    pairs = _paired_roles(left, right, selected)
+    assert len(pairs) == 421
+    assert pairs[-1][0][1]["ast_path"] == ["blocks", 1, "c", 840]
+    with pytest.raises(ValueError, match="sign"):
+        _paired_roles(left, right.replace(b"-7", b"+7", 1), selected)
+
+
+def test_unchanged_page_cannot_relabel_a_single_duplicate() -> None:
+    left, _, selected = _duplicate_projection()
+    isolated = selected[0]
+    for side in ("start", "end"):
+        isolated["contract_ast"][side]["ast_path"] = ["blocks", 0, "c", 2, "c"]
+    with pytest.raises(ValueError, match="projected location"):
+        _paired_roles(left, left, [isolated])

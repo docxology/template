@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import math
 import sys
 import time
 from dataclasses import asdict
@@ -45,8 +46,8 @@ def precedence(codes: list[int]) -> int:
     )
 
 
-def coordinate(root: Path, spec_path: Path, expected_hash: str) -> int:
-    started = time.monotonic()
+def coordinate(root: Path, spec_path: Path, expected_hash: str, *, launch: tuple[float, int] | None = None) -> int:
+    entered = time.monotonic()
     try:
         reader = SnapshotReader(root)
         snapshot = reader.read(spec_path.relative_to(root).as_posix())
@@ -59,7 +60,27 @@ def coordinate(root: Path, spec_path: Path, expected_hash: str) -> int:
     except (OSError, ValueError, TypeError, KeyError) as error:
         raise _AdmissionError("Root runtime source-owned admission refused") from error
     identity = spec["root_identity"]
-    deadline = started + spec["timeout_seconds"]
+    # The CLI must charge interpreter startup and admission to the selected
+    # worker's actual grant. A direct in-process call owns its own start.
+    started, granted = (entered, spec["timeout_seconds"]) if launch is None else launch
+    if (
+        type(started) is not float
+        or not math.isfinite(started)
+        or not 0 < started <= entered
+        or type(granted) is not int
+        or not 1 <= granted <= spec["timeout_seconds"]
+    ):
+        raise _AdmissionError("Root worker clock exceeds its supervisor grant")
+    deadline = started + granted
+    launch_offsets: dict[str, float] = {}
+
+    def launch_budget(name: str) -> int:
+        # Use the same sample for the grant and its independent readback.
+        elapsed = time.monotonic() - started
+        budget = remaining(granted, elapsed)
+        launch_offsets[name] = elapsed
+        return budget
+
     records: list[dict[str, Any]] = []
     census_binding = None
     coverage_binding = None
@@ -74,7 +95,7 @@ def coordinate(root: Path, spec_path: Path, expected_hash: str) -> int:
     measured = measurement(root)
     refused_operation = "census collection"
     try:
-        limit = min(spec["census_timeout_seconds"], remaining(deadline, time.monotonic()))
+        limit = min(spec["census_timeout_seconds"], launch_budget("census"))
         census_bundle = produce_root_census(root, directory / "census", timeout_seconds=limit)
         census_binding = write(root, directory / "census-bundle.json", census_bundle, identity)
         if type(census_bundle.get("exit_code")) is not int or census_bundle["exit_code"] != 0:
@@ -86,8 +107,7 @@ def coordinate(root: Path, spec_path: Path, expected_hash: str) -> int:
         from infrastructure.project.public_root_portable import observe_origin
 
         original_census_spec = _json(_artifact(reader, census_bundle["spec_artifact"]))
-        original_census_receipt = _json(_artifact(reader, census_bundle["receipt_artifact"]))
-        portable_before = observe_origin(reader, original_census_spec, original_census_receipt["cases"])
+        portable_before = observe_origin(reader, original_census_spec, list(admitted.cases))
         if admitted.plan.runtime != spec["runtime"]["python_version"] or admitted.plan.platform != sys.platform:
             raise ValueError("original full census belongs to a different selected runtime/platform")
         census_sha256 = admitted.plan.census_sha256
@@ -123,7 +143,7 @@ def coordinate(root: Path, spec_path: Path, expected_hash: str) -> int:
                     codes.append(75)
                 records.append(row)
                 continue
-            limit = remaining(deadline, time.monotonic())
+            limit = launch_budget(unit.id)
             unit_directory = directory / f"unit-{index:03d}"
             bundle = produce_root_lane(
                 root,
@@ -168,7 +188,7 @@ def coordinate(root: Path, spec_path: Path, expected_hash: str) -> int:
         refused_operation = "runtime execution verification"
         verify_runtime_execution(root, root=root, scope="root")
         refused_operation = "portable custody verification"
-        portable_after = observe_origin(reader, original_census_spec, original_census_receipt["cases"])
+        portable_after = observe_origin(reader, original_census_spec, list(admitted.cases))
         if portable_before != portable_after:
             raise ValueError("original portable custody changed during actual Root cases")
         refused_operation = "final source, deliverables, runtime and root identity verification"
@@ -235,6 +255,9 @@ def coordinate(root: Path, spec_path: Path, expected_hash: str) -> int:
             "optional_external": optional_external,
             "units": records,
             "coverage_artifact": coverage_binding,
+            "launched_monotonic": started,
+            "launch_budget_seconds": granted,
+            "launch_offsets_seconds": launch_offsets,
             "exit_code": code,
             "duration_seconds": time.monotonic() - started,
             "diagnostic": diagnostic,
@@ -249,11 +272,18 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--root", type=Path, required=True)
     parser.add_argument("--spec", type=Path, required=True)
     parser.add_argument("--spec-sha256", required=True)
+    parser.add_argument("--launched-monotonic", type=float, required=True)
+    parser.add_argument("--launch-budget", type=int, required=True)
     args = parser.parse_args(argv)
     if len(args.spec_sha256) != 64 or any(char not in "0123456789abcdef" for char in args.spec_sha256):
         parser.error("Root runtime original specification needs exact SHA-256")
     try:
-        return coordinate(args.root.resolve(strict=True), args.spec.absolute(), args.spec_sha256)
+        return coordinate(
+            args.root.resolve(strict=True),
+            args.spec.absolute(),
+            args.spec_sha256,
+            launch=(args.launched_monotonic, args.launch_budget),
+        )
     except MissingRootCasePolicy:
         return 75
     except _AdmissionError:

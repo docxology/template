@@ -12,6 +12,7 @@ import pytest
 from infrastructure.project.public_scope import PUBLIC_PROJECT_NAMES
 from infrastructure.reporting.native_cell_selection import (
     cell_selection,
+    native_cell_matrix_json,
     union_selection,
     native_transport_scopes,
     validate_native_transport_receipt,
@@ -24,6 +25,17 @@ from infrastructure.reporting.native_hosted_original_custody import (
 )
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
 from infrastructure.reporting.native_installed_launcher import main as launch_native
+
+
+def test_diagnostic_matrix_never_implies_complete_selection() -> None:
+    complete = json.loads(native_cell_matrix_json())["include"]
+    assert ["templates/" + row["cell"] for row in complete] == list(PUBLIC_PROJECT_NAMES)
+    for row in complete:
+        assert json.loads(native_cell_matrix_json(row["cell"])) == {"include": [row]}
+        assert not union_selection([("templates/" + row["cell"],)])
+    for invalid in ("root", "templates/template_template", "template_absent", "../template_template"):
+        with pytest.raises(ValueError, match="declared public exemplar"):
+            native_cell_matrix_json(invalid)
 
 
 def _partition(size: int) -> list[tuple[str, ...]]:

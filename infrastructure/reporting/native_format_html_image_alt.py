@@ -7,7 +7,7 @@ import re
 from typing import Any
 
 from infrastructure.reporting.native_format_pdf_semantic_plan import exact_figure_caption_alias, is_pandoc_text_leaf
-from infrastructure.reporting.native_html_registry import matches_image_context, registry_census
+from infrastructure.reporting.native_format_html_image_order import ordered_source_images
 from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot
 
 from infrastructure.core.pipeline.fingerprints import canonical_digest
@@ -15,6 +15,8 @@ from infrastructure.reporting.release_readiness_snapshot import json_object_from
 from infrastructure.rendering._web_postprocess import deployed_figure_path
 
 ALT_SCHEMA = "template-native-html-original-image-alt-v1"
+MERMAID_STYLE = "max-height: 4.2in; height: auto; object-fit: contain;"
+MERMAID_ATTRIBUTES = [["width", "82%"], ["data-template-max-height", "4.2in"], ["style", MERMAID_STYLE]]
 ALT_SCRIPT = r"""
  for(const [i,e] of [...document.images].entries()){
   data.images[i].alt_present=e.hasAttribute('alt');data.images[i].alt=e.getAttribute('alt');
@@ -138,6 +140,62 @@ def figure_caption_image_aliases(ast_bytes: bytes) -> dict[str, dict[str, Any]]:
     return aliases
 
 
+def web_mermaid_captions(ast_bytes: bytes) -> dict[str, list[dict[str, Any]]]:
+    """Pair only exact portable Mermaid images with their own visible Figure captions.
+
+    The Markdown reader moves explicit alt text into Image inlines, independent
+    of the caption. The web comparison authenticates the generated source.
+    """
+    if b"mermaid_inline" not in ast_bytes:
+        return {}
+    result: dict[str, list[dict[str, Any]]] = {}
+    count = 0
+
+    def walk(value: Any, path: str, depth: int) -> None:
+        nonlocal count
+        count += 1
+        if count > 100000 or depth > 256:
+            raise ValueError("Mermaid caption census exceeds the finite Source AST bound")
+        if isinstance(value, list):
+            for index, child in enumerate(value):
+                walk(child, path + "/" + str(index), depth + 1)
+        elif isinstance(value, dict) and not is_pandoc_text_leaf(value):
+            if value.get("t") == "Figure":
+                match value.get("c"):
+                    case [
+                        ["", [], []],
+                        [None, [{"t": "Plain", "c": list() as caption}]],
+                        [
+                            {
+                                "t": "Plain",
+                                "c": [{"t": "Image", "c": [["", [], attrs], list() as alt, [str() as uri, ""]]}],
+                            }
+                        ],
+                    ] if (
+                        attrs == MERMAID_ATTRIBUTES
+                        and caption
+                        and alt
+                        and re.fullmatch(
+                            r"\.\./figures/mermaid_inline/web/inline_mermaid_[0-9]{4}_[a-f0-9]{12}\.png", uri
+                        )
+                    ):
+                        result[path + "/c/2/0/c/0"] = caption
+            for key, child in value.items():
+                walk(child, path + "/" + key, depth + 1)
+
+    walk(json_object_from_bytes(ast_bytes).get("blocks"), "blocks", 0)
+    return result
+
+
+def image_sizing_attributes(image: dict[str, Any]) -> list[list[str]]:
+    """Preserve ordered declarations and duplicates across both Source ASTs."""
+    return [
+        pair
+        for pair in image["attributes"][2]
+        if pair[0].lower() in {"style", "height", "width", "data-template-max-height"}
+    ]
+
+
 def _same_figure_caption(original: list[Any], projected: list[Any], *, registered: bool) -> bool:
     """Allow the cross-reference filter's exact numbered prefix on a verified caption pair.
 
@@ -174,6 +232,8 @@ def compile_original_image_alt(
     """
     original, projected = _images(original_ast), _images(projected_ast)
     aliases = figure_caption_image_aliases(original_ast)
+    captions = web_mermaid_captions(original_ast)
+    projected_captions = web_mermaid_captions(projected_ast)
     findings: list[dict[str, Any]] = []
     blockers: list[str] = []
     from infrastructure.reporting.native_html_registry import registered_images
@@ -200,6 +260,14 @@ def compile_original_image_alt(
         if alias is not None:
             expected = alias["expected_alt"]
         projection = projected[index] if index < len(projected) else None
+        caption = captions.get(image["source_id"].removeprefix("image-alt:"))
+        projected_caption = (
+            projected_captions.get(projection["source_id"].removeprefix("image-alt:")) if projection else None
+        )
+        if projection and image_sizing_attributes(image) != image_sizing_attributes(projection):
+            findings.append({"code": "html.figure.source-style", "source_id": image["source_id"]})
+        if caption != projected_caption or (caption and projection and image["target"] != projection["target"]):
+            findings.append({"code": "html.figure.mermaid-source", "source_id": image["source_id"]})
         registered = original_records.get(image["source_id"].removeprefix("image-alt:"))
         observed = projected_records.get(projection["source_id"].removeprefix("image-alt:")) if projection else None
         if registered != observed or (
@@ -234,6 +302,7 @@ def compile_original_image_alt(
                 **({"registry": registered} if registered is not None else {}),
                 "projected_alternative_ast": projection["alternative_ast"] if projection else None,
                 "expected_alt": expected,
+                **({"mermaid_caption": caption} if caption is not None else {}),
                 **({"caption_alias": alias} if alias is not None else {}),
             }
         )
@@ -254,34 +323,11 @@ def inspect_original_image_alt(source: dict[str, Any], dom: dict[str, Any]) -> d
         {key: value for key, value in source.items() if key != "digest"}
     ):
         raise ValueError("original image alternative source witness changed")
-    used: set[int] = set()
     findings = list(source["findings"])
-    findings.extend(registry_census((row["registry"] for row in source["images"] if "registry" in row), dom["images"]))
     observations = []
-    for row in source["images"]:
-        selected = next(
-            (
-                index
-                for index, image in enumerate(dom["images"])
-                if index not in used and image["src"] == row["native_target"]
-            ),
-            None,
-        )
-        if selected is None:
-            findings.append({"code": "html.figure.alt-source", "source_id": row["source_id"]})
+    for selected, (row, image) in enumerate(ordered_source_images(source["images"], dom["images"], findings)):
+        if image is None:
             continue
-        used.add(selected)
-        image = dom["images"][selected]
-        if type(image.get("alt_present")) is not bool or not (
-            image.get("alt") is None or isinstance(image.get("alt"), str)
-        ):
-            raise ValueError("actual browser omitted image alt attribute observation")
-        if "registry" in row and not matches_image_context(row["registry"], image):
-            findings.append(
-                {"code": "html.figure.registry-context", "source_id": row["source_id"], "image_index": selected}
-            )
-        if row["expected_alt"] is not None and (not image["alt_present"] or image["alt"] != row["expected_alt"]):
-            findings.append({"code": "html.figure.alt", "source_id": row["source_id"], "image_index": selected})
         observations.append(
             {
                 "source_id": row["source_id"],

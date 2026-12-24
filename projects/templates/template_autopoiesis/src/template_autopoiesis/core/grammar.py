@@ -256,8 +256,7 @@ def load_grammar(project_root: str | Path) -> Grammar:
     if not config_path.exists():
         raise FileNotFoundError(f"Config not found: {config_path}")
 
-    with config_path.open() as fh:
-        cfg = yaml.safe_load(fh)
+    cfg = yaml.safe_load(config_path.read_text(encoding="utf-8"))
 
     if not isinstance(cfg, dict) or "autopoiesis" in cfg:
         raise GrammarError("autopoiesis settings must be under project_config.autopoiesis")

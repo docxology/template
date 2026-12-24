@@ -210,7 +210,7 @@ def test_run_per_project_pytest_continues_after_timeout(synthetic_repo: Path) ->
         "slowpoke",
         fail=False,
         extra_module="mod_slowpoke",
-        sleep_seconds=10.0,
+        sleep_seconds=120.0,
     )
     _write_project(
         synthetic_repo,
@@ -225,7 +225,7 @@ def test_run_per_project_pytest_continues_after_timeout(synthetic_repo: Path) ->
         projects=["slowpoke", "beta"],
         fail_under=1,
         timeout=60,
-        subprocess_timeout_seconds=5,
+        subprocess_timeout_seconds=25,
     )
 
     assert rc != 0

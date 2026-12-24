@@ -56,11 +56,25 @@ PRINT_CONTROL_WORKER_MODULE = "infrastructure.reporting.native_print_artifact_co
 SLIDE_CONTROL_WORKER_MODULE = "infrastructure.reporting.native_slide_controls"
 BROWSER_CONTROL_WORKER_MODULE = "infrastructure.reporting.native_format_browser_oracles"
 SEMANTIC_BROWSER_CONTROL_WORKER_MODULE = "infrastructure.reporting.native_format_browser_semantic_controls"
+FIXTURE_CONTROL_WORKER_MODULE = "infrastructure.reporting.native_fixture_control"
 OFFICE_SCIENTIFIC_CONTROL_WORKER_MODULE = "infrastructure.reporting.native_office_scientific_controls"
 WHOLE_PDF_CONTROL_WORKER_MODULE = "infrastructure.reporting.native_pdf_whole_control_worker"
 CROSSREF_FILTER_WORKER_MODULE = "infrastructure.reporting.native_crossref_worker"
 STAGE_CHILD_WORKER_MODULE = "infrastructure.reporting.native_stage_child_worker"
 PITCH_CONTROL_WORKER_MODULE = "infrastructure.reporting.native_pitch_control_worker"
+
+
+_CONTROL_WORKERS = (
+    PRINT_CONTROL_WORKER_MODULE,
+    SLIDE_CONTROL_WORKER_MODULE,
+    BROWSER_CONTROL_WORKER_MODULE,
+    SEMANTIC_BROWSER_CONTROL_WORKER_MODULE,
+    FIXTURE_CONTROL_WORKER_MODULE,
+    OFFICE_SCIENTIFIC_CONTROL_WORKER_MODULE,
+    WHOLE_PDF_CONTROL_WORKER_MODULE,
+    CROSSREF_FILTER_WORKER_MODULE,
+    PITCH_CONTROL_WORKER_MODULE,
+)
 
 
 def _worker_module(value: str) -> str:
@@ -72,15 +86,8 @@ def _worker_module(value: str) -> str:
         NATIVE_READER_MODULE,
         NATIVE_PREFLIGHT_MODULE,
         NATIVE_CAPTURE_MODULE,
-        PRINT_CONTROL_WORKER_MODULE,
-        SLIDE_CONTROL_WORKER_MODULE,
-        BROWSER_CONTROL_WORKER_MODULE,
-        SEMANTIC_BROWSER_CONTROL_WORKER_MODULE,
-        OFFICE_SCIENTIFIC_CONTROL_WORKER_MODULE,
-        WHOLE_PDF_CONTROL_WORKER_MODULE,
-        CROSSREF_FILTER_WORKER_MODULE,
         STAGE_CHILD_WORKER_MODULE,
-        PITCH_CONTROL_WORKER_MODULE,
+        *_CONTROL_WORKERS,
     ):
         raise ValueError("selected SDK bootstrap requires an exact Source-owned worker role")
     return value
@@ -188,10 +195,14 @@ def retain_selected_sdk_execution_closure(
 
     try:
         remaining(deadline)
-        if required_worker_module == STAGE_CHILD_WORKER_MODULE:
+        if required_worker_module == STAGE_CHILD_WORKER_MODULE or required_worker_module in _CONTROL_WORKERS:
             from infrastructure.reporting import native_stage_payloads
 
-            value["schema_version"] = native_stage_payloads.STAGE_CLOSURE_SCHEMA
+            value["schema_version"] = (
+                native_stage_payloads.STAGE_CLOSURE_SCHEMA
+                if required_worker_module == STAGE_CHILD_WORKER_MODULE
+                else native_stage_payloads.CONTROL_CLOSURE_SCHEMA
+            )
             stage_payloads = native_stage_payloads.StagePayloadWriter(deadline=deadline)
         if sys.pycache_prefix is None:
             raise ValueError("selected SDK closure lost the original fresh bytecode prefix")
@@ -273,8 +284,22 @@ def retain_selected_sdk_execution_closure(
         if not any(row["source_path"] == worker_path and row["runs"] for row in executions):
             raise ValueError("selected SDK closure lacks actual selected native worker execution")
         if stage_payloads is not None:
-            value["payload_bundle"] = stage_payloads.publish(closure_directory, closure_directory_identity)
-            retained_bindings.append(value["payload_bundle"])
+            if required_worker_module in _CONTROL_WORKERS:
+                # The launcher's root supplies only the portable label. The physical
+                # destination is derived from the independently held closure. Help
+                # invocations have no Source root and run in their own directory.
+                if len(sys.argv) > 2 and sys.argv[1] == "--root":
+                    root_label = Path(sys.argv[2])
+                elif sys.argv[1:] in (["--help"], ["-h"]):
+                    root_label = Path.cwd()
+                else:
+                    raise ValueError("selected SDK control lacks its original root argument")
+                value["payload_bundle"] = stage_payloads.publish_control(
+                    root_label, closure_directory, closure_directory_identity
+                )
+            else:
+                value["payload_bundle"] = stage_payloads.publish(closure_directory, closure_directory_identity)
+                retained_bindings.append(value["payload_bundle"])
         # These closing checks occur while the original prefix still exists.
         verify_implementation_custody(implementation, fresh_pycache_prefix=prefix)
         for root in roots:
@@ -284,6 +309,8 @@ def retain_selected_sdk_execution_closure(
             raise ValueError("selected SDK execution closure changed during retention")
         if source_file_bytes(implementation_binding_path) != implementation_bytes:
             raise ValueError("selected SDK closure input changed during retention")
+        if stage_payloads is not None and required_worker_module in _CONTROL_WORKERS:
+            stage_payloads.verify_control(closure_directory, closure_directory_identity)
         for binding in retained_bindings:
             remaining(deadline)
             retained = read_bytes_confined(
@@ -398,6 +425,7 @@ def format_selected_sdk_native_bootstrap(
         SLIDE_CONTROL_WORKER_MODULE: "SLIDE_CLOSURE_V1 ",
         BROWSER_CONTROL_WORKER_MODULE: "BROWSER_CLOSURE_V1 ",
         SEMANTIC_BROWSER_CONTROL_WORKER_MODULE: "BROWSER_SEMANTIC_CLOSURE_V1 ",
+        FIXTURE_CONTROL_WORKER_MODULE: "FIXTURE_CLOSURE_V1 ",
         OFFICE_SCIENTIFIC_CONTROL_WORKER_MODULE: "OFFICE_SCIENTIFIC_CLOSURE_V1 ",
         WHOLE_PDF_CONTROL_WORKER_MODULE: "WHOLE_PDF_CLOSURE_V1 ",
         STAGE_CHILD_WORKER_MODULE: "STAGE_CHILD_CLOSURE_V1 ",

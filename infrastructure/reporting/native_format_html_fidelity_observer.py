@@ -29,6 +29,7 @@ from infrastructure.reporting.native_format_html_reference_runtime import (
     replay_glyph_reference,
 )
 from infrastructure.reporting.native_format_html_resampling_witness import inspect_admitted_resampling
+from infrastructure.reporting.native_format_html_responsive import compare_paint, reference_page
 from infrastructure.reporting.native_format_html_style_calibration import observe_source_styles, replay_source_styles
 from infrastructure.reporting.native_format_html_source_metadata import remaining_seconds
 from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot, SnapshotReader
@@ -54,6 +55,13 @@ def _result(
         *(glyph["blockers"] if glyph else []),
         *platform_blockers,
     ]
+    scene = components.get("glyph_scene")
+    if (
+        scene
+        and scene.get("projection") == "source-contextual-lines-v1"
+        and (not glyph or not scene["glyphs"] or len(glyph["glyphs"]) != len(scene["glyphs"]))
+    ):
+        blockers.append("complete native paint for every independently shaped Source run is required")
     result = {
         "components": components,
         "font": font,
@@ -90,6 +98,7 @@ def observe_html_fidelity(
     remaining_seconds(deadline)
     admitted.close(root, reader, deadline=deadline)
     source = admitted.fidelity
+    responsive: dict[int, dict[str, Any]] = {}
     style_calibration = None
     if source["characters"].get("source_style_profile") is not None:
         create_private_native_directory(root, directory)
@@ -122,6 +131,7 @@ def observe_html_fidelity(
         if page is not None and components["glyph_scene"]["glyphs"]:
             scene_directory = directory / "source-glyph-reference"
             create_private_native_directory(root, scene_directory)
+            page, placements = reference_page(page, admitted, artifact, reader, dom, deadline=deadline)
             reference_dom, reference_pixels, reference = observe_glyph_reference(
                 root,
                 scene_directory,
@@ -133,10 +143,13 @@ def observe_html_fidelity(
                 deadline=deadline,
                 run_id=run_id,
             )
+            responsive = compare_paint(placements, reference_dom, reference_pixels, pixels, deadline=deadline)
             glyph = inspect_source_glyph_ink(
                 components["glyph_scene"], font["contours"], reference_dom, reference_pixels, pixels, deadline=deadline
             )
-    resampling = inspect_admitted_resampling(admitted, dom, pixels, artifact, reader, deadline=deadline)
+    resampling = inspect_admitted_resampling(
+        admitted, dom, pixels, artifact, reader, deadline=deadline, responsive=responsive
+    )
     result = _result(
         components, font, probe, reference, glyph, resampling, platform_blockers, provider, style_calibration
     )
@@ -171,6 +184,7 @@ def replay_html_fidelity(
     remaining_seconds(deadline)
     admitted.close(root, reader, deadline=deadline)
     source = admitted.fidelity
+    responsive: dict[int, dict[str, Any]] = {}
     style_calibration = raw.get("style_calibration")
     if source["characters"].get("source_style_profile") is not None:
         if not isinstance(style_calibration, dict) or style_calibration["deadline_monotonic"] != original_deadline:
@@ -233,6 +247,7 @@ def replay_html_fidelity(
                 raise ValueError("HTML complete source glyphs omitted a genuine reference on the original caller clock")
             local_reference = work / "reference"
             local_reference.mkdir(mode=0o700)
+            page, placements = reference_page(page, admitted, artifact, reader, dom, deadline=deadline)
             reference_dom, reference_pixels = replay_glyph_reference(
                 root,
                 directory / "source-glyph-reference",
@@ -248,6 +263,7 @@ def replay_html_fidelity(
                 work=local_reference,
                 chrome=chrome,
             )
+            responsive = compare_paint(placements, reference_dom, reference_pixels, pixels, deadline=deadline)
             glyph = inspect_source_glyph_ink(
                 components["glyph_scene"],
                 font["contours"],
@@ -258,7 +274,9 @@ def replay_html_fidelity(
             )
         elif raw["reference"] is not None or raw["glyph_ink"] is not None:
             raise ValueError("unsupported source glyphs acquired unexplained reference evidence")
-    resampling = inspect_admitted_resampling(admitted, dom, pixels, artifact, reader, deadline=deadline)
+    resampling = inspect_admitted_resampling(
+        admitted, dom, pixels, artifact, reader, deadline=deadline, responsive=responsive
+    )
     result = _result(
         components,
         font,

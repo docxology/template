@@ -13,19 +13,35 @@ import inspect
 import json
 import os
 import stat
+from collections import Counter
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Iterator
 
-from infrastructure.core.analysis_data_custody import DATA_FILES, DATA_ROOTS, MAX_FILE_BYTES, remaining
-from infrastructure.core.files.secure_write import atomic_write_bytes_confined, read_bytes_confined
+from infrastructure.core.analysis_data_custody import DATA_ROOTS, MAX_FILE_BYTES, data_files, remaining
+from infrastructure.core.files.secure_write import (
+    _without_observation,
+    atomic_write_bytes_confined,
+    read_bytes_confined,
+)
 from infrastructure.core.pipeline.fingerprints import canonical_digest
 
 SCHEMA = "template-analysis-returned-read-bytes-v2"
 MAX_READ_METADATA_BYTES = 4 * 1024 * 1024
 _ACTIVE: ContextVar[_ReadCapture | None] = ContextVar("template_actual_analysis_reads", default=None)
+_CHAPTER_INPUTS: ContextVar[bool] = ContextVar("template_manuscript_measurement", default=False)
+
+
+@contextmanager
+def measure_manuscript_inputs() -> Iterator[None]:
+    """Register chapter reads only while the manuscript is itself measured."""
+    token = _CHAPTER_INPUTS.set(True)
+    try:
+        yield
+    finally:
+        _CHAPTER_INPUTS.reset(token)
 
 
 def _identity(path: Path) -> tuple[int, int, int, int, int]:
@@ -35,15 +51,21 @@ def _identity(path: Path) -> tuple[int, int, int, int, int]:
     return item.st_dev, item.st_ino, item.st_size, item.st_mtime_ns, item.st_ctime_ns
 
 
-def _consumer(root: Path) -> dict[str, Any]:
-    """Observe actual consuming Source frame, never a caller-supplied label."""
+def _project_frame(root: Path, project: Path, *, exclude_copies: bool = False) -> dict[str, Any] | None:
+    """Find the actual project caller, skipping library and other project frames."""
     frame = inspect.currentframe()
     try:
         frame = frame.f_back if frame is not None else None
         while frame is not None:
+            if (
+                exclude_copies
+                and frame.f_globals.get("__name__") == "shutil"
+                and frame.f_code.co_name.startswith("copy")
+            ):
+                return None
             name = frame.f_code.co_filename
             path = Path(name).absolute()
-            if path.is_relative_to(root / "projects") and path.is_file() and path.name != "_runtime.py":
+            if path.is_relative_to(project) and path.is_file() and path.name != "_runtime.py":
                 content = read_bytes_confined(root, path, max_bytes=8 * 1024 * 1024)
                 return {
                     "source": path.relative_to(root).as_posix(),
@@ -54,7 +76,15 @@ def _consumer(root: Path) -> dict[str, Any]:
             frame = frame.f_back
     finally:
         del frame
-    raise ValueError("analysis read omitted its actual consuming project Source frame")
+    return None
+
+
+def _consumer(root: Path) -> dict[str, Any]:
+    """Observe actual consuming Source frame, never a caller-supplied label."""
+    frame = _project_frame(root, root / "projects")
+    if frame is None:
+        raise ValueError("analysis read omitted its actual consuming project Source frame")
+    return frame
 
 
 @dataclass
@@ -92,7 +122,11 @@ class _ReadCapture:
             "coverage_boundary": "registered-Source-API-reads-only; native-direct-external-reads-not-qualified",
         }
         if len(json.dumps(body, sort_keys=True, separators=(",", ":")).encode()) > MAX_READ_METADATA_BYTES:
-            raise ValueError("analysis returned-read metadata exceeds its held completion receipt ceiling")
+            counts = Counter(Path(row["path"]).suffix[:12] for row in self.rows)
+            raise ValueError(
+                "analysis returned-read metadata exceeds its held completion receipt ceiling "
+                f"({len(self.rows)} reads, {self.total_bytes} bytes, leading suffixes: {counts.most_common(5)})"
+            )
         return {**body, "content_digest": canonical_digest(body)}
 
 
@@ -146,6 +180,7 @@ def observe_stage_analysis_reads(
         _ACTIVE.reset(token)
 
 
+@_without_observation()
 def read_analysis_bytes(project: Path, path: Path) -> bytes:
     """Return the actual held body and record those exact bytes when supervised.
 
@@ -165,7 +200,7 @@ def read_analysis_bytes(project: Path, path: Path) -> bytes:
     name = path.relative_to(project).as_posix()
     if (
         not (
-            name in DATA_FILES
+            name in data_files(project)
             or any(Path(name).is_relative_to(Path(root)) for root in DATA_ROOTS)
             or Path(name).is_relative_to(Path("output"))
         )
@@ -177,6 +212,16 @@ def read_analysis_bytes(project: Path, path: Path) -> bytes:
     content = read_bytes_confined(project, path, max_bytes=MAX_FILE_BYTES)
     if before != _identity(path):
         raise ValueError("analysis actual read body changed while returning its held bytes")
+    _record_read(owner, name, content, before, _consumer(owner.repo))
+    return content
+
+
+def _record_read(
+    owner: _ReadCapture, name: str, content: bytes, before: tuple[int, ...], consumer: dict[str, Any]
+) -> None:
+    """Retain one actually returned whole body after descriptor and path checks."""
+    owner.verify()
+    project = owner.project
     owner.total_bytes += len(content)
     if len(owner.rows) >= 10000 or owner.total_bytes > 256 * 1024 * 1024:
         raise ValueError("analysis completed read observations exceed the held event/body ceilings")
@@ -211,8 +256,7 @@ def read_analysis_bytes(project: Path, path: Path) -> bytes:
             "native_identity": list(before),
             "retained_path": relative.as_posix(),
             "origin": origin,
-            "consumer": _consumer(owner.repo),
+            "consumer": consumer,
         }
     )
     owner.verify()
-    return content

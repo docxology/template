@@ -22,7 +22,8 @@ from infrastructure.reporting.native_format_acceptance_checks import (
     native_tool_record,
     parse_native_bytes,
 )
-from infrastructure.reporting.native_format_browser_runtime import validate_runtime
+from infrastructure.reporting.native_format_browser_runtime import validate_capture_layout, validate_runtime
+from infrastructure.reporting.native_format_html_math_paint import stage_equation_assets
 from infrastructure.reporting.native_format_html_child_custody import (
     html_child_custodian,
     prepare_html_child_launch,
@@ -82,6 +83,12 @@ def _reference_result(result: dict[str, Any], pixels: bytes, programs: dict[str,
     if before != after:
         raise ValueError("source-only browser application bytes changed during real rendering")
     validate_runtime(before, executable, result["browser_sha256"])
+    from infrastructure.reporting.native_format_browser_runtime import checked_paint_images
+
+    if result["dom"].get("paint_runtime") != checked_paint_images(
+        result.get("paint_images"), before, result["browser_sha256"]
+    ):
+        raise ValueError("reference paint runtime differs from its source-only browser")
     for key in ("executable_observation_before", "executable_observation_after"):
         validate_executable_observation(result[key], executable, result["browser_sha256"])
     if not isinstance(result.get("asset_origin"), str) or not re.fullmatch(
@@ -89,7 +96,8 @@ def _reference_result(result: dict[str, Any], pixels: bytes, programs: dict[str,
     ):
         raise ValueError("source-only reference lacks its fresh bounded loopback origin")
     size = parse_native_bytes("png", pixels)
-    if size["width_px"] != width or size["height_px"] < result["dom"]["height"]:
+    validate_capture_layout(result.get("capture_layout"), width, size["height_px"])
+    if size["width_px"] != width or size["height_px"] != max(900, result["dom"]["height"]):
         raise ValueError("source-only reference omitted complete original native geometry")
 
 
@@ -317,13 +325,14 @@ def observe_glyph_reference(
     programs["native_format_html_platform_font_dom.py"] = font["source"]["sha256"]
     source_path, script_path = directory / "source.html", directory / "observer.js"
     atomic_write_bytes_confined(root, source_path, page, mode=0o600)
+    math_assets = stage_equation_assets(page, reader, directory, deadline=deadline)
     atomic_write_bytes_confined(root, script_path, observer_script.encode(), mode=0o600)
     source, script = (
         reader.read(source_path.relative_to(root).as_posix()),
         reader.read(script_path.relative_to(root).as_posix()),
     )
     args = _browser_args(directory, chrome, width, deadline)
-    with html_child_custodian(directory, directory, deadline=deadline, artifact_root=root):
+    with html_child_custodian(directory, directory, deadline=deadline, artifact_root=root) as child:
         tool = native_tool_record(
             root,
             directory,
@@ -351,9 +360,11 @@ def observe_glyph_reference(
     replay_html_font_driver(root, directory, reader, font, result, deadline=deadline)
     if not reader.unchanged() or not sdk_reader.unchanged():
         raise ValueError("source-only reference original Source/SDK/native evidence changed")
+    child.retire_profile(result)
     evidence = {
         "source": binding(source),
         "script": binding(script),
+        "math_assets": math_assets,
         "programs": programs,
         "font_observer": font,
         "native": binding(native),
@@ -439,6 +450,8 @@ def replay_glyph_reference(
         custody=custody,
         deadline=deadline,
     )
+    if stage_equation_assets(page, reader, directory, deadline=deadline, replay=work) != raw.get("math_assets"):
+        raise ValueError("Source MathJax dependencies differ on independent replay")
     (work / "source.html").write_bytes(page)
     (work / "observer.js").write_bytes(observer_script.encode())
     args = _browser_args(work, chrome, width, deadline)

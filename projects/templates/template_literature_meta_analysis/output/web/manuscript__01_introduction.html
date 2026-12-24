@@ -384,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -437,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -464,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -535,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -570,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -612,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -627,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -647,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -657,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -679,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -758,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -781,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -825,96 +844,27 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="2" id="introduction"><span
-class="header-section-number">2</span> Introduction</h1>
-<p>The scholarly literature on any active topic grows faster than any
-individual can read. A researcher entering a field needs to know how
-large it is, how fast it is growing, what sub-areas compose it, which
-works anchor its citation structure, what language and concepts recur,
-and which claims the field actually tests. Answering those questions by
-hand is slow, unrepeatable, and binds no number to evidence. Systematic
-reviews, while the gold standard for evidence synthesis, are
-labour-intensive and become stale between updates — the Cochrane review
-cycle, for instance, targets a two-year refresh interval that many
-fields outpace <span class="citation" data-cites="page2021prisma">(<a
-href="index.html#ref-page2021prisma" role="doc-biblioref"><span
-class="nocase">Page et al.</span> 2021</a>)</span>. Bibliometric
-dashboards (Scopus, Web of Science, Dimensions) offer breadth but no
-reproducible link from a reported statistic to a regenerable artifact,
-and they do not frame or test domain-specific hypotheses.</p>
-<p>This project is a <strong>configurable, reproducible meta-analysis
-template</strong>. It takes one search term and produces a quantitative
-portrait of that term’s literature, with every reported number traceable
-to a committed artifact and regenerable by re-running the pipeline. The
-bundled instance targets <strong>Modafinil</strong>, a
-wakefulness-promoting agent with a large, multi-disciplinary literature
-spanning clinical sleep medicine, cognitive neuroscience, pharmacology,
-psychiatry, and safety research; pointing the configuration at a
-different term re-targets the whole analysis with no code change.</p>
-<h2 data-number="2.1" id="research-questions"><span
-class="header-section-number">2.1</span> Research Questions</h2>
-<p>The pipeline is designed around four research questions (RQs) that a
-researcher entering the field would ask:</p>
+<h1 data-number="2" id="introduction"><span class="header-section-number">2</span> Introduction</h1>
+<p>The scholarly literature on any active topic grows faster than any individual can read. A researcher entering a field needs to know how large it is, how fast it is growing, what sub-areas compose it, which works anchor its citation structure, what language and concepts recur, and which claims the field actually tests. Answering those questions by hand is slow, unrepeatable, and binds no number to evidence. Systematic reviews, while the gold standard for evidence synthesis, are labour-intensive and become stale between updates — the Cochrane review cycle, for instance, targets a two-year refresh interval that many fields outpace <span class="citation" data-cites="page2021prisma">(<a href="index.html#ref-page2021prisma" role="doc-biblioref"><span class="nocase">Page et al.</span> 2021</a>)</span>. Bibliometric dashboards (Scopus, Web of Science, Dimensions) offer breadth but no reproducible link from a reported statistic to a regenerable artifact, and they do not frame or test domain-specific hypotheses.</p>
+<p>This project is a <strong>configurable, reproducible meta-analysis template</strong>. It takes one search term and produces a quantitative portrait of that term’s literature, with every reported number traceable to a committed artifact and regenerable by re-running the pipeline. The bundled instance targets <strong>Modafinil</strong>, a wakefulness-promoting agent with a large, multi-disciplinary literature spanning clinical sleep medicine, cognitive neuroscience, pharmacology, psychiatry, and safety research; pointing the configuration at a different term re-targets the whole analysis with no code change.</p>
+<h2 data-number="2.1" id="research-questions"><span class="header-section-number">2.1</span> Research Questions</h2>
+<p>The pipeline is designed around four research questions (RQs) that a researcher entering the field would ask:</p>
 <ol type="1">
-<li><p><strong>RQ1 — Field size and growth.</strong> How large is the
-literature on Modafinil, how fast is it growing, and when did it peak?
-The analysis uses <span class="math inline">\(N = 2234\)</span> dated
-records from 2000 to 2026. Publication counts grew at a compound annual
-rate of 5.48% and peaked in 2025.</p></li>
-<li><p><strong>RQ2 — Subfield composition.</strong> What sub-areas
-compose the literature, and what is their relative weight? A
-configurable 6-bucket taxonomy (Clinical Sleep, Cognition, Pharmacology,
-Psychiatry, Safety, and Neuroscience) classifies every record, with
-<strong>Clinical Sleep</strong> the largest bucket at 63.0%.</p></li>
-<li><p><strong>RQ3 — Topical and linguistic structure.</strong> What
-language and concepts recur, and what latent topics cross-cut the
-keyword taxonomy? TF-IDF over a 500-feature vocabulary feeds
-non-negative matrix factorization, which extracts 5 latent topics. The
-top vocabulary terms are: modafinil, treatment, study, results,
-patients, effects, sleep, used, clinical, use, drug, studies, mg, using,
-sleepiness, disorder, associated, cognitive, narcolepsy,
-significant.</p></li>
-<li><p><strong>RQ4 — Citation geometry and evidence landscape.</strong>
-Which works anchor the citation structure, how self-contained is the
-retrieved slice, and which claims does the field test? The citation
-network of 2234 nodes and 8,623 edges (22.4% reference resolution rate)
-exposes hubs, authorities, and communities, while 6 configured
-hypotheses frame the evidence landscape.</p></li>
+<li><p><strong>RQ1 — Field size and growth.</strong> How large is the literature on Modafinil, how fast is it growing, and when did it peak? The analysis uses <span class="math inline">\(N = 2234\)</span> dated records from 2000 to 2026. Publication counts grew at a compound annual rate of 5.48% and peaked in 2025.</p></li>
+<li><p><strong>RQ2 — Subfield composition.</strong> What sub-areas compose the literature, and what is their relative weight? A configurable 6-bucket taxonomy (Clinical Sleep, Cognition, Pharmacology, Psychiatry, Safety, and Neuroscience) classifies every record, with <strong>Clinical Sleep</strong> the largest bucket at 63.0%.</p></li>
+<li><p><strong>RQ3 — Topical and linguistic structure.</strong> What language and concepts recur, and what latent topics cross-cut the keyword taxonomy? TF-IDF over a 500-feature vocabulary feeds non-negative matrix factorization, which extracts 5 latent topics. The top vocabulary terms are: modafinil, treatment, study, results, patients, effects, sleep, used, clinical, use, drug, studies, mg, using, sleepiness, disorder, associated, cognitive, narcolepsy, significant.</p></li>
+<li><p><strong>RQ4 — Citation geometry and evidence landscape.</strong> Which works anchor the citation structure, how self-contained is the retrieved slice, and which claims does the field test? The citation network of 2234 nodes and 8,623 edges (22.4% reference resolution rate) exposes hubs, authorities, and communities, while 6 configured hypotheses frame the evidence landscape.</p></li>
 </ol>
-<h2 data-number="2.2" id="contributions"><span
-class="header-section-number">2.2</span> Contributions</h2>
+<h2 data-number="2.2" id="contributions"><span class="header-section-number">2.2</span> Contributions</h2>
 <p>The pipeline contributes an end-to-end, domain-agnostic workflow:</p>
 <ol type="1">
-<li><p><strong>Multiple-engine retrieval with graceful
-degradation.</strong> Records are gathered from 10 independent engines
-(arXiv, OpenAlex, Semantic Scholar, Crossref, PubMed, SovietRxiv,
-ChinaRxiv, Europe PMC, bioRxiv, and medRxiv). An engine with no API key
-or no network reports a <em>skipped</em> status; the run completes from
-whatever engines remain plus a committed offline corpus. Each new
-retrieval persists per-engine outcome and count provenance in
-<code>output/data/retrieval_report.json</code>; the merged corpus alone
-is never used to infer which engine supplied a record.</p></li>
-<li><p><strong>Record de-duplication.</strong> Heterogeneous records are
-merged by a canonical identifier hierarchy, keeping the most complete
-version of each work. Of 2334 retrieved records, 2260 carry DOIs, 923
-carry OpenAlex IDs, and 1 carry arXiv IDs.</p></li>
-<li><p><strong>Descriptive and bibliometric analysis.</strong> Counts by
-year, venue, and author; growth metrics (CAGR 5.48%, doubling time 9.2
-years); a configurable 6-bucket subfield classification; topic models;
-and a citation network with 1416 communities.</p></li>
-<li><p><strong>Language, entity, and embedding analysis.</strong>
-Keyphrase and entity extraction and offline deterministic document
-embeddings over titles, abstracts, and full text. The TF-IDF vocabulary
-of 500 features captures the lexical landscape.</p></li>
-<li><p><strong>Optional hypothesis evidence.</strong> An LLM-gated
-knowledge-graph stage scores the 6 configured hypotheses explored
-against the corpus.</p></li>
+<li><p><strong>Multiple-engine retrieval with graceful degradation.</strong> Records are gathered from 10 independent engines (arXiv, OpenAlex, Semantic Scholar, Crossref, PubMed, SovietRxiv, ChinaRxiv, Europe PMC, bioRxiv, and medRxiv). An engine with no API key or no network reports a <em>skipped</em> status; the run completes from whatever engines remain plus a committed offline corpus. Each new retrieval persists per-engine outcome and count provenance in <code>output/data/retrieval_report.json</code>; the merged corpus alone is never used to infer which engine supplied a record.</p></li>
+<li><p><strong>Record de-duplication.</strong> Heterogeneous records are merged by a canonical identifier hierarchy, keeping the most complete version of each work. Of 2334 retrieved records, 2260 carry DOIs, 923 carry OpenAlex IDs, and 1 carry arXiv IDs.</p></li>
+<li><p><strong>Descriptive and bibliometric analysis.</strong> Counts by year, venue, and author; growth metrics (CAGR 5.48%, doubling time 9.2 years); a configurable 6-bucket subfield classification; topic models; and a citation network with 1416 communities.</p></li>
+<li><p><strong>Language, entity, and embedding analysis.</strong> Keyphrase and entity extraction and offline deterministic document embeddings over titles, abstracts, and full text. The TF-IDF vocabulary of 500 features captures the lexical landscape.</p></li>
+<li><p><strong>Optional hypothesis evidence.</strong> An LLM-gated knowledge-graph stage scores the 6 configured hypotheses explored against the corpus.</p></li>
 </ol>
-<p>Because the writing itself is token-injected from configuration and
-pipeline outputs, the manuscript is part of the reproducible artifact
-rather than a separate hand-authored narrative. Every number, table, and
-figure reference in this document traces to a committed, regenerable
-file under <code>output/</code>.</p>
+<p>Because the writing itself is token-injected from configuration and pipeline outputs, the manuscript is part of the reproducible artifact rather than a separate hand-authored narrative. Every number, table, and figure reference in this document traces to a committed, regenerable file under <code>output/</code>.</p>
 </main>
 </body>
 </html>

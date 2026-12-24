@@ -16,25 +16,14 @@ import yaml
 
 from infrastructure.core.pipeline.fingerprints import canonical_digest
 from infrastructure.project.public_reference_git import remaining
-from infrastructure.rendering._pdf_combined_markdown import preprocess_combined_markdown
-from infrastructure.rendering._pdf_mermaid import _MERMAID_BLOCK_RE
-from infrastructure.rendering._pdf_title_page_config import _rendering_options
-from infrastructure.rendering.manuscript_hydration_replay import (
-    SharedHydrationWriter,
-    combine_held_pdf_sections,
-    require_shared_hydration,
-)
 from infrastructure.rendering.manuscript_ordinal_anchors import (
     annotate_manuscript_ordinals,
     require_complete_ordinal_ast_equivalence,
     require_unannotated_parser_bytes,
 )
 from infrastructure.reporting.native_format_pdf_source import PDFSourceInputs
-from infrastructure.reporting.native_hydration_reconstruction import (
-    observe_native_pdf_recomposition,
-    shared_hydration_writer_values,
-    source_manuscript_hydration_writer,
-)
+from infrastructure.reporting.native_hydration_lineage import verified_sites
+from infrastructure.reporting.native_hydration_reconstruction import _pdf_body, observe_native_pdf_recomposition
 from infrastructure.reporting.native_pdf_citation_runtime import CitationRuntime
 from infrastructure.reporting.native_source_external_admission import NativeSourceContext
 from infrastructure.reporting.native_tool_producer import current_native_producer_operation
@@ -131,65 +120,7 @@ def observe_pdf_hydration_ordinals(
         or [row["consumed"]["path"] for row in rows] != [path for path, _ in inputs.sources]
     ):
         raise ValueError("ordinal parser changed the complete actual hydration input order")
-    selected = []
-    occurrence_data = []
-    variable_binding = hydration.get("variables")
-    variable_values: dict[str, str] = {}
-    if variable_binding is not None:
-        variables_snapshot = reader.read(variable_binding["path"])
-        if _binding(variables_snapshot) != variable_binding:
-            raise ValueError("ordinal parser changed actual completed hydration variables")
-        variable_values = shared_hydration_writer_values(scope, variables_snapshot.json_object())
-    writer, writer_binding = source_manuscript_hydration_writer(source, scope, reader)
-    for index, (row, (path, content)) in enumerate(zip(rows, inputs.sources, strict=True)):
-        snapshot = reader.read(path)
-        if row["ordinal"] != index + 1 or snapshot.content != content or _binding(snapshot) != row["consumed"]:
-            raise ValueError("ordinal parser changed an actual held hydration input")
-        if row["transformation"] == "Source-generated-transmission-boundary":
-            # The actual Source adapter above rebuilt the complete bookend,
-            # absence/history bindings and residuals. Keep its held bytes in
-            # composition; it supplies no shared-token/native-location grant.
-            continue
-        authored = reader.read(row["source"]["path"])
-        if _binding(authored) != row["source"] or source.reference.read(authored.relative) != authored.content:
-            raise ValueError("ordinal parser changed the authored Source occurrence binding")
-        if row["transformation"] == "exact-authored-source-body":
-            if authored.content != content:
-                raise ValueError("ordinal parser changed an exact authored Source body")
-            continue
-        if row["transformation"] == "Source-normalized-authored-body":
-            if (
-                writer is None
-                or writer is SharedHydrationWriter.RESOLVED_TREE
-                or row["writer"] != writer_binding
-                or require_shared_hydration(authored.content, {}, content, writer=writer).data() != row["hydration"]
-            ):
-                raise ValueError("ordinal parser normalized copy lost its actual Source writer binding")
-            continue
-        if row["transformation"] != "shared-uppercase-token-hydration":
-            raise ValueError("ordinal parser requires the independently checked actual shared hydration adapter")
-        if (
-            variable_binding is None
-            or writer is None
-            or row["writer"] != writer_binding
-            or require_shared_hydration(authored.content, variable_values, content, writer=writer).data()
-            != row["hydration"]
-        ):
-            raise ValueError("ordinal parser differs from complete actual Source hydration occurrence reconstruction")
-        for ordinal, token in enumerate(row["hydration"]["occurrences"], 1):
-            if token["ordinal"] != ordinal or token["resolved"] is not True:
-                raise ValueError("ordinal parser omitted or reordered a resolved Source occurrence")
-            selected.append(
-                (
-                    index,
-                    ordinal,
-                    token["key"],
-                    token["output_start_byte"],
-                    token["output_end_byte"],
-                    token["replacement_sha256"],
-                )
-            )
-            occurrence_data.append({"source": row["source"], "consumed": row["consumed"], **token})
+    selected, occurrence_data = verified_sites(inputs.sources, hydration, reader, source)
     if not selected:
         raise ValueError("ordinal parser has no selected generated occurrence; Source absence requires no extra parser")
     config = reader.read(inputs.config[0])
@@ -199,13 +130,6 @@ def observe_pdf_hydration_ordinals(
     if not isinstance(settings, dict):
         raise ValueError("ordinal parser Source config is not a mapping")
     annotated_bodies, anchors = annotate_manuscript_ordinals(tuple(body for _, body in inputs.sources), tuple(selected))
-    combined = combine_held_pdf_sections(
-        annotated_bodies,
-        tuple(path for path, _ in inputs.sources),
-        section_breaks=_rendering_options(settings)["section_breaks"],
-    ).decode()
-    if _MERMAID_BLOCK_RE.search(combined):
-        raise ValueError("ordinal parser retains selected Mermaid transformation custody until its exact span adapter")
     variables = [row for row in inputs.auxiliary if Path(row[0]).name == "manuscript_vars.yaml"]
     if len(variables) > 1:
         raise ValueError("ordinal parser repeated actual dotted variable input")
@@ -213,7 +137,17 @@ def observe_pdf_hydration_ordinals(
         if reader.read(path).content != content:
             raise ValueError("ordinal parser changed actual Source dotted variables")
         runtime.freeze("manuscript_vars.yaml", content)
-    annotated = preprocess_combined_markdown(combined, manuscript_dir=runtime.directory).content.encode()
+    annotated, _, _ = _pdf_body(
+        annotated_bodies,
+        settings,
+        reader.read(variables[0][0]) if variables else None,
+        reader,
+        scope,
+        source_paths=tuple(path for path, _ in inputs.sources),
+        deadline=owner.deadline,
+    )
+    if annotated is None:
+        raise ValueError("annotated PDF manuscript changed the selected Mermaid transformation")
     parser_ranges = require_unannotated_parser_bytes(annotated, parser_markdown.content, anchors)
     markdown = runtime.freeze("ordinal-source.md", annotated)
     attempt: dict[str, Any] = {

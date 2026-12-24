@@ -15,6 +15,10 @@ from infrastructure.reporting.native_format_pdf_source import PDFSourceInputs
 from infrastructure.reporting.native_format_pdf_source_witness import inspect_pdf_source_witness
 from infrastructure.reporting.native_format_scientific_pdf_observer import compile_scientific_pdf_assets
 from infrastructure.reporting.native_pdf_whole_controls import compile_whole_pdf_control_requirements
+from infrastructure.reporting.native_pdf_crossref_roles import whole_crossref_labels
+from infrastructure.reporting.native_pdf_glossary_links import whole_glossary_inputs
+from infrastructure.reporting.native_pdf_reference_cover import select_pdf_cover
+from infrastructure.reporting.native_pdf_whole_diagnostics import hydration_residuals
 from infrastructure.reporting.native_projection_contracts import ProjectionSourceUnsupported
 from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot, SnapshotReader
 from infrastructure.reporting.native_source_external_admission import NativeSourceContext
@@ -33,7 +37,7 @@ def observe_whole_pdf_source_predicates(
     *,
     reference_pdf: bytes,
     reference_rasters: tuple[bytes, ...],
-    whole_reference: dict[str, Any] | None = None,
+    whole_reference: dict[str, Any],
     deadline: float,
 ) -> dict[str, Any]:
     """Apply complete Source predicates plus every-page glyph/vector/pixel parity.
@@ -47,7 +51,20 @@ def observe_whole_pdf_source_predicates(
     citation, mathematics, semantic_blockers = whole_pdf_semantic_inputs(
         inputs, ast, whole_reference, reader, deadline=deadline
     )
-    plan = compile_pdf_semantic_plan(artifact_id, inputs.sources, ast, citation_reference=citation)
+    plan = compile_pdf_semantic_plan(
+        artifact_id,
+        inputs.sources,
+        ast,
+        citation_reference=citation,
+        crossref_labels=whole_crossref_labels(whole_reference, citation, reader, deadline=deadline),
+        glossary_inputs=whole_glossary_inputs(whole_reference, ast, reader, deadline=deadline),
+    )
+    # The title writer injects this operand outside the Pandoc image roster.
+    # Reselect it from this reader's own configuration and file bytes.
+    cover = select_pdf_cover(scope, inputs, reader)
+    projection = whole_reference["projection"]
+    if projection["source_scope"] != scope or projection["cover_input"] != cover:
+        raise ValueError("whole PDF title artwork differs from the selected Source cover")
     asset_blockers = []
     try:
         assets = compile_scientific_pdf_assets(root, scope, inputs, plan, reader, deadline=deadline)
@@ -68,21 +85,23 @@ def observe_whole_pdf_source_predicates(
     )
     controls = compile_whole_pdf_control_requirements(plan, witness, deadline=deadline)
     remaining(deadline)
+    blockers = [
+        *inputs.blockers,
+        *semantic_blockers,
+        *asset_blockers,
+        *witness["blockers"],
+        *(row["identity"] + ": " + row["unsupported"] for row in controls["controls"] if row["unsupported"]),
+    ]
     return {
-        "schema_version": "template-native-whole-pdf-source-predicates-v2",
+        "schema_version": "template-native-whole-pdf-source-predicates-v4",
         "source_plan": plan.to_dict(),
         "assets": assets,
+        "cover": {key: cover[key] for key in ("path", "sha256")} if cover is not None else None,
         "witness": witness,
         "control_requirements": controls,
-        "blockers": [
-            *inputs.blockers,
-            *semantic_blockers,
-            *asset_blockers,
-            *witness["blockers"],
-            *controls["remaining"],
-        ],
+        "blockers": blockers,
         "findings": witness["findings"],
-        "status": "fail" if witness["findings"] else "blocked",
+        "status": "fail" if witness["findings"] else "blocked" if blockers else "pass",
     }
 
 
@@ -114,6 +133,7 @@ def observe_current_whole_pdf_predicates(
     from infrastructure.reporting.native_format_pdf_source import pdf_source_inputs
     from infrastructure.reporting.native_format_pdf_source_replay import replay_pdf_source_witness
     from infrastructure.reporting.native_format_pdf_whole_reference import observe_pdf_whole_reference
+    from infrastructure.reporting.native_oracle_axis_facts import checked_current_pdf_reference
     from infrastructure.reporting.native_hydration_reconstruction import observe_native_pdf_recomposition
     from infrastructure.reporting.native_pdf_whole_semantic_references import whole_pdf_semantic_inputs
     from infrastructure.reporting.native_tool_producer import current_native_producer_operation
@@ -157,7 +177,7 @@ def observe_current_whole_pdf_predicates(
         _tool(binding, reader, owner.run_id, name, purpose, arguments)
     directory = leaf / "whole-source-current"
     create_private_native_directory(root, directory)
-    inputs = pdf_source_inputs(root, directory / "source", scope, artifact, reader)
+    inputs = pdf_source_inputs(root, directory / "source", scope, artifact, reader, deadline=deadline)
     old_source = scientific["source"]
     markdown, ast = _file(old_source["markdown"], reader), _file(old_source["ast"], reader)
     parser = _tool(
@@ -175,7 +195,7 @@ def observe_current_whole_pdf_predicates(
     )
     reference = None
     predicates = None
-    blockers = [*hydration["unresolved_edges"], *inputs.blockers]
+    blockers = [*hydration_residuals(hydration), *inputs.blockers]
     if composed is None:
         blockers.append("fresh Current complete Source PDF hydration/composition body remains unresolved")
     elif composed != inputs.content:
@@ -195,10 +215,9 @@ def observe_current_whole_pdf_predicates(
         blockers.extend(reference["blockers"])
         # Authenticate real Current registrations before any byte interpreter.
         # The builder itself closes dependency/FLS and instrumentation custody.
-        for binding in owner.retained_tool_bindings:
-            owner.validate_tool(binding, _file(binding, reader).json_object(), reader, run_id=owner.run_id)
-        native = reference.get("references", {}).get("uninstrumented")
-        if native is None or "rasters" not in native:
+        owner.validate_retained_tools(reader, run_id=owner.run_id, deadline=deadline)
+        native = checked_current_pdf_reference(reference)
+        if native is None:
             blockers.append("fresh Current Source reference has no complete native every-page observations")
         else:
             candidate_rasters = tuple(
@@ -226,7 +245,7 @@ def observe_current_whole_pdf_predicates(
                 interpreted = reference["semantic_references"]["mathematics"]
                 portable_math = {
                     "source_tex": reference["projection"]["source_tex"],
-                    "instrumented_pdf": reference["references"]["instrumented"]["pdf"],
+                    "instrumented_pdf": reference["references"]["instrumented"]["math_trace_pdf"],
                     "interpreted_pdf": interpreted["reference"]["pdf"],
                     "interpreted_rasters": [
                         {"path": row["path"], "sha256": row["sha256"]} for row in interpreted["raster"]["rasters"]
@@ -242,6 +261,8 @@ def observe_current_whole_pdf_predicates(
                 assets=predicates["assets"],
                 read_artifact=lambda binding: _file(binding, reader).content,
                 citation_reference=citation,
+                crossref_labels=whole_crossref_labels(reference, citation, reader, deadline=deadline),
+                glossary_inputs=whole_glossary_inputs(reference, ast.content, reader, deadline=deadline),
                 mathematical_inputs=portable_math,
                 full_source_reference={
                     "pdf": native["pdf"],

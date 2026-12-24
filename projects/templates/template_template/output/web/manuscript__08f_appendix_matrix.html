@@ -6,8 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
   <meta name="description" content="Architecture and Ergonomics from Configuration through Publication" />
-  <title>A template/ approach to Reproducible Generative
-Research</title>
+  <title>A template/ approach to Reproducible Generative Research</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -385,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -438,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -465,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -536,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -571,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -613,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -628,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -648,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -658,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -680,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -759,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -782,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -826,17 +844,11 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="7" id="appendices"><span
-class="header-section-number">7</span> Appendices</h1>
-<h2 data-number="7.1" id="sec:matrix"><span
-class="header-section-number">7.1</span> Appendix: Comparative Tool
-Matrix</h2>
-<p><strong>Y</strong> means full native support, <strong>P</strong>
-means partial or plugin-based support, and <strong>N</strong> means
-absent. The numbers in P1, P2 and P3 refer to the notes below the
-tables. The heatmap in sec. <a href="manuscript__04_results.html#sec:comparison">4.3</a> shows both
-tables together.</p>
-<div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
+<h1 data-number="7" id="appendices"><span class="header-section-number">7</span> Appendices</h1>
+<h2 data-number="7.1" id="sec:matrix"><span class="header-section-number">7.1</span> Appendix: Comparative Tool Matrix</h2>
+<p><strong>Y</strong> means full native support, <strong>P</strong> means partial or plugin-based support, and <strong>N</strong> means absent. The numbers in P1, P2 and P3 refer to the notes below the tables. The heatmap in sec. <a href="manuscript__04_results.html#sec:comparison">4.3</a> shows both tables together.</p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable table: Support for 14 capabilities across ten tools, grouped into two tables of five tools each."><table id="tab:comparative-matrix" data-responsive-table="true">
+<caption>Support for 14 capabilities across ten tools, grouped into two tables of five tools each.</caption>
 <colgroup>
 <col style="width: 35%" />
 <col style="width: 14%" />
@@ -921,8 +933,7 @@ tables together.</p>
 <td style="text-align: center;">N</td>
 </tr>
 <tr>
-<td style="text-align: left;">Agentic skill protocol (SKILL.md /
-MCP)</td>
+<td style="text-align: left;">Agentic skill protocol (SKILL.md / MCP)</td>
 <td style="text-align: center;">Y</td>
 <td style="text-align: center;">N</td>
 <td style="text-align: center;">N</td>
@@ -1056,8 +1067,7 @@ MCP)</td>
 <td style="text-align: center;">P</td>
 </tr>
 <tr>
-<td style="text-align: left;">Agentic skill protocol (SKILL.md /
-MCP)</td>
+<td style="text-align: left;">Agentic skill protocol (SKILL.md / MCP)</td>
 <td style="text-align: center;">N</td>
 <td style="text-align: center;">N</td>
 <td style="text-align: center;">N</td>
@@ -1106,16 +1116,10 @@ MCP)</td>
 </tr>
 </tbody>
 </table></div>
-<p>Note 1. Nextflow records lineage at the workflow level. A citation
-graph for each rendered document falls outside that scope.</p>
-<p>Note 2. DVC provides content-addressed versioning for data artifacts
-via its object store.</p>
-<p>Note 3. DVC integrates with remote storage (S3, GCS, Azure) but does
-not natively orchestrate distributed compute.</p>
-<p>This matrix is a versioned manuscript snapshot, not a continuously
-updated product survey. A future refresh should re-check every external
-capability against current primary documentation before changing a
-cell.</p>
+<p>Note 1. Nextflow records lineage at the workflow level. A citation graph for each rendered document falls outside that scope.</p>
+<p>Note 2. DVC provides content-addressed versioning for data artifacts via its object store.</p>
+<p>Note 3. DVC integrates with remote storage (S3, GCS, Azure) but does not natively orchestrate distributed compute.</p>
+<p>This matrix is a versioned manuscript snapshot, not a continuously updated product survey. A future refresh should re-check every external capability against current primary documentation before changing a cell.</p>
 </main>
 </body>
 </html>

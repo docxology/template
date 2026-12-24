@@ -9,17 +9,20 @@ from __future__ import annotations
 
 import base64
 import hashlib
-import html
 import json
 import math
 import re
 from io import BytesIO
-from typing import Any, cast
+from typing import Any
 
 from infrastructure.core.pipeline.fingerprints import canonical_digest
 from infrastructure.reporting.native_format_html_glyph_contours import (
     map_source_character_runs,
 )
+from infrastructure.reporting.native_format_html_math_paint import compare_equations, equation_scene
+from infrastructure.reporting.native_format_html_reference_lines import line_markup, observed_segments
+from infrastructure.reporting.native_format_html_source_styles import text_decoration_css
+from infrastructure.reporting.native_format_html_task_controls import inspect_task_ink, task_markup
 from infrastructure.reporting.native_format_html_source_metadata import (
     remaining_seconds,
 )
@@ -29,6 +32,14 @@ def _color(value: str | None) -> str:
     if not isinstance(value, str) or not re.fullmatch(r"#[0-9a-fA-F]{6}|white|black", value):
         raise ValueError("Source contextual scene needs an exact authored finite color")
     return value
+
+
+def _advance_matches(observed: float, predicted: float, glyph_count: int) -> bool:
+    # A DOM Range subtracts two snapped endpoints. Even a single glyph
+    # can differ by a unit at each edge. Keep the existing cumulative
+    # per-glyph bound on longer runs and require exact empty advances.
+    units = max(2, glyph_count) if glyph_count else 0
+    return abs(observed - predicted) <= units / 64
 
 
 def build_source_shaped_scene(
@@ -44,6 +55,7 @@ def build_source_shaped_scene(
     remaining_seconds(deadline)
     mapping = map_source_character_runs(source, dom)
     profile = source["source_style_profile"]
+    body_color = _color(profile["authored_rules"]["body"].get("background-color"))
     mapped_by_run: dict[str, list[dict[str, Any]]] = {}
     for mapped in mapping["characters"]:
         mapped_by_run.setdefault(mapped["source_run_id"], []).append(mapped)
@@ -52,10 +64,16 @@ def build_source_shaped_scene(
     if width not in {390, 1280} or type(height) is not int or not 0 < height <= 250000:
         raise ValueError("Source contextual scene exceeds the original finite viewport")
     glyphs = []
-    spans = []
+    lines: list[list[dict[str, Any]]] = []
+    backgrounds = []
+    previous: tuple[int, int, float, str] | None = None
     faces = []
     complete_outlines = []
     blockers = list(mapping["blockers"])
+    calibrated_runtime = source.get("calibrated_runtime")
+    if not calibrated_runtime or dom.get("paint_runtime") != calibrated_runtime:
+        blockers.append("candidate paint lacks the independently calibrated renderer and loaded dependencies")
+    placed: set[str] = set()
     for font_index, font in enumerate(contours):
         remaining_seconds(deadline)
         if font.get("digest") != canonical_digest({key: value for key, value in font.items() if key != "digest"}):
@@ -108,6 +126,10 @@ def build_source_shaped_scene(
                 blockers.append(shaped["source_id"] + ": Source contextual line lacks complete unique placement")
                 continue
             boxes = [row["boxes"][0] for row in rows]
+            for row in rows:
+                if row["source_id"] in placed:
+                    raise ValueError("Source shaped lines repeat a character placement")
+                placed.add(row["source_id"])
             left, top = min(box[0] for box in boxes), min(box[1] for box in boxes)
             right, bottom = (
                 max(box[0] + box[2] for box in boxes),
@@ -125,50 +147,99 @@ def build_source_shaped_scene(
                 or any(not math.isfinite(value) for value in box)
             ):
                 raise ValueError("Source contextual line exceeds its original finite font/geometry bound")
-            target = html.escape(json.dumps(box, separators=(",", ":")), quote=True)
-            identity = html.escape(shaped["source_id"], quote=True)
-            background = style["authored_background"]
-            spans.append(
-                f'<span data-source-glyph="{identity}" data-target="{target}" '
-                f'style="font-family:{alias};font-size:{px}px;font-weight:{style["font_weight"]};'
+            background = _color(style["authored_background"])
+            # Paint the shared paper once. Opaque boxes around each Text
+            # node would clip adjacent subscript and superscript outlines.
+            padded = any(tag in {"CodeBlock", "TableHead", "TableRowHead"} for tag in style["original_ancestry"])
+            backing = "transparent" if padded or background == body_color else background
+            decoration = text_decoration_css(style)
+            css = (
+                f"font-family:{alias};font-size:{px}px;font-weight:{style['font_weight']};"
                 f"font-style:{style['font_style']};color:{_color(style['authored_color'])};"
-                f'background:{_color(background)}">{html.escape(shaped["text"])}<i></i></span>'
+                f"background:{backing};{decoration}"
             )
-            glyphs.append(
-                {
-                    "source_id": shaped["source_id"],
-                    "character": shaped["text"],
-                    "box": box,
-                    "font_px": px,
-                    "postscript_name": font["postscript_name"],
-                    "font_sha256": font["font_sha256"],
-                    "font_contour_digest": font["digest"],
-                    "shaped_run": shaped,
-                    "source_style": style,
-                    "reference_font_family": alias,
-                }
+            if "Code" in style["original_ancestry"] and not padded:
+                # Inline code has a separate rounded paper edge. Recreate
+                # it from the admitted rule before locating its text range.
+                code = profile["authored_rules"]["code"]
+                if code.get("padding") != "2px 4px" or code.get("border-radius") != "3px":
+                    raise ValueError("Source inline code needs its exact padding and corner radius")
+                css += ";padding:2px 4px;border-radius:3px"
+            # Chrome rounds at Text boundaries. Preserve the actual boundary
+            # while deriving all words and styling from Source independently.
+            first, last = rows[0], rows[-1]
+            line_prefix = ""
+            line_target = None
+            if (first["text_index"], first["character_index"], top, css) != previous:
+                lines.append([])
+                before = dom["text"][first["text_index"]]["characters"][: first["character_index"]]
+                if before and all(item["character"] == " " for item in before):
+                    prefix_boxes = [item["boxes"] for item in before]
+                    if all(len(boxes) == 1 for boxes in prefix_boxes):
+                        line_prefix = " " * len(before)
+                        line_target = [prefix_boxes[0][0][0], box[1]]
+            previous = (
+                (last["text_index"], last["character_index"] + 2, top, css)
+                if shaped.get("trailing_context") == " "
+                else None
             )
-            glyphs[-1]["source_background"] = _color(background)
-    body_color = _color(profile["authored_rules"]["body"].get("background-color"))
+            if padded:
+                # Both pre and th paint the padding beyond their Text
+                # ranges. Cover the three-pixel outline margin before any
+                # text is drawn, including the narrower mobile header.
+                backgrounds.append(
+                    f'<div style="position:absolute;left:{left - 3}px;top:{top - 3}px;'
+                    f'width:{box[2] + 6}px;height:{box[3] + 6}px;background:{background}"></div>'
+                )
+            entry = {
+                "source_id": shaped["source_id"],
+                "reference_line": len(lines) - 1,
+                "reference_css": css,
+                "character": shaped["text"],
+                "box": box,
+                "font_px": px,
+                "postscript_name": font["postscript_name"],
+                "font_sha256": font["font_sha256"],
+                "font_contour_digest": font["digest"],
+                "shaped_run": shaped,
+                "source_style": style,
+                "reference_font_family": alias,
+            }
+            if line_prefix:
+                entry["line_prefix"] = line_prefix
+                entry["line_target"] = line_target
+            glyphs.append(entry)
+            glyphs[-1]["source_background"] = background
+            lines[-1].append(glyphs[-1])
+    head, equations, plan, missing = equation_scene(source, dom, deadline=deadline)
+    tasks = mapping.get("tasks", [])
+    blockers.extend(missing)
+    markup = "".join(
+        line_markup(
+            line,
+            prefix=line[0].get("line_prefix", ""),
+            target=line[0].get("line_target"),
+        )
+        for line in lines
+    )
     body = (
         f'<!doctype html><html><head><meta charset="utf-8"><style>'
-        f"html,body{{margin:0;padding:0;width:{width}px;height:{height}px;background:{body_color};overflow:visible}}"
-        "[data-source-glyph]{position:absolute;left:0;top:0;white-space:pre;font-kerning:normal;"
+        f"html,body{{margin:0;padding:0;width:{width}px;height:{height}px;background:{body_color};overflow:visible;"
+        "text-rendering:optimizeLegibility}"
+        "[data-source-line]{position:absolute;left:0;top:0;white-space:pre;font-kerning:normal;"
         "font-variant-ligatures:normal;font-synthesis:none;letter-spacing:normal;word-spacing:0px;"
-        "text-transform:none;text-shadow:none;direction:ltr;writing-mode:horizontal-tb;line-height:normal}"
+        "text-transform:none;text-shadow:none;text-rendering:optimizeLegibility;direction:ltr;"
+        "writing-mode:horizontal-tb;line-height:normal}"
         "i{display:inline-block;width:0;height:0;padding:0;margin:0;vertical-align:baseline}"
         f"</style><script>globalThis.__native_source_font_buffers={json.dumps(faces, separators=(',', ':'))};"
-        f"</script></head><body>{''.join(spans)}</body></html>"
+        f"</script>{head}</head><body>{''.join(backgrounds)}{markup}{equations}{task_markup(tasks)}</body></html>"
     ).encode()
-    blockers.extend(
-        [
-            "actual Chromium UA-default size and contextual shaper/hinting equivalence need genuine calibration",
-            "complete consumed browser/font decoder and dyld dependency custody remains unclosed",
-        ]
-    )
+    if len(placed) != len(mapping["characters"]) or not glyphs:
+        blockers.append("complete contextual placements for every mapped Source character are required")
     base = {
         "schema_version": scene_schema,
         "projection": "source-contextual-lines-v1",
+        "paint_runtime": calibrated_runtime,
         "source_digest": source["digest"],
         "width": width,
         "height": height,
@@ -176,7 +247,10 @@ def build_source_shaped_scene(
         "observer_sha256": hashlib.sha256(observer_script.encode()).hexdigest(),
         "glyphs": glyphs,
         "source_occurrences": len(mapping["characters"]),
+        **({"navigation": mapping["navigation"]} if "navigation" in mapping else {}),
         "font_buffers": [{key: value for key, value in face.items() if key != "data"} for face in faces],
+        "equations": plan,
+        "tasks": tasks,
         "complete_outlines": complete_outlines,
         "findings": mapping["findings"],
         "blockers": blockers,
@@ -193,7 +267,7 @@ def inspect_source_shaped_ink(
     deadline: float,
 ) -> dict[str, Any]:
     """Compare complete independently shaped outline regions, never bbox contrast."""
-    from PIL import Image
+    from PIL import Image, ImageChops
 
     remaining_seconds(deadline)
     if scene["digest"] != canonical_digest({key: value for key, value in scene.items() if key != "digest"}):
@@ -208,14 +282,29 @@ def inspect_source_shaped_ink(
         reference_dom.get("ready") != "complete"
         or reference_dom.get("width") != scene["width"]
         or not isinstance(rows, list)
-        or len(rows) != len(scene["glyphs"])
     ):
         raise ValueError("actual Source contextual reference omitted complete original line occurrences")
     if max(len(reference_png), len(candidate_png)) > 64 * 1024 * 1024:
         raise ValueError("Source contextual raster exceeds its original finite byte bound")
     findings = list(scene["findings"])
     blockers = list(scene["blockers"])
+    if not scene.get("paint_runtime") or reference_dom.get("paint_runtime") != scene["paint_runtime"]:
+        blockers.append("Source glyph reference and calibrated browser have different loaded paint dependencies")
     observations = []
+    # Keep the full digest on every run while hashing each physical face once
+    # per inspection. Never share this index with another artifact or replay.
+    faces = {}
+    for face in scene["complete_outlines"]:
+        outlines = {row["glyph_id"]: row for row in face["glyphs"]}
+        if face["postscript_name"] in faces or len(outlines) != len(face["glyphs"]):
+            raise ValueError("Source contextual outline identity is ambiguous")
+        faces[face["postscript_name"]] = outlines, canonical_digest(face["glyphs"])
+
+    def difference_count(first: Image.Image, second: Image.Image, tolerance: int) -> int:
+        red, green, blue = ImageChops.difference(first, second).split()
+        maximum = ImageChops.lighter(ImageChops.lighter(red, green), blue)
+        return sum(maximum.histogram()[tolerance + 1 :])
+
     with (
         Image.open(BytesIO(reference_png)) as reference,
         Image.open(BytesIO(candidate_png)) as candidate,
@@ -229,30 +318,65 @@ def inspect_source_shaped_ink(
             reference.convert("RGB"),
             candidate.convert("RGB"),
         )
-        for source, actual in zip(scene["glyphs"], rows, strict=True):
+        math_ink, math_findings = compare_equations(
+            scene.get("equations", []),
+            reference_dom.get("equationPaint"),
+            expected_pixels,
+            actual_pixels,
+            deadline=deadline,
+        )
+        findings.extend(math_findings)
+        findings.extend(inspect_task_ink(scene.get("tasks", []), expected_pixels, actual_pixels))
+        for source, actual, native_fonts, expected_count in observed_segments(scene["glyphs"], rows):
             remaining_seconds(deadline)
             if actual["source_id"] != source["source_id"] or actual["text"] != source["character"]:
                 raise ValueError("actual Source contextual native reference reordered original text")
-            native_fonts = actual.get("platform_fonts", [])
             if len(native_fonts) != 1 or native_fonts[0]["postScriptName"] != source["postscript_name"]:
                 raise ValueError("actual Source contextual reference selected a different physical font")
-            if any(abs(a - b) > 1 / 64 for a, b in zip(actual["box"], source["box"], strict=True)):
+            shaped = source["shaped_run"]
+            count = len(shaped["glyphs"])
+            if (
+                not count
+                or native_fonts[0].get("isCustomFont") is not True
+                or type(native_fonts[0].get("glyphCount")) is not int
+                or native_fonts[0]["glyphCount"] != expected_count
+            ):
+                findings.append({"code": "html.glyph.source-contextual-face", "source_id": source["source_id"]})
+            # Check the independent advance in addition to both observed
+            # ranges and every resulting outline below.
+            scale = source["font_px"] / shaped["units_per_em"]
+            # The range ends before the shaping-only boundary space. Keep
+            # that space in both HarfBuzz and Chrome, including the CDP count.
+            visible = shaped["glyphs"]
+            if shaped.get("trailing_context") == " ":
+                if (
+                    not source["character"].endswith(" ")
+                    or not visible
+                    or visible[-1]["source_cluster"] != len(source["character"]) - 1
+                ):
+                    raise ValueError("Source kerning context lost its final space cluster")
+                visible = visible[:-1]
+            predicted = sum(g["x_advance_units"] for g in visible) * scale
+            # Per-character DOM boxes are snapped independently, while the
+            # line Range accumulates subpixel origins across its glyphs.
+            geometry_tolerance = max(2, expected_count) / 64
+            if (
+                any(not math.isfinite(v) for v in (*actual["box"], *actual["baseline"]))
+                or any(abs(a - b) > geometry_tolerance for a, b in zip(actual["box"], source["box"], strict=True))
+                or not _advance_matches(actual["box"][2], predicted, len(visible))
+            ):
                 findings.append(
                     {
                         "code": "html.glyph.source-contextual-advance",
                         "source_id": source["source_id"],
+                        "candidate": source["box"],
+                        "reference": actual["box"],
+                        "predicted_width": predicted,
                     }
                 )
-            shaped = source["shaped_run"]
-            source_outlines = next(
-                row["glyphs"]
-                for row in scene["complete_outlines"]
-                if row["postscript_name"] == source["postscript_name"]
-            )
-            outlines = {row["glyph_id"]: row for row in source_outlines}
+            outlines, outlines_digest = faces[source["postscript_name"]]
             pen_x = pen_y = 0
             regions = []
-            scale = source["font_px"] / shaped["units_per_em"]
             for glyph in shaped["glyphs"]:
                 outline = outlines[glyph["glyph_id"]]
                 bounds = outline["bounds_units"]
@@ -285,14 +409,13 @@ def inspect_source_shaped_ink(
                         }
                     )
                     continue
-                for y in range(top, bottom):
-                    remaining_seconds(deadline)
-                    for x in range(left, right):
-                        expected = cast(tuple[int, int, int], expected_pixels.getpixel((x, y)))
-                        observed = cast(tuple[int, int, int], actual_pixels.getpixel((x, y)))
-                        compared += 1
-                        ink += expected != background_rgb
-                        changed += max(abs(a - b) for a, b in zip(expected, observed, strict=True)) > 2
+                remaining_seconds(deadline)
+                box = left, top, right, bottom
+                expected = expected_pixels.crop(box)
+                observed = actual_pixels.crop(box)
+                compared += expected.width * expected.height
+                ink += difference_count(expected, Image.new("RGB", expected.size, background_rgb), 0)
+                changed += difference_count(expected, observed, 2)
             if not regions or not ink:
                 findings.append(
                     {
@@ -311,7 +434,12 @@ def inspect_source_shaped_ink(
                 {
                     "source_id": source["source_id"],
                     "font_sha256": source["font_sha256"],
-                    "complete_shaped_outlines_digest": canonical_digest(source_outlines),
+                    "complete_shaped_outlines_digest": outlines_digest,
+                    "source_advance_px": predicted,
+                    "native_advance_px": actual["box"][2],
+                    "reference_line": source.get("reference_line"),
+                    "native_line_glyphs": native_fonts[0].get("glyphCount"),
+                    "source_segment_glyphs": count,
                     "pixels_compared": compared,
                     "source_reference_ink_pixels": ink,
                     "pixels_over_error_2": changed,
@@ -320,6 +448,7 @@ def inspect_source_shaped_ink(
     base = {
         "scene_digest": scene["digest"],
         "glyphs": observations,
+        "equations": math_ink,
         "findings": findings,
         "blockers": blockers,
         "status": "fail" if findings else "blocked" if blockers else "pass",

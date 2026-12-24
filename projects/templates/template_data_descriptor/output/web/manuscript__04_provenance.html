@@ -6,8 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
   <meta name="description" content="A FAIR-style exemplar for dataset papers" />
-  <title>Data Descriptor Template: Schema, Provenance, and Release
-Readiness</title>
+  <title>Data Descriptor Template: Schema, Provenance, and Release Readiness</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -385,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -438,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -465,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -536,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -571,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -613,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -628,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -648,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -658,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -680,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -759,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -782,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -826,55 +844,22 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="5" id="sec:provenance"><span
-class="header-section-number">5</span> Provenance</h1>
-<p>Provenance records <em>how the release came to be</em>. The
-descriptor’s <code>provenance</code> list is an ordered chain of steps,
-each naming the agent responsible. fig. <a
-href="#fig:provenance_flow">3</a> renders that chain via
-<code>provenance_steps()</code> in
-<code>src/data_descriptor/figures.py</code>.</p>
+<h1 data-number="5" id="sec:provenance"><span class="header-section-number">5</span> Provenance</h1>
+<p>Provenance records <em>how the release came to be</em>. The descriptor’s <code>provenance</code> list is an ordered chain of steps, each naming the agent responsible. fig. <a href="#fig:provenance_flow">3</a> renders that chain via <code>provenance_steps()</code> in <code>src/data_descriptor/figures.py</code>.</p>
 <figure id="fig:provenance_flow">
-<a class="figure-full-size-link" href="../figures/provenance_flow.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 3, Provenance chain: the ordered steps that produced the release, from provenance_steps() ."><img src="../figures/provenance_flow.png"
-alt="4 connected boxes run left to right: collect (synthetic fixture generator) to clean (template_data_descriptor) to validate (template_data_descriptor) to package (template_data_descriptor). This is the descriptor-declared chain and does not independently verify that the steps ran." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 3: Provenance chain: the ordered
-steps that produced the release, from <code>provenance_steps()</code>.
-Each box is a declared step; the label beneath is the responsible agent.
-The chain runs left to right from raw collection to the packaged,
-metadata-only release manifest.</figcaption>
+<a class="figure-full-size-link" href="../figures/provenance_flow.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 3, Provenance chain: the ordered steps that produced the release, from provenance_steps() ."><img src="../figures/provenance_flow.png" alt="4 connected boxes run left to right: collect (synthetic fixture generator) to clean (template_data_descriptor) to validate (template_data_descriptor) to package (template_data_descriptor). This is the descriptor-declared chain and does not independently verify that the steps ran." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 3: Provenance chain: the ordered steps that produced the release, from <code>provenance_steps()</code>. Each box is a declared step; the label beneath is the responsible agent. The chain runs left to right from raw collection to the packaged, metadata-only release manifest.</figcaption>
 </figure>
-<h2 data-number="5.1" id="methods-the-provenance-chain"><span
-class="header-section-number">5.1</span> Methods: the provenance
-chain</h2>
-<p>The provenance chain is this descriptor’s methods section — it
-records the generation and processing methodology step by step. The
-shipped descriptor declares four steps:</p>
+<h2 data-number="5.1" id="methods-the-provenance-chain"><span class="header-section-number">5.1</span> Methods: the provenance chain</h2>
+<p>The provenance chain is this descriptor’s methods section — it records the generation and processing methodology step by step. The shipped descriptor declares four steps:</p>
 <ol type="1">
-<li><strong>collect</strong> — a synthetic fixture generator emits the
-deterministic measurement and subject tables.</li>
-<li><strong>clean</strong> — identifiers are normalized and the
-measurement range is bounded.</li>
-<li><strong>validate</strong> — the descriptor is checked for schema,
-constraint, and byte-level agreement; schema mismatches, constraint
-violations, and byte-level disagreement fail the stage rather than
-downgrade to warnings. Negative controls pin both halves of that
-behavior:
-<code>tests/test_verification.py::TestFileVerification::test_checksum_mismatch_detected</code>
-and <code>test_row_mismatch_detected</code> mutate real temp files and
-assert the verifier reports the mismatch instead of passing.</li>
-<li><strong>package</strong> — the metadata-only release manifest is
-emitted.</li>
+<li><strong>collect</strong> — a synthetic fixture generator emits the deterministic measurement and subject tables.</li>
+<li><strong>clean</strong> — identifiers are normalized and the measurement range is bounded.</li>
+<li><strong>validate</strong> — the descriptor is checked for schema, constraint, and byte-level agreement; schema mismatches, constraint violations, and byte-level disagreement fail the stage rather than downgrade to warnings. Negative controls pin both halves of that behavior: <code>tests/test_verification.py::TestFileVerification::test_checksum_mismatch_detected</code> and <code>test_row_mismatch_detected</code> mutate real temp files and assert the verifier reports the mismatch instead of passing.</li>
+<li><strong>package</strong> — the metadata-only release manifest is emitted.</li>
 </ol>
-<h2 data-number="5.2" id="why-depth-matters"><span
-class="header-section-number">5.2</span> Why depth matters</h2>
-<p>The validator treats provenance shorter than two steps as a warning —
-a release that records only “we have the data” but not “how it was
-produced and checked” is thinner than a reusable descriptor should be.
-The four-step chain here pairs a collection origin with an explicit
-validation and packaging trail, which is the minimum a downstream reuser
-needs to judge whether the dataset was produced the way they require.
-For a real dataset, these steps would cite concrete tools, versions, and
-operators rather than the template’s synthetic agents.</p>
+<h2 data-number="5.2" id="why-depth-matters"><span class="header-section-number">5.2</span> Why depth matters</h2>
+<p>The validator treats provenance shorter than two steps as a warning — a release that records only “we have the data” but not “how it was produced and checked” is thinner than a reusable descriptor should be. The four-step chain here pairs a collection origin with an explicit validation and packaging trail, which is the minimum a downstream reuser needs to judge whether the dataset was produced the way they require. For a real dataset, these steps would cite concrete tools, versions, and operators rather than the template’s synthetic agents.</p>
 </main>
 </body>
 </html>

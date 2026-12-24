@@ -6,8 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
   <meta name="description" content="A public exemplar for source-owned lexical composition" />
-  <title>Template Madlib: Deterministic Token Injection for Conditional
-IMRAD Manuscripts</title>
+  <title>Template Madlib: Deterministic Token Injection for Conditional IMRAD Manuscripts</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -320,8 +319,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -373,7 +371,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -400,7 +399,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -471,7 +470,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -506,12 +505,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -548,6 +553,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -563,7 +574,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -583,7 +598,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -593,7 +608,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -615,8 +634,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -694,8 +713,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -717,7 +735,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -761,45 +779,16 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="7"
-id="evaluation-gate-criteria-qa-probes-and-failure-discovery"><span
-class="header-section-number">7</span> Evaluation: Gate Criteria, QA
-Probes, and Failure Discovery</h1>
-<p>The evaluation section is configured to name readiness criteria,
-connect criteria to artifacts, separate local checks from publication
-readiness, and make failure probes visible. The local readiness surface
-is not a human preference score; it is a set of deterministic checks
-that connect generated manuscript claims to source files and pipeline
-gates.</p>
-<p>The active criteria use analysis, copy, pytest, validation as gate
-labels and inspect artifacts such as token-injection flow, quality-gate
-matrix, configured-field figures. A passing run means the exemplar is
-locally render-ready: placeholders resolve, token provenance is present,
-figure references are registered, evidence scanning has not found
-unsupported numbers, and project design overlays remain internally
-consistent.</p>
-<p>That readiness is deliberately narrower than publication readiness. A
-local pass does not imply reader-preference results or empirical
-validation. It means the tracked project tree can regenerate the
-committed artifact surface through its declared pipeline.</p>
-<p>The QA probes are Method row completeness, Field-origin visibility,
-Placeholder survival, Provenance completeness, Section-switch
-observability, Figure registry coverage, Method-figure alignment,
-Evidence cleanliness, Fork readiness, Copied-output parity, Digest
-invariant review, Claim-ledger alignment, Review packet completeness,
-Fork migration sufficiency. They are phrased as questions so they can be
-reused by reviewers and by forks of the exemplar: did the placeholder
-disappear, did the provenance survive, did the figure registry cover
-every reference, and did copied outputs preserve the same evidence
-surface that validation inspected?</p>
+<h1 data-number="7" id="evaluation-gate-criteria-qa-probes-and-failure-discovery"><span class="header-section-number">7</span> Evaluation: Gate Criteria, QA Probes, and Failure Discovery</h1>
+<p>The evaluation section is configured to name readiness criteria, connect criteria to artifacts, separate local checks from publication readiness, and make failure probes visible. The local readiness surface is not a human preference score; it is a set of deterministic checks that connect generated manuscript claims to source files and pipeline gates.</p>
+<p>The active criteria use analysis, copy, pytest, validation as gate labels and inspect artifacts such as token-injection flow, quality-gate matrix, configured-field figures. A passing run means the exemplar is locally render-ready: placeholders resolve, token provenance is present, figure references are registered, evidence scanning has not found unsupported numbers, and project design overlays remain internally consistent.</p>
+<p>That readiness is deliberately narrower than publication readiness. A local pass does not imply reader-preference results or empirical validation. It means the tracked project tree can regenerate the committed artifact surface through its declared pipeline.</p>
+<p>The QA probes are Method row completeness, Field-origin visibility, Placeholder survival, Provenance completeness, Section-switch observability, Figure registry coverage, Method-figure alignment, Evidence cleanliness, Fork readiness, Copied-output parity, Digest invariant review, Claim-ledger alignment, Review packet completeness, Fork migration sufficiency. They are phrased as questions so they can be reused by reviewers and by forks of the exemplar: did the placeholder disappear, did the provenance survive, did the figure registry cover every reference, and did copied outputs preserve the same evidence surface that validation inspected?</p>
 <figure id="fig:quality-gate-matrix">
-<a class="figure-full-size-link" href="../figures/quality_gate_matrix.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 8, Quality gate matrix"><img src="../figures/quality_gate_matrix.png"
-alt="Three declaration panels list configured review surfaces. Evaluation criteria (7): Placeholder resolution, Token provenance coverage, Figure registry integrity, Evidence registry cleanliness, Copied-output readiness, Reviewer packet completeness, Method-invariant traceability. QA probes (14): Method row completeness, Field-origin visibility, Placeholder survival, Provenance completeness, Section-switch observability, Figure registry coverage, Method-figure alignment, Evidence cleanliness, Fork readiness, Copied-output parity, Digest invariant review, Claim-ledger alignment, Review packet completeness, Fork migration sufficiency. Failure modes (13): Unresolved placeholder, Overclaimed generated prose, Config-source drift, Figure provenance gap, Domain misuse, Method row drift, Field-origin opacity, Visual-method mismatch, Fork without validators, Digest invariant drift, Claim ledger omission, Review packet incompleteness, Fork migration ambiguity. These are configured gates and failure boundaries, not results showing that the gates passed." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 8: Quality gate
-matrix</figcaption>
+<a class="figure-full-size-link" href="../figures/quality_gate_matrix.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 8, Quality gate matrix"><img src="../figures/quality_gate_matrix.png" alt="Three declaration panels list configured review surfaces. Evaluation criteria (7): Placeholder resolution, Token provenance coverage, Figure registry integrity, Evidence registry cleanliness, Copied-output readiness, Reviewer packet completeness, Method-invariant traceability. QA probes (14): Method row completeness, Field-origin visibility, Placeholder survival, Provenance completeness, Section-switch observability, Figure registry coverage, Method-figure alignment, Evidence cleanliness, Fork readiness, Copied-output parity, Digest invariant review, Claim-ledger alignment, Review packet completeness, Fork migration sufficiency. Failure modes (13): Unresolved placeholder, Overclaimed generated prose, Config-source drift, Figure provenance gap, Domain misuse, Method row drift, Field-origin opacity, Visual-method mismatch, Fork without validators, Digest invariant drift, Claim ledger omission, Review packet incompleteness, Fork migration ambiguity. These are configured gates and failure boundaries, not results showing that the gates passed." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 8: Quality gate matrix</figcaption>
 </figure>
-<h2 data-number="7.1" id="evaluation-criteria"><span
-class="header-section-number">7.1</span> Evaluation Criteria</h2>
+<h2 data-number="7.1" id="evaluation-criteria"><span class="header-section-number">7.1</span> Evaluation Criteria</h2>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
 <colgroup>
 <col style="width: 22%" />
@@ -818,60 +807,49 @@ class="header-section-number">7.1</span> Evaluation Criteria</h2>
 <tbody>
 <tr>
 <td>Placeholder resolution</td>
-<td>No unresolved uppercase manuscript placeholders remain in
-output/manuscript or rendered web output.</td>
-<td>tests/test_manuscript_variables.py and rg unresolved-token
-scan.</td>
+<td>No unresolved uppercase manuscript placeholders remain in output/manuscript or rendered web output.</td>
+<td>tests/test_manuscript_variables.py and rg unresolved-token scan.</td>
 <td><code>pytest</code></td>
 </tr>
 <tr>
 <td>Token provenance coverage</td>
-<td>Every selected token maps to category, selected value, section, and
-config pointer.</td>
-<td>output/reports/injection_trace.json and
-output/data/token_inventory.json.</td>
+<td>Every selected token maps to category, selected value, section, and config pointer.</td>
+<td>output/reports/injection_trace.json and output/data/token_inventory.json.</td>
 <td><code>analysis</code></td>
 </tr>
 <tr>
 <td>Figure registry integrity</td>
-<td>Every referenced figure label is present in
-output/figures/figure_registry.json.</td>
+<td>Every referenced figure label is present in output/figures/figure_registry.json.</td>
 <td>scripts/pipeline/stage_04_validate.py figure registry check.</td>
 <td><code>validation</code></td>
 </tr>
 <tr>
 <td>Evidence registry cleanliness</td>
-<td>Generated manuscript numbers and claims pass the project evidence
-registry.</td>
+<td>Generated manuscript numbers and claims pass the project evidence registry.</td>
 <td>output/reports/evidence_registry.json.</td>
 <td><code>validation</code></td>
 </tr>
 <tr>
 <td>Copied-output readiness</td>
-<td>PDF, HTML, slides, figures, data, and reports copy into
-output/templates/template_madlib.</td>
+<td>PDF, HTML, slides, figures, data, and reports copy into output/templates/template_madlib.</td>
 <td>scripts/pipeline/stage_05_copy.py output statistics.</td>
 <td><code>copy</code></td>
 </tr>
 <tr>
 <td>Reviewer packet completeness</td>
-<td>Hydrated Markdown, rendered PDF, web output, slides, figures, data,
-reports, validation results, and copy statistics are all present for
-review.</td>
+<td>Hydrated Markdown, rendered PDF, web output, slides, figures, data, reports, validation results, and copy statistics are all present for review.</td>
 <td>Stage 04 validation report and Stage 05 output_statistics.json.</td>
 <td><code>copy</code></td>
 </tr>
 <tr>
 <td>Method-invariant traceability</td>
-<td>Token choices can be explained only by seed, slot, category,
-ordinal, and ordered category inventory.</td>
+<td>Token choices can be explained only by seed, slot, category, ordinal, and ordered category inventory.</td>
 <td>tests/test_tokens.py and generated Methods digest prose.</td>
 <td><code>pytest</code></td>
 </tr>
 </tbody>
 </table></div>
-<h2 data-number="7.2" id="quality-probes"><span
-class="header-section-number">7.2</span> Quality Probes</h2>
+<h2 data-number="7.2" id="quality-probes"><span class="header-section-number">7.2</span> Quality Probes</h2>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
 <colgroup>
 <col style="width: 25%" />
@@ -890,55 +868,44 @@ class="header-section-number">7.2</span> Quality Probes</h2>
 <tbody>
 <tr>
 <td>Method row completeness</td>
-<td>Does the protocol table cover schema intake, token planning,
-composition, figures, validation, copy, and review handoff?</td>
-<td>method_protocol includes rows for every major pipeline
-responsibility.</td>
+<td>Does the protocol table cover schema intake, token planning, composition, figures, validation, copy, and review handoff?</td>
+<td>method_protocol includes rows for every major pipeline responsibility.</td>
 <td><code>manuscript/config.yaml and output/data/section_plan.json</code></td>
 </tr>
 <tr>
 <td>Field-origin visibility</td>
-<td>Can a reviewer tell which visible fields were authored and which
-were defaulted?</td>
-<td>Configured-field inventory and summary tables report explicit and
-defaulted paths.</td>
+<td>Can a reviewer tell which visible fields were authored and which were defaulted?</td>
+<td>Configured-field inventory and summary tables report explicit and defaulted paths.</td>
 <td><code>output/data/configured_field_inventory.json</code></td>
 </tr>
 <tr>
 <td>Placeholder survival</td>
 <td>Did any source token survive hydration?</td>
-<td>No uppercase placeholders are found in generated manuscript or web
-files.</td>
+<td>No uppercase placeholders are found in generated manuscript or web files.</td>
 <td><code>output/manuscript and output/web</code></td>
 </tr>
 <tr>
 <td>Provenance completeness</td>
-<td>Can every selected token be traced to a category, section, value,
-and config key?</td>
-<td>The injection trace and token inventory contain one row for each
-generated token.</td>
+<td>Can every selected token be traced to a category, section, value, and config key?</td>
+<td>The injection trace and token inventory contain one row for each generated token.</td>
 <td><code>output/reports/injection_trace.json</code></td>
 </tr>
 <tr>
 <td>Section-switch observability</td>
 <td>Does a disabled section resolve to a visible explanation?</td>
-<td>Disabled section bodies cite their controlling section
-condition.</td>
+<td>Disabled section bodies cite their controlling section condition.</td>
 <td><code>output/data/section_plan.json</code></td>
 </tr>
 <tr>
 <td>Figure registry coverage</td>
-<td>Does every manuscript figure reference have a generated registry
-entry?</td>
+<td>Does every manuscript figure reference have a generated registry entry?</td>
 <td>Figure registry validation passes.</td>
 <td><code>output/figures/figure_registry.json</code></td>
 </tr>
 <tr>
 <td>Method-figure alignment</td>
-<td>Do method figures describe generated data rather than decorative or
-unsupported claims?</td>
-<td>Figure registry captions, nonblank PNG tests, and manual visual QA
-align with artifact data.</td>
+<td>Do method figures describe generated data rather than decorative or unsupported claims?</td>
+<td>Figure registry captions, nonblank PNG tests, and manual visual QA align with artifact data.</td>
 <td><code>output/figures</code></td>
 </tr>
 <tr>
@@ -949,50 +916,38 @@ align with artifact data.</td>
 </tr>
 <tr>
 <td>Fork readiness</td>
-<td>Does the authoring contract tell downstream forks what to extend
-before adding domain claims?</td>
-<td>Authoring obligations cite config diffs, claim ledger updates,
-validators, and full reruns.</td>
+<td>Does the authoring contract tell downstream forks what to extend before adding domain claims?</td>
+<td>Authoring obligations cite config diffs, claim ledger updates, validators, and full reruns.</td>
 <td><code>output/manuscript/10_authoring_contract.md</code></td>
 </tr>
 <tr>
 <td>Copied-output parity</td>
-<td>Did copied deliverables preserve the validated project output
-surface?</td>
-<td>Copy-stage statistics include PDF, HTML, slides, figures, data, and
-reports.</td>
+<td>Did copied deliverables preserve the validated project output surface?</td>
+<td>Copy-stage statistics include PDF, HTML, slides, figures, data, and reports.</td>
 <td><code>output/templates/template_madlib</code></td>
 </tr>
 <tr>
 <td>Digest invariant review</td>
-<td>Are the allowed token-selection inputs documented and protected by
-tests?</td>
-<td>Methods prose names the digest inputs and token tests prove
-seed/category sensitivity.</td>
+<td>Are the allowed token-selection inputs documented and protected by tests?</td>
+<td>Methods prose names the digest inputs and token tests prove seed/category sensitivity.</td>
 <td><code>src/template_madlib/tokens.py and output/manuscript/02_methodology.md</code></td>
 </tr>
 <tr>
 <td>Claim-ledger alignment</td>
-<td>Do method and documentation claims point to config, source,
-generated artifacts, or explicit non-claim boundaries?</td>
-<td>Claim-ledger rows cover expanded method protocol and fork-validator
-boundaries.</td>
+<td>Do method and documentation claims point to config, source, generated artifacts, or explicit non-claim boundaries?</td>
+<td>Claim-ledger rows cover expanded method protocol and fork-validator boundaries.</td>
 <td><code>data/claim_ledger.yaml</code></td>
 </tr>
 <tr>
 <td>Review packet completeness</td>
-<td>Can a reviewer inspect every output surface needed to audit the
-method?</td>
-<td>Copied outputs include manuscript, web, slides, figures, data,
-reports, validation, and copy statistics.</td>
+<td>Can a reviewer inspect every output surface needed to audit the method?</td>
+<td>Copied outputs include manuscript, web, slides, figures, data, reports, validation, and copy statistics.</td>
 <td><code>output/templates/template_madlib and output/reports/output_statistics.json</code></td>
 </tr>
 <tr>
 <td>Fork migration sufficiency</td>
-<td>Does the documentation tell forks which surfaces to change before
-adding domain claims?</td>
-<td>README, STANDALONE, manuscript README, and Authoring Contract list
-config, source, test, validator, and claim-ledger obligations.</td>
+<td>Does the documentation tell forks which surfaces to change before adding domain claims?</td>
+<td>README, STANDALONE, manuscript README, and Authoring Contract list config, source, test, validator, and claim-ledger obligations.</td>
 <td><code>README.md, STANDALONE.md, manuscript/README.md, and output/manuscript/10_authoring_contract.md</code></td>
 </tr>
 </tbody>

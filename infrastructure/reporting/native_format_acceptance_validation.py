@@ -31,7 +31,7 @@ from infrastructure.reporting.native_format_acceptance_evidence import (
     _pipeline,
     _process,
     _raster,
-    _tool,
+    _tools,
 )
 from infrastructure.reporting.native_format_content_contracts import compile_pdf_content_contract
 from infrastructure.reporting.native_format_pdf_oracles import inspect_pdf_content
@@ -129,7 +129,7 @@ def validate_native_conformance(
         or current_source is None
     ):
         raise ValueError("native Current Office tuple did not close once under its genuine Source scope")
-    directory = reader.root / ".pipeline" / f"native-office-reader-{uuid4().hex}"
+    directory = reader.root / "output" / "readiness" / f"native-office-reader-{uuid4().hex}"
     with office_current_reader_context(
         operation,
         selection,
@@ -144,6 +144,7 @@ def validate_native_conformance(
             reader,
             office_context=office_context,
             office_current=office_current[0],
+            observer_nominees=observer_nominees,
             renderer_current=renderer_current[0],
             current_comparison=current_comparisons[0],
             oracle_phases=oracle_phases,
@@ -164,6 +165,7 @@ def _validate_native_conformance(
     *,
     office_context: OfficeCurrentReaderContext,
     office_current: CurrentOfficeCohorts,
+    observer_nominees: Mapping[str, Path | None],
     renderer_current: RendererScopeReplay,
     current_comparison: dict[str, Any],
     oracle_phases: list[NativeOraclePhase],
@@ -280,7 +282,8 @@ def _validate_native_conformance(
 
     process_record = _file(details.get("process_artifact"), reader).json_object()
     _process(process_record, nonce, command, code)
-    validate_native_worker_process(specification, process_record, raw, hosted_origin=reader.hosted_origin)
+    hosted_origin = reader.hosted_origin if reader.hosted_origin is not None else operation.publication
+    validate_native_worker_process(specification, process_record, raw, hosted_origin=hosted_origin)
     from infrastructure.reporting.native_full_worker_pdfium_replay import (
         validate_full_worker_pdfium_event,
     )
@@ -317,18 +320,17 @@ def _validate_native_conformance(
     tool_bindings = raw.get("tool_artifacts")
     if not isinstance(tool_bindings, list) or len(tool_bindings) != len(version_requests):
         raise ValueError("native execution omitted required actual version probes")
-    versions = {
-        name: _tool(
-            tool_bindings[index],
-            reader,
-            nonce,
-            name,
-            f"tool-version-{index}",
-            arguments,
-        )
-        for index, (name, arguments) in enumerate(version_requests)
-    }
+    version_tools = _tools(
+        reader,
+        nonce,
+        *(
+            (tool_bindings[index], name, f"tool-version-{index}", arguments)
+            for index, (name, arguments) in enumerate(version_requests)
+        ),
+    )
+    versions = {name: tool for (name, _), tool in zip(version_requests, version_tools, strict=True)}
     from infrastructure.reporting.native_office_scope_cohorts import replay_office_scope_cohorts
+    from infrastructure.reporting.native_current_epub_engine_data import _current_tool_selection
 
     details["office_diagram_cohorts"] = replay_office_scope_cohorts(
         reader,
@@ -341,6 +343,15 @@ def _validate_native_conformance(
         native_environment_for_replay(reader.root),
         requirement.formats,
         requirement.scope,
+        # The reader has its own executable nominees. The positive runs against
+        # the Original package, so its frozen bundle belongs to that tree.
+        observer_tools=_current_tool_selection(
+            requirement.scope,
+            specification,
+            reader.root,
+            epubcheck_jar=observer_nominees["epubcheck_jar"],
+            java_executable=observer_nominees["java_executable"],
+        ),
     )
     contract = native_artifact_contract(reader.root, requirement.scope, requirement.formats, reader)
     rows = raw.get("artifacts")
@@ -368,7 +379,7 @@ def _validate_native_conformance(
         ):
             raise ValueError("whole PDF original observations belong to a different evidence attempt")
         replay_env = native_environment_for_replay(reader.root)
-        cohort = replay_whole_pdf_cohort(
+        cohort, control_reference = replay_whole_pdf_cohort(
             reader.root,
             requirement.scope,
             requirement.formats,
@@ -387,6 +398,7 @@ def _validate_native_conformance(
             requirement.formats,
             {"path": controls_file.relative, "sha256": controls_file.sha256},
             reader,
+            cohort=control_reference,
             env=replay_env,
             deadline=deadline,
         )
@@ -397,6 +409,12 @@ def _validate_native_conformance(
         whole_pdf = (cohort, controls)
     elif raw["whole_pdf_cohort"] is not None or raw["whole_pdf_source_controls"] is not None:
         raise ValueError("non-PDF native contract contains unadmitted whole PDF observations")
+    from infrastructure.reporting.native_slide_tex_source import cohort_slide_numbers
+
+    numbers = cohort_slide_numbers(whole_pdf, reader, scope=requirement.scope, run_id=nonce, deadline=deadline)
+    from infrastructure.reporting.native_html_parse_cohort import HTMLParseCohort
+
+    html_parses = HTMLParseCohort(contract, directory)
     checked_observers: list[dict[str, Any]] = []
     for ordinal, (row, obligation) in enumerate(zip(rows, contract, strict=True)):
         if not isinstance(row, dict) or any(
@@ -454,6 +472,8 @@ def _validate_native_conformance(
             source_reference=operation.source.reference,
             verify_source_correspondence=operation.source.verify_correspondence,
             office_mermaid_runtime=office_context.runtime_for(observer, reader, ordinal=ordinal, run_id=nonce),
+            source_reference_numbers=numbers,
+            html_parses=html_parses,
             original_worker_pid=raw["pid"],
             original_worker_platform=raw["host_before"]["system"],
         )
@@ -463,6 +483,7 @@ def _validate_native_conformance(
         expected_blockers.extend(
             {"tool": f"native source oracle {obligation.id}", "reason": reason} for reason in result["residuals"]
         )
+    html_parses.finish()
     expected_blockers.extend(whole_pdf_blockers)
     if requirement.scope == "templates/template_pitch_deck":
         from infrastructure.reporting.native_projection_source_dispatch import inspect_admitted_pitch_pairs

@@ -39,7 +39,7 @@ from infrastructure.project.public_reference_git import (
     inventory,
     remaining,
 )
-from infrastructure.project.public_source_body_admission import FixtureAdmission, admit_source_fixtures
+from infrastructure.project.public_source_body_admission import FixtureAdmission, admit_source_fixture_subset
 from infrastructure.project.public_scope import PUBLIC_PROJECT_NAMES
 from infrastructure.reporting.native_projection_contracts import (
     ProjectionSourceUnsupported,
@@ -260,7 +260,7 @@ def _verify_current_source_modes(
     root: Path, reader: SnapshotReader, git: GitReference, records: SourceRecords, deadline: float
 ) -> FixtureAdmission:
     """Census current fixture DATA before checking raw-Git or declared modes."""
-    fixtures = admit_source_fixtures(root, reader, git, deadline)
+    fixtures = admit_source_fixture_subset(root, reader, git, deadline)
     fixture_files = dict(fixtures.files)
     blobs = committed_blobs(git)
     for relative, kind, _ in records:
@@ -314,12 +314,14 @@ class NativeSourceContext:
             actual = self.current_source_reader.snapshots.get(root / relative)
             if actual is None or actual.content != self.reference.read(relative):
                 raise ValueError("native current mirror source bytes differ from admitted original source")
+        # Close the fixture census before the full source and artifact guards.
+        # The fixture reader holds only its own manifests, seeds and groups.
+        fixtures.verify(deadline)
         if not self.current_source_reader.unchanged() or not current_reader.unchanged():
             raise ValueError("native current source/artifact snapshots changed during correspondence")
         if _physical_directory(root) != self.bindings.current_root_identity:
             raise ValueError("native current mirror was replaced during correspondence")
         _verify_source_directory_identities(self.current_source_directories, deadline)
-        fixtures.verify(deadline)
         remaining(deadline)
 
     def verify_correspondence(
@@ -329,9 +331,42 @@ class NativeSourceContext:
         current_reader: SnapshotReader,
         deadline: float,
     ) -> None:
-        """Fit SourceCorrespondence without a no-op or output-derived authority."""
-        with self._correspondence_guard(reference, current_root, current_reader, deadline):
-            pass
+        """Take a fresh point observation when there is no intervening work to bracket.
+
+        Bracket a complete reference check with both current Git observations.
+        The reference checks its physical files before and after its own Git,
+        inventory and SDK checks. No DATA work or caller runs between them.
+        The final physical mirror census follows the last Git command. Use
+        the separate two-sided guard for an interval of work.
+        """
+        bindings = self._check_coordinates(reference, current_root, current_reader, deadline)
+        _verify_selected_sdk(bindings, self.fresh_pycache_prefix)
+        before_git = inventory(current_root, bindings.expected_commit, deadline)
+        if before_git != reference.git:
+            raise ValueError("native current mirror Root/index/pin membership differs from admitted original source")
+        reference.verify_unchanged(deadline=deadline)
+        _verify_selected_sdk(bindings, self.fresh_pycache_prefix)
+        if inventory(current_root, bindings.expected_commit, deadline) != before_git:
+            raise ValueError("native current mirror Git custody changed during closing source/SDK checks")
+        self._verify_current_source(current_reader, deadline)
+        if self._check_coordinates(reference, current_root, current_reader, deadline) is not bindings:
+            raise ValueError("native source correspondence binding changed during verification")
+        remaining(deadline)
+
+    def _check_coordinates(
+        self, reference: PublicReference, current_root: Path, current_reader: SnapshotReader, deadline: float
+    ) -> NativeExternalSourceBindings:
+        remaining(deadline)
+        bindings = self.bindings
+        if (
+            reference is not self.reference
+            or current_root != bindings.current_root
+            or current_reader.root != current_root
+        ):
+            raise ValueError("native source correspondence was supplied a different original/current binding")
+        if _physical_directory(current_root) != bindings.current_root_identity:
+            raise ValueError("native current mirror root was physically replaced")
+        return bindings
 
     @contextmanager
     def _correspondence_guard(
@@ -346,16 +381,7 @@ class NativeSourceContext:
         Each invocation opens and closes the complete original correspondence.
         No verified token, caller-selected callback or reusable result is yielded.
         """
-        remaining(deadline)
-        bindings = self.bindings
-        if (
-            reference is not self.reference
-            or current_root != bindings.current_root
-            or current_reader.root != current_root
-        ):
-            raise ValueError("native source correspondence was supplied a different original/current binding")
-        if _physical_directory(current_root) != bindings.current_root_identity:
-            raise ValueError("native current mirror root was physically replaced")
+        bindings = self._check_coordinates(reference, current_root, current_reader, deadline)
         _verify_selected_sdk(bindings, self.fresh_pycache_prefix)
         reference.verify_unchanged(deadline=deadline)
         before_git = inventory(current_root, bindings.expected_commit, deadline)
@@ -469,7 +495,10 @@ def admit_external_native_source(
         source_directories,
         fresh_pycache_prefix,
     )
-    context.verify_correspondence(reference, bindings.current_root, context.current_source_reader, deadline)
+    # Establish current file identities before the closing Git checks.
+    # Later point observations check those same held identities.
+    with context._correspondence_guard(reference, bindings.current_root, context.current_source_reader, deadline):
+        pass
     return context
 
 

@@ -6,8 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
   <meta name="description" content="A FAIR-style exemplar for dataset papers" />
-  <title>Data Descriptor Template: Schema, Provenance, and Release
-Readiness</title>
+  <title>Data Descriptor Template: Schema, Provenance, and Release Readiness</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -385,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -438,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -465,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -536,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -571,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -613,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -628,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -648,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -658,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -680,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -759,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -782,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -826,87 +844,27 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="6" id="sec:quality"><span
-class="header-section-number">6</span> Quality validation</h1>
-<p>The quality gate is what separates a descriptor that merely
-<em>claims</em> to describe a dataset from one that <em>provably</em>
-does. It has two layers: structural validation of the descriptor, and
-byte-level reconciliation of the descriptor against the files it
-names.</p>
-<h2 data-number="6.1" id="the-validation-gate-reacts-to-defects"><span
-class="header-section-number">6.1</span> The validation gate reacts to
-defects</h2>
-<p><code>validate_descriptor()</code> emits severity-tagged findings for
-missing required keys, unsafe or duplicate file paths, malformed
-checksums, unknown media types, duplicate or malformed fields,
-constraint violations, missing primary keys, and thin provenance.
-<code>build_descriptor_report()</code> folds these into a readiness
-score, penalising each error and warning.</p>
-<p>To show the gate is not vacuous, fig. <a
-href="#fig:quality_gate">4</a> compares the shipped fixture against a
-deliberately-perturbed copy produced by
-<code>demo_broken_descriptor()</code> (which strips the license,
-corrupts a checksum, zeroes a row count, and removes a unit). The clean
-fixture produces zero findings; the perturbed demo produces several
-errors and warnings.</p>
+<h1 data-number="6" id="sec:quality"><span class="header-section-number">6</span> Quality validation</h1>
+<p>The quality gate is what separates a descriptor that merely <em>claims</em> to describe a dataset from one that <em>provably</em> does. It has two layers: structural validation of the descriptor, and byte-level reconciliation of the descriptor against the files it names.</p>
+<h2 data-number="6.1" id="the-validation-gate-reacts-to-defects"><span class="header-section-number">6.1</span> The validation gate reacts to defects</h2>
+<p><code>validate_descriptor()</code> emits severity-tagged findings for missing required keys, unsafe or duplicate file paths, malformed checksums, unknown media types, duplicate or malformed fields, constraint violations, missing primary keys, and thin provenance. <code>build_descriptor_report()</code> folds these into a readiness score, penalising each error and warning.</p>
+<p>To show the gate is not vacuous, fig. <a href="#fig:quality_gate">4</a> compares the shipped fixture against a deliberately-perturbed copy produced by <code>demo_broken_descriptor()</code> (which strips the license, corrupts a checksum, zeroes a row count, and removes a unit). The clean fixture produces zero findings; the perturbed demo produces several errors and warnings.</p>
 <figure id="fig:quality_gate">
-<a class="figure-full-size-link" href="../figures/quality_gate.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 4, Quality gate: validation findings by severity"><img src="../figures/quality_gate.png"
-alt="Grouped bars compare validation findings. Supplied descriptor: 0 errors and 0 warnings. Deliberately perturbed control: 3 errors and 3 warnings. The control is synthetic and demonstrates gate sensitivity; it is not an empirical data-quality estimate." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 4: Quality gate: validation
-findings by severity for the clean fixture descriptor (left, zero
-findings) versus a deliberately-broken demonstration copy (right). The
-demonstration perturbation is clearly named in code and never treated as
-real data — it exists only to prove the gate reacts. Counts come from
-<code>severity_counts()</code>.</figcaption>
+<a class="figure-full-size-link" href="../figures/quality_gate.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 4, Quality gate: validation findings by severity"><img src="../figures/quality_gate.png" alt="Grouped bars compare validation findings. Supplied descriptor: 0 errors and 0 warnings. Deliberately perturbed control: 3 errors and 3 warnings. The control is synthetic and demonstrates gate sensitivity; it is not an empirical data-quality estimate." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 4: Quality gate: validation findings by severity for the clean fixture descriptor (left, zero findings) versus a deliberately-broken demonstration copy (right). The demonstration perturbation is clearly named in code and never treated as real data — it exists only to prove the gate reacts. Counts come from <code>severity_counts()</code>.</figcaption>
 </figure>
-<h2 data-number="6.2" id="descriptorfile-verification"><span
-class="header-section-number">6.2</span> Descriptor↔︎file
-verification</h2>
-<p>A checksum is only meaningful if something checks it.
-<code>verify_descriptor_files()</code> recomputes the sha256 digest and
-data-row count of every declared file that is present on disk and
-compares them to the descriptor’s declarations, reporting each file as
-<code>verified</code>, <code>checksum_mismatch</code>,
-<code>row_mismatch</code>, or <code>absent</code>. Files a descriptor
-references but does not bundle are reported as <code>absent</code>
-rather than as failures — verification is asserted only for bytes that
-are actually present, which is what makes the metadata-only release
-boundary honest.</p>
-<p>fig. <a href="#fig:checksum_verification">5</a> shows this
-reconciliation for the shipped fixture: both files verify, declared and
-actual row counts agree, and each recomputed checksum matches its
-declaration, so the readiness score is unpenalised.</p>
+<h2 data-number="6.2" id="checking-the-descriptor-against-its-files"><span class="header-section-number">6.2</span> Checking the descriptor against its files</h2>
+<p>A checksum is only meaningful if something checks it. <code>verify_descriptor_files()</code> recomputes the sha256 digest and data-row count of every declared file that is present on disk and compares them to the descriptor’s declarations, reporting each file as <code>verified</code>, <code>checksum_mismatch</code>, <code>row_mismatch</code>, or <code>absent</code>. Files a descriptor references but does not bundle are reported as <code>absent</code> rather than as failures — verification is asserted only for bytes that are actually present, which is what makes the metadata-only release boundary honest.</p>
+<p>fig. <a href="#fig:checksum_verification">5</a> shows this reconciliation for the shipped fixture: both files verify, declared and actual row counts agree, and each recomputed checksum matches its declaration, so the readiness score is unpenalised.</p>
 <figure id="fig:checksum_verification">
-<a class="figure-full-size-link" href="../figures/checksum_verification.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 5, Descriptor↔︎file verification: declared versus recomputed row counts"><img src="../figures/checksum_verification.png"
-alt="2-row descriptor-to-file verification table: fixtures/measurements.csv: declared rows 12, actual rows 12, checksum match, status verified; fixtures/subjects.csv: declared rows 6, actual rows 6, checksum match, status verified. Descriptor readiness is 1.000; this is release-readiness evidence, not a scientific quality score." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 5: Descriptor↔︎file verification:
-declared versus recomputed row counts and checksum agreement per file,
-from <code>verify_descriptor_files()</code>. Both shipped fixture files
-verify against their bytes on disk; the title reports the descriptor’s
-readiness score. If a fixture file were edited without updating the
-descriptor, the corresponding row would flip to a mismatch status and
-the test suite would fail.</figcaption>
+<a class="figure-full-size-link" href="../figures/checksum_verification.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 5, The chart compares declared and recomputed row counts"><img src="../figures/checksum_verification.png" alt="2-row descriptor-to-file verification table: fixtures/measurements.csv: declared rows 12, actual rows 12, checksum match, status verified; fixtures/subjects.csv: declared rows 6, actual rows 6, checksum match, status verified. Descriptor readiness is 1.000; this is release-readiness evidence, not a scientific quality score." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 5: The chart compares declared and recomputed row counts and shows whether each checksum matches, using <code>verify_descriptor_files()</code>. Both fixture files match the descriptor. The title reports its readiness score. Editing a file without updating the descriptor would mark its row as a mismatch and fail the test suite.</figcaption>
 </figure>
-<h2 data-number="6.3" id="machine-readable-release-manifest"><span
-class="header-section-number">6.3</span> Machine-readable release
-manifest</h2>
-<p>The release manifest records the schema fingerprint, per-file
-checksums and row counts, field constraints, provenance steps, and the
-readiness verdict.</p>
-<p><code>build_release_bundle_manifest()</code> produces this
-deterministic JSON-ready record without including the dataset bytes. The
-<a
-href="https://github.com/docxology/template/blob/main/projects/templates/template_data_descriptor/scripts/generate_release_artifacts.py"><code>scripts/generate_release_artifacts.py</code></a>
-script writes the manifest, readiness report, and constraint summary to
-<code>output/reports/</code> for pre-publication review.</p>
-<h2 data-number="6.4" id="validation-evidence"><span
-class="header-section-number">6.4</span> Validation evidence</h2>
-<p>Every capability above is exercised by the zero-mock
-<code>tests/</code> suite: structural validation and negative controls,
-order-independent schema fingerprints, byte-level verification against
-real temporary files, figure-data preparation, and an integration test
-that runs the figure script end to end and asserts real PNGs are
-written. Coverage exceeds the 90% project gate with no mocks.</p>
+<h2 data-number="6.3" id="machine-readable-release-manifest"><span class="header-section-number">6.3</span> Machine-readable release manifest</h2>
+<p>The release manifest records the schema fingerprint, per-file checksums and row counts, field constraints, provenance steps, and the readiness verdict.</p>
+<p><code>build_release_bundle_manifest()</code> produces this deterministic JSON-ready record without including the dataset bytes. The <a href="https://github.com/docxology/template/blob/main/projects/templates/template_data_descriptor/scripts/generate_release_artifacts.py"><code>scripts/generate_release_artifacts.py</code></a> script writes the manifest, readiness report, and constraint summary to <code>output/reports/</code> for pre-publication review.</p>
+<h2 data-number="6.4" id="validation-evidence"><span class="header-section-number">6.4</span> Validation evidence</h2>
+<p>Every capability above is exercised by the zero-mock <code>tests/</code> suite: structural validation and negative controls, order-independent schema fingerprints, byte-level verification against real temporary files, figure-data preparation, and an integration test that runs the figure script end to end and asserts real PNGs are written. Coverage exceeds the 90% project gate with no mocks.</p>
 </main>
 </body>
 </html>

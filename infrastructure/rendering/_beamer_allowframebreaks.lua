@@ -60,6 +60,14 @@ local function flat_rows(rows, columns)
   return true
 end
 
+local function evidence_marker(inline)
+  -- This writer variable is set only by the independent marked-source job.
+  -- Neither ordinary RawInline TeX nor authored metadata enables the mode.
+  return tostring(PANDOC_WRITER_OPTIONS.variables['template-native-markers']) == 'mcid'
+      and inline.format == 'tex' and (inline.text == '\\special{pdf:code EMC}'
+      or inline.text:match('^\\special{pdf:code /Span <</MCID %d+>> BDC}$'))
+end
+
 local function inline_chars(inlines)
   local n = 0
   for _, inline in ipairs(inlines) do
@@ -70,7 +78,7 @@ local function inline_chars(inlines)
     elseif inline.t == 'Cite' then
       n = n + 18
     elseif inline.t == 'RawInline' then
-      n = n + 10
+      if not evidence_marker(inline) then n = n + 10 end
     elseif inline.t == 'Math' then
       n = n + 8
     elseif inline.t == 'Emph' or inline.t == 'Strong' or inline.t == 'Link'

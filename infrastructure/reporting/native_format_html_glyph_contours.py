@@ -13,19 +13,27 @@ from infrastructure.core.pipeline.fingerprints import canonical_digest
 from infrastructure.reporting.native_format_acceptance_contracts import (
     native_deadline_guard,
 )
-from infrastructure.reporting.release_readiness_snapshot import json_object_from_bytes
+from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot, json_object_from_bytes
+from infrastructure.reporting.native_format_html_figure_controls import full_size_control, verify_figure_controls
+from infrastructure.reporting.native_format_html_task_controls import task_markers, task_placements
+from infrastructure.reporting.native_format_html_text_edition import HTMLTextEdition, skip_link_witness
 from infrastructure.reporting.native_format_html_metadata import INDEX_BODY_FIELDS, is_split_html_page
 from infrastructure.reporting.native_format_html_source_metadata import (
     remaining_seconds,
 )
 from infrastructure.reporting.native_format_html_source_styles import (
+    INLINE_PRESENTATION,
     expected_source_text_style,
 )
 
 GLYPH_SOURCE_SCHEMA = "template-native-html-source-character-runs-v1"
 FONT_CONTOUR_SCHEMA = "template-native-html-admitted-font-contours-v1"
-GLYPH_STYLE_SCRIPT = r"""
+GLYPH_STYLE_SCRIPT = (
+    INLINE_PRESENTATION
+    + r"""
  globalThis.__native_glyph_text_nodes=textNodes;
+ const figureControls=[...document.querySelectorAll("a.figure-full-size-link")];
+ const controlOrder=new Map(figureControls.map((a,i)=>[a,i]));
  for(const [i,n] of textNodes.entries()){
   const p=n.parentElement,s=getComputedStyle(p),ancestors=[];
   for(let a=p;a;a=a.parentElement)ancestors.push(a);
@@ -38,12 +46,27 @@ GLYPH_STYLE_SCRIPT = r"""
     return {opacity:z.opacity,filter:z.filter,transform:z.transform,
     mix_blend_mode:z.mixBlendMode,mask_image:z.maskImage,clip_path:z.clipPath,
     background_image:z.backgroundImage,background_color:z.backgroundColor};})};
+  const roles=inlinePresentation(p);
+  if(Object.keys(roles).length)rows[i].glyph_style.inline_roles=roles;
   const title=p.closest('header#title-block-header .title'),
    subtitle=p.closest('header#title-block-header .subtitle'),author=p.closest('header#title-block-header .author');
-  rows[i].glyph_flow=title?'meta:title':subtitle?'meta:subtitle':author?'meta:author:'+
+  rows[i].glyph_flow=p.closest('nav#TOC')?'contents':p.matches('body > a.skip-link')?'skip-link':
+   title?'meta:title':subtitle?'meta:subtitle':author?'meta:author:'+
    ([...document.querySelectorAll('header#title-block-header .author')].indexOf(author)+1):null;
+  if(p.matches('.figure-full-size-label')){
+   const a=p.parentElement,img=a.firstElementChild;
+   rows[i].glyph_flow='figure-control:'+controlOrder.get(a);
+   rows[i].figure_control={href:a.getAttribute('href'),name:a.getAttribute('aria-label'),
+    image:img?.getAttribute('src'),target:a.getAttribute('target'),rel:a.getAttribute('rel'),
+    keyboard:a.tabIndex===0&&!a.closest('[inert],[hidden],[aria-hidden="true" i],[aria-disabled="true" i]')&&
+     getComputedStyle(a).pointerEvents!=='none'&&!a.hasAttribute('download'),
+    pair:a.matches('figure a.figure-full-size-link')&&a.childElementCount===2&&img.matches('img')&&
+     p===a.lastElementChild&&p.childNodes.length===1&&p.getAttribute('aria-hidden')==='true'&&
+     a.checkVisibility({checkOpacity:true,checkVisibilityCSS:true})&&s.textDecorationLine==='underline'};
+  }
  }
 """
+)
 
 
 def compile_source_character_runs(
@@ -51,6 +74,8 @@ def compile_source_character_runs(
     metadata_source: dict[str, Any] | None = None,
     *,
     source_styles: dict[str, Any] | None = None,
+    edition: HTMLTextEdition | None = None,
+    html_registry: ArtifactSnapshot | None = None,
 ) -> dict[str, Any]:
     """Keep exact visible source codepoints; unknown projections stay obligated.
 
@@ -58,13 +83,25 @@ def compile_source_character_runs(
     an AST reconstructed from candidate DOM or pixels. Original-survival and
     other semantic obligations remain owned by the enclosing source reader.
     """
-    from infrastructure.reporting.native_format_html_image_alt import figure_caption_image_aliases
+    from infrastructure.reporting.native_format_html_image_alt import figure_caption_image_aliases, web_mermaid_captions
+    from infrastructure.reporting.native_format_semantic_print import invisible_nodes
+    from infrastructure.reporting.native_html_registry import registered_images
 
+    if edition is not None and hashlib.sha256(ast_bytes).hexdigest() != edition.page_sha256:
+        raise ValueError("Source glyph projection was not the selected semantic edition")
     aliases = figure_caption_image_aliases(ast_bytes)
+    diagrams = web_mermaid_captions(ast_bytes) if edition is not None else {}
+    registered = registered_images(ast_bytes, html_registry) if edition is not None and html_registry else {}
     document = json_object_from_bytes(ast_bytes)
+    no_ink = invisible_nodes(document.get("blocks", []))
     runs: list[dict[str, Any]] = []
+    equations: list[dict[str, Any]] = []
+    controls: list[dict[str, Any]] = []
+    markers: dict[str, dict[str, Any]] = {}
+    tasks: list[dict[str, Any]] = []
     blockers: list[str] = []
     notes: list[tuple[Any, str]] = []
+    styles: dict[tuple[str, ...], dict[str, Any]] = {}
     count = 0
 
     def add(text: str, path: str, flow: str, ancestry: list[str] | None = None) -> None:
@@ -72,7 +109,13 @@ def compile_source_character_runs(
         count += len(text)
         if count > 400000:
             raise ValueError("complete source character occurrences exceed the existing finite bound")
-        style = expected_source_text_style(source_styles, ancestry or []) if source_styles is not None else None
+        style = None
+        if source_styles is not None:
+            key = tuple(ancestry or ())
+            if key not in styles:
+                styles[key] = expected_source_text_style(source_styles, list(key))
+            # Calibration later annotates each occurrence independently.
+            style = dict(styles[key])
         if style is not None:
             blockers.extend(style["blockers"])
         runs.append(
@@ -91,20 +134,81 @@ def compile_source_character_runs(
         if isinstance(value, list):
             for index, child in enumerate(value):
                 walk(child, path + "/" + str(index), flow, depth + 1, ancestry)
+                # Pandoc separates inter-word spaces into their own AST nodes.
+                # The trailing space still participates in the preceding
+                # glyph's kerning when the writer keeps it on the same line.
+                if (
+                    source_styles is not None
+                    and isinstance(child, dict)
+                    and child.get("t") == "Str"
+                    and index + 1 < len(value)
+                    and isinstance(value[index + 1], dict)
+                    and value[index + 1].get("t") in {"Space", "SoftBreak"}
+                    and runs
+                    and runs[-1]["source_id"] == f"glyph-source:{path}/{index}"
+                ):
+                    runs[-1]["following_space"] = True
         elif isinstance(value, dict):
             content: Any
             tag, content = value.get("t"), value.get("c")
             role = "Header:" + str(content[0]) if tag == "Header" else tag
             inherited = (*ancestry, role) if isinstance(role, str) else ancestry
+            if tag in {"RawBlock", "RawInline"} and id(value) in no_ink:
+                return
             if tag == "Str" and isinstance(content, str):
-                add(content, path, flow, list(inherited))
+                if path in markers:
+                    tasks.append(markers[path])
+                else:
+                    add(content, path, flow, list(inherited))
             elif tag in {"Code", "CodeBlock"}:
                 add(content[1], path, flow, list(inherited))
             elif tag == "Note":
+                if edition is not None:
+                    if len(notes) >= len(edition.note_numbers):
+                        raise ValueError("Footnote reference lost its original ordinal")
+                    ordinal = edition.note_numbers[len(notes)]
+                    add(str(ordinal), path + "/reference", flow, [*ancestry, "Superscript", "Link"])
                 notes.append((content, path))
             elif tag == "Math":
-                blockers.append(f"{path}: MathJax shaping/contours require an independent source math glyph reference")
-            elif tag == "Image" and path in aliases:
+                if (
+                    edition is not None
+                    and source_styles is not None
+                    and isinstance(content, list)
+                    and len(content) == 2
+                    and content[0].get("t") in {"InlineMath", "DisplayMath"}
+                    and isinstance(content[1], str)
+                    and content[1].strip()
+                ):
+                    if len(equations) >= 10000:
+                        raise ValueError("Source math exceeds the finite equation roster")
+                    style = expected_source_text_style(source_styles, [*inherited, content[0]["t"]])
+                    blockers.extend(style["blockers"])
+                    equations.append(
+                        {
+                            "source_id": "math-source:" + path,
+                            "tex": content[1],
+                            "display": content[0]["t"] == "DisplayMath",
+                            "source_style": style,
+                        }
+                    )
+                else:
+                    blockers.append(
+                        f"{path}: MathJax shaping/contours require an independent source math glyph reference"
+                    )
+            elif tag == "Image" and (path in aliases or path in registered or path in diagrams):
+                # A verified repeated image outside any Figure is decorative.
+                # The writer restores alt="" and does not insert a link.
+                if registered.get(path, {}).get("role") == "decorative-reuse":
+                    return
+                if edition is not None:
+                    control = full_size_control(content, registered.get(path), caption=diagrams.get(path))
+                    add(
+                        "Open full-size figure",
+                        path + "/full-size",
+                        f"figure-control:{len(controls)}",
+                        ["FigureControl"],
+                    )
+                    controls.append(control)
                 return  # Exact alternative attribute; visible caption has its own traversal.
             elif tag == "Image":
                 blockers.append(
@@ -151,12 +255,23 @@ def compile_source_character_runs(
                     list(inherited),
                 )
             elif tag in {"Link", "Span", "Cite"}:
-                if tag == "Cite":
+                if tag == "Cite" and edition is None:
                     blockers.append(
                         f"{path}: citation glyph expansion needs original-to-projected source occurrence proof"
                     )
                 walk(content[1], path + "/c/1", flow, depth + 1, inherited)
             elif tag == "Header":
+                if edition is not None:
+                    if path not in edition.headings:
+                        blockers.append(path + ": nested header needs a corresponding global numbering witness")
+                    else:
+                        number, toc = edition.headings[path]
+                        if number:
+                            add(number, path + "/number", flow, list(inherited))
+                        if toc:
+                            if number:
+                                add(number, path + "/toc-number", "contents", ["Contents", "Link"])
+                            walk(content[2], path + "/toc", "contents", depth + 1, ("Contents", "Link"))
                 walk(content[2], path + "/c/2", flow, depth + 1, inherited)
             elif tag in {
                 "Para",
@@ -169,9 +284,17 @@ def compile_source_character_runs(
                 "Superscript",
                 "Subscript",
                 "BlockQuote",
-                "BulletList",
             }:
                 walk(content, path + "/c", flow, depth + 1, inherited)
+            elif tag == "BulletList":
+                if edition is not None:
+                    markers.update(task_markers(content, path))
+                walk(content, path + "/c", flow, depth + 1, inherited)
+            elif tag == "DefinitionList":
+                for index, (term, definitions) in enumerate(content):
+                    entry = f"{path}/c/{index}"
+                    walk(term, entry + "/0", flow, depth + 1, (*inherited, "Term"))
+                    walk(definitions, entry + "/1", flow, depth + 1, (*inherited, "Definition"))
             elif tag == "OrderedList":
                 walk(content[1], path + "/c/1", flow, depth + 1, inherited)
             elif tag == "Div":
@@ -198,7 +321,7 @@ def compile_source_character_runs(
                                 if all_headers
                                 else (*inherited, "TableRowHead")
                                 if column < row_head_columns
-                                else inherited,
+                                else (*inherited, "TableCell"),
                             )
 
                 table_rows(content[3][1], path + "/c/3/1", all_headers=True)
@@ -219,10 +342,14 @@ def compile_source_character_runs(
 
     walk(document.get("blocks"), "blocks", "body")
     cursor = 0
-    while cursor < len(notes):
+    while cursor < len(notes) and (edition is None or edition.section is None):
         content, path = notes[cursor]
         cursor += 1
         walk(content, path + "/c", "note:" + str(cursor))
+        if edition is not None:
+            add(f"Back to reference {cursor}", path + "/backlink", f"note:{cursor}", ["Link"])
+    if edition is not None and len(notes) != len(edition.note_numbers):
+        raise ValueError("Source footnote glyphs differ from the selected edition")
     if metadata_source is not None:
         if metadata_source.get("digest") != canonical_digest(
             {key: value for key, value in metadata_source.items() if key != "digest"}
@@ -257,6 +384,11 @@ def compile_source_character_runs(
         "runs": runs,
         "blockers": blockers,
     }
+    if edition is not None:
+        result["edition"] = edition.describe()
+        result["equations"] = equations
+        result["figure_controls"] = controls
+        result["tasks"] = tasks
     if source_styles is not None:
         result["source_style_profile"] = source_styles
         result["blockers"].extend(source_styles["blockers"])
@@ -269,6 +401,11 @@ def map_source_character_runs(source: dict[str, Any], dom: dict[str, Any]) -> di
         {key: value for key, value in source.items() if key != "digest"}
     ):
         raise ValueError("source glyph character occurrence contract changed")
+    navigation = skip_link_witness(dom) if "edition" in source else None
+    tasks = []
+    if "edition" in source:
+        verify_figure_controls(source.get("figure_controls", []), dom)
+        tasks = task_placements(source.get("tasks", []), dom)
     streams: dict[str, list[dict[str, Any]]] = {}
     note_ids = {note["id"]: "note:" + str(index + 1) for index, note in enumerate(dom.get("footnotes", []))}
     for index, row in enumerate(dom["text"]):
@@ -277,34 +414,35 @@ def map_source_character_runs(source: dict[str, Any], dom: dict[str, Any]) -> di
         characters = row.get("characters")
         if not isinstance(characters, list) or "".join(item["character"] for item in characters) != row["text"]:
             raise ValueError("native glyph census omits source text characters")
+        if navigation is not None and index == navigation["index"]:
+            continue
         flow = row.get("glyph_flow") or note_ids.get(row.get("footnote_id"), "body")
         stream = streams.setdefault(flow, [])
         for offset, item in enumerate(characters):
+            if len(item["character"]) != 1:
+                raise ValueError("native character positions must identify exactly one codepoint each")
             if not item["character"].isspace():
                 stream.append({"text_index": index, "character_index": offset, **item})
+    # Index each stream once. Codepoint offsets and native boxes remain aligned,
+    # including supplementary characters and combining marks.
+    text = {flow: "".join(item["character"] for item in stream) for flow, stream in streams.items()}
     positions: dict[str, int] = {}
-    consumed: dict[str, set[int]] = {}
+    consumed: dict[str, int] = {}
     mapped = []
     findings = []
     blockers = list(source["blockers"])
     for run in source["runs"]:
-        expected = [char for char in run["text"] if not char.isspace()]
         nonspace_positions = [index for index, char in enumerate(run["text"]) if not char.isspace()]
+        expected = "".join(run["text"][index] for index in nonspace_positions)
         stream = streams.get(run["flow"], [])
         cursor = positions.get(run["flow"], 0)
-        position = next(
-            (
-                i
-                for i in range(cursor, len(stream) - len(expected) + 1)
-                if [item["character"] for item in stream[i : i + len(expected)]] == expected
-            ),
-            None,
-        )
-        if position is None:
+        position = text.get(run["flow"], "").find(expected, cursor)
+        if position < 0:
             findings.append({"code": "html.glyph.source-character", "source_id": run["source_id"]})
             continue
         positions[run["flow"]] = position + len(expected)
-        consumed.setdefault(run["flow"], set()).update(range(position, position + len(expected)))
+        # Searches advance monotonically, so successful intervals are disjoint.
+        consumed[run["flow"]] = consumed.get(run["flow"], 0) + len(expected)
         for offset, observed in enumerate(stream[position : position + len(expected)]):
             character = observed["character"]
             identity = run["source_id"] + ":character:" + str(offset)
@@ -331,7 +469,7 @@ def map_source_character_runs(source: dict[str, Any], dom: dict[str, Any]) -> di
                 }
             )
     for flow, stream in streams.items():
-        extra = len(stream) - len(consumed.get(flow, set()))
+        extra = len(stream) - consumed.get(flow, 0)
         if extra:
             blockers.append(
                 f"{flow}: {extra} native codepoints lack original source glyph attribution; "
@@ -339,6 +477,8 @@ def map_source_character_runs(source: dict[str, Any], dom: dict[str, Any]) -> di
             )
     return {
         "source_digest": source["digest"],
+        **({"navigation": navigation} if navigation is not None else {}),
+        **({"tasks": tasks} if tasks else {}),
         "characters": mapped,
         "findings": findings,
         "blockers": blockers,

@@ -258,7 +258,6 @@
     div.csl-indent {
       margin-left: 2em;
     }  </style>
-  
   <script data-template-mathjax-config>
 window.MathJax = window.MathJax || {};
 window.MathJax.chtml = Object.assign({}, window.MathJax.chtml, {
@@ -385,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -438,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -465,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -536,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -571,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -613,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -628,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -648,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -658,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -680,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -759,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -782,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -826,99 +844,43 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="30" id="sec:lab_part_III_frontiers"><span
-class="header-section-number">30</span> Lab — Frontiers and Open
-Problems</h1>
+<h1 data-number="30" id="sec:lab_part_III_frontiers"><span class="header-section-number">30</span> Lab — Frontiers and Open Problems</h1>
 <!-- chapter-metadata-badge -->
 <blockquote>
-<p>Guided lab · Materials: Python environment, notebook or terminal, and
-a written observation record</p>
+<p>Guided lab · Materials: Python environment, notebook or terminal, and a written observation record</p>
 </blockquote>
-<h2 data-number="30.1" id="objectives-11"><span
-class="header-section-number">30.1</span> Objectives</h2>
-<p>Execute <code>textbook.models.normalize_unit_interval</code> with the
-declared inputs, compare its output with an independently worked
-expectation, and explain which part of the chapter’s claim the result
-checks. Write a claim, a discriminating check and an explicit boundary
-around the result.</p>
-<h2 data-number="30.2" id="background-11"><span
-class="header-section-number">30.2</span> Background</h2>
-<p>Linked chapter: sec. <a href="part_III__frontiers~8c02a84ef6765d78f5c8e726c76227663c269d50804b19085e51677f68f5f5b8.html#sec:part_III_frontiers">18</a>. A team
-can regenerate every figure, yet two rival explanations still fit the
-data. Another team has a plausible theory but cannot reconstruct which
-input produced its graph. The first faces an evidence gap; the second
-faces a custody gap. Calling both problems “more research needed”
-conceals the different next actions that could resolve them. The values
-below are instructional inputs. No experiment on people, organisms or
-services is being reported. The exercise checks mathematical behavior
-under the model’s assumptions rather than supplying evidence that the
-scenario is real.</p>
-<h2 data-number="30.3" id="procedure-11"><span
-class="header-section-number">30.3</span> Procedure</h2>
+<h2 data-number="30.1" id="objectives-11"><span class="header-section-number">30.1</span> Objectives</h2>
+<p>Execute <code>textbook.models.normalize_unit_interval</code> with the declared inputs, compare its output with an independently worked expectation, and explain which part of the chapter’s claim the result checks. Write a claim, a discriminating check and an explicit boundary around the result.</p>
+<h2 data-number="30.2" id="background-11"><span class="header-section-number">30.2</span> Background</h2>
+<p>Linked chapter: sec. <a href="part_III__frontiers~8c02a84ef6765d78f5c8e726c76227663c269d50804b19085e51677f68f5f5b8.html#sec:part_III_frontiers">18</a>. A team can regenerate every figure, yet two rival explanations still fit the data. Another team has a plausible theory but cannot reconstruct which input produced its graph. The first faces an evidence gap; the second faces a custody gap. Calling both problems “more research needed” conceals the different next actions that could resolve them. The values below are instructional inputs. No experiment on people, organisms or services is being reported. The exercise checks mathematical behavior under the model’s assumptions rather than supplying evidence that the scenario is real.</p>
+<h2 data-number="30.3" id="procedure-11"><span class="header-section-number">30.3</span> Procedure</h2>
 <ol type="1">
-<li>Write the input quantities, units and assumptions from tbl. <a
-href="part_III__frontiers~8c02a84ef6765d78f5c8e726c76227663c269d50804b19085e51677f68f5f5b8.html#tbl:part_III_frontiers_parameters">12</a>.</li>
-<li>Before running code, predict one boundary value and one interior
-value using eq. <a href="part_III__frontiers~8c02a84ef6765d78f5c8e726c76227663c269d50804b19085e51677f68f5f5b8.html#eq:part_III_frontiers_model">13</a>. Keep the
-prediction even if it proves incorrect.</li>
-<li>Run the workflow below in a fresh interpreter. Preserve the command
-and output.</li>
-<li>Change one allowed input or parameter and explain which qualitative
-feature should change. Run again as a separately recorded
-comparison.</li>
-<li>Try one invalid or degenerate case from the function’s documented
-contract; record whether it is rejected or handled by an explicit
-convention.</li>
+<li>Write the input quantities, units and assumptions from tbl. <a href="part_III__frontiers~8c02a84ef6765d78f5c8e726c76227663c269d50804b19085e51677f68f5f5b8.html#tbl:part_III_frontiers_parameters">12</a>.</li>
+<li>Before running code, predict one boundary value and one interior value using eq. <a href="part_III__frontiers~8c02a84ef6765d78f5c8e726c76227663c269d50804b19085e51677f68f5f5b8.html#eq:part_III_frontiers_model">13</a>. Keep the prediction even if it proves incorrect.</li>
+<li>Run the workflow below in a fresh interpreter. Preserve the command and output.</li>
+<li>Change one allowed input or parameter and explain which qualitative feature should change. Run again as a separately recorded comparison.</li>
+<li>Try one invalid or degenerate case from the function’s documented contract; record whether it is rejected or handled by an explicit convention.</li>
 </ol>
-<h2 data-number="30.4" id="analysis-11"><span
-class="header-section-number">30.4</span> Analysis</h2>
-<p>The reference range is twenty. Subtracting ten from the three
-observations gives zero, ten and twenty, and division by the range gives
-zero, one half and one. A constant collection has no nonzero range, so
-the tested function explicitly returns zeros. That convention prevents
-division by zero; it does not manufacture variation or an interpretable
-physical distance.</p>
-<p>Check both the value and its interpretation. A discrepancy in
-arithmetic should lead you to inspect units, input order and the
-declared convention. Agreement on these synthetic inputs establishes a
-limited computational result; it does not establish the opening
-scenario’s observation rule or empirical adequacy.</p>
-<h2 data-number="30.5" id="computational-workflow-11"><span
-class="header-section-number">30.5</span> Computational Workflow</h2>
-<div class="sourceCode" id="cb26"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<h2 data-number="30.4" id="analysis-11"><span class="header-section-number">30.4</span> Analysis</h2>
+<p>The reference range is twenty. Subtracting ten from the three observations gives zero, ten and twenty, and division by the range gives zero, one half and one. A constant collection has no nonzero range, so the tested function explicitly returns zeros. That convention prevents division by zero; it does not manufacture variation or an interpretable physical distance.</p>
+<p>Check both the value and its interpretation. A discrepancy in arithmetic should lead you to inspect units, input order and the declared convention. Agreement on these synthetic inputs establishes a limited computational result; it does not establish the opening scenario’s observation rule or empirical adequacy.</p>
+<h2 data-number="30.5" id="computational-workflow-11"><span class="header-section-number">30.5</span> Computational Workflow</h2>
+<div class="sourceCode" id="cb26"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
 <span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> textbook.models <span class="im">import</span> normalize_unit_interval</span>
 <span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a>z <span class="op">=</span> normalize_unit_interval([<span class="fl">10.0</span>, <span class="fl">20.0</span>, <span class="fl">30.0</span>])</span>
 <span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> np.allclose(z, [<span class="fl">0.0</span>, <span class="fl">0.5</span>, <span class="fl">1.0</span>])</span>
 <span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> np.allclose(normalize_unit_interval([<span class="fl">7.0</span>, <span class="fl">7.0</span>]), [<span class="fl">0.0</span>, <span class="fl">0.0</span>])</span>
 <span id="cb26-7"><a href="#cb26-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(z)</span></code></pre></div>
-<p>The code calls the shared model implementation and asserts
-independently known properties. Add the changed-input result to the same
-record without overwriting the first one. If an assertion fails,
-preserve the failing inputs and exception before changing the
-computation.</p>
-<h2 data-number="30.6" id="reflection-11"><span
-class="header-section-number">30.6</span> Reflection</h2>
+<p>The code calls the shared model implementation and asserts independently known properties. Add the changed-input result to the same record without overwriting the first one. If an assertion fails, preserve the failing inputs and exception before changing the computation.</p>
+<h2 data-number="30.6" id="reflection-11"><span class="header-section-number">30.6</span> Reflection</h2>
 <ul>
-<li>What makes a negative control useful? Explain your answer before
-consulting the question bank.</li>
+<li>What makes a negative control useful? Explain your answer before consulting the question bank.</li>
 <li>How would you specify a productive next step?</li>
-<li>Which observation, not included in this synthetic exercise, would be
-needed to decide whether the model is useful for a real instance of the
-scenario?</li>
+<li>Which observation, not included in this synthetic exercise, would be needed to decide whether the model is useful for a real instance of the scenario?</li>
 </ul>
-<h2 data-number="30.7" id="worked-solution-11"><span
-class="header-section-number">30.7</span> Worked Solution</h2>
-<p>It can fail the particular claim for a relevant, inspectable reason.
-Name the gap, producer, artifact, consumer, discriminating check and the
-scope of any resulting conclusion. The code’s assertions give the
-expected numerical control. The changed-input comparison should identify
-what changed and what was held fixed, while the boundary case should be
-tied to the documented input domain. A real evaluation would need an
-observation protocol, actual data and a comparison capable of
-challenging the model rather than another copy of its constructed
-example.</p>
+<h2 data-number="30.7" id="worked-solution-11"><span class="header-section-number">30.7</span> Worked Solution</h2>
+<p>It can fail the particular claim for a relevant, inspectable reason. Name the gap, producer, artifact, consumer, discriminating check and the scope of any resulting conclusion. The code’s assertions give the expected numerical control. The changed-input comparison should identify what changed and what was held fixed, while the boundary case should be tied to the documented input domain. A real evaluation would need an observation protocol, actual data and a comparison capable of challenging the model rather than another copy of its constructed example.</p>
 </main>
 </body>
 </html>

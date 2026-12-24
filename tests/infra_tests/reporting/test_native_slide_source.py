@@ -39,6 +39,56 @@ def test_actual_source_duplicates_and_later_occurrences_are_complete() -> None:
     assert contract.blockers == ()
 
 
+@pytest.mark.requires_latex
+def test_archive_code_blocks_keep_distinct_readable_native_markers(tmp_path: Path) -> None:
+    """Exercise both FancyVerb's own terminator scan and a Pandoc highlighted listing."""
+    import pdfplumber
+
+    from infrastructure.rendering._slides_beamer import beamer_command
+    from infrastructure.rendering.config import RenderingConfig
+    from infrastructure.reporting.native_slide_layout import align_archive_markers
+
+    if not shutil.which("xelatex"):
+        pytest.skip("actual XeLaTeX is unavailable")
+    tree = b"~~~\n|-- data\n+-- schema\n~~~\n"
+    source = b"## First\n\n" + tree + b"\n## Repeat\n\n" + tree + b"\n## Code\n\n~~~python\ncount = 3\n~~~\n"
+    ast = _parse(source)
+    contract = compile_slide_source_contract("invented:slides", (("tree.md", source),), ast, profile="archive")
+    marked, bindings = instrument_slide_source(ast, contract, target="beamer")
+    assert not contract.blockers
+    cfg = RenderingConfig(output_dir=tmp_path, slides_profile="archive")
+    path, tex = tmp_path / "tree.json", tmp_path / "tree.tex"
+
+    def write(document: bytes) -> str:
+        path.write_bytes(document)
+        command = beamer_command(cfg, path, tex, tmp_path, None, slide_level=2, archive_json=True)
+        subprocess.run(command, cwd=tmp_path, check=True, capture_output=True, timeout=10)
+        return tex.read_text()
+
+    plain, tagged = write(ast), write(marked)
+    with pytest.raises(ValueError, match="changed content"):
+        align_archive_markers(plain, tagged.replace("+-- schema", "+-- different", 1), bindings)
+    aligned = align_archive_markers(plain, tagged, bindings)
+    assert aligned.count("\\end{verbatim}\n\\special{pdf:code EMC}") == 2
+    tex.write_text(aligned)
+    subprocess.run(
+        ["xelatex", "-no-shell-escape", "-interaction=nonstopmode", "-halt-on-error", tex.name],
+        cwd=tmp_path,
+        check=True,
+        capture_output=True,
+        timeout=10,
+    )
+    codes = [row for row in bindings if row["kind"] == "code"]
+    assert len(codes) == len({row["mcid"] for row in codes}) == 3
+    with pdfplumber.open(tex.with_suffix(".pdf")) as document:
+        assert len(document.pages) == 3
+        for page, row in zip(document.pages, codes, strict=True):
+            glyphs = [glyph for glyph in page.chars if glyph.get("mcid") == row["mcid"]]
+            assert min(glyph["size"] for glyph in glyphs) >= row["minimum_font_pt"] == 10.0
+            painted = "".join(glyph["text"] for glyph in glyphs)
+            assert "".join(painted.split()) == "".join(row["source"].split())
+
+
 def test_actual_source_images_preserve_alt_metadata_without_fabricated_native_text() -> None:
     source = b"![Scientific result](../figures/result.png)\n\nAn actual [source](https://example.org/evidence).\n"
     ast = _parse(source)

@@ -21,6 +21,18 @@ from infrastructure.reporting.native_format_acceptance_checks import native_tool
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
 
 
+def projection_page_contract(ordinal: int, texts: tuple[tuple[str, str, float], ...]) -> NativeContentContract:
+    """Bind the signed text and role of each visible block to its source page."""
+    blocks = tuple(
+        ContentBlock(f"page:{ordinal}:{index}", role, index, text_tokens(text))
+        for index, (role, text, _) in enumerate(texts)
+        if text
+    )
+    if not blocks:
+        raise ValueError("projection page has no source text")
+    return NativeContentContract(f"projection:{ordinal}", (), blocks, ())
+
+
 def inspect_projection(
     pdf_bytes: bytes,
     rasters: tuple[bytes, ...],
@@ -56,20 +68,13 @@ def inspect_projection(
             writer = PdfWriter()
             writer.add_page(page)
             writer.write(output)
-            blocks = tuple(
-                ContentBlock(f"page:{ordinal}:{index}", role, index, text_tokens(text))
-                for index, (role, text, _) in enumerate(expected.texts)
-                if text
-            )
-            if not blocks:
-                raise ValueError("projection page has no source text")
-            contract = NativeContentContract(f"projection:{ordinal}", (), blocks, ())
+            contract = projection_page_contract(ordinal, expected.texts)
             observed = inspect_pdf_content(output.getvalue(), (raster,), contract, deadline=deadline)
             observations.append(observed)
             findings.extend({**finding, "page": ordinal} for finding in observed["findings"])
             actual = glyph_document.pages[ordinal - 1]
             actual_tokens = tuple(token for word in actual.extract_words() for token in text_tokens(word["text"]))
-            expected_tokens = tuple(token for block in blocks for token in block.tokens)
+            expected_tokens = tuple(token for block in contract.blocks for token in block.tokens)
             if actual_tokens != expected_tokens:
                 findings.append({"code": "projection.content.exact", "page": ordinal})
             # Annotations are actual native PDF targets, independent of OOXML.

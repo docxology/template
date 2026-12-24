@@ -24,7 +24,7 @@ Last published release: v0.1.1. Recorded publication links refer to that release
 
 Concept DOI: [10.5281/zenodo.20786638](https://doi.org/10.5281/zenodo.20786638) | Last published version DOI: [10.5281/zenodo.20932025](https://zenodo.org/records/20932025) | Repository: [docxology/template_madlib](https://github.com/docxology/template_madlib)
 
-Publishing surface — 20 platforms, 0 published for the intended release:
+Publishing surface — 21 platforms, 0 published for the intended release:
 
 | Platform | Tier | Status | Reference | Credentials |
 | --- | --- | --- | --- | --- |
@@ -40,6 +40,7 @@ Publishing surface — 20 platforms, 0 published for the intended release:
 | netlify | first-class | 📚 historical reference | [https://6a44418df7f6f9fa20037643--tranquil-kleicha-0c9203.netlify.app](https://6a44418df7f6f9fa20037643--tranquil-kleicha-0c9203.netlify.app) | `NETLIFY_AUTH_TOKEN` |
 | huggingface_hub | first-class | 📚 historical reference | [https://huggingface.co/datasets/ActiveInference/template_madlib](https://huggingface.co/datasets/ActiveInference/template_madlib) | `HUGGINGFACE_TOKEN`, `HF_TOKEN` |
 | osf | first-class | 📚 historical reference | [https://osf.io/ndpue/](https://osf.io/ndpue/) | `OSF_TOKEN` |
+| alphaxiv | first-class | ⚪ available | — | `ALPHAXIV_API_KEY`, `ALPHAXIV_TOKEN` |
 | amazon_kdp | documented | 🟡 planned | — | `AMAZON_KDP_EMAIL`, `AMAZON_KDP_PASSWORD` |
 | google_play_books | documented | 🟡 planned | — | `GOOGLE_PLAY_BOOKS_SERVICE_ACCOUNT_JSON` |
 | gumroad | documented | 🟡 planned | — | `GUMROAD_ACCESS_TOKEN` |
@@ -211,14 +212,16 @@ uv pip install --python .venv/bin/python "$TEMPLATE_SDK_WHEEL" ".[dev]"
 .venv/bin/python scripts/02_validate_outputs.py
 ```
 
-The hydration entrypoint already generates the configured artifacts, then writes
-`output/data/manuscript_variables.json` and hydrated `output/manuscript/`.
+The standalone hydration entrypoint calls `01_generate_madlib_artifacts.py`
+when artifacts are missing or stale, then writes `output/data/manuscript_variables.json`
+and hydrated `output/manuscript/`. During managed analysis and rendering, hydration
+checks the configuration, generator source and artifact bytes against
+`output/reports/injection_trace.json`. If they differ, rerun Stage 02.
 Only then run the validator, which consumes those outputs, writes
 `output/reports/output_validation.json`, and returns nonzero on failed checks.
 These are expected local artifacts, not an observed successful run or PDF,
 scientific, native or publication acceptance. Run
-`scripts/01_generate_madlib_artifacts.py` separately only when artifacts without
-manuscript hydration are the intended task.
+`scripts/01_generate_madlib_artifacts.py` separately to refresh just the artifacts.
 
 The complete own test suite remains a separate check:
 

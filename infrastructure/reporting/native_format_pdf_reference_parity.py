@@ -8,7 +8,14 @@ import re
 import time
 from io import BytesIO
 from typing import Any
+
+from infrastructure.reporting.native_pdf_annotations import page_identities, page_links
 from infrastructure.reporting.native_pdf_stream_bounds import preflight_pdf_streams
+
+
+def font_identity(name: str) -> str:
+    """Only the standard six-letter PDF subset tag varies across independent compiles."""
+    return re.sub(r"^[A-Z]{6}\+(?=.)", "", name)
 
 
 def _glyph(glyph: dict[str, Any]) -> tuple[Any, ...]:
@@ -18,7 +25,7 @@ def _glyph(glyph: dict[str, Any]) -> tuple[Any, ...]:
     text = str(glyph["text"])
     if text.startswith("(cid:"):
         raise ValueError("native full-source glyph identity is unresolved")
-    return (text, re.sub(r"^[A-Z]{6}\+", "", str(glyph["fontname"])), *values)
+    return (text, font_identity(str(glyph["fontname"])), *values)
 
 
 def _vector(item: dict[str, Any]) -> dict[str, Any]:
@@ -78,6 +85,10 @@ def inspect_pdf_reference_parity(
             }
         if len(raster_bytes) != len(native.pages) or len(reference_rasters) != len(reference.pages):
             raise ValueError("full-source comparison requires every original page raster")
+        native_ids = page_identities(native)
+        source_ids = page_identities(reference)
+        native_cache: dict[bytes, dict[str, Any] | None] = {}
+        source_cache: dict[bytes, dict[str, Any] | None] = {}
         for ordinal, (page, expected) in enumerate(zip(native.pages, reference.pages, strict=True), 1):
             if time.monotonic() >= deadline:
                 raise TimeoutError("full-source native comparison exhausted its original deadline")
@@ -103,18 +114,8 @@ def inspect_pdf_reference_parity(
             if total_vectors > 4_000_000:
                 raise ValueError("full-source comparison exceeds its complete vector budget")
 
-            def links(native_page: Any) -> list[tuple[Any, ...]]:
-                result = []
-                for annotation in native_page.hyperlinks:
-                    geometry = tuple(float(annotation[key]) for key in ("x0", "top", "x1", "bottom"))
-                    if not all(math.isfinite(value) for value in geometry):
-                        raise ValueError("native full-source Link annotation has nonfinite geometry")
-                    result.append((annotation["uri"], *geometry))
-                    if len(result) > 100_000:
-                        raise ValueError("native full-source Link annotation census exceeds its finite budget")
-                return result
-
-            actual_links, expected_links = links(page), links(expected)
+            actual_links = page_links(native, page, native_ids, native_cache, deadline=deadline)
+            expected_links = page_links(reference, expected, source_ids, source_cache, deadline=deadline)
             links_match = actual_links == expected_links
             if not links_match:
                 findings.append({"code": "pdf.reference.links", "page": ordinal})

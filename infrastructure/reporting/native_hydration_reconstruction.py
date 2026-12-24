@@ -24,7 +24,7 @@ from infrastructure.core.project_paths import resolve_source_manuscript_dir
 from infrastructure.project.public_reference_git import remaining
 from infrastructure.project.public_scope import PUBLIC_PROJECT_NAMES
 from infrastructure.rendering._combined_exports import combined_source_files
-from infrastructure.rendering._pdf_combined_markdown import preprocess_combined_markdown
+from infrastructure.rendering._pdf_combined_markdown import normalize_combined_markdown
 from infrastructure.rendering._pdf_mermaid import _MERMAID_BLOCK_RE
 from infrastructure.rendering._pdf_title_page_config import _rendering_options
 from infrastructure.rendering._paper_frontmatter import (
@@ -41,7 +41,7 @@ from infrastructure.rendering.manuscript_hydration_replay import (
 )
 from infrastructure.rendering._web_markdown_preprocess import html_safe_markdown
 from infrastructure.rendering._web_source_context import compose_web_source_context
-from infrastructure.reporting.native_format_joint_source import require_native_operation
+from infrastructure.reporting.native_format_joint_source import _reader_operation, _require_installed_sdk
 from infrastructure.reporting.native_selected_manuscript_transforms import (
     PROJECT_WRITERS,
     reconstruct_inline_mermaid_source,
@@ -49,6 +49,7 @@ from infrastructure.reporting.native_selected_manuscript_transforms import (
     reconstruct_transmission_bookend,
 )
 from infrastructure.reporting.native_source_external_admission import NativeSourceContext
+from infrastructure.reporting.native_transmission_lineage import TRANSMISSION_EDGE
 from infrastructure.reporting.native_tool_producer import current_native_producer_operation
 from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot, SnapshotReader
 from infrastructure.transmission.transmission_bookends import is_transmission_bookend
@@ -255,7 +256,7 @@ def _pdf_body(
         work = Path(temporary).resolve(strict=True)
         if dotted_vars is not None:
             atomic_write_bytes_confined(work, work / "manuscript_vars.yaml", dotted_vars.content, mode=0o600)
-        body = preprocess_combined_markdown(rewritten.decode(), manuscript_dir=work).content.encode()
+        body = normalize_combined_markdown(rewritten.decode(), manuscript_dir=work).content.encode()
     remaining(deadline)
     return body, mermaid_rows, mermaid_gaps
 
@@ -300,7 +301,7 @@ def _combined_body(
             raise ValueError("unsupported Source composition algorithm")
 
 
-def _reconstruct(
+def _reconstruct_data(
     source: NativeSourceContext,
     scope: str,
     pipeline_run_id: str,
@@ -309,6 +310,7 @@ def _reconstruct(
     *,
     deadline: float,
 ) -> _Reconstruction:
+    """Rebuild held inputs inside the live producer or reader's one fixed Source guard."""
     if (
         not isinstance(source, NativeSourceContext)
         or scope not in PUBLIC_PROJECT_NAMES
@@ -321,7 +323,6 @@ def _reconstruct(
     ):
         raise ValueError("hydration reconstruction needs genuine Source and exact native pipeline identity")
     remaining(deadline)
-    source.verify_correspondence(source.reference, reader.root, reader, deadline)
     project = reader.root / "projects" / scope
     authored_root = resolve_source_manuscript_dir(project)
     consumed_root = render_config_manuscript_dir(project)
@@ -412,9 +413,9 @@ def _reconstruct(
                     absent = ([ledger_path] if ledger is None else []) + list(receipts)
                     bookend_absences.extend(absent)
                     row["absence_inputs"] = [candidate.relative_to(reader.root).as_posix() for candidate in absent]
-                gaps.append(
-                    "generated-transmission-figure-integrity-strip-and-publication-history-authority:" + item.relative
-                )
+                # Close only in the selected phase, under authenticated
+                # analysis history and exact figure/manifest regeneration.
+                gaps.append(TRANSMISSION_EDGE + item.relative)
         elif not authored.is_file():
             gaps.append("custom-generated-manuscript-source-adapter:" + item.relative)
         else:
@@ -506,7 +507,6 @@ def _reconstruct(
         raise ValueError("transmission absent ledger/receipt inputs appeared during reconstruction")
     if not reader.unchanged():
         raise ValueError("hydration inputs/variables/composition changed across independent reconstruction")
-    source.verify_correspondence(source.reference, reader.root, reader, deadline)
     remaining(deadline)
     return _Reconstruction({**body, "content_digest": canonical_digest(body)}, pdf_body)
 
@@ -541,9 +541,8 @@ def observe_native_pdf_recomposition(
     owner = current_native_producer_operation()
     if owner is None or owner.source is not source or deadline != owner.deadline:
         raise ValueError("native original hydration needs its actual live Source owner and existing clock")
-    owner.verify(reader, run_id=owner.run_id, deadline=deadline)
-    result = _reconstruct(source, scope, pipeline_run_id, plan_digest, reader, deadline=deadline)
-    owner.verify(reader, run_id=owner.run_id, deadline=deadline)
+    with owner._verification_guard(reader, run_id=owner.run_id, deadline=deadline):
+        result = _reconstruct_data(source, scope, pipeline_run_id, plan_digest, reader, deadline=deadline)
     return result.graph, result.pdf_body
 
 
@@ -570,35 +569,47 @@ def replay_native_pdf_recomposition(
     This replays the complete graph, not a serialized expected PDF digest. A
     final web combined body remains independently matched to its own algorithm.
     """
-    operation = require_native_operation(reader)
-    original = operation.originals.get(scope)
+    operation = _reader_operation(reader)
+    source, deadline, originals = operation.source, operation.deadline, operation.originals
+    remaining(deadline)
+    _require_installed_sdk(source.bindings.expected_implementation_bytes)
+    with source._correspondence_guard(source.reference, reader.root, reader, deadline):
+        original = originals.get(scope)
+        if (
+            original is None
+            or native_execution.relative != original.native_execution_relative
+            or native_execution.sha256 != original.native_execution_sha256
+            or reader.read(native_execution.relative) != native_execution
+        ):
+            raise ValueError("hydration evidence is not the actual externally authenticated original native artifact")
+        raw = native_execution.json_object()
+        pipeline = raw.get("pipeline")
+        if (
+            raw.get("scope") != scope
+            or raw.get("run_id") != original.run_id
+            or not isinstance(pipeline, dict)
+            or pipeline.get("mode") != "core"
+            or not isinstance(pipeline.get("plan"), dict)
+            or pipeline["plan"].get("project") != scope
+        ):
+            raise ValueError("hydration evidence omitted the genuine full original native pipeline")
+        expected = _reconstruct_data(
+            source,
+            scope,
+            pipeline.get("run_id", ""),
+            pipeline.get("plan_digest", ""),
+            reader,
+            deadline=deadline,
+        )
+        if raw.get("hydration_reconstruction") != expected.graph:
+            raise ValueError("retained hydration differs from fresh complete Source/occurrence/body reconstruction")
+        _require_installed_sdk(source.bindings.expected_implementation_bytes)
     if (
-        original is None
-        or native_execution.relative != original.native_execution_relative
-        or native_execution.sha256 != original.native_execution_sha256
-        or reader.read(native_execution.relative) != native_execution
+        reader.native_operation is not operation
+        or operation.source is not source
+        or operation.deadline != deadline
+        or operation.originals is not originals
     ):
-        raise ValueError("hydration evidence is not the actual externally authenticated original native artifact")
-    raw = native_execution.json_object()
-    pipeline = raw.get("pipeline")
-    if (
-        raw.get("scope") != scope
-        or raw.get("run_id") != original.run_id
-        or not isinstance(pipeline, dict)
-        or pipeline.get("mode") != "core"
-        or not isinstance(pipeline.get("plan"), dict)
-        or pipeline["plan"].get("project") != scope
-    ):
-        raise ValueError("hydration evidence omitted the genuine full original native pipeline")
-    expected = _reconstruct(
-        operation.source,
-        scope,
-        pipeline.get("run_id", ""),
-        pipeline.get("plan_digest", ""),
-        reader,
-        deadline=operation.deadline,
-    )
-    if raw.get("hydration_reconstruction") != expected.graph:
-        raise ValueError("retained hydration differs from fresh complete Source/occurrence/body reconstruction")
-    operation.verify(reader)
+        raise ValueError("native hydration replay changed its original Source, launch or clock")
+    remaining(deadline)
     return expected.graph, expected.pdf_body

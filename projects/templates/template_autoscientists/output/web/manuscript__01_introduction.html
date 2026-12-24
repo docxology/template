@@ -6,8 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
   <meta name="description" content="Ablatable Mechanisms and Measurable Noise-Robustness under a Matched Experiment Budget" />
-  <title>A Deterministic Testbed for Self-Organizing Agent-Team
-Coordination</title>
+  <title>A Deterministic Testbed for Self-Organizing Agent-Team Coordination</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -385,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -438,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -465,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -536,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -571,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -613,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -628,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -648,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -658,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -680,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -759,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -782,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -826,96 +844,27 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="2" id="sec:introduction"><span
-class="header-section-number">2</span> Introduction</h1>
-<h2 data-number="2.1" id="motivation"><span
-class="header-section-number">2.1</span> Motivation</h2>
-<p>Long-running scientific experimentation — tuning a model, searching a
-design space, optimizing a noisy objective over many trials — has become
-a target for multi-agent language-model systems. <em>AutoScientists</em>
-<span class="citation" data-cites="gao2026autoscientists">(<a
-href="index.html#ref-gao2026autoscientists" role="doc-biblioref">Gao et al.
-2026</a>)</span> frames this as a coordination problem: several agent
-teams share a running record of what has been tried, retire directions
-that repeatedly fail, prioritize directions with large observed effects,
-confirm claimed improvements against evaluation noise, and reorganize
-when progress stalls. These are appealing ideas, but they are easy to
-<em>describe</em> and hard to <em>attribute</em>: when a coordinated
-system performs well, which mechanism deserves the credit, and how much
-of an apparent gain is simply noise?</p>
-<p>This exemplar exists to make those questions answerable on a small,
-fully reproducible artifact. It is one of a family of research-project
-templates in this repository, each pairing a tested computational core
-with a rendered manuscript. Here the core is a deterministic
-re-implementation of the AutoScientists coordination mechanisms, and the
-manuscript is an honest report of what they do.</p>
-<h2 data-number="2.2" id="an-honest-framing"><span
-class="header-section-number">2.2</span> An honest framing</h2>
-<p>It is tempting to advertise multi-agent coordination as “faster” or
-“better” search. We deliberately do not. The decisive design choice in
-this testbed is that <strong>coordinated teams partition the same
-sequential experiment budget as the baseline</strong>; they do not add
-parallel compute. Splitting a fixed budget across teams is a
-<em>constraint</em>, not extra horsepower. Under such a matched budget
-there is no mechanism by which dividing the work can beat doing it in
-one undivided thread on the final metric — and our results confirm that
-the clean-metric advantage of coordination over the baseline is exactly
-zero.</p>
-<p>What remains, and what is genuinely worth demonstrating, are two
-benefits that the matched budget does <em>not</em> foreclose:
-<strong>robustness to evaluation noise</strong> and <strong>search
-hygiene</strong>. The objective is stochastic: every evaluation adds a
-seeded perturbation, so an observed “improvement” may be a lucky draw
-rather than a real gain. We therefore track two quantities
-throughout:</p>
+<h1 data-number="2" id="sec:introduction"><span class="header-section-number">2</span> Introduction</h1>
+<h2 data-number="2.1" id="motivation"><span class="header-section-number">2.1</span> Motivation</h2>
+<p>Long-running scientific experimentation — tuning a model, searching a design space, optimizing a noisy objective over many trials — has become a target for multi-agent language-model systems. <em>AutoScientists</em> <span class="citation" data-cites="gao2026autoscientists">(<a href="index.html#ref-gao2026autoscientists" role="doc-biblioref">Gao et al. 2026</a>)</span> frames this as a coordination problem: several agent teams share a running record of what has been tried, retire directions that repeatedly fail, prioritize directions with large observed effects, confirm claimed improvements against evaluation noise, and reorganize when progress stalls. These are appealing ideas, but they are easy to <em>describe</em> and hard to <em>attribute</em>: when a coordinated system performs well, which mechanism deserves the credit, and how much of an apparent gain is simply noise?</p>
+<p>This exemplar exists to make those questions answerable on a small, fully reproducible artifact. It is one of a family of research-project templates in this repository, each pairing a tested computational core with a rendered manuscript. Here the core is a deterministic re-implementation of the AutoScientists coordination mechanisms, and the manuscript is an honest report of what they do.</p>
+<h2 data-number="2.2" id="an-honest-framing"><span class="header-section-number">2.2</span> An honest framing</h2>
+<p>It is tempting to advertise multi-agent coordination as “faster” or “better” search. We deliberately do not. The decisive design choice in this testbed is that <strong>coordinated teams partition the same sequential experiment budget as the baseline</strong>; they do not add parallel compute. Splitting a fixed budget across teams is a <em>constraint</em>, not extra horsepower. Under such a matched budget there is no mechanism by which dividing the work can beat doing it in one undivided thread on the final metric — and our results confirm that the clean-metric advantage of coordination over the baseline is exactly zero.</p>
+<p>What remains, and what is genuinely worth demonstrating, are two benefits that the matched budget does <em>not</em> foreclose: <strong>robustness to evaluation noise</strong> and <strong>search hygiene</strong>. The objective is stochastic: every evaluation adds a seeded perturbation, so an observed “improvement” may be a lucky draw rather than a real gain. We therefore track two quantities throughout:</p>
 <ul>
-<li>the <strong>reported metric</strong> — the value the search believes
-its champion achieves, computed from noisy observations; and</li>
-<li>the <strong>clean metric</strong> — the noise-free ground-truth
-value at the champion’s parameters, available to us only because the
-objective is synthetic.</li>
+<li>the <strong>reported metric</strong> — the value the search believes its champion achieves, computed from noisy observations; and</li>
+<li>the <strong>clean metric</strong> — the noise-free ground-truth value at the champion’s parameters, available to us only because the objective is synthetic.</li>
 </ul>
-<p>A configuration that accepts noise-inflated champions will show a
-large reported-minus-clean gap. Noise-band confirmation is precisely the
-mechanism that closes that gap, and the testbed measures by how much.
-Separately, we track how the budget is <em>spent</em>: the dead-end
-registry, consulted by the proposer, lets the search avoid re-probing
-directions already known to fail and halt once they are exhausted.
-Neither benefit is a speedup — they change how good the reported answer
-is and how much of the budget is wasted, not how good the clean answer
-is.</p>
-<h2 data-number="2.3" id="contributions"><span
-class="header-section-number">2.3</span> Contributions</h2>
+<p>A configuration that accepts noise-inflated champions will show a large reported-minus-clean gap. Noise-band confirmation is precisely the mechanism that closes that gap, and the testbed measures by how much. Separately, we track how the budget is <em>spent</em>: the dead-end registry, consulted by the proposer, lets the search avoid re-probing directions already known to fail and halt once they are exhausted. Neither benefit is a speedup — they change how good the reported answer is and how much of the budget is wasted, not how good the clean answer is.</p>
+<h2 data-number="2.3" id="contributions"><span class="header-section-number">2.3</span> Contributions</h2>
 <ol type="1">
-<li><strong>A deterministic, ablatable reference</strong> for the five
-AutoScientists coordination mechanisms, with every mechanism switchable
-via a single configuration object so its contribution can be
-isolated.</li>
-<li><strong>An honest matched-budget comparison</strong> of coordinated
-teams against a single-thread baseline that reports the actual numbers
-and makes no speedup claim.</li>
-<li><strong>A reported-vs-clean noise-robustness measurement</strong>
-that quantifies the value of noise-band confirmation as a roughly
-order-of-magnitude reduction in accepted noise.</li>
-<li><strong>A search-hygiene measurement</strong> that quantifies the
-dead-end registry as a reduction of redundant re-probes from <span
-class="math inline">\(36\)</span> to <span
-class="math inline">\(0\)</span> and an early halt at <span
-class="math inline">\(36\)</span> of <span
-class="math inline">\(60\)</span> experiments, with the clean optimum
-unchanged.</li>
-<li><strong>A language-model plug-in seam</strong>
-(<code>Proposer</code> protocol) that lets a bounded local model
-proposer replace the deterministic proposer without modifying the
-coordination loop, exercised by an opt-in <code>requires_ollama</code>
-test.</li>
+<li><strong>A deterministic, ablatable reference</strong> for the five AutoScientists coordination mechanisms, with every mechanism switchable via a single configuration object so its contribution can be isolated.</li>
+<li><strong>An honest matched-budget comparison</strong> of coordinated teams against a single-thread baseline that reports the actual numbers and makes no speedup claim.</li>
+<li><strong>A reported-vs-clean noise-robustness measurement</strong> that quantifies the value of noise-band confirmation as a roughly order-of-magnitude reduction in accepted noise.</li>
+<li><strong>A search-hygiene measurement</strong> that quantifies the dead-end registry as a reduction of redundant re-probes from <span class="math inline">\(36\)</span> to <span class="math inline">\(0\)</span> and an early halt at <span class="math inline">\(36\)</span> of <span class="math inline">\(60\)</span> experiments, with the clean optimum unchanged.</li>
+<li><strong>A language-model plug-in seam</strong> (<code>Proposer</code> protocol) that lets a bounded local model proposer replace the deterministic proposer without modifying the coordination loop, exercised by an opt-in <code>requires_ollama</code> test.</li>
 </ol>
-<p>The remainder of the paper specifies the mechanisms (sec. <a
-href="manuscript__02_methodology.html#sec:methodology">3</a>), reports the matched-budget comparison
-and the per-mechanism ablation with the numbers our scripts actually
-produce (sec. <a href="manuscript__03_results.html#sec:results">4</a>), states the scope and limits
-of those claims (sec. <a href="manuscript__06_scope_and_related_work.html#sec:scope">7</a>), and documents
-reproduction (sec. <a href="manuscript__05_reproducibility.html#sec:reproducibility">6</a>).</p>
+<p>The remainder of the paper specifies the mechanisms (sec. <a href="manuscript__02_methodology.html#sec:methodology">3</a>), reports the matched-budget comparison and the per-mechanism ablation with the numbers our scripts actually produce (sec. <a href="manuscript__03_results.html#sec:results">4</a>), states the scope and limits of those claims (sec. <a href="manuscript__06_scope_and_related_work.html#sec:scope">7</a>), and documents reproduction (sec. <a href="manuscript__05_reproducibility.html#sec:reproducibility">6</a>).</p>
 </main>
 </body>
 </html>

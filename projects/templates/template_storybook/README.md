@@ -39,7 +39,7 @@ Last published release: v0.1.0. Recorded publication links refer to that release
 
 Concept DOI: [10.5281/zenodo.21176000](https://doi.org/10.5281/zenodo.21176000) | Last published version DOI: [10.5281/zenodo.21176001](https://zenodo.org/records/21176001) | Repository: [docxology/template_storybook](https://github.com/docxology/template_storybook)
 
-Publishing surface — 20 platforms, 0 published for the intended release:
+Publishing surface — 21 platforms, 0 published for the intended release:
 
 | Platform | Tier | Status | Reference | Credentials |
 | --- | --- | --- | --- | --- |
@@ -55,6 +55,7 @@ Publishing surface — 20 platforms, 0 published for the intended release:
 | netlify | first-class | 📚 historical reference | [https://6a47fd2233010f4eb138cdcd--tranquil-kleicha-0c9203.netlify.app](https://6a47fd2233010f4eb138cdcd--tranquil-kleicha-0c9203.netlify.app) | `NETLIFY_AUTH_TOKEN` |
 | huggingface_hub | first-class | 📚 historical reference | [https://huggingface.co/datasets/ActiveInference/template_storybook](https://huggingface.co/datasets/ActiveInference/template_storybook) | `HUGGINGFACE_TOKEN`, `HF_TOKEN` |
 | osf | first-class | 📚 historical reference | [https://osf.io/xbajh/](https://osf.io/xbajh/) | `OSF_TOKEN` |
+| alphaxiv | first-class | ⚪ available | — | `ALPHAXIV_API_KEY`, `ALPHAXIV_TOKEN` |
 | amazon_kdp | documented | 🟡 planned | — | `AMAZON_KDP_EMAIL`, `AMAZON_KDP_PASSWORD` |
 | google_play_books | documented | 🟡 planned | — | `GOOGLE_PLAY_BOOKS_SERVICE_ACCOUNT_JSON` |
 | gumroad | documented | 🟡 planned | — | `GUMROAD_ACCESS_TOKEN` |
@@ -118,8 +119,8 @@ uv run python scripts/pipeline/stage_02_analysis.py --project templates/template
 open projects/templates/template_storybook/output/pdf/the-shape-between.pdf
 ```
 
-Stage 02 runs the project's configured page-script list. Stage 03 separately
-renders the descriptive manuscript PDF, not the primary illustrated storybook:
+Stage 02 runs `90_build_storybook_pdf.py` once to render every page and assemble
+the illustrated book. Stage 03 separately renders the descriptive manuscript PDF.
 
 ```bash
 uv run python scripts/pipeline/stage_03_render.py --project templates/template_storybook

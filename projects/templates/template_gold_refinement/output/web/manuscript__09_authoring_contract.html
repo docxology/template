@@ -6,8 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
   <meta name="description" content="From Ore to Nine-Nines Purity via Mega-Madlib Token Injection" />
-  <title>Refinement of Gold: A Metallurgical Analogy for Scientific
-Manuscript Composition</title>
+  <title>Refinement of Gold: A Metallurgical Analogy for Scientific Manuscript Composition</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -385,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -438,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -465,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -536,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -571,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -613,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -628,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -648,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -658,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -680,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -759,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -782,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -826,10 +844,8 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="11" id="sec:authoring_contract"><span
-class="header-section-number">11</span> Authoring Contract</h1>
-<h2 data-number="11.1" id="obligations"><span
-class="header-section-number">11.1</span> Obligations</h2>
+<h1 data-number="11" id="sec:authoring_contract"><span class="header-section-number">11</span> Authoring Contract</h1>
+<h2 data-number="11.1" id="obligations"><span class="header-section-number">11.1</span> Obligations</h2>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
 <colgroup>
 <col style="width: 48%" />
@@ -844,8 +860,7 @@ class="header-section-number">11.1</span> Obligations</h2>
 <tbody>
 <tr>
 <td>Domain validator</td>
-<td>Add domain-specific evidence before making domain claims beyond the
-exemplar.</td>
+<td>Add domain-specific evidence before making domain claims beyond the exemplar.</td>
 </tr>
 <tr>
 <td>Config ownership</td>
@@ -857,122 +872,51 @@ exemplar.</td>
 </tr>
 <tr>
 <td>Risk review</td>
-<td>Treat high-residual-risk integrity dimensions as fork obligations
-before publication claims are expanded.</td>
+<td>Treat high-residual-risk integrity dimensions as fork obligations before publication claims are expanded.</td>
 </tr>
 <tr>
 <td>AI and template disclosure</td>
-<td>Disclose material AI, template, and automation assistance, and keep
-responsibility for accuracy and claim boundaries with named human
-authors.</td>
+<td>Disclose material AI, template, and automation assistance, and keep responsibility for accuracy and claim boundaries with named human authors.</td>
 </tr>
 <tr>
 <td>Software and package citation</td>
-<td>Cite the exact software/template release and preserve enough
-metadata for readers to identify and rebuild the executable manuscript
-object.</td>
+<td>Cite the exact software/template release and preserve enough metadata for readers to identify and rebuild the executable manuscript object.</td>
 </tr>
 <tr>
 <td>Security evidence boundary</td>
-<td>Treat security standards and Codex Security scan phases as scoped
-guidance unless generated scan artifacts and receipts are present.</td>
+<td>Treat security standards and Codex Security scan phases as scoped guidance unless generated scan artifacts and receipts are present.</td>
 </tr>
 </tbody>
 </table></div>
-<p>The authoring boundary tokens for this section are analogy boundary
-and non-claim. They mark the point where an author must either add new
-evidence and validators or lower the claim from certification to
-analogy.</p>
-<p>Authorship remains accountable even when composition is
-deterministic. The token plan can explain which configured phrase
-entered which section, but it cannot take responsibility for whether the
-resulting claim is fair, cited, or appropriately bounded. Human authors
-must review the generated text against the source evidence, especially
-when the prose imports metaphorical force from metallurgy or borrows
-authority from reproducibility standards.</p>
-<p>That accountability rule follows current publication-ethics guidance.
-ICMJE’s 2026 Recommendations include a dedicated section on artificial
-intelligence in publishing, and COPE’s authorship guidance states that
-AI tools cannot be listed as authors because they cannot accept
-responsibility for a manuscript <span class="citation"
-data-cites="icmje2026recommendations cope2023ai">(<a
-href="index.html#ref-icmje2026recommendations" role="doc-biblioref">International
-Committee of Medical Journal Editors 2026</a>; <a href="index.html#ref-cope2023ai"
-role="doc-biblioref">Committee on Publication Ethics 2023</a>)</span>. A
-deterministic template is different from a generative AI system, but the
-obligation is parallel: tooling may assist composition and validation,
-while named human authors remain responsible for disclosure, accuracy,
-evidence boundaries, and final claims.</p>
-<p>Software citation closes the same accountability loop for executable
-materials. The code, template, and release that generated a manuscript
-should be treated as research products with credit, attribution,
-persistent identification, accessibility, and version specificity <span
-class="citation" data-cites="smith2016softwarecitation">(<a
-href="index.html#ref-smith2016softwarecitation" role="doc-biblioref">Smith et al.
-2016</a>)</span>. A fork should therefore cite the release it used and
-record enough metadata for readers to distinguish “same template family”
-from “same executable object.”</p>
-<p>Security authorship has the same rule. Standards and guidance can
-shape the threat model, but they cannot be cited as proof that this
-manuscript is compliant or secure. Future Codex Security or Deep
-Security Scan reports should enter the manuscript only as generated
-artifacts with validator receipts, evidence-ledger alignment, and a
-clear boundary between findings, mitigations, and remaining scope.</p>
-<h2 data-number="11.2" id="fork-checklist"><span
-class="header-section-number">11.2</span> Fork checklist</h2>
+<p>The authoring boundary tokens for this section are analogy boundary and non-claim. They mark the point where an author must either add new evidence and validators or lower the claim from certification to analogy.</p>
+<p>Authorship remains accountable even when composition is deterministic. The token plan can explain which configured phrase entered which section, but it cannot take responsibility for whether the resulting claim is fair, cited, or appropriately bounded. Human authors must review the generated text against the source evidence, especially when the prose imports metaphorical force from metallurgy or borrows authority from reproducibility standards.</p>
+<p>That accountability rule follows current publication-ethics guidance. ICMJE’s 2026 Recommendations include a dedicated section on artificial intelligence in publishing, and COPE’s authorship guidance states that AI tools cannot be listed as authors because they cannot accept responsibility for a manuscript <span class="citation" data-cites="icmje2026recommendations cope2023ai">(<a href="index.html#ref-icmje2026recommendations" role="doc-biblioref">International Committee of Medical Journal Editors 2026</a>; <a href="index.html#ref-cope2023ai" role="doc-biblioref">Committee on Publication Ethics 2023</a>)</span>. A deterministic template is different from a generative AI system, but the obligation is parallel: tooling may assist composition and validation, while named human authors remain responsible for disclosure, accuracy, evidence boundaries, and final claims.</p>
+<p>Software citation closes the same accountability loop for executable materials. The code, template, and release that generated a manuscript should be treated as research products with credit, attribution, persistent identification, accessibility, and version specificity <span class="citation" data-cites="smith2016softwarecitation">(<a href="index.html#ref-smith2016softwarecitation" role="doc-biblioref">Smith et al. 2016</a>)</span>. A fork should therefore cite the release it used and record enough metadata for readers to distinguish “same template family” from “same executable object.”</p>
+<p>Security authorship has the same rule. Standards and guidance can shape the threat model, but they cannot be cited as proof that this manuscript is compliant or secure. Future Codex Security or Deep Security Scan reports should enter the manuscript only as generated artifacts with validator receipts, evidence-ledger alignment, and a clear boundary between findings, mitigations, and remaining scope.</p>
+<h2 data-number="11.2" id="fork-checklist"><span class="header-section-number">11.2</span> Fork checklist</h2>
 <ol type="1">
-<li>Remap metallurgical stages to domain operations in
-<code>src/template_gold_refinement/refinery.py</code></li>
-<li>Update lexicon categories in <code>manuscript/config.yaml</code>
-under <code>gold_refinement.lexicon</code></li>
-<li>Update <code>contribution_claims</code> with domain-specific
-evidence pointers</li>
+<li>Remap metallurgical stages to domain operations in <code>src/template_gold_refinement/refinery.py</code></li>
+<li>Update lexicon categories in <code>manuscript/config.yaml</code> under <code>gold_refinement.lexicon</code></li>
+<li>Update <code>contribution_claims</code> with domain-specific evidence pointers</li>
 <li>Add domain validators beyond the exemplar’s generic gates</li>
-<li>Replace or extend
-<code>src/template_gold_refinement/integrity.py</code> dimensions when
-the fork introduces new failure modes</li>
-<li>Update <code>domain_profile.yaml</code>,
-<code>src/template_gold_refinement/domain_adapter.py</code>, and
-<code>docs/domain_fork_guide.md</code> when the analogy is forked into a
-new domain</li>
-<li>Keep <code>steganography</code> and <code>llm</code> policy blocks
-explicit when the secure pipeline or optional review path is used</li>
-<li>Cite the exact template/software release and record environment
-metadata for the executable package</li>
-<li>Update <code>gold_refinement.security_assay</code> and add scan
-artifacts before making secure-by-design, supply-chain, or vulnerability
-findings claims</li>
+<li>Replace or extend <code>src/template_gold_refinement/integrity.py</code> dimensions when the fork introduces new failure modes</li>
+<li>Update <code>domain_profile.yaml</code>, <code>src/template_gold_refinement/domain_adapter.py</code>, and <code>docs/domain_fork_guide.md</code> when the analogy is forked into a new domain</li>
+<li>Keep <code>steganography</code> and <code>llm</code> policy blocks explicit when the secure pipeline or optional review path is used</li>
+<li>Cite the exact template/software release and record environment metadata for the executable package</li>
+<li>Update <code>gold_refinement.security_assay</code> and add scan artifacts before making secure-by-design, supply-chain, or vulnerability findings claims</li>
 <li>Regenerate all outputs through the pipeline:</li>
 </ol>
-<div class="sourceCode" id="cb2"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python scripts/refinement_analysis.py</span>
+<div class="sourceCode" id="cb2"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python scripts/refinement_analysis.py</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python scripts/z_generate_manuscript_variables.py</span></code></pre></div>
 <ol start="11" type="1">
 <li>Do not hand-edit generated manuscript, PDFs, or figures</li>
-<li>If using reverse assay, preserve ordered-prefix semantics and
-disclose that the target is configured rather than empirically
-optimized</li>
-<li>If using multi-objective purity, report dimensions separately unless
-external evidence justifies an aggregation rule</li>
+<li>If using reverse assay, preserve ordered-prefix semantics and disclose that the target is configured rather than empirically optimized</li>
+<li>If using multi-objective purity, report dimensions separately unless external evidence justifies an aggregation rule</li>
 </ol>
-<p>Do not hard-code equation, figure, or table numbers in prose. Use
-<code>[@eq:...]</code>, <code>[@fig:...]</code>,
-<code>[@tbl:...]</code>, and <code>[@sec:...]</code> so the renderer
-owns numbering and the tests can detect dangling references.</p>
-<p>The authoring contract treats the risk matrix as a source checklist,
-not as a retrospective dashboard. If a fork cannot name who owns a
-high-severity integrity dimension, which validator detects it, and which
-evidence tier supports it, the fork should lower the claim boundary
-until that missing surface exists.</p>
-<p>The same rule applies to the adversarial assay. If a fork cannot name
-the threat, standard, local evidence surface, validator, and claim
-boundary for a security claim, the fork should keep the language as
-scoped guidance rather than certification.</p>
-<p>Visualization authorship is equally accountable. A technically valid
-image can still mislead through an unsupported axis, aggregation,
-annotation, or caption. Every figure change must therefore update its
-<code>FigureSpec</code>, source data declaration, tests, manuscript
-interpretation, and regenerated PNG/SVG pair as one reviewable unit.</p>
+<p>Do not hard-code equation, figure, or table numbers in prose. Use <code>[@eq:...]</code>, <code>[@fig:...]</code>, <code>[@tbl:...]</code>, and <code>[@sec:...]</code> so the renderer owns numbering and the tests can detect dangling references.</p>
+<p>The authoring contract treats the risk matrix as a source checklist, not as a retrospective dashboard. If a fork cannot name who owns a high-severity integrity dimension, which validator detects it, and which evidence tier supports it, the fork should lower the claim boundary until that missing surface exists.</p>
+<p>The same rule applies to the adversarial assay. If a fork cannot name the threat, standard, local evidence surface, validator, and claim boundary for a security claim, the fork should keep the language as scoped guidance rather than certification.</p>
+<p>Visualization authorship is equally accountable. A technically valid image can still mislead through an unsupported axis, aggregation, annotation, or caption. Every figure change must therefore update its <code>FigureSpec</code>, source data declaration, tests, manuscript interpretation, and regenerated PNG/SVG pair as one reviewable unit.</p>
 </main>
 </body>
 </html>

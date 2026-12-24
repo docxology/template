@@ -1,6 +1,7 @@
 """Canonical lossless census representation preserves original observations."""
 
 from copy import deepcopy
+import json
 
 import pytest
 
@@ -13,6 +14,24 @@ def test_original_metadata_and_literal_empty_parameter_identity_roundtrip():
     encoded = encode(original)
     assert decode(encoded) == original
     assert _encode_dag(original)["nodes"].count(["scalar", "session"]) == 1
+
+
+def test_census_interning_preserves_json_types_signed_zero_and_repeated_objects():
+    first = {"z": [], "a": [1, True, 1.0, -0.0, 0.0, False, 0, "1", None]}
+    original = {"cases": [first, dict(reversed(first.items()))]}
+    observed = _encode_dag(original)
+    scalars = [json.dumps(value) for kind, value in observed["nodes"] if kind == "scalar"]
+    assert scalars == ["1", "true", "1.0", "-0.0", "0.0", "false", "0", '"1"', "null"]
+    assert len([node for node in observed["nodes"] if node[0] == "object"]) == 2
+    assert json.dumps(decode(encode(original)), sort_keys=True) == json.dumps(original, sort_keys=True)
+
+
+def test_census_requires_canonical_json_even_when_the_envelope_is_consistent():
+    from infrastructure.project.public_root_census_encoding import _envelope
+
+    dag = _encode_dag({"cases": []})
+    with pytest.raises(ValueError, match="ambiguous"):
+        decode(_envelope(json.dumps(dag, indent=2).encode()))
 
 
 @pytest.mark.parametrize("corruption", ["forward", "unused", "digest", "duplicate-key"])

@@ -164,6 +164,7 @@ def test_both_owners_bind_the_audited_budget_and_worker_reserve() -> None:
 
     assert "PREFLIGHT_MAX_OPERATION_SECONDS" in launch_main.__code__.co_names
     assert "preflight_inner_timeout_seconds" in launch_main.__code__.co_names
+    assert "LAUNCH_RETENTION_RESERVE_SECONDS" in launch_main.__code__.co_names
     assert "PREFLIGHT_MAX_OPERATION_SECONDS" in preflight_main.__code__.co_names
     assert "WORKER_RETENTION_RESERVE_SECONDS" in _run_original_native_cells.__code__.co_names
 

@@ -10,7 +10,10 @@ from typing import Any
 
 from infrastructure.core.files.secure_write import atomic_write_bytes_confined
 from infrastructure.reporting.native_format_acceptance_checks import native_tool_record, parse_native_bytes
-from infrastructure.reporting.native_format_acceptance_contracts import create_private_native_directory
+from infrastructure.reporting.native_format_acceptance_contracts import (
+    create_private_native_directory,
+    office_control_phase_deadline,
+)
 from infrastructure.reporting.native_office_content_witness import docx_bookmark_names, inspect_office_source_survival
 from infrastructure.reporting.native_office_reference import read_office_package_ast
 from infrastructure.reporting.native_office_reference_visual import (
@@ -434,7 +437,8 @@ def supervise_office_scientific_controls(
     from infrastructure.reporting.native_print_child_custody import (
         OFFICE_SCIENTIFIC_CHILD_SCHEMA,
         OFFICE_SCIENTIFIC_WORKER,
-        OfficeScientificControlReaderOperation,
+        _OFFICE_SCIENTIFIC_ROLE,
+        _verify_produced_control,
     )
     from infrastructure.reporting.native_source_provider_bootstrap import format_selected_sdk_native_bootstrap
     from infrastructure.reporting.native_tool_producer import current_native_producer_operation
@@ -457,11 +461,10 @@ def supervise_office_scientific_controls(
     records = []
     for ordinal, (name, required) in enumerate(CONTROL_CODES.items()):
         remaining(deadline)
-        child_deadline = min(deadline, time.monotonic() + 120.0)
+        child_deadline = office_control_phase_deadline(deadline, now=time.monotonic())
         leaf = directory / f"{kind}-scientific-control-{ordinal:04d}"
         create_private_native_directory(root, leaf)
         create_private_native_directory(root, leaf / "closure")
-        source.verify_correspondence(source.reference, root, parent_reader, child_deadline)
         implementation_path = leaf / "implementation.json"
         atomic_write_bytes_confined(
             root, implementation_path, source.bindings.expected_implementation_bytes, mode=0o600
@@ -522,6 +525,8 @@ def supervise_office_scientific_controls(
             "--run-id",
             run_id,
         ]
+        if not parent_reader.unchanged():
+            raise ValueError("earlier control evidence changed before the next launch")
         process = native_tool_record(
             root,
             leaf,
@@ -531,6 +536,7 @@ def supervise_office_scientific_controls(
             deadline=child_deadline,
             run_id=run_id,
             purpose="office-scientific-child",
+            phase_deadline=child_deadline,
             preserve_nominated_launcher=True,
         )
         if process["exit_code"] != expected or process["original_exit_code"] != expected:
@@ -545,12 +551,10 @@ def supervise_office_scientific_controls(
             "closure_artifact": {"path": closure_receipt.relative, "sha256": closure_receipt.sha256},
             "original_exit_code": expected,
         }
-        context = OfficeScientificControlReaderOperation(
-            source, parent_reader, [item], scope=scope, run_id=run_id, deadline=deadline
+        _verify_produced_control(
+            item, parent_reader, leaf, scope, _OFFICE_SCIENTIFIC_ROLE, name, run_id=run_id, deadline=deadline
         )
-        context.child(item, parent_reader)
         records.append(item)
-        owner.verify(parent_reader, run_id=run_id, deadline=deadline)
     return records
 
 

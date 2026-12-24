@@ -10,7 +10,13 @@ are excluded.
 ## [5.3.0] - 2026-12-15
 
 See the [5.3.0 notes](docs/releases/v5.3.0.md) and the
-[release boundary](docs/maintenance/release-boundary.md).
+[release boundary](docs/maintenance/release-boundary.md). Published as the
+5.3.0 SDK release on 2026-12-20: [GitHub release](https://github.com/docxology/template/releases/tag/v5.3.0),
+[Zenodo version DOI 10.5281/zenodo.25434716](https://doi.org/10.5281/zenodo.25434716)
+under [software series DOI 10.5281/zenodo.16903351](https://doi.org/10.5281/zenodo.16903351).
+Full scientific and stress qualification remains open in issues
+[#530](https://github.com/docxology/template/issues/530) and
+[#531](https://github.com/docxology/template/issues/531).
 
 - Introduce `sdk-v1` for the 5.3.0 source and wheel release. Require exact
   `main` CI, strict publication checks for every exemplar and all 153 package,

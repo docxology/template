@@ -2,7 +2,7 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="generator" content="pandoc 3.11" />
+  <meta name="generator" content="pandoc 3.15" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
   <meta name="description" content="Theoretical Bounds and Empirical Performance in Quadratic Minimization" />
@@ -13,7 +13,10 @@
     */
     html {
       color: #1a1a1a;
+      color: light-dark(#1a1a1a, #fdfdfd);
       background-color: #fdfdfd;
+      background-color: light-dark(#fdfdfd, #1a1a1a);
+      color-scheme: light dark;
     }
     body {
       margin: 0 auto;
@@ -36,30 +39,11 @@
         font-size: 1.8em;
       }
     }
-    @media print {
-      html {
-        background-color: white;
-      }
-      body {
-        background-color: transparent;
-        color: black;
-      }
-      p, h2, h3 {
-        orphans: 3;
-        widows: 3;
-      }
-      h2, h3, h4 {
-        page-break-after: avoid;
-      }
-    }
     p {
       margin: 1em 0;
     }
-    a {
-      color: #1a1a1a;
-    }
-    a:visited {
-      color: #1a1a1a;
+    a, a:visited {
+      color: inherit;
     }
     img {
       max-width: 100%;
@@ -88,8 +72,11 @@
     blockquote {
       margin: 1em 0 1em 1.7em;
       padding-left: 1em;
-      border-left: 2px solid #e6e6e6;
+      border-left: 2px solid;
+      border-color: #e6e6e6;
+      border-color: light-dark(#e6e6e6, #4c4c4c);
       color: #606060;
+      color: light-dark(#606060, #b6b6b6);
     }
     code {
       white-space: pre-wrap;
@@ -113,7 +100,7 @@
     }
     hr {
       border: none;
-      border-top: 1px solid #1a1a1a;
+      border-top: 1px solid currentColor;
       height: 1px;
       margin: 1em 0;
     }
@@ -130,11 +117,11 @@
     }
     tbody {
       margin-top: 0.5em;
-      border-top: 1px solid #1a1a1a;
-      border-bottom: 1px solid #1a1a1a;
+      border-top: 1px solid currentColor;
+      border-bottom: 1px solid currentColor;
     }
     th {
-      border-top: 1px solid #1a1a1a;
+      border-top: 1px solid currentColor;
       padding: 0.25em 0.5em 0.25em 0.5em;
     }
     td {
@@ -156,7 +143,34 @@
     #TOC a:not(:hover) {
       text-decoration: none;
     }
+    @media print {
+      html {
+        color-scheme: light only;
+      }
+      html, body, pre, code {
+        background-color: transparent;
+      }
+      body, a, a:visited, blockquote {
+        color: black;
+      }
+      pre, code {
+        padding: 0;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
     span.smallcaps{font-variant: small-caps;}
+    em, em em em, em em em em em {
+      font-style: italic;
+    }
+    em em, em em em em {
+      font-style: normal;
+    }
     div.columns{display: flex; gap: 1.5em;}
     div.column{flex: auto;}
     @media screen {
@@ -204,7 +218,7 @@
         color: #aaaaaa;
       }
     pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
-    div.sourceCode
+    div.sourceCode, :not(pre) > code.sourceCode
       {   }
     @media screen {
     pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
@@ -384,8 +398,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -437,7 +450,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -464,7 +478,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -535,7 +549,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -570,12 +584,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -612,6 +632,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -627,7 +653,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -647,7 +677,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -657,7 +687,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -679,8 +713,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -758,8 +792,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -781,7 +814,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -825,87 +858,22 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="8" id="sec:scope"><span
-class="header-section-number">8</span> Scope, Related Work, and
-Positioning</h1>
-<p>This section situates the exemplar scientifically and states explicit
-boundaries. The goal is not to compete with monographs on nonlinear
-programming <span class="citation"
-data-cites="nocedal2006numerical bertsekas1999nonlinear">(<a
-href="index.html#ref-nocedal2006numerical" role="doc-biblioref">Nocedal and Wright
-2006</a>; <a href="index.html#ref-bertsekas1999nonlinear"
-role="doc-biblioref">Bertsekas 1999</a>)</span>, but to show how a
-minimal, test-backed optimization story fits the template’s
-reproducibility and rendering stack <span class="citation"
-data-cites="peng2011reproducible">(<a href="index.html#ref-peng2011reproducible"
-role="doc-biblioref">Peng 2011</a>)</span>.</p>
-<h2 data-number="8.1" id="classical-gradient-methods"><span
-class="header-section-number">8.1</span> Classical gradient methods</h2>
-<p>Smooth unconstrained minimization via first-order updates has a long
-lineage, from Cauchy’s early descent perspective <span class="citation"
-data-cites="cauchy1847methode">(<a href="index.html#ref-cauchy1847methode"
-role="doc-biblioref">Cauchy 1847</a>)</span> to modern treatments of
-convex problems <span class="citation" data-cites="boyd2004convex">(<a
-href="index.html#ref-boyd2004convex" role="doc-biblioref">Boyd and Vandenberghe
-2004</a>)</span> and accelerated gradient schemes <span class="citation"
-data-cites="nesterov2013gradient">(<a href="index.html#ref-nesterov2013gradient"
-role="doc-biblioref">Nesterov 2013</a>)</span>. Polyak’s classical
-discussion of gradient convergence factors remains relevant when
-interpreting empirical iteration counts <span class="citation"
-data-cites="polyak1964some">(<a href="index.html#ref-polyak1964some"
-role="doc-biblioref">Polyak 1964</a>)</span>. The present manuscript
-restricts attention to <strong>fixed-step</strong> gradient descent on a
-<strong>convex quadratic</strong>, where rates reduce to scalar linear
-recurrences in the error (sec. <a href="manuscript__03_results.html#sec:results">4</a>, eq. <a
-href="manuscript__03_results.html#eq:scalar_linear_update">4</a>).</p>
-<h2 data-number="8.2" id="adaptive-and-stochastic-extensions"><span
-class="header-section-number">8.2</span> Adaptive and stochastic
-extensions</h2>
-<p>Practical machine-learning optimizers (e.g., Adam <span
-class="citation" data-cites="kingma2014adam">(<a
-href="index.html#ref-kingma2014adam" role="doc-biblioref">Kingma and Ba
-2015</a>)</span>) introduce momentum, adaptive preconditioning, or noise
-from minibatching. Those methods are <strong>out of scope</strong> for
-<code>template_code_project</code>: the exemplar deliberately keeps the
-algorithm minimal so that failures (divergent <span
-class="math inline">\(\alpha\)</span>, iteration caps) are interpretable
-without confounding from stochastic sampling or line-search logic.</p>
-<h2 data-number="8.3"
-id="what-this-project-proves-about-the-template"><span
-class="header-section-number">8.3</span> What this project proves about
-the template</h2>
-<p>The scientific claims through sec. <a href="manuscript__01_introduction.html#sec:introduction">2</a>,
-sec. <a href="manuscript__02_methodology.html#sec:methodology">3</a>, and sec. <a
-href="manuscript__03_results.html#sec:results">4</a> are standard textbook material. The
-<strong>non-standard</strong> contribution is procedural: configuration
-in <code>manuscript/config.yaml</code> drives
-<code>run_convergence_experiment()</code>, figures, CSV exports, and
-<code>RESULT_*</code> token substitution
-(<code>scripts/z_generate_manuscript_variables.py</code>) so that PDF,
-HTML, and validation logs refer to the same numbers. That pattern is
-what downstream projects should copy—whether the domain is optimization,
-differential equations, or Bayesian workflows.</p>
-<h2 data-number="8.4" id="explicit-limitations"><span
-class="header-section-number">8.4</span> Explicit limitations</h2>
+<h1 data-number="8" id="sec:scope"><span class="header-section-number">8</span> Scope, Related Work, and Positioning</h1>
+<p>This section situates the exemplar scientifically and states explicit boundaries. The goal is not to compete with monographs on nonlinear programming <span class="citation" data-cites="nocedal2006numerical bertsekas1999nonlinear">(<a href="index.html#ref-nocedal2006numerical" role="doc-biblioref">Nocedal and Wright 2006</a>; <a href="index.html#ref-bertsekas1999nonlinear" role="doc-biblioref">Bertsekas 1999</a>)</span>, but to show how a minimal, test-backed optimization story fits the template’s reproducibility and rendering stack <span class="citation" data-cites="peng2011reproducible">(<a href="index.html#ref-peng2011reproducible" role="doc-biblioref">Peng 2011</a>)</span>.</p>
+<h2 data-number="8.1" id="classical-gradient-methods"><span class="header-section-number">8.1</span> Classical gradient methods</h2>
+<p>Smooth unconstrained minimization via first-order updates has a long lineage, from Cauchy’s early descent perspective <span class="citation" data-cites="cauchy1847methode">(<a href="index.html#ref-cauchy1847methode" role="doc-biblioref">Cauchy 1847</a>)</span> to modern treatments of convex problems <span class="citation" data-cites="boyd2004convex">(<a href="index.html#ref-boyd2004convex" role="doc-biblioref">Boyd and Vandenberghe 2004</a>)</span> and accelerated gradient schemes <span class="citation" data-cites="nesterov2013gradient">(<a href="index.html#ref-nesterov2013gradient" role="doc-biblioref">Nesterov 2013</a>)</span>. Polyak’s classical discussion of gradient convergence factors remains relevant when interpreting empirical iteration counts <span class="citation" data-cites="polyak1964some">(<a href="index.html#ref-polyak1964some" role="doc-biblioref">Polyak 1964</a>)</span>. The present manuscript restricts attention to <strong>fixed-step</strong> gradient descent on a <strong>convex quadratic</strong>, where rates reduce to scalar linear recurrences in the error (sec. <a href="manuscript__03_results.html#sec:results">4</a>, eq. <a href="manuscript__03_results.html#eq:scalar_linear_update">4</a>).</p>
+<h2 data-number="8.2" id="adaptive-and-stochastic-extensions"><span class="header-section-number">8.2</span> Adaptive and stochastic extensions</h2>
+<p>Practical machine-learning optimizers (e.g., Adam <span class="citation" data-cites="kingma2014adam">(<a href="index.html#ref-kingma2014adam" role="doc-biblioref">Kingma and Ba 2015</a>)</span>) introduce momentum, adaptive preconditioning, or noise from minibatching. Those methods are <strong>out of scope</strong> for <code>template_code_project</code>: the exemplar deliberately keeps the algorithm minimal so that failures (divergent <span class="math inline">\(\alpha\)</span>, iteration caps) are interpretable without confounding from stochastic sampling or line-search logic.</p>
+<h2 data-number="8.3" id="what-this-project-proves-about-the-template"><span class="header-section-number">8.3</span> What this project proves about the template</h2>
+<p>The scientific claims through sec. <a href="manuscript__01_introduction.html#sec:introduction">2</a>, sec. <a href="manuscript__02_methodology.html#sec:methodology">3</a>, and sec. <a href="manuscript__03_results.html#sec:results">4</a> are standard textbook material. The <strong>non-standard</strong> contribution is procedural: configuration in <code>manuscript/config.yaml</code> drives <code>run_convergence_experiment()</code>, figures, CSV exports, and <code>RESULT_*</code> token substitution (<code>scripts/z_generate_manuscript_variables.py</code>) so that PDF, HTML, and validation logs refer to the same numbers. That pattern is what downstream projects should copy—whether the domain is optimization, differential equations, or Bayesian workflows.</p>
+<h2 data-number="8.4" id="explicit-limitations"><span class="header-section-number">8.4</span> Explicit limitations</h2>
 <ol type="1">
-<li><strong>Dimensionality</strong>: Default experiments emphasize <span
-class="math inline">\(d = 1\)</span> with <span class="math inline">\(A
-= I\)</span> for transparent plotting; the benchmark figure explores
-<span class="math inline">\(d &gt; 1\)</span> only with identity
-Hessians, so no ill-conditioning effects appear.</li>
-<li><strong>Step-size policy</strong>: Only constant <span
-class="math inline">\(\alpha\)</span> is implemented in
-<code>src/template_code_project/core/optimizer.py</code>; there is no
-Wolfe or Armijo backtracking.</li>
-<li><strong>Global optimization</strong>: Convexity is assumed; no
-basin-hopping or restarts are studied.</li>
-<li><strong>Numerical model</strong>: Double-precision floating point
-only; no interval or arbitrary-precision analysis.</li>
+<li><strong>Dimensionality</strong>: Default experiments emphasize <span class="math inline">\(d = 1\)</span> with <span class="math inline">\(A = I\)</span> for transparent plotting; the benchmark figure explores <span class="math inline">\(d &gt; 1\)</span> only with identity Hessians, so no ill-conditioning effects appear.</li>
+<li><strong>Step-size policy</strong>: Only constant <span class="math inline">\(\alpha\)</span> is implemented in <code>src/template_code_project/core/optimizer.py</code>; there is no Wolfe or Armijo backtracking.</li>
+<li><strong>Global optimization</strong>: Convexity is assumed; no basin-hopping or restarts are studied.</li>
+<li><strong>Numerical model</strong>: Double-precision floating point only; no interval or arbitrary-precision analysis.</li>
 </ol>
-<p>These limitations are intentional: they narrow the failure surface so
-that infrastructure concerns—tests, logging, figure registration, and
-PDF cross-references—remain visible rather than buried under algorithmic
-complexity.</p>
+<p>These limitations are intentional: they narrow the failure surface so that infrastructure concerns—tests, logging, figure registration, and PDF cross-references—remain visible rather than buried under algorithmic complexity.</p>
 </main>
 </body>
 </html>

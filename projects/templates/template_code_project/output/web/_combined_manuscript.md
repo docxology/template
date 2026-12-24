@@ -13,8 +13,9 @@
 **State:** unpublished / pending pairing
 
 **Pairing:** pending — unresolved:
-- ✗ GitHub release URL: `pending`
-- ✗ PDF SHA-256: `pending`
+
+- GitHub release URL: `pending`
+- PDF SHA-256: `pending`
 
 ```{=latex}
 \subsubsection*{Release metadata}
@@ -288,13 +289,17 @@ Modern convergence analysis builds on foundational work in gradient methods [@ne
 ![Absolute objective error $|f(x_k)-f(x^\ast)|$ on a logarithmic y-axis. For the unit-Hessian example, a nonzero error has slope $2\log_{10}\rho(\alpha)$ until numerical precision limits the comparison. The exact step $\alpha=1$ makes the error zero in one update. The dashed line shows the configured plotting reference $\varepsilon=10^{-8}$.](../figures/convergence_rate_comparison.png){#fig:convergence_rate}
 
 For the scalar problem with $A = 1$ and optimum $x^\ast = b$, one step of gradient descent with fixed $\alpha$ gives
+
 $$
 x_{k+1} - x^\ast = (1 - \alpha)(x_k - x^\ast),
 $$ {#eq:scalar_linear_update}
+
 so the distance to the minimizer contracts by $\rho(\alpha) = |1 - \alpha|$ per iteration whenever $\rho < 1$. Equivalently, for the objective (which is a translated quadratic in $x$),
+
 $$
 |f(x_{k+1}) - f(x^\ast)| \approx \rho(\alpha)^2 \, |f(x_k) - f(x^\ast)|
 $$ {#eq:convergence_bound}
+
 in the neighbourhood of $x^\ast$ for this model (the per-iteration objective contraction in [@eq:convergence_bound]), which explains the straight-line segments on the log--error plot in [@fig:convergence_rate] for stable $\alpha$.
 
 Our experimental grid uses $\alpha \in \{0.25, 1.0, 1.5, 2.5\}$, spanning conservative, near-optimal, aggressive, and divergent regimes for $H = I$.
@@ -531,8 +536,8 @@ Performance benchmarking spans problem dimensions $d \in \{1, 2, 5\}$, from the 
 
 - **Python**: 3.14.10
 - **NumPy**: 2.5.5
-- **Platform**: Linux x86_64
-- **Generated**: 2026-12-17T08:15:04Z
+- **Platform**: Darwin arm64
+- **Generated**: 2026-12-24T03:09:24Z
 
 ## Pipeline ordering
 

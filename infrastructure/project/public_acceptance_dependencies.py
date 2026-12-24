@@ -142,11 +142,20 @@ def capture_runtime_providers(
     return custody, artifacts
 
 
-def runtime_provider_roots(root: Path, providers: dict[str, Any], interpreter: Path) -> tuple[Path, ...]:
+def runtime_provider_roots(
+    root: Path, providers: dict[str, Any], interpreter: Path, *, hosted_minor: str | None = None
+) -> tuple[Path, ...]:
     """Choose actual admitted provider namespaces before the selected child's imports."""
     reader = SnapshotReader(root)
     environment = interpreter.absolute().parent.parent
-    sites = tuple(environment.glob("lib/python*/site-packages")) + (environment / "Lib/site-packages",)
+    if hosted_minor is None:
+        sites = tuple(environment.glob("lib/python*/site-packages")) + (environment / "Lib/site-packages",)
+    else:
+        # The complete reader must reconstruct labels for the earlier Linux
+        # uv environment without searching its own filesystem for that runner.
+        if hosted_minor not in {"3.14", "3.15"} or environment.name != hosted_minor:
+            raise ValueError("provider audit requires the original hosted Python minor")
+        sites = (environment / f"lib/python{hosted_minor}/site-packages", environment / "Lib/site-packages")
     roots: list[Path] = []
     for scope, provider in providers.items():
         artifact = provider["wheel_artifact"]

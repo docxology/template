@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import hashlib
+import json
 import os
 import shutil
 import subprocess
@@ -21,7 +22,7 @@ from infrastructure.reporting.native_format_pdf_raw_source import tex_command_ce
 from infrastructure.reporting.native_format_pdf_semantic_plan import compile_pdf_semantic_plan, strict_ast
 from infrastructure.reporting.native_format_pdf_source_replay import replay_pdf_source_witness
 from infrastructure.reporting.native_format_pdf_source_witness import inspect_pdf_source_witness
-from infrastructure.reporting.native_format_scientific_math import _math_body, scientific_math_from_ast
+from infrastructure.reporting.native_format_scientific_math import ScientificMath, _math_body, scientific_math_from_ast
 
 SOURCE = b"""# Scientific table
 
@@ -223,6 +224,54 @@ def tex_pdf(path: Path, tex: str) -> tuple[bytes, tuple[bytes, ...]]:
     )
     rasters = tuple(item.read_bytes() for item in sorted(path.parent.glob(path.stem + "-*.png")))
     return pdf.read_bytes(), rasters
+
+
+def test_raw_tex_duplicate_math_does_not_shadow_source_math_position() -> None:
+    raw = r"\(x^2\)"
+    tex = r"\documentclass{article}\begin{document}Raw " + raw + r". Math \(x^2\).\end{document}"
+    ast = json.dumps(
+        {
+            "blocks": [
+                {"t": "RawBlock", "c": ["tex", raw]},
+                {"t": "Para", "c": [{"t": "Math", "c": [{"t": "InlineMath"}, "x^2"]}]},
+            ]
+        }
+    ).encode()
+    node = ScientificMath("blocks/1/c/0", "x^2", "InlineMath", "body", "", "")
+    marked, bindings, blockers = instrument_source_math_positions(tex, (node,), ast_bytes=ast)
+    assert not blockers and len(bindings) == 1
+    raw_start = tex.index(raw) + 2
+    assert bindings[0]["source_start"] > raw_start
+    assert r"\NativeSourceMathBegin{M000000}{0}" in marked[marked.index("Math") :]
+
+
+def test_projected_raw_tex_transform_does_not_shadow_source_math_position() -> None:
+    from infrastructure.rendering._pdf_combined_latex import postprocess_tex_body
+
+    raw = (
+        r"\begin{hypothesis}[Projected raw]"
+        "\n"
+        r"Convergence depends on \texttt{preference\_mean\_range} with \(9, 11\)."
+        "\n"
+        r"\end{hypothesis}"
+    )
+    projected = postprocess_tex_body(raw, log=False)
+    assert r"\breaktt{preference\_mean\_range}" in projected
+    tex = r"\documentclass{article}\begin{document}" + projected + r" Math \(9, 11\).\end{document}"
+    ast = json.dumps(
+        {
+            "blocks": [
+                {"t": "RawBlock", "c": ["tex", raw]},
+                {"t": "Para", "c": [{"t": "Math", "c": [{"t": "InlineMath"}, "9, 11"]}]},
+            ]
+        }
+    ).encode()
+    node = ScientificMath("blocks/1/c/0", "9, 11", "InlineMath", "body", "", "")
+    marked, bindings, blockers = instrument_source_math_positions(tex, (node,), ast_bytes=ast)
+    assert not blockers and len(bindings) == 1
+    raw_math_start = tex.index(r"\(9, 11\)") + 2
+    assert bindings[0]["source_start"] > raw_math_start
+    assert r"\NativeSourceMathBegin{M000000}{0}" in marked[marked.index("Math") :]
 
 
 def test_actual_source_positioned_repeated_math_and_changed_equation(tmp_path: Path) -> None:

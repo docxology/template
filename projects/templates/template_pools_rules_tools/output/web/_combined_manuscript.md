@@ -1,5 +1,5 @@
 ```{=html}
-<!--template-web-source-222847b28b18bfefae27809e5e33b18cb7919f702e5f6ba322e630b2e0c50564-0-start-->
+<!--template-web-source-f22fb0ee880fa2040b3114c913ea8b3c7ded91338346fb793aeb4b9853842f19-0-start-->
 ```
 
 # Pools, Rules, and Tools: A Template-Integrated Resource Architecture
@@ -54,7 +54,7 @@ This exemplar targets full computational reproducibility for every quantitative 
 A reader who clones the repository and runs the listed commands in order reproduces every number and image in this document without manual intervention. Quantitative claims in this document — fond/rule/tool counts, project inventory counts, and the runtime bar-chart figures (@fig:counts, @fig:pipeline) — are derived from the integration result, declared figure contracts, or the project filesystem at render time. None of these values are hand-typed; negative controls in `tests/figures/test_manuscript_variables.py` change both integration inputs and a real temporary project tree to prove that token generation tracks its sources rather than emitting fixed constants.
 
 ```{=html}
-<!--template-web-source-222847b28b18bfefae27809e5e33b18cb7919f702e5f6ba322e630b2e0c50564-0-end-->
+<!--template-web-source-f22fb0ee880fa2040b3114c913ea8b3c7ded91338346fb793aeb4b9853842f19-0-end-->
 ```
 
 
@@ -64,7 +64,7 @@ A reader who clones the repository and runs the listed commands in order reprodu
 
 
 ```{=html}
-<!--template-web-source-222847b28b18bfefae27809e5e33b18cb7919f702e5f6ba322e630b2e0c50564-1-start-->
+<!--template-web-source-f22fb0ee880fa2040b3114c913ea8b3c7ded91338346fb793aeb4b9853842f19-1-start-->
 ```
 
 # Abstract
@@ -84,7 +84,7 @@ This reference implementation is deliberately reproducible end-to-end: every cou
 **Keywords:** research software engineering, monorepo architecture, reproducibility, fonds, governance rules, tool discovery, graceful degradation
 
 ```{=html}
-<!--template-web-source-222847b28b18bfefae27809e5e33b18cb7919f702e5f6ba322e630b2e0c50564-1-end-->
+<!--template-web-source-f22fb0ee880fa2040b3114c913ea8b3c7ded91338346fb793aeb4b9853842f19-1-end-->
 ```
 
 
@@ -94,7 +94,7 @@ This reference implementation is deliberately reproducible end-to-end: every cou
 
 
 ```{=html}
-<!--template-web-source-222847b28b18bfefae27809e5e33b18cb7919f702e5f6ba322e630b2e0c50564-2-start-->
+<!--template-web-source-f22fb0ee880fa2040b3114c913ea8b3c7ded91338346fb793aeb4b9853842f19-2-start-->
 ```
 
 # Introduction
@@ -149,7 +149,7 @@ The remainder of this paper is structured as follows. @sec:pools describes the f
 The architecture overview in @fig:architecture provides a visual map of these relationships. Runtime statistics collected during integration are visualised in @fig:counts, and the corresponding per-component pass/partial/missing states are shown in @fig:pipeline.
 
 ```{=html}
-<!--template-web-source-222847b28b18bfefae27809e5e33b18cb7919f702e5f6ba322e630b2e0c50564-2-end-->
+<!--template-web-source-f22fb0ee880fa2040b3114c913ea8b3c7ded91338346fb793aeb4b9853842f19-2-end-->
 ```
 
 
@@ -159,7 +159,7 @@ The architecture overview in @fig:architecture provides a visual map of these re
 
 
 ```{=html}
-<!--template-web-source-222847b28b18bfefae27809e5e33b18cb7919f702e5f6ba322e630b2e0c50564-3-start-->
+<!--template-web-source-f22fb0ee880fa2040b3114c913ea8b3c7ded91338346fb793aeb4b9853842f19-3-start-->
 ```
 
 # Pools: Fonds as Passive Data Resources {#sec:pools}
@@ -238,7 +238,7 @@ Consider a concrete failure scenario: a parallel automation agent is in the proc
 This sequence is exercised directly by `tests/tools/test_fonds_reader.py::test_missing_data_dir_contacts_returns_none`, which constructs a fond directory with a manifest but no `data/` subdirectory and asserts the reader returns `None` rather than raising. The same existence-check-then-parse pattern repeats identically across `fonds_reader.py`'s three readers, `rules_applier.py`, and `tools_invoker.py`, which is why @fig:resilience presents it as one repeated design, not three independent ad-hoc fixes.
 
 ```{=html}
-<!--template-web-source-222847b28b18bfefae27809e5e33b18cb7919f702e5f6ba322e630b2e0c50564-3-end-->
+<!--template-web-source-f22fb0ee880fa2040b3114c913ea8b3c7ded91338346fb793aeb4b9853842f19-3-end-->
 ```
 
 
@@ -248,7 +248,7 @@ This sequence is exercised directly by `tests/tools/test_fonds_reader.py::test_m
 
 
 ```{=html}
-<!--template-web-source-222847b28b18bfefae27809e5e33b18cb7919f702e5f6ba322e630b2e0c50564-4-start-->
+<!--template-web-source-f22fb0ee880fa2040b3114c913ea8b3c7ded91338346fb793aeb4b9853842f19-4-start-->
 ```
 
 # Rules: Soft and Strong Governance {#sec:rules}
@@ -261,9 +261,9 @@ A **rule set** in the template repository is a directory under `rules/<scope>/<n
 
 ```
 <name>/
-├── rules.yaml       — manifest (type, scope, version, rule_kinds)
-├── soft/            — Markdown guideline files (human-readable, prompt-like)
-└── strong/          — YAML constraint schemas (machine-enforceable)
+|-- rules.yaml       — manifest (type, scope, version, rule_kinds)
+|-- soft/            — Markdown guideline files (human-readable, prompt-like)
++-- strong/          — YAML constraint schemas (machine-enforceable)
 ```
 
 This two-tier architecture reflects the distinction between *guidance* (which humans follow approximately) and *constraints* (which pipelines enforce precisely) — a distinction also recognised in enterprise application architecture [@Fowler2002patterns]. @fig:rulehier shows both template rule sets split into their soft and strong branches: each branch is independently discoverable, so a consumer that only cares about machine-enforceable constraints never has to parse guideline prose, and vice versa.
@@ -372,7 +372,7 @@ Each evaluator distinguishes structured violation *reasons* rather than collapsi
 Crucially, `section_schema` and `reference_schema` are not evaluated against synthetic fixtures — `load_rule_context_from_project()` (in `scripts/04_validate_strong_rules.py`) builds their context by parsing *this project's own, current* `manuscript/references.bib` into structured reference entries and extracting the real `# `-level headings from every file under `manuscript/*.md`. Running `uv run python projects/templates/template_pools_rules_tools/scripts/04_validate_strong_rules.py` therefore semantically validates this exact manuscript's own bibliography and section structure, live, on every invocation — re-run that command to see the current evaluation and violation counts rather than trusting a number printed here, since either count can legitimately change as the manuscript grows.
 
 ```{=html}
-<!--template-web-source-222847b28b18bfefae27809e5e33b18cb7919f702e5f6ba322e630b2e0c50564-4-end-->
+<!--template-web-source-f22fb0ee880fa2040b3114c913ea8b3c7ded91338346fb793aeb4b9853842f19-4-end-->
 ```
 
 
@@ -382,7 +382,7 @@ Crucially, `section_schema` and `reference_schema` are not evaluated against syn
 
 
 ```{=html}
-<!--template-web-source-222847b28b18bfefae27809e5e33b18cb7919f702e5f6ba322e630b2e0c50564-5-start-->
+<!--template-web-source-f22fb0ee880fa2040b3114c913ea8b3c7ded91338346fb793aeb4b9853842f19-5-start-->
 ```
 
 # Tools: Executable Entry Points {#sec:tools}
@@ -492,7 +492,7 @@ The test suite closes this gap without weakening that contract: `tests/tools/tes
 Both test classes are guarded with `pytest.mark.skipif` on the real runtime dependency each script needs (`timeout`/`gtimeout` plus `jq` for the code executor; the `jsonschema` package for the validator), so a missing binary skips the test cleanly instead of failing it — on the machine this manuscript was rendered on, the code-executor tests skip (no `timeout`/`gtimeout` on this macOS host) while the validator tests run for real, which is itself a demonstration of the skip-guard working as intended rather than masking a failure.
 
 ```{=html}
-<!--template-web-source-222847b28b18bfefae27809e5e33b18cb7919f702e5f6ba322e630b2e0c50564-5-end-->
+<!--template-web-source-f22fb0ee880fa2040b3114c913ea8b3c7ded91338346fb793aeb4b9853842f19-5-end-->
 ```
 
 
@@ -502,7 +502,7 @@ Both test classes are guarded with `pytest.mark.skipif` on the real runtime depe
 
 
 ```{=html}
-<!--template-web-source-222847b28b18bfefae27809e5e33b18cb7919f702e5f6ba322e630b2e0c50564-6-start-->
+<!--template-web-source-f22fb0ee880fa2040b3114c913ea8b3c7ded91338346fb793aeb4b9853842f19-6-start-->
 ```
 
 # Integration: Unified Pipeline and Token Injection {#sec:integration}
@@ -513,13 +513,13 @@ The three resource layers described in @sec:pools, @sec:rules, and @sec:tools ar
 
 ```
 run_integration_demo()
-  ├── read_bibliography_fond()       → {"manifest": ..., "bibtex": ..., "csv_rows": [...]}
-  ├── read_contacts_fond()           → {"manifest": ..., "contacts": [...]}
-  ├── read_datasets_fond()           → {"manifest": ..., "datasets": [...]}
-  ├── validate_against_rules("template_project_rules")    → {"status": "ok", ...}
-  ├── validate_against_rules("template_manuscript_rules") → {"status": "ok", ...}
-  ├── discover_tools()               → [{"name": ..., "manifest": ...}, ...]
-  └── validate_tool_scripts_exist(<each tool>)            → {"status": "ok", ...}
+  |-- read_bibliography_fond()       → {"manifest": ..., "bibtex": ..., "csv_rows": [...]}
+  |-- read_contacts_fond()           → {"manifest": ..., "contacts": [...]}
+  |-- read_datasets_fond()           → {"manifest": ..., "datasets": [...]}
+  |-- validate_against_rules("template_project_rules")    → {"status": "ok", ...}
+  |-- validate_against_rules("template_manuscript_rules") → {"status": "ok", ...}
+  |-- discover_tools()               → [{"name": ..., "manifest": ...}, ...]
+  +-- validate_tool_scripts_exist(<each tool>)            → {"status": "ok", ...}
 ```
 
 The function returns a top-level dict with keys `fonds`, `rules`, `tools`, and `summary`. The `summary` sub-dict provides the counts that populate manuscript tokens.
@@ -585,7 +585,7 @@ The resilience design above trades a small, constant amount of I/O overhead for 
 The 13 `src/` modules — including the readers, orchestrator, evaluator, figure modules, token generator, resource-schema validator, and type definitions — are covered by tests across 13 test files in `tests/`, including property-based tests (`test_property_based.py`) and coverage-extras tests targeting previously-uncovered branches (`test_coverage_extras.py`). Tests use real file paths, real YAML files, and real BibTeX content rather than mocks, ensuring that coverage numbers reflect genuine code paths through the resource-discovery logic. The current coverage report shows combined line coverage comfortably above the project's 90% floor; exact test and coverage totals drift as the suite grows, so re-run `uv run pytest … --cov-report=term` for the current measurements. The `tests/tools/test_integration.py` suite includes an end-to-end test that calls `run_integration_demo()` and asserts that the `summary` dict contains the expected keys with non-negative integer values — a contract test that verifies the token injection pipeline's data source. `tests/figures/test_manuscript_variables.py` adds negative controls that change both integration results and a real temporary project tree, proving the token generator tracks runtime and filesystem sources rather than emitting fixed constants.
 
 ```{=html}
-<!--template-web-source-222847b28b18bfefae27809e5e33b18cb7919f702e5f6ba322e630b2e0c50564-6-end-->
+<!--template-web-source-f22fb0ee880fa2040b3114c913ea8b3c7ded91338346fb793aeb4b9853842f19-6-end-->
 ```
 
 
@@ -595,7 +595,7 @@ The 13 `src/` modules — including the readers, orchestrator, evaluator, figure
 
 
 ```{=html}
-<!--template-web-source-222847b28b18bfefae27809e5e33b18cb7919f702e5f6ba322e630b2e0c50564-7-start-->
+<!--template-web-source-f22fb0ee880fa2040b3114c913ea8b3c7ded91338346fb793aeb4b9853842f19-7-start-->
 ```
 
 # Conclusion {#sec:conclusion}
@@ -647,5 +647,5 @@ A third direction, suggested directly by the Limitations above, was extending `s
 The exemplar is ready to fork. A project team wishing to adopt this architecture need only copy the relevant `src/template_pools_rules_tools/` modules (the three readers plus `integration.py` are the minimum; `strong_rule_evaluator.py` and `figures.py` are optional extensions), update the resource directory paths in each reader, and replace the exemplar fond/rules/tool names with their own.
 
 ```{=html}
-<!--template-web-source-222847b28b18bfefae27809e5e33b18cb7919f702e5f6ba322e630b2e0c50564-7-end-->
+<!--template-web-source-f22fb0ee880fa2040b3114c913ea8b3c7ded91338346fb793aeb4b9853842f19-7-end-->
 ```

@@ -199,7 +199,7 @@ Prefer importing from the subpackage (`infrastructure.publishing.archival`) for 
 | `PublishingTier` | `str` enum — `FIRST_CLASS` (implemented, tested) vs `DOCUMENTED` (future) |
 | `PlatformInfo` | Frozen dataclass: `name`, `tier`, `description`, `adapter_module`, `adapter_class`, `env_vars`, `requires_network`, `supports_dry_run`, `tags` |
 
-**Current registry contents (12 first-class):**
+**Current registry contents (13 first-class):**
 
 | Name | Tier | Adapter class | Tags |
 | --- | --- | --- | --- |
@@ -215,6 +215,7 @@ Prefer importing from the subpackage (`infrastructure.publishing.archival`) for 
 | `netlify` | first_class | `NetlifyAdapter` | static_site, hosting |
 | `huggingface_hub` | first_class | `HuggingFaceHubAdapter` | ml, dataset |
 | `osf` | first_class | `OSFAdapter` | academic, open-science |
+| `alphaxiv` | first_class | `AlphaXivAdapter` | academic, preprint, ai-track |
 
 ```python
 from infrastructure.publishing.registry import get_platform, list_platforms, PublishingTier
@@ -344,18 +345,20 @@ imports to the appropriate subpackage. Platform discovery belongs in `registry.p
 | `static_site/` | `GitHubPagesAdapter`, `CloudflarePagesAdapter`, `NetlifyAdapter`, `get_adapter`, `SiteDeployConfig`, `SiteDeployResult`, `SiteHosting` | `GITHUB_TOKEN`, `CLOUDFLARE_API_TOKEN`, `NETLIFY_AUTH_TOKEN` |
 | `huggingface/` | `HuggingFaceHubAdapter`, `HuggingFaceConfig`, `HuggingFaceResult`, `HFRepoType` | `HUGGINGFACE_TOKEN` / `HF_TOKEN` |
 | `osf/` | `OSFAdapter`, `OSFConfig`, `OSFResult` | `OSF_TOKEN` |
+| `alphaxiv/` | `AlphaXivAdapter`, `AlphaXivConfig`, `AlphaXivClient`, `AlphaXivResult`, `AlphaXivError`, `validate_ai_disclosure`, `parse_upload_instructions` | `ALPHAXIV_API_KEY` / `ALPHAXIV_TOKEN`; config `publication.alphaxiv.ai_disclosure` |
+| `config_alphaxiv.py` | `read_alphaxiv_config`, `alphaxiv_new_version_of`, `build_alphaxiv_config`, `update_alphaxiv_state` | — |
 | `archival/` | `archive_publication`, `load_credentials`, `ZenodoProvider`, `IPFSPinataProvider`, `IPFSWeb3StorageProvider`, `SoftwareHeritageProvider` | `ZENODO_API_TOKEN`, `PINATA_JWT`, `WEB3_STORAGE_TOKEN` |
 | `registry.py` | `PLATFORM_REGISTRY`, `list_platforms`, `get_platform`, `first_class_platforms`, `documented_platforms`, `PublishingTier`, `PlatformInfo` | — |
 | `status_report.py` | `compile_publishing_status`, `render_status_markdown`, `render_status_block`, `update_readme_block`, `status_report_is_current`, `PublishingStatusReport`, `PlatformStatus`, `PublicationState` | — (reads `manuscript/config.yaml`) |
 | `credential_check.py` | `PROBES`, `run_probe`, `check_all`, `format_results`, `PlatformProbe`, `ProbeResult` | per-platform tokens (read-only probes) |
-| `upload_runner.py` | `UploadTargets`, `UploadRun`, `CORE_UPLOADERS`, `OPTIONAL_UPLOADERS`, `select_jobs`, `run_uploads` | `PINATA_JWT`, `HUGGINGFACE_TOKEN`/`HF_TOKEN`, `OSF_TOKEN`, `TESTPYPI_TOKEN`, `GITHUB_TOKEN`, `NETLIFY_AUTH_TOKEN`, `CLOUDFLARE_API_TOKEN` |
+| `upload_runner.py` | `UploadTargets`, `UploadRun`, `CORE_UPLOADERS`, `OPTIONAL_UPLOADERS`, `select_jobs`, `run_uploads`, `upload_alphaxiv` | `PINATA_JWT`, `HUGGINGFACE_TOKEN`/`HF_TOKEN`, `OSF_TOKEN`, `TESTPYPI_TOKEN`, `GITHUB_TOKEN`, `NETLIFY_AUTH_TOKEN`, `CLOUDFLARE_API_TOKEN`, `ALPHAXIV_API_KEY`/`ALPHAXIV_TOKEN` |
 | `executable_bundle.py` | `bundle_project` | — |
 | `preflight.py` | `publishing_preflight` | — |
 | `release/release_receipts.py` | `ReleaseMetadataReceipt`, `CommandReceipt`, `CleanCheckoutReceipt`, `CoverageGapSnapshot`, `SubprocessPolicyReceipt` | — |
 | `rehearsal.py` | `build_clean_checkout_plan`, `run_clean_checkout_rehearsal` | — |
 | `cli.py` | `main`, `publish_zenodo_command`, `extract_metadata_command`, ... | `--token`, `ZENODO_PROD_TOKEN`, `ZENODO_TOKEN` |
 | `publish_cli.py` | `main` | `--token`, `--repo`, `--tag`, `--name` |
-| `scripts/publish/publish_project_release.py` | `run_release_workflow` (via thin script) | `--project`, `--tag`, `--repo`, GitHub + Zenodo tokens |
+| `scripts/publish/publish_project_release.py` | `run_release_workflow` (via thin script) | `--project`, `--tag`, `--repo`, GitHub + Zenodo tokens; optional `--alphaxiv` + `ALPHAXIV_API_KEY` |
 | `archival_cli.py` | `main`, `_build_providers` | `--commit` for real deposits |
 | `citations.py` | `generate_citation_*`, `format_authors_apa`, `format_authors_mla` | — |
 | `pypi_release.py` | `run_test_pypi_release` (manual TestPyPI build/upload/install implementation; not pytest) | `TEST_PYPI_API_TOKEN` via `scripts/publish/test_pypi.py` |
@@ -378,6 +381,7 @@ and removal dates without making those locations current APIs.
 - Metadata subpackage consolidation
 - HuggingFace Hub: Git-LFS path for files above the inline commit ceiling; structured model/dataset cards
 - OSF: nested folder uploads, registration + DOI minting, child components
+- alphaXiv: Human-written Track submission path, private-paper save, metadata edit, withdrawal/takedown (currently only AI Track publish, upload, and versioning via MCP are wired)
 
 ## Key features
 
@@ -594,7 +598,7 @@ uv run pytest tests/infra_tests/publishing/
 
 ### `publication.published_artifacts` (config.yaml)
 
-`status_report.py` reads `publication.published_artifacts` from `projects/{name}/manuscript/config.yaml` — a map of platform name → durable reference URL — to mark platforms beyond Zenodo/GitHub as published in the generated README block. Zenodo (via `publication.doi`) and GitHub (via `publication.github_repository`) are detected automatically; this map records the rest (IPFS CID gateway URL, HuggingFace dataset URL, OSF node URL, TestPyPI project, Software Heritage save URL, etc.). Keys must match registry platform names. A `compile_publishing_status(..., published=...)` argument or the CLI `--published name=url` flag overrides/extends the config map at render time.
+`status_report.py` reads `publication.published_artifacts` from `projects/{name}/manuscript/config.yaml` — a map of platform name → durable reference URL — to mark platforms beyond Zenodo/GitHub as published in the generated README block. Zenodo (via `publication.doi`) and GitHub (via `publication.github_repository`) are detected automatically; this map records the rest (IPFS CID gateway URL, HuggingFace dataset URL, OSF node URL, TestPyPI project, Software Heritage save URL, etc.). Keys must match registry platform names. `publication.alphaxiv.paper_url` (written by the alphaXiv adapter/release workflow) is also recognized as the durable `alphaxiv` reference automatically. A `compile_publishing_status(..., published=...)` argument or the CLI `--published name=url` flag overrides/extends the config map at render time.
 
 ```yaml
 publication:

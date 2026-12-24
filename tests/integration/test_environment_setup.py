@@ -63,7 +63,9 @@ package = false
         # fresh sandbox without uv.lock cannot satisfy, so this disposable
         # sandbox drops the flag.
         sandbox_env = get_subprocess_env()
-        sandbox_env.pop("UV_FROZEN", None)
+        for key in ("UV_FROZEN", "UV_NO_SYNC", "UV_PROJECT_ENVIRONMENT"):
+            sandbox_env.pop(key, None)
+        sandbox_env["UV_PROJECT_ENVIRONMENT"] = str(tmp_path / ".venv")
 
         result = subprocess.run(
             ["uv", "sync"],

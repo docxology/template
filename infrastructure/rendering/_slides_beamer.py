@@ -283,6 +283,7 @@ def transform_beamer_latex(
     config: RenderingConfig,
     *,
     require_seqsplit: Callable[[], None],
+    paginate: bool = True,
 ) -> str:
     """Apply ordered slide typography fixes and require wrapping capability.
 
@@ -355,7 +356,7 @@ def transform_beamer_latex(
         if graphics_replacements:
             logger.info("Constrained %d slide figure height bound(s)", graphics_replacements)
 
-    if config.slides_profile == "archive":
+    if config.slides_profile == "archive" and paginate:
         tex_content, framebreak_replacements = split_long_slide_frames(tex_content)
         if framebreak_replacements:
             logger.info(

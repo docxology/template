@@ -334,6 +334,7 @@ def _pdf(assets: dict[str, dict[str, str]]) -> dict[str, Any]:
     return {
         "source_predicates": {
             "assets": assets,
+            "cover": None,
             "source_plan": plan,
             "witness": {
                 "source_plan_digest": canonical_digest(plan),
@@ -409,3 +410,27 @@ def test_actual_live_pdf_semantic_plan_tuple_and_serialized_list_have_same_asset
     assert isinstance(held["source_predicates"]["source_plan"]["occurrences"], list)
     assert selected_asset_lineage_residuals(_figure_facts(), "manuscript:pdf", {}, pdf=held) == original
     assert bool(original) == image
+
+
+def test_whole_pdf_cover_requires_a_matching_origin_only_for_generated_artwork() -> None:
+    facts = _figure_facts()
+    pdf = _pdf({})
+    predicates = pdf["source_predicates"]
+    generated = PROJECT + "/output/figures/cover.png"
+    predicates["cover"] = {"path": generated, "sha256": "a" * 64}
+    expected = (
+        "consumed-figure-completed-origin-unavailable:manuscript:pdf:cover:" + generated,
+        "consumed-figure-domain-and-native-lineage:manuscript:pdf:cover:" + generated,
+    )
+    assert selected_asset_lineage_residuals(facts, "manuscript:pdf", {}, pdf=pdf, native_qualified=True) == expected
+    current = {"current_whole_pdf": pdf}
+    assert selected_asset_lineage_residuals(facts, "manuscript:pdf", current, native_qualified=True) == expected
+    predicates["cover"] = {"path": PROJECT + "/output/figures/actual.png", "sha256": "b" * 64}
+    with pytest.raises(ValueError, match="differs from its observed producer body"):
+        selected_asset_lineage_residuals(facts, "manuscript:pdf", current)
+    predicates["cover"] = {"path": PROJECT + "/manuscript/assets/cover/book.png", "sha256": "a" * 64}
+    assert selected_asset_lineage_residuals(facts, "manuscript:pdf", current) == ()
+    del predicates["cover"]
+    assert selected_asset_lineage_residuals(facts, "manuscript:pdf", current)[0].startswith(
+        "actual-generated-asset-consumer-roster-unavailable:manuscript:pdf:"
+    )

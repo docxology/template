@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from infrastructure.reporting.native_html_crossref import HTMLFilterReplay
+    from infrastructure.reporting.native_html_parse_cohort import HTMLParseCohort, HTMLParsePage
 
 from infrastructure.core.pipeline.fingerprints import canonical_digest
 from infrastructure.project.public_reference import PublicReference
@@ -33,7 +34,11 @@ from infrastructure.reporting.native_format_html_source_styles import (
 from infrastructure.reporting.native_format_content_contracts import (
     NativeContentContract,
 )
-from infrastructure.reporting.native_format_semantic_source import semantic_source_plan, semantic_contract_ast
+from infrastructure.reporting.native_format_semantic_source import (
+    semantic_source_plan,
+    semantic_contract_ast,
+    semantic_owned_sources,
+)
 from infrastructure.reporting.native_pitch_source_admission import SourceCorrespondence
 from infrastructure.reporting.native_projection_contracts import (
     ProjectionSourceUnsupported,
@@ -93,6 +98,7 @@ def _compile(
     verify: SourceCorrespondence,
     *,
     replay: HTMLFilterReplay | None,
+    parse_page: HTMLParsePage | None,
     run_id: str,
     deadline: float,
 ) -> AdmittedHTMLSource:
@@ -103,7 +109,11 @@ def _compile(
     body = semantic["body"]
     original = _file(body["original_source"]["ast"], reader)
     projected = _file(body["ast"], reader)
-    if original.path != directory / "semantic-original-ast.json" or projected.path != directory / "semantic-ast.json":
+    parser_directory = directory if parse_page is None else parse_page.directory
+    if (
+        original.path != directory / "semantic-original-ast.json"
+        or projected.path != parser_directory / "semantic-ast.json"
+    ):
         raise ValueError("HTML original/projected AST belongs to another source attempt")
     _, sources, bibliographies = semantic_source_plan(root, scope, artifact, reader)
     # Pure-source correspondence authenticates the original templates. Current
@@ -163,34 +173,54 @@ def _compile(
         web_image_alt_ast = semantic_contract_ast(root, scope, artifact, sources, comparison.content)
     from infrastructure.reporting.native_html_registry import held_registry
 
+    from infrastructure.reporting.native_format_html_text_edition import resolve_text_edition
+    from infrastructure.reporting.native_format_semantic_source import semantic_source_index
+
+    page = semantic_contract_ast(root, scope, artifact, sources, projected.content)
+    if body["original_source"]["survival"]["findings"]:
+        raise ValueError("HTML glyph projection requires verified original semantic survival")
+    edition = resolve_text_edition(
+        projected.content,
+        tuple(content for _, content in sources),
+        semantic_source_index(root, scope, artifact, sources),
+        page,
+    )
     fidelity = compile_html_fidelity_source(
         (*sources, *bibliographies),
         original.content,
-        semantic_contract_ast(root, scope, artifact, sources, projected.content),
+        page,
         metadata_source=metadata,
         source_styles=source_styles,
         web_image_alt_ast=web_image_alt_ast,
+        edition=edition,
         html_registry=held_registry(reader, scope),
         deadline=deadline,
     )
     fidelity.pop("digest")
+    # Selection happens before Core closes. Bind the exact chapter(s) here.
+    # The phase collector joins these bytes with successful supervised Core,
+    # executed writers and native endpoints after the run has completed.
+    owned = semantic_owned_sources(root, scope, artifact, sources)
+    inputs = []
+    for path, content in owned:
+        snapshot = reader.read(path)
+        if snapshot.content != content:
+            raise ValueError("HTML owned manuscript bytes changed during Source admission")
+        inputs.append({"path": path, "sha256": snapshot.sha256, "bytes": len(content)})
     fidelity["source_admission"] = {
+        "consumption": {"scope": scope, "run_id": run_id, "artifact_id": artifact.id, "source_inputs": inputs},
         "commit": reference.commit,
         "source_identity": reference.source_identity,
         "originals": originals,
         "source_config": {"path": config.relative, "sha256": config.sha256},
     }
-    fidelity["blockers"].append(
-        "HTML consumed hydration/data/figure values require independently admitted "
-        "original complete-source execution provenance"
-    )
     parser = _file(body["tool"]["artifact"], reader).json_object()
     if "--filter" in parser.get("command", []):
         from infrastructure.reporting.native_format_current_pandoc import CROSSREF_CUSTODY_BLOCKER
         from infrastructure.reporting.native_html_crossref import _html_crossref_records
 
         crossref = _html_crossref_records(
-            semantic, reader, scope=scope, run_id=run_id, deadline=deadline, replay=replay
+            semantic, reader, scope=scope, run_id=run_id, deadline=deadline, replay=replay, page=parse_page
         )
         if crossref:
             fidelity["source_admission"]["crossref"] = crossref
@@ -214,16 +244,21 @@ def observe_admitted_html_source(
     run_id: str,
     source_reference: PublicReference | None,
     verify_source_correspondence: SourceCorrespondence | None,
+    html_parses: HTMLParseCohort | None = None,
 ) -> tuple[NativeContentContract, dict[str, Any], AdmittedHTMLSource]:
     reference, verify = require_html_source_context(
         root, reader, source_reference, verify_source_correspondence, deadline=deadline
     )
+    page = None
+    if html_parses is not None:
+        page = html_parses.begin(root, directory, scope, artifact, reader, run_id=run_id, deadline=deadline, env=env)
     contract, semantic, metadata = observe_html_source_witness(
         root,
         directory,
         scope,
         artifact,
         reader,
+        page=page,
         env=env,
         deadline=deadline,
         run_id=run_id,
@@ -238,10 +273,13 @@ def observe_admitted_html_source(
         metadata,
         reference,
         verify,
+        parse_page=page,
         replay=None,
         run_id=run_id,
         deadline=deadline,
     )
+    if html_parses is not None and page is not None:
+        html_parses.complete(page, semantic)
     remaining_seconds(deadline)
     return contract, semantic, admitted
 
@@ -260,13 +298,21 @@ def replay_admitted_html_source(
     env: dict[str, str],
     source_reference: PublicReference | None,
     verify_source_correspondence: SourceCorrespondence | None,
+    html_parses: HTMLParseCohort | None = None,
 ) -> tuple[NativeContentContract, AdmittedHTMLSource]:
     reference, verify = require_html_source_context(
         root, reader, source_reference, verify_source_correspondence, deadline=deadline
     )
     from infrastructure.reporting.native_html_crossref import HTMLFilterReplay
 
-    replay = HTMLFilterReplay(reader, scope=scope, run_id=run_id, deadline=deadline)
+    page = None
+    if html_parses is not None:
+        page = html_parses.begin(
+            root, directory, scope, artifact, reader, run_id=run_id, deadline=deadline, env=env, custody=custody
+        )
+    replay = HTMLFilterReplay(reader, scope=scope, run_id=run_id, deadline=deadline) if page is None else page.replay
+    if replay is None:
+        raise ValueError("HTML reader cannot use producer parse state")
     contract, metadata = replay_html_source_witness(
         root,
         directory,
@@ -274,6 +320,7 @@ def replay_admitted_html_source(
         artifact,
         raw,
         reader,
+        page=page,
         replay=replay,
         run_id=run_id,
         custody=custody,
@@ -290,9 +337,12 @@ def replay_admitted_html_source(
         metadata,
         reference,
         verify,
+        parse_page=page,
         replay=replay,
         run_id=run_id,
         deadline=deadline,
     )
+    if html_parses is not None and page is not None:
+        html_parses.complete(page, raw)
     remaining_seconds(deadline)
     return contract, admitted

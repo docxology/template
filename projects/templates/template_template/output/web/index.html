@@ -6,8 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
   <meta name="description" content="Architecture and Ergonomics from Configuration through Publication" />
-  <title>A template/ approach to Reproducible Generative
-Research</title>
+  <title>A template/ approach to Reproducible Generative Research</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -385,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -438,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -465,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -536,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -571,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -613,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -628,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -648,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -658,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -680,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -759,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -782,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -826,225 +844,101 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <header id="title-block-header">
-<h1 class="title">A template/ approach to Reproducible Generative
-Research</h1>
-<p class="subtitle">Architecture and Ergonomics from Configuration
-through Publication</p>
+<h1 class="title">A template/ approach to Reproducible Generative Research</h1>
+<p class="subtitle">Architecture and Ergonomics from Configuration through Publication</p>
 <p class="author">Daniel Ari Friedman</p>
 </header>
 <nav id="TOC" role="doc-toc">
 <ul>
-<li><a href="#abstract" id="toc-abstract"><span
-class="toc-section-number">1</span> Abstract</a></li>
-<li><a href="#introduction" id="toc-introduction"><span
-class="toc-section-number">2</span> Introduction</a>
+<li><a href="#abstract" id="toc-abstract"><span class="toc-section-number">1</span> Abstract</a></li>
+<li><a href="#introduction" id="toc-introduction"><span class="toc-section-number">2</span> Introduction</a>
 <ul>
-<li><a href="#the-gap" id="toc-the-gap"><span
-class="toc-section-number">2.1</span> The Gap</a></li>
-<li><a href="#reproducing-a-count" id="toc-reproducing-a-count"><span
-class="toc-section-number">2.2</span> Reproducing a count</a></li>
-<li><a href="#scope" id="toc-scope"><span
-class="toc-section-number">2.3</span> Scope</a></li>
+<li><a href="#the-gap" id="toc-the-gap"><span class="toc-section-number">2.1</span> The Gap</a></li>
+<li><a href="#reproducing-a-count" id="toc-reproducing-a-count"><span class="toc-section-number">2.2</span> Reproducing a count</a></li>
+<li><a href="#scope" id="toc-scope"><span class="toc-section-number">2.3</span> Scope</a></li>
 </ul></li>
-<li><a href="#sec:methods" id="toc-sec:methods"><span
-class="toc-section-number">3</span> Methods</a>
+<li><a href="#sec:methods" id="toc-sec:methods"><span class="toc-section-number">3</span> Methods</a>
 <ul>
-<li><a href="#measuring-the-repository"
-id="toc-measuring-the-repository"><span
-class="toc-section-number">3.1</span> Measuring the repository</a></li>
-<li><a href="#from-analysis-to-a-document"
-id="toc-from-analysis-to-a-document"><span
-class="toc-section-number">3.2</span> From analysis to a
-document</a></li>
-<li><a href="#checking-the-result" id="toc-checking-the-result"><span
-class="toc-section-number">3.3</span> Checking the result</a></li>
+<li><a href="#measuring-the-repository" id="toc-measuring-the-repository"><span class="toc-section-number">3.1</span> Measuring the repository</a></li>
+<li><a href="#from-analysis-to-a-document" id="toc-from-analysis-to-a-document"><span class="toc-section-number">3.2</span> From analysis to a document</a></li>
+<li><a href="#checking-the-result" id="toc-checking-the-result"><span class="toc-section-number">3.3</span> Checking the result</a></li>
 </ul></li>
-<li><a href="#sec:results" id="toc-sec:results"><span
-class="toc-section-number">4</span> Results</a>
+<li><a href="#sec:results" id="toc-sec:results"><span class="toc-section-number">4</span> Results</a>
 <ul>
-<li><a href="#multi-project-pipeline-execution"
-id="toc-multi-project-pipeline-execution"><span
-class="toc-section-number">4.1</span> Multi-Project Pipeline
-Execution</a></li>
-<li><a href="#reading-the-inventory"
-id="toc-reading-the-inventory"><span
-class="toc-section-number">4.2</span> Reading the inventory</a></li>
-<li><a href="#sec:comparison" id="toc-sec:comparison"><span
-class="toc-section-number">4.3</span> Comparative Feature
-Analysis</a></li>
+<li><a href="#multi-project-pipeline-execution" id="toc-multi-project-pipeline-execution"><span class="toc-section-number">4.1</span> Multi-Project Pipeline Execution</a></li>
+<li><a href="#reading-the-inventory" id="toc-reading-the-inventory"><span class="toc-section-number">4.2</span> Reading the inventory</a></li>
+<li><a href="#sec:comparison" id="toc-sec:comparison"><span class="toc-section-number">4.3</span> Comparative Feature Analysis</a></li>
 </ul></li>
-<li><a href="#discussion" id="toc-discussion"><span
-class="toc-section-number">5</span> Discussion</a>
+<li><a href="#discussion" id="toc-discussion"><span class="toc-section-number">5</span> Discussion</a>
 <ul>
-<li><a href="#comparison-to-existing-tools"
-id="toc-comparison-to-existing-tools"><span
-class="toc-section-number">5.1</span> Comparison to Existing
-Tools</a></li>
-<li><a href="#the-zero-mock-tradeoff"
-id="toc-the-zero-mock-tradeoff"><span
-class="toc-section-number">5.2</span> The Zero-Mock Tradeoff</a></li>
-<li><a href="#security-and-provenance"
-id="toc-security-and-provenance"><span
-class="toc-section-number">5.3</span> Security and Provenance</a></li>
-<li><a href="#conclusion" id="toc-conclusion"><span
-class="toc-section-number">5.4</span> Conclusion</a></li>
+<li><a href="#comparison-to-existing-tools" id="toc-comparison-to-existing-tools"><span class="toc-section-number">5.1</span> Comparison to Existing Tools</a></li>
+<li><a href="#the-zero-mock-tradeoff" id="toc-the-zero-mock-tradeoff"><span class="toc-section-number">5.2</span> The Zero-Mock Tradeoff</a></li>
+<li><a href="#security-and-provenance" id="toc-security-and-provenance"><span class="toc-section-number">5.3</span> Security and Provenance</a></li>
+<li><a href="#conclusion" id="toc-conclusion"><span class="toc-section-number">5.4</span> Conclusion</a></li>
 </ul></li>
-<li><a href="#sec:packages" id="toc-sec:packages"><span
-class="toc-section-number">6</span> Infrastructure Module Reference</a>
+<li><a href="#sec:packages" id="toc-sec:packages"><span class="toc-section-number">6</span> Infrastructure Module Reference</a>
 <ul>
-<li><a href="#planning-and-running-a-study"
-id="toc-planning-and-running-a-study"><span
-class="toc-section-number">6.1</span> Planning and running a study</a>
+<li><a href="#planning-and-running-a-study" id="toc-planning-and-running-a-study"><span class="toc-section-number">6.1</span> Planning and running a study</a>
 <ul>
-<li><a href="#infrastructure.project-127-files"
-id="toc-infrastructure.project-127-files"><span
-class="toc-section-number">6.1.1</span>
-<code>infrastructure.project</code> (127 files)</a></li>
-<li><a href="#infrastructure.research-3-files"
-id="toc-infrastructure.research-3-files"><span
-class="toc-section-number">6.1.2</span>
-<code>infrastructure.research</code> (3 files)</a></li>
-<li><a href="#infrastructure.methods-10-files"
-id="toc-infrastructure.methods-10-files"><span
-class="toc-section-number">6.1.3</span>
-<code>infrastructure.methods</code> (10 files)</a></li>
-<li><a href="#infrastructure.core-206-files"
-id="toc-infrastructure.core-206-files"><span
-class="toc-section-number">6.1.4</span> <code>infrastructure.core</code>
-(206 files)</a></li>
-<li><a href="#infrastructure.orchestration-14-files"
-id="toc-infrastructure.orchestration-14-files"><span
-class="toc-section-number">6.1.5</span>
-<code>infrastructure.orchestration</code> (14 files)</a></li>
-<li><a href="#infrastructure.doctor-14-files"
-id="toc-infrastructure.doctor-14-files"><span
-class="toc-section-number">6.1.6</span>
-<code>infrastructure.doctor</code> (14 files)</a></li>
+<li><a href="#infrastructure.project-129-files" id="toc-infrastructure.project-129-files"><span class="toc-section-number">6.1.1</span> <code>infrastructure.project</code> (129 files)</a></li>
+<li><a href="#infrastructure.research-3-files" id="toc-infrastructure.research-3-files"><span class="toc-section-number">6.1.2</span> <code>infrastructure.research</code> (3 files)</a></li>
+<li><a href="#infrastructure.methods-10-files" id="toc-infrastructure.methods-10-files"><span class="toc-section-number">6.1.3</span> <code>infrastructure.methods</code> (10 files)</a></li>
+<li><a href="#infrastructure.core-209-files" id="toc-infrastructure.core-209-files"><span class="toc-section-number">6.1.4</span> <code>infrastructure.core</code> (209 files)</a></li>
+<li><a href="#infrastructure.orchestration-14-files" id="toc-infrastructure.orchestration-14-files"><span class="toc-section-number">6.1.5</span> <code>infrastructure.orchestration</code> (14 files)</a></li>
+<li><a href="#infrastructure.doctor-14-files" id="toc-infrastructure.doctor-14-files"><span class="toc-section-number">6.1.6</span> <code>infrastructure.doctor</code> (14 files)</a></li>
 </ul></li>
-<li><a href="#sources-and-analysis" id="toc-sources-and-analysis"><span
-class="toc-section-number">6.2</span> Sources and analysis</a>
+<li><a href="#sources-and-analysis" id="toc-sources-and-analysis"><span class="toc-section-number">6.2</span> Sources and analysis</a>
 <ul>
-<li><a href="#infrastructure.fonds-6-files"
-id="toc-infrastructure.fonds-6-files"><span
-class="toc-section-number">6.2.1</span>
-<code>infrastructure.fonds</code> (6 files)</a></li>
-<li><a href="#infrastructure.search-77-files"
-id="toc-infrastructure.search-77-files"><span
-class="toc-section-number">6.2.2</span>
-<code>infrastructure.search</code> (77 files)</a></li>
-<li><a href="#infrastructure.reference-16-files"
-id="toc-infrastructure.reference-16-files"><span
-class="toc-section-number">6.2.3</span>
-<code>infrastructure.reference</code> (16 files)</a></li>
-<li><a href="#infrastructure.scientific-4-files"
-id="toc-infrastructure.scientific-4-files"><span
-class="toc-section-number">6.2.4</span>
-<code>infrastructure.scientific</code> (4 files)</a></li>
-<li><a href="#infrastructure.autoresearch-11-files"
-id="toc-infrastructure.autoresearch-11-files"><span
-class="toc-section-number">6.2.5</span>
-<code>infrastructure.autoresearch</code> (11 files)</a></li>
-<li><a href="#infrastructure.sia-10-files"
-id="toc-infrastructure.sia-10-files"><span
-class="toc-section-number">6.2.6</span> <code>infrastructure.sia</code>
-(10 files)</a></li>
+<li><a href="#infrastructure.fonds-6-files" id="toc-infrastructure.fonds-6-files"><span class="toc-section-number">6.2.1</span> <code>infrastructure.fonds</code> (6 files)</a></li>
+<li><a href="#infrastructure.search-77-files" id="toc-infrastructure.search-77-files"><span class="toc-section-number">6.2.2</span> <code>infrastructure.search</code> (77 files)</a></li>
+<li><a href="#infrastructure.reference-16-files" id="toc-infrastructure.reference-16-files"><span class="toc-section-number">6.2.3</span> <code>infrastructure.reference</code> (16 files)</a></li>
+<li><a href="#infrastructure.scientific-4-files" id="toc-infrastructure.scientific-4-files"><span class="toc-section-number">6.2.4</span> <code>infrastructure.scientific</code> (4 files)</a></li>
+<li><a href="#infrastructure.autoresearch-11-files" id="toc-infrastructure.autoresearch-11-files"><span class="toc-section-number">6.2.5</span> <code>infrastructure.autoresearch</code> (11 files)</a></li>
+<li><a href="#infrastructure.sia-10-files" id="toc-infrastructure.sia-10-files"><span class="toc-section-number">6.2.6</span> <code>infrastructure.sia</code> (10 files)</a></li>
 </ul></li>
-<li><a href="#writing-and-review" id="toc-writing-and-review"><span
-class="toc-section-number">6.3</span> Writing and review</a>
+<li><a href="#writing-and-review" id="toc-writing-and-review"><span class="toc-section-number">6.3</span> Writing and review</a>
 <ul>
-<li><a href="#infrastructure.documentation-23-files"
-id="toc-infrastructure.documentation-23-files"><span
-class="toc-section-number">6.3.1</span>
-<code>infrastructure.documentation</code> (23 files)</a></li>
-<li><a href="#infrastructure.prose-9-files"
-id="toc-infrastructure.prose-9-files"><span
-class="toc-section-number">6.3.2</span>
-<code>infrastructure.prose</code> (9 files)</a></li>
-<li><a href="#infrastructure.llm-57-files"
-id="toc-infrastructure.llm-57-files"><span
-class="toc-section-number">6.3.3</span> <code>infrastructure.llm</code>
-(57 files)</a></li>
-<li><a href="#infrastructure.skills-8-files"
-id="toc-infrastructure.skills-8-files"><span
-class="toc-section-number">6.3.4</span>
-<code>infrastructure.skills</code> (8 files)</a></li>
-<li><a href="#infrastructure.tools-6-files"
-id="toc-infrastructure.tools-6-files"><span
-class="toc-section-number">6.3.5</span>
-<code>infrastructure.tools</code> (6 files)</a></li>
+<li><a href="#infrastructure.documentation-23-files" id="toc-infrastructure.documentation-23-files"><span class="toc-section-number">6.3.1</span> <code>infrastructure.documentation</code> (23 files)</a></li>
+<li><a href="#infrastructure.prose-9-files" id="toc-infrastructure.prose-9-files"><span class="toc-section-number">6.3.2</span> <code>infrastructure.prose</code> (9 files)</a></li>
+<li><a href="#infrastructure.llm-57-files" id="toc-infrastructure.llm-57-files"><span class="toc-section-number">6.3.3</span> <code>infrastructure.llm</code> (57 files)</a></li>
+<li><a href="#infrastructure.skills-8-files" id="toc-infrastructure.skills-8-files"><span class="toc-section-number">6.3.4</span> <code>infrastructure.skills</code> (8 files)</a></li>
+<li><a href="#infrastructure.tools-6-files" id="toc-infrastructure.tools-6-files"><span class="toc-section-number">6.3.5</span> <code>infrastructure.tools</code> (6 files)</a></li>
 </ul></li>
-<li><a href="#checking-the-evidence"
-id="toc-checking-the-evidence"><span
-class="toc-section-number">6.4</span> Checking the evidence</a>
+<li><a href="#checking-the-evidence" id="toc-checking-the-evidence"><span class="toc-section-number">6.4</span> Checking the evidence</a>
 <ul>
-<li><a href="#infrastructure.formal_contracts-5-files"
-id="toc-infrastructure.formal_contracts-5-files"><span
-class="toc-section-number">6.4.1</span>
-<code>infrastructure.formal_contracts</code> (5 files)</a></li>
-<li><a href="#infrastructure.rules-6-files"
-id="toc-infrastructure.rules-6-files"><span
-class="toc-section-number">6.4.2</span>
-<code>infrastructure.rules</code> (6 files)</a></li>
-<li><a href="#infrastructure.benchmark-4-files"
-id="toc-infrastructure.benchmark-4-files"><span
-class="toc-section-number">6.4.3</span>
-<code>infrastructure.benchmark</code> (4 files)</a></li>
-<li><a href="#infrastructure.provenance-9-files"
-id="toc-infrastructure.provenance-9-files"><span
-class="toc-section-number">6.4.4</span>
-<code>infrastructure.provenance</code> (9 files)</a></li>
-<li><a href="#infrastructure.validation-91-files"
-id="toc-infrastructure.validation-91-files"><span
-class="toc-section-number">6.4.5</span>
-<code>infrastructure.validation</code> (91 files)</a></li>
-<li><a href="#infrastructure.reporting-437-files"
-id="toc-infrastructure.reporting-437-files"><span
-class="toc-section-number">6.4.6</span>
-<code>infrastructure.reporting</code> (437 files)</a></li>
+<li><a href="#infrastructure.formal_contracts-5-files" id="toc-infrastructure.formal_contracts-5-files"><span class="toc-section-number">6.4.1</span> <code>infrastructure.formal_contracts</code> (5 files)</a></li>
+<li><a href="#infrastructure.rules-6-files" id="toc-infrastructure.rules-6-files"><span class="toc-section-number">6.4.2</span> <code>infrastructure.rules</code> (6 files)</a></li>
+<li><a href="#infrastructure.benchmark-4-files" id="toc-infrastructure.benchmark-4-files"><span class="toc-section-number">6.4.3</span> <code>infrastructure.benchmark</code> (4 files)</a></li>
+<li><a href="#infrastructure.provenance-9-files" id="toc-infrastructure.provenance-9-files"><span class="toc-section-number">6.4.4</span> <code>infrastructure.provenance</code> (9 files)</a></li>
+<li><a href="#infrastructure.validation-91-files" id="toc-infrastructure.validation-91-files"><span class="toc-section-number">6.4.5</span> <code>infrastructure.validation</code> (91 files)</a></li>
+<li><a href="#infrastructure.reporting-490-files" id="toc-infrastructure.reporting-490-files"><span class="toc-section-number">6.4.6</span> <code>infrastructure.reporting</code> (490 files)</a></li>
 </ul></li>
-<li><a href="#rendering-and-distribution"
-id="toc-rendering-and-distribution"><span
-class="toc-section-number">6.5</span> Rendering and distribution</a>
+<li><a href="#rendering-and-distribution" id="toc-rendering-and-distribution"><span class="toc-section-number">6.5</span> Rendering and distribution</a>
 <ul>
-<li><a href="#infrastructure.metadata-3-files"
-id="toc-infrastructure.metadata-3-files"><span
-class="toc-section-number">6.5.1</span>
-<code>infrastructure.metadata</code> (3 files)</a></li>
-<li><a href="#infrastructure.rendering-135-files"
-id="toc-infrastructure.rendering-135-files"><span
-class="toc-section-number">6.5.2</span>
-<code>infrastructure.rendering</code> (135 files)</a></li>
-<li><a href="#infrastructure.steganography-15-files"
-id="toc-infrastructure.steganography-15-files"><span
-class="toc-section-number">6.5.3</span>
-<code>infrastructure.steganography</code> (15 files)</a></li>
-<li><a href="#infrastructure.transmission-6-files"
-id="toc-infrastructure.transmission-6-files"><span
-class="toc-section-number">6.5.4</span>
-<code>infrastructure.transmission</code> (6 files)</a></li>
-<li><a href="#infrastructure.publishing-91-files"
-id="toc-infrastructure.publishing-91-files"><span
-class="toc-section-number">6.5.5</span>
-<code>infrastructure.publishing</code> (91 files)</a></li>
+<li><a href="#infrastructure.metadata-3-files" id="toc-infrastructure.metadata-3-files"><span class="toc-section-number">6.5.1</span> <code>infrastructure.metadata</code> (3 files)</a></li>
+<li><a href="#infrastructure.rendering-135-files" id="toc-infrastructure.rendering-135-files"><span class="toc-section-number">6.5.2</span> <code>infrastructure.rendering</code> (135 files)</a></li>
+<li><a href="#infrastructure.steganography-15-files" id="toc-infrastructure.steganography-15-files"><span class="toc-section-number">6.5.3</span> <code>infrastructure.steganography</code> (15 files)</a></li>
+<li><a href="#infrastructure.transmission-6-files" id="toc-infrastructure.transmission-6-files"><span class="toc-section-number">6.5.4</span> <code>infrastructure.transmission</code> (6 files)</a></li>
+<li><a href="#infrastructure.publishing-92-files" id="toc-infrastructure.publishing-92-files"><span class="toc-section-number">6.5.5</span> <code>infrastructure.publishing</code> (92 files)</a></li>
 </ul></li>
-<li><a href="#supporting-directories"
-id="toc-supporting-directories"><span
-class="toc-section-number">6.6</span> Supporting directories</a></li>
+<li><a href="#supporting-directories" id="toc-supporting-directories"><span class="toc-section-number">6.6</span> Supporting directories</a></li>
 </ul></li>
-<li><a href="#appendices" id="toc-appendices"><span
-class="toc-section-number">7</span> Appendices</a>
+<li><a href="#appendices" id="toc-appendices"><span class="toc-section-number">7</span> Appendices</a>
 <ul>
-<li><a href="#sec:matrix" id="toc-sec:matrix"><span
-class="toc-section-number">7.1</span> Appendix: Comparative Tool
-Matrix</a></li>
+<li><a href="#sec:matrix" id="toc-sec:matrix"><span class="toc-section-number">7.1</span> Appendix: Comparative Tool Matrix</a></li>
 </ul></li>
 </ul>
 </nav>
 <main id="main-content" tabindex="-1">
 
+<h1 class="unnumbered unlisted" id="beginning-of-transmission">BEGINNING OF TRANSMISSION</h1>
 <p><strong>State:</strong> unpublished / pending pairing</p>
-<p><strong>Pairing:</strong> pending — unresolved: - ✗ GitHub release
-URL: <code>pending</code> - ✗ PDF SHA-256: <code>pending</code></p>
+<p><strong>Pairing:</strong> pending — unresolved:</p>
+<ul>
+<li>GitHub release URL: <code>pending</code></li>
+<li>PDF SHA-256: <code>pending</code></li>
+</ul>
+<h3 class="unnumbered unlisted" id="release-metadata">Release metadata</h3>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
 <colgroup>
 <col style="width: 50%" />
@@ -1075,8 +969,7 @@ URL: <code>pending</code> - ✗ PDF SHA-256: <code>pending</code></p>
 </tr>
 <tr>
 <td>Zenodo</td>
-<td><a
-href="https://zenodo.org/records/20419007">https://zenodo.org/records/20419007</a></td>
+<td><a href="https://zenodo.org/records/20419007">https://zenodo.org/records/20419007</a></td>
 </tr>
 <tr>
 <td>SHA-256</td>
@@ -1088,186 +981,71 @@ href="https://zenodo.org/records/20419007">https://zenodo.org/records/20419007</
 </tr>
 </tbody>
 </table></div>
+<h3 class="unnumbered unlisted" id="how-to-verify">How to verify</h3>
 <ul>
-<li>Scan <strong>Integrity</strong> QR and compare the embedded SHA-256
-prefix to the table above.</li>
-<li>Scan <strong>Zenodo</strong> / <strong>GitHub</strong> QR codes and
-confirm they resolve to this release pairing.</li>
-<li>Full hashes and structured fields:
-<code>../data/transmission_manifest.json</code>.</li>
+<li>Scan <strong>Integrity</strong> QR and compare the embedded SHA-256 prefix to the table above.</li>
+<li>Scan <strong>Zenodo</strong> / <strong>GitHub</strong> QR codes and confirm they resolve to this release pairing.</li>
+<li>Full hashes and structured fields: <code>../data/transmission_manifest.json</code>.</li>
 </ul>
 <figure>
-<a class="figure-full-size-link" href="../figures/transmission_integrity_strip.png" target="_blank" rel="noopener" aria-label="Open full-size figure, Integrity QR strip"><img src="../figures/transmission_integrity_strip.png"
-style="width:98.0%" alt="Integrity QR strip" /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<a class="figure-full-size-link" href="../figures/transmission_integrity_strip.png" target="_blank" rel="noopener" aria-label="Open full-size figure, Integrity QR strip"><img src="../figures/transmission_integrity_strip.png" style="width:98.0%" alt="Integrity QR strip" /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
 <figcaption>Integrity QR strip</figcaption>
 </figure>
-<p>Structured manifest:
-<code>../data/transmission_manifest.json</code></p>
+<p>Structured manifest: <code>../data/transmission_manifest.json</code></p>
 <figure>
-<a class="figure-full-size-link" href="../figures/transmission_pairing.png" target="_blank" rel="noopener" aria-label="Open full-size figure, Publication pairing flow"><img src="../figures/transmission_pairing.png" style="width:35.0%"
-alt="Publication pairing flow" /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<a class="figure-full-size-link" href="../figures/transmission_pairing.png" target="_blank" rel="noopener" aria-label="Open full-size figure, Publication pairing flow"><img src="../figures/transmission_pairing.png" style="width:35.0%" alt="Publication pairing flow" /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
 <figcaption>Publication pairing flow</figcaption>
 </figure>
-<p><strong>Stego:</strong> off | overlays text | barcodes on | XMP on |
-manifest on → <code>./secure_run.sh</code></p>
+<p><strong>Stego:</strong> off | overlays text | barcodes on | XMP on | manifest on → <code>./secure_run.sh</code></p>
 <!-- BEGINNING OF TRANSMISSION -->
 
 <hr />
 
-<h1 data-number="1" id="abstract"><span
-class="header-section-number">1</span> Abstract</h1>
-<p>When software changes, the same measurement can go stale in a figure,
-a table and the sentence that explains them. We use the repository that
-builds this paper as a case study in keeping those representations
-consistent. The analysis reads the source tree and pipeline
-configuration, writes a machine-readable inventory and supplies values
-for the manuscript. Of 31 infrastructure directories, 28 are importable
-packages under the project’s counting rule. We show how to reproduce
-this distinction, trace a published count to its inputs and check the
-resulting documents. The case study measures the structure of a software
-release. Independent reproduction of a scientific result requires a
-separate test of the underlying analysis.</p>
+<h1 data-number="1" id="abstract"><span class="header-section-number">1</span> Abstract</h1>
+<p>When software changes, the same measurement can go stale in a figure, a table and the sentence that explains them. We use the repository that builds this paper as a case study in keeping those representations consistent. The analysis reads the source tree and pipeline configuration, writes a machine-readable inventory and supplies values for the manuscript. Of 31 infrastructure directories, 28 are importable packages under the project’s counting rule. We show how to reproduce this distinction, trace a published count to its inputs and check the resulting documents. The case study measures the structure of a software release. Independent reproduction of a scientific result requires a separate test of the underlying analysis.</p>
 
 <hr />
 
-<h1 data-number="2" id="introduction"><span
-class="header-section-number">2</span> Introduction</h1>
-<p>Suppose a team adds a directory of configuration files to a research
-repository. The directory count rises while the number of Python
-packages stays the same. A plot that counts directories and a sentence
-that calls them all packages now disagree, even if the software runs
-successfully.</p>
-<h2 data-number="2.1" id="the-gap"><span
-class="header-section-number">2.1</span> The Gap</h2>
-<p>This distinction between successful execution and agreement with a
-recorded result matters in practice. Pimentel et al. <span
-class="citation" data-cites="pimentel2019jupyter">(<a
-href="#ref-pimentel2019jupyter" role="doc-biblioref">Pimentel et al.
-2019</a>)</span> studied a corpus of 1.4 million Jupyter notebooks.
-Among the valid notebooks in their execution study, 24.11% ran without
-errors and 4.03% reproduced the recorded results.</p>
-<p>The research compendium brings code, data and narrative together
-<span class="citation" data-cites="gentleman2007research">(<a
-href="#ref-gentleman2007research" role="doc-biblioref">Gentleman and
-Temple Lang 2007</a>)</span>. We ask how a reader can trace a statement
-in such a compendium back to a specific source revision. We examine six
-concerns in <code>template/</code>.</p>
+<h1 data-number="2" id="introduction"><span class="header-section-number">2</span> Introduction</h1>
+<p>Suppose a team adds a directory of configuration files to a research repository. The directory count rises while the number of Python packages stays the same. A plot that counts directories and a sentence that calls them all packages now disagree, even if the software runs successfully.</p>
+<h2 data-number="2.1" id="the-gap"><span class="header-section-number">2.1</span> The Gap</h2>
+<p>This distinction between successful execution and agreement with a recorded result matters in practice. Pimentel et al. <span class="citation" data-cites="pimentel2019jupyter">(<a href="#ref-pimentel2019jupyter" role="doc-biblioref">Pimentel et al. 2019</a>)</span> studied a corpus of 1.4 million Jupyter notebooks. Among the valid notebooks in their execution study, 24.11% ran without errors and 4.03% reproduced the recorded results.</p>
+<p>The research compendium brings code, data and narrative together <span class="citation" data-cites="gentleman2007research">(<a href="#ref-gentleman2007research" role="doc-biblioref">Gentleman and Temple Lang 2007</a>)</span>. We ask how a reader can trace a statement in such a compendium back to a specific source revision. We examine six concerns in <code>template/</code>.</p>
 <ul>
 <li>Order the analysis steps and require tests to pass.</li>
 <li>Render the same manuscript in several formats.</li>
-<li>Record the origin of an artifact and use a cryptographic hash to
-check its contents.</li>
-<li>Keep each project’s inputs and outputs separate in a shared
-repository.</li>
-<li>Document identifiers, metadata and licenses for reuse under the FAIR
-principles for research software <span class="citation"
-data-cites="barker2022fair4rs">(<a href="#ref-barker2022fair4rs"
-role="doc-biblioref">Barker et al. 2022</a>)</span>.</li>
-<li>Give software agents explicit instructions about the files and
-commands each project uses.</li>
+<li>Record the origin of an artifact and use a cryptographic hash to check its contents.</li>
+<li>Keep each project’s inputs and outputs separate in a shared repository.</li>
+<li>Document identifiers, metadata and licenses for reuse under the FAIR principles for research software <span class="citation" data-cites="barker2022fair4rs">(<a href="#ref-barker2022fair4rs" role="doc-biblioref">Barker et al. 2022</a>)</span>.</li>
+<li>Give software agents explicit instructions about the files and commands each project uses.</li>
 </ul>
-<h2 data-number="2.2" id="reproducing-a-count"><span
-class="header-section-number">2.2</span> Reproducing a count</h2>
-<p>From the root of a prepared <code>docxology/template</code> checkout,
-run the analysis for this paper.</p>
+<h2 data-number="2.2" id="reproducing-a-count"><span class="header-section-number">2.2</span> Reproducing a count</h2>
+<p>From the root of a prepared <code>docxology/template</code> checkout, run the analysis for this paper.</p>
 <div class="sourceCode" id="cb1"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python scripts/pipeline/stage_02_analysis.py <span class="dt">\</span></span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--project</span> templates/template_template</span></code></pre></div>
-<p>Open <code>output/data/metrics.json</code> under
-<code>projects/templates/template_template</code>. Compare
-<code>module_count</code> and <code>importable_package_count</code> with
-the two counts in <code>output/manuscript/00_abstract.md</code>. To
-check the distinction independently, inspect
-<code>infrastructure/config</code> and <code>infrastructure/core</code>.
-Both contribute to the directory count. Only the latter contains the
-package marker <code>__init__.py</code>.</p>
-<p>Follow the build in sec. <a href="#sec:methods">3</a>, inspect the
-inventory in sec. <a href="#sec:results">4</a> and check each package
-against the reference in sec. <a href="#sec:packages">6</a>.</p>
-<h2 data-number="2.3" id="scope"><span
-class="header-section-number">2.3</span> Scope</h2>
-<p>The project measurements cover the following public exemplars. The
-analysis reads their published directory names from the repository’s
-public project registry.</p>
-<p><code>templates/template_active_inference</code>,
-<code>templates/template_advanced_literature_review</code>,
-<code>templates/template_autopoiesis</code>,
-<code>templates/template_autoresearch_project</code>,
-<code>templates/template_autoscientists</code>,
-<code>templates/template_code_project</code>,
-<code>templates/template_data_descriptor</code>,
-<code>templates/template_eda_notebook</code>,
-<code>templates/template_experiment_tree</code>,
-<code>templates/template_formal</code>,
-<code>templates/template_gold_refinement</code>,
-<code>templates/template_literature_meta_analysis</code>,
-<code>templates/template_madlib</code>,
-<code>templates/template_methods_paper</code>,
-<code>templates/template_newspaper</code>,
-<code>templates/template_pitch_deck</code>,
-<code>templates/template_pools_rules_tools</code>,
-<code>templates/template_prose_project</code>,
-<code>templates/template_redacted_report</code>,
-<code>templates/template_registered_report</code>,
-<code>templates/template_search_project</code>,
-<code>templates/template_sia</code>,
-<code>templates/template_storybook</code>,
-<code>templates/template_template</code>,
-<code>templates/template_textbook</code></p>
+<p>Open <code>output/data/metrics.json</code> under <code>projects/templates/template_template</code>. Compare <code>module_count</code> and <code>importable_package_count</code> with the two counts in <code>output/manuscript/00_abstract.md</code>. To check the distinction independently, inspect <code>infrastructure/config</code> and <code>infrastructure/core</code>. Both contribute to the directory count. Only the latter contains the package marker <code>__init__.py</code>.</p>
+<p>Follow the build in sec. <a href="#sec:methods">3</a>, inspect the inventory in sec. <a href="#sec:results">4</a> and check each package against the reference in sec. <a href="#sec:packages">6</a>.</p>
+<h2 data-number="2.3" id="scope"><span class="header-section-number">2.3</span> Scope</h2>
+<p>The project measurements cover the following public exemplars. The analysis reads their published directory names from the repository’s public project registry.</p>
+<p><code>templates/template_active_inference</code>, <code>templates/template_advanced_literature_review</code>, <code>templates/template_autopoiesis</code>, <code>templates/template_autoresearch_project</code>, <code>templates/template_autoscientists</code>, <code>templates/template_code_project</code>, <code>templates/template_data_descriptor</code>, <code>templates/template_eda_notebook</code>, <code>templates/template_experiment_tree</code>, <code>templates/template_formal</code>, <code>templates/template_gold_refinement</code>, <code>templates/template_literature_meta_analysis</code>, <code>templates/template_madlib</code>, <code>templates/template_methods_paper</code>, <code>templates/template_newspaper</code>, <code>templates/template_pitch_deck</code>, <code>templates/template_pools_rules_tools</code>, <code>templates/template_prose_project</code>, <code>templates/template_redacted_report</code>, <code>templates/template_registered_report</code>, <code>templates/template_search_project</code>, <code>templates/template_sia</code>, <code>templates/template_storybook</code>, <code>templates/template_template</code>, <code>templates/template_textbook</code></p>
 
 <hr />
 
-<h1 data-number="3" id="sec:methods"><span
-class="header-section-number">3</span> Methods</h1>
-<h2 data-number="3.1" id="measuring-the-repository"><span
-class="header-section-number">3.1</span> Measuring the repository</h2>
-<p>The project keeps its analysis in <code>src/</code>, its tests in
-<code>tests/</code> and its narrative in <code>manuscript/</code>. The
-shared infrastructure runs the analysis and converts the manuscript into
-documents. To repeat a measurement, record the source revision and use
-its dependency lockfile. Keep the analysis output with the rendered copy
-so another reader can check which values the build used <span
-class="citation" data-cites="gentleman2007research">(<a
-href="#ref-gentleman2007research" role="doc-biblioref">Gentleman and
-Temple Lang 2007</a>)</span>.</p>
-<p>The inventory first enumerates the immediate directories under
-<code>infrastructure/</code>, skipping names that start with a dot or
-underscore. It then checks each directory for <code>__init__.py</code>.
-Adding a configuration directory increases the first count. Adding the
-package marker increases the second. The package list in sec. <a
-href="#sec:packages">6</a> makes the second count independently
-checkable.</p>
-<h2 data-number="3.2" id="from-analysis-to-a-document"><span
-class="header-section-number">3.2</span> From analysis to a
-document</h2>
-<p>The pipeline declares 17 stages in
-<code>infrastructure/core/pipeline/pipeline.yaml</code>. The runner
-selects 10 stages for a default full run and 8 for core mode.
-Dependencies determine the execution order. Core mode skips stages
-tagged for language models.</p>
-<p>The analysis writes the inventory to JSON and fills the manuscript’s
-named fields in a separate output directory. Each of the four figures
-has a panel manifest that tells the slide renderer how to split a large
-image. The plotting code uses a 16 point reference size for primary
-labels and a resolution of 200 dots per inch.</p>
-<h2 data-number="3.3" id="checking-the-result"><span
-class="header-section-number">3.3</span> Checking the result</h2>
-<p>The configured coverage floors are 60% for infrastructure and 90% for
-this project. To establish actual coverage, run the tests on the
-recorded revision and inspect the coverage report. Then compare the JSON
-counts to the abstract and check the labels on the rendered figures. A
-passing test of the counting rule alone cannot detect a clipped
-label.</p>
+<h1 data-number="3" id="sec:methods"><span class="header-section-number">3</span> Methods</h1>
+<h2 data-number="3.1" id="measuring-the-repository"><span class="header-section-number">3.1</span> Measuring the repository</h2>
+<p>The project keeps its analysis in <code>src/</code>, its tests in <code>tests/</code> and its narrative in <code>manuscript/</code>. The shared infrastructure runs the analysis and converts the manuscript into documents. To repeat a measurement, record the source revision and use its dependency lockfile. Keep the analysis output with the rendered copy so another reader can check which values the build used <span class="citation" data-cites="gentleman2007research">(<a href="#ref-gentleman2007research" role="doc-biblioref">Gentleman and Temple Lang 2007</a>)</span>.</p>
+<p>The inventory first enumerates the immediate directories under <code>infrastructure/</code>, skipping names that start with a dot or underscore. It then checks each directory for <code>__init__.py</code>. Adding a configuration directory increases the first count. Adding the package marker increases the second. The package list in sec. <a href="#sec:packages">6</a> makes the second count independently checkable.</p>
+<h2 data-number="3.2" id="from-analysis-to-a-document"><span class="header-section-number">3.2</span> From analysis to a document</h2>
+<p>The pipeline declares 17 stages in <code>infrastructure/core/pipeline/pipeline.yaml</code>. The runner selects 10 stages for a default full run and 8 for core mode. Dependencies determine the execution order. Core mode skips stages tagged for language models.</p>
+<p>The analysis writes the inventory to JSON and fills the manuscript’s named fields in a separate output directory. Each of the four figures has a panel manifest that tells the slide renderer how to split a large image. The plotting code uses a 16 point reference size for primary labels and a resolution of 200 dots per inch.</p>
+<h2 data-number="3.3" id="checking-the-result"><span class="header-section-number">3.3</span> Checking the result</h2>
+<p>The configured coverage floors are 60% for infrastructure and 90% for this project. To establish actual coverage, run the tests on the recorded revision and inspect the coverage report. Then compare the JSON counts to the abstract and check the labels on the rendered figures. A passing test of the counting rule alone cannot detect a clipped label.</p>
 
 <hr />
 
-<h1 data-number="4" id="sec:results"><span
-class="header-section-number">4</span> Results</h1>
-<h2 data-number="4.1" id="multi-project-pipeline-execution"><span
-class="header-section-number">4.1</span> Multi-Project Pipeline
-Execution</h2>
-<p>The table counts test functions in three example projects. All three
-use the same 8 core stages. One parameterized function can supply
-several test cases, so a test runner may report a larger number.</p>
+<h1 data-number="4" id="sec:results"><span class="header-section-number">4</span> Results</h1>
+<h2 data-number="4.1" id="multi-project-pipeline-execution"><span class="header-section-number">4.1</span> Multi-Project Pipeline Execution</h2>
+<p>The table counts test functions in three example projects. All three use the same 8 core stages. One parameterized function can supply several test cases, so a test runner may report a larger number.</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
 <thead>
 <tr>
@@ -1290,280 +1068,116 @@ several test cases, so a test runner may report a larger number.</p>
 </tr>
 </tbody>
 </table></div>
-<h2 data-number="4.2" id="reading-the-inventory"><span
-class="header-section-number">4.2</span> Reading the inventory</h2>
-<p>The architecture diagram fig. <a
-href="#fig:template-architecture">1</a> connects the infrastructure
-inventory to the projects that use it. The letters A, R and S mark the
-presence of agent instructions, a README and a skill guide.</p>
+<h2 data-number="4.2" id="reading-the-inventory"><span class="header-section-number">4.2</span> Reading the inventory</h2>
+<p>The architecture diagram fig. <a href="#fig:template-architecture">1</a> connects the infrastructure inventory to the projects that use it. The letters A, R and S mark the presence of agent instructions, a README and a skill guide.</p>
 <figure id="fig:template-architecture">
-<a class="figure-full-size-link" href="../figures/architecture_overview.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 1, Shared infrastructure and the projects that use it."><img src="../figures/architecture_overview.png"
-data-slide-manifest="../output/figures/architecture_overview.panels.json"
-alt="Infrastructure module cards appear above public-project cards, joined by a pipeline arrow. Each card records the corresponding file counts and documentation badges." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 1: Shared infrastructure and the
-projects that use it.</figcaption>
+<a class="figure-full-size-link" href="../figures/architecture_overview.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 1, Shared infrastructure and the projects that use it."><img src="../figures/architecture_overview.png" data-slide-manifest="../output/figures/architecture_overview.panels.json" alt="Infrastructure module cards appear above public-project cards, joined by a pipeline arrow. Each card records the corresponding file counts and documentation badges." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 1: Shared infrastructure and the projects that use it.</figcaption>
 </figure>
-<p>The stage diagram fig. <a href="#fig:template-pipeline-flow">2</a>
-shows which tags a reader can use to select a subset of stages. The file
-counts in fig. <a href="#fig:template-module-inventory">3</a> help
-locate large packages for closer inspection.</p>
+<p>The stage diagram fig. <a href="#fig:template-pipeline-flow">2</a> shows which tags a reader can use to select a subset of stages. The file counts in fig. <a href="#fig:template-module-inventory">3</a> help locate large packages for closer inspection.</p>
 <figure id="fig:template-pipeline-flow">
-<a class="figure-full-size-link" href="../figures/pipeline_stages.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 2, Pipeline stages in declaration order with their selection tags."><img src="../figures/pipeline_stages.png"
-data-slide-manifest="../output/figures/pipeline_stages.panels.json"
-alt="Pipeline stage cards list every YAML declaration in reading order, with stage numbers, complete names and tags. Their order describes declarations rather than a dependency chain." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 2: Pipeline stages in declaration
-order with their selection tags.</figcaption>
+<a class="figure-full-size-link" href="../figures/pipeline_stages.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 2, Pipeline stages in declaration order with their selection tags."><img src="../figures/pipeline_stages.png" data-slide-manifest="../output/figures/pipeline_stages.panels.json" alt="Pipeline stage cards list every YAML declaration in reading order, with stage numbers, complete names and tags. Their order describes declarations rather than a dependency chain." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 2: Pipeline stages in declaration order with their selection tags.</figcaption>
 </figure>
 <figure id="fig:template-module-inventory">
-<a class="figure-full-size-link" href="../figures/module_inventory.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 3, Infrastructure directories ranked by Python file count."><img src="../figures/module_inventory.png"
-style="height: auto !important;;height:210mm"
-data-slide-manifest="../output/figures/module_inventory.panels.json"
-alt="A horizontal bar chart compares Python file counts across infrastructure modules, with the largest modules first and smaller modules forming a long tail." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 3: Infrastructure directories
-ranked by Python file count.</figcaption>
+<a class="figure-full-size-link" href="../figures/module_inventory.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 3, Infrastructure directories ranked by Python file count."><img src="../figures/module_inventory.png" style="height: auto !important;;height:210mm" data-slide-manifest="../output/figures/module_inventory.panels.json" alt="A horizontal bar chart compares Python file counts across infrastructure modules, with the largest modules first and smaller modules forming a long tail." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 3: Infrastructure directories ranked by Python file count.</figcaption>
 </figure>
-<h2 data-number="4.3" id="sec:comparison"><span
-class="header-section-number">4.3</span> Comparative Feature
-Analysis</h2>
-<p>The heatmap fig. <a href="#fig:template-comparative-matrix">4</a>
-compares 14 capabilities across ten tools. Yellow marks partial support
-or a feature supplied by a plugin. For instance, workflow lineage can
-identify the job that produced a data file while leaving the connection
-to a published sentence unspecified. The tables in sec. <a
-href="#sec:matrix">7.1</a> give the ratings and explain these
-distinctions.</p>
+<h2 data-number="4.3" id="sec:comparison"><span class="header-section-number">4.3</span> Comparative Feature Analysis</h2>
+<p>The heatmap fig. <a href="#fig:template-comparative-matrix">4</a> compares 14 capabilities across ten tools. Yellow marks partial support or a feature supplied by a plugin. For instance, workflow lineage can identify the job that produced a data file while leaving the connection to a published sentence unspecified. The tables in sec. <a href="#sec:matrix">7.1</a> give the ratings and explain these distinctions.</p>
 <figure id="fig:template-comparative-matrix">
-<a class="figure-full-size-link" href="../figures/comparative_feature_matrix.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 4, Green indicates native support, yellow partial support and red an absent capability."><img src="../figures/comparative_feature_matrix.png"
-data-slide-manifest="../output/figures/comparative_feature_matrix.panels.json"
-alt="A heatmap compares tools across core pipeline, quality and security, and ecosystem capabilities. Each cell distinguishes full, partial or plugin-hosted, and unavailable support." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 4: Green indicates native support,
-yellow partial support and red an absent capability.</figcaption>
+<a class="figure-full-size-link" href="../figures/comparative_feature_matrix.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 4, Green indicates native support, yellow partial support and red an absent capability."><img src="../figures/comparative_feature_matrix.png" data-slide-manifest="../output/figures/comparative_feature_matrix.panels.json" alt="A heatmap compares tools across core pipeline, quality and security, and ecosystem capabilities. Each cell distinguishes full, partial or plugin-hosted, and unavailable support." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 4: Green indicates native support, yellow partial support and red an absent capability.</figcaption>
 </figure>
 
 <hr />
 
-<h1 data-number="5" id="discussion"><span
-class="header-section-number">5</span> Discussion</h1>
-<h2 data-number="5.1" id="comparison-to-existing-tools"><span
-class="header-section-number">5.1</span> Comparison to Existing
-Tools</h2>
-<p>The matrix in sec. <a href="#sec:matrix">7.1</a> records which
-capabilities each tool provides. Consider a workflow that computes a
-result on a cluster and publishes it in a paper. Nextflow can schedule
-the computation and record workflow lineage <span class="citation"
-data-cites="ditommaso2017nextflow">(<a href="#ref-ditommaso2017nextflow"
-role="doc-biblioref">Di Tommaso et al. 2017</a>)</span>. DVC can track
-the resulting data by content <span class="citation"
-data-cites="iterative2024dvc">(<a href="#ref-iterative2024dvc"
-role="doc-biblioref">Iterative, Inc. 2024</a>)</span>. Quarto can render
-a document that describes the result <span class="citation"
-data-cites="allaire2024quarto">(<a href="#ref-allaire2024quarto"
-role="doc-biblioref">Allaire et al. 2024</a>)</span>. A reader still
-needs to know which data file supplied the value in a particular
-sentence.</p>
-<p>In this example, the metric name links the sentence to a field in the
-analysis output. The definition of that field lives in the source. A
-change to the counting rule can affect every document that uses it.
-Reviewing the definition alongside the measurements in sec. <a
-href="#sec:results">4</a> helps distinguish a change in the software
-from a change in how we measured it.</p>
-<h2 data-number="5.2" id="the-zero-mock-tradeoff"><span
-class="header-section-number">5.2</span> The Zero-Mock Tradeoff</h2>
-<p>The project tests exercise the metrics script in a temporary project
-and inspect its output files. This catches errors in path handling and
-data exchange that an isolated calculation could miss. Running the
-document converters adds dependencies and work. A focused check can
-compare the count with the filesystem first. A publication run must also
-check the rendered pages, where a long identifier can obscure an
-adjacent value.</p>
-<h2 data-number="5.3" id="security-and-provenance"><span
-class="header-section-number">5.3</span> Security and Provenance</h2>
-<p>A cryptographic digest lets a reader compare a file with a trusted
-reference copy. A visible watermark serves a different purpose. The
-secure configuration illustrates the effect of opacity with a subtle
-mark at 0.02 and a strong mark at 0.30. Neither the digest nor the mark
-establishes that the analysis used an appropriate definition.</p>
-<h2 data-number="5.4" id="conclusion"><span
-class="header-section-number">5.4</span> Conclusion</h2>
-<p>The review at RDA Virtual Plenary 24 <span class="citation"
-data-cites="honeyman2024fair4rs">(<a href="#ref-honeyman2024fair4rs"
-role="doc-biblioref">Honeyman et al. 2024</a>)</span> considered how to
-make reproducibility explicit in research software guidance. Work on
-practical guidance for the 17 FAIR4RS principles <span class="citation"
-data-cites="resa2024actionable">(<a href="#ref-resa2024actionable"
-role="doc-biblioref">Research Software Alliance 2024</a>)</span> raises
-a useful question for this case study. What can a reader verify with the
-released materials? Here a reader can inspect a package marker, rerun
-the inventory and compare the reported counts. Applying the same
-approach to a scientific claim requires specifying the observation, the
-computation and the expected agreement for that claim.</p>
+<h1 data-number="5" id="discussion"><span class="header-section-number">5</span> Discussion</h1>
+<h2 data-number="5.1" id="comparison-to-existing-tools"><span class="header-section-number">5.1</span> Comparison to Existing Tools</h2>
+<p>The matrix in sec. <a href="#sec:matrix">7.1</a> records which capabilities each tool provides. Consider a workflow that computes a result on a cluster and publishes it in a paper. Nextflow can schedule the computation and record workflow lineage <span class="citation" data-cites="ditommaso2017nextflow">(<a href="#ref-ditommaso2017nextflow" role="doc-biblioref">Di Tommaso et al. 2017</a>)</span>. DVC can track the resulting data by content <span class="citation" data-cites="iterative2024dvc">(<a href="#ref-iterative2024dvc" role="doc-biblioref">Iterative, Inc. 2024</a>)</span>. Quarto can render a document that describes the result <span class="citation" data-cites="allaire2024quarto">(<a href="#ref-allaire2024quarto" role="doc-biblioref">Allaire et al. 2024</a>)</span>. A reader still needs to know which data file supplied the value in a particular sentence.</p>
+<p>In this example, the metric name links the sentence to a field in the analysis output. The definition of that field lives in the source. A change to the counting rule can affect every document that uses it. Reviewing the definition alongside the measurements in sec. <a href="#sec:results">4</a> helps distinguish a change in the software from a change in how we measured it.</p>
+<h2 data-number="5.2" id="the-zero-mock-tradeoff"><span class="header-section-number">5.2</span> The Zero-Mock Tradeoff</h2>
+<p>The project tests exercise the metrics script in a temporary project and inspect its output files. This catches errors in path handling and data exchange that an isolated calculation could miss. Running the document converters adds dependencies and work. A focused check can compare the count with the filesystem first. A publication run must also check the rendered pages, where a long identifier can obscure an adjacent value.</p>
+<h2 data-number="5.3" id="security-and-provenance"><span class="header-section-number">5.3</span> Security and Provenance</h2>
+<p>A cryptographic digest lets a reader compare a file with a trusted reference copy. A visible watermark serves a different purpose. The secure configuration illustrates the effect of opacity with a subtle mark at 0.02 and a strong mark at 0.30. Neither the digest nor the mark establishes that the analysis used an appropriate definition.</p>
+<h2 data-number="5.4" id="conclusion"><span class="header-section-number">5.4</span> Conclusion</h2>
+<p>The review at RDA Virtual Plenary 24 <span class="citation" data-cites="honeyman2024fair4rs">(<a href="#ref-honeyman2024fair4rs" role="doc-biblioref">Honeyman et al. 2024</a>)</span> considered how to make reproducibility explicit in research software guidance. Work on practical guidance for the 17 FAIR4RS principles <span class="citation" data-cites="resa2024actionable">(<a href="#ref-resa2024actionable" role="doc-biblioref">Research Software Alliance 2024</a>)</span> raises a useful question for this case study. What can a reader verify with the released materials? Here a reader can inspect a package marker, rerun the inventory and compare the reported counts. Applying the same approach to a scientific claim requires specifying the observation, the computation and the expected agreement for that claim.</p>
 
 <hr />
 
-<h1 data-number="6" id="sec:packages"><span
-class="header-section-number">6</span> Infrastructure Module
-Reference</h1>
-<p>The inventory counts 1403 Python files under 31 immediate
-subdirectories of <code>infrastructure/</code>. Discovery skips names
-starting with a dot or underscore. The 28 directories with an
-<code>__init__.py</code> file form the package list below. Each count
-includes Python files in nested directories. The count measures the size
-of the source tree in files and gives no estimate of execution time.</p>
-<h2 data-number="6.1" id="planning-and-running-a-study"><span
-class="header-section-number">6.1</span> Planning and running a
-study</h2>
-<h3 data-number="6.1.1" id="infrastructure.project-127-files"><span
-class="header-section-number">6.1.1</span>
-<code>infrastructure.project</code> (127 files)</h3>
+<h1 data-number="6" id="sec:packages"><span class="header-section-number">6</span> Infrastructure Module Reference</h1>
+<p>The inventory counts 1462 Python files under 31 immediate subdirectories of <code>infrastructure/</code>. Discovery skips names starting with a dot or underscore. The 28 directories with an <code>__init__.py</code> file form the package list below. Each count includes Python files in nested directories. The count measures the size of the source tree in files and gives no estimate of execution time.</p>
+<h2 data-number="6.1" id="planning-and-running-a-study"><span class="header-section-number">6.1</span> Planning and running a study</h2>
+<h3 data-number="6.1.1" id="infrastructure.project-129-files"><span class="header-section-number">6.1.1</span> <code>infrastructure.project</code> (129 files)</h3>
 <p>Discovers project workspaces and checks their layout.</p>
-<h3 data-number="6.1.2" id="infrastructure.research-3-files"><span
-class="header-section-number">6.1.2</span>
-<code>infrastructure.research</code> (3 files)</h3>
+<h3 data-number="6.1.2" id="infrastructure.research-3-files"><span class="header-section-number">6.1.2</span> <code>infrastructure.research</code> (3 files)</h3>
 <p>Defines research stages and their expected outputs.</p>
-<h3 data-number="6.1.3" id="infrastructure.methods-10-files"><span
-class="header-section-number">6.1.3</span>
-<code>infrastructure.methods</code> (10 files)</h3>
-<p>Connects the manuscript’s methods to an ordered plan of executable
-stages.</p>
-<h3 data-number="6.1.4" id="infrastructure.core-206-files"><span
-class="header-section-number">6.1.4</span>
-<code>infrastructure.core</code> (206 files)</h3>
+<h3 data-number="6.1.3" id="infrastructure.methods-10-files"><span class="header-section-number">6.1.3</span> <code>infrastructure.methods</code> (10 files)</h3>
+<p>Connects the manuscript’s methods to an ordered plan of executable stages.</p>
+<h3 data-number="6.1.4" id="infrastructure.core-209-files"><span class="header-section-number">6.1.4</span> <code>infrastructure.core</code> (209 files)</h3>
 <p>Reads pipeline settings, logs events and records checkpoints.</p>
-<h3 data-number="6.1.5" id="infrastructure.orchestration-14-files"><span
-class="header-section-number">6.1.5</span>
-<code>infrastructure.orchestration</code> (14 files)</h3>
-<p>Connects the interactive menus to the commands that run each
-stage.</p>
-<h3 data-number="6.1.6" id="infrastructure.doctor-14-files"><span
-class="header-section-number">6.1.6</span>
-<code>infrastructure.doctor</code> (14 files)</h3>
+<h3 data-number="6.1.5" id="infrastructure.orchestration-14-files"><span class="header-section-number">6.1.5</span> <code>infrastructure.orchestration</code> (14 files)</h3>
+<p>Connects the interactive menus to the commands that run each stage.</p>
+<h3 data-number="6.1.6" id="infrastructure.doctor-14-files"><span class="header-section-number">6.1.6</span> <code>infrastructure.doctor</code> (14 files)</h3>
 <p>Diagnoses checkout problems and supports reversible repairs.</p>
-<h2 data-number="6.2" id="sources-and-analysis"><span
-class="header-section-number">6.2</span> Sources and analysis</h2>
-<h3 data-number="6.2.1" id="infrastructure.fonds-6-files"><span
-class="header-section-number">6.2.1</span>
-<code>infrastructure.fonds</code> (6 files)</h3>
+<h2 data-number="6.2" id="sources-and-analysis"><span class="header-section-number">6.2</span> Sources and analysis</h2>
+<h3 data-number="6.2.1" id="infrastructure.fonds-6-files"><span class="header-section-number">6.2.1</span> <code>infrastructure.fonds</code> (6 files)</h3>
 <p>Manages curated collections of datasets, references and evidence.</p>
-<h3 data-number="6.2.2" id="infrastructure.search-77-files"><span
-class="header-section-number">6.2.2</span>
-<code>infrastructure.search</code> (77 files)</h3>
-<p>Queries literature indexes, local collections and scientific
-databases.</p>
-<h3 data-number="6.2.3" id="infrastructure.reference-16-files"><span
-class="header-section-number">6.2.3</span>
-<code>infrastructure.reference</code> (16 files)</h3>
+<h3 data-number="6.2.2" id="infrastructure.search-77-files"><span class="header-section-number">6.2.2</span> <code>infrastructure.search</code> (77 files)</h3>
+<p>Queries literature indexes, local collections and scientific databases.</p>
+<h3 data-number="6.2.3" id="infrastructure.reference-16-files"><span class="header-section-number">6.2.3</span> <code>infrastructure.reference</code> (16 files)</h3>
 <p>Parses citations and converts bibliographic records.</p>
-<h3 data-number="6.2.4" id="infrastructure.scientific-4-files"><span
-class="header-section-number">6.2.4</span>
-<code>infrastructure.scientific</code> (4 files)</h3>
+<h3 data-number="6.2.4" id="infrastructure.scientific-4-files"><span class="header-section-number">6.2.4</span> <code>infrastructure.scientific</code> (4 files)</h3>
 <p>Checks numerical stability and measures function performance.</p>
-<h3 data-number="6.2.5" id="infrastructure.autoresearch-11-files"><span
-class="header-section-number">6.2.5</span>
-<code>infrastructure.autoresearch</code> (11 files)</h3>
+<h3 data-number="6.2.5" id="infrastructure.autoresearch-11-files"><span class="header-section-number">6.2.5</span> <code>infrastructure.autoresearch</code> (11 files)</h3>
 <p>Checks whether a project is ready for automated research runs.</p>
-<h3 data-number="6.2.6" id="infrastructure.sia-10-files"><span
-class="header-section-number">6.2.6</span>
-<code>infrastructure.sia</code> (10 files)</h3>
-<p>Validates task layouts and records metrics across iterative
-experiments.</p>
-<h2 data-number="6.3" id="writing-and-review"><span
-class="header-section-number">6.3</span> Writing and review</h2>
-<h3 data-number="6.3.1" id="infrastructure.documentation-23-files"><span
-class="header-section-number">6.3.1</span>
-<code>infrastructure.documentation</code> (23 files)</h3>
+<h3 data-number="6.2.6" id="infrastructure.sia-10-files"><span class="header-section-number">6.2.6</span> <code>infrastructure.sia</code> (10 files)</h3>
+<p>Validates task layouts and records metrics across iterative experiments.</p>
+<h2 data-number="6.3" id="writing-and-review"><span class="header-section-number">6.3</span> Writing and review</h2>
+<h3 data-number="6.3.1" id="infrastructure.documentation-23-files"><span class="header-section-number">6.3.1</span> <code>infrastructure.documentation</code> (23 files)</h3>
 <p>Maintains figure registries, glossaries and API indexes.</p>
-<h3 data-number="6.3.2" id="infrastructure.prose-9-files"><span
-class="header-section-number">6.3.2</span>
-<code>infrastructure.prose</code> (9 files)</h3>
+<h3 data-number="6.3.2" id="infrastructure.prose-9-files"><span class="header-section-number">6.3.2</span> <code>infrastructure.prose</code> (9 files)</h3>
 <p>Analyzes readability and processes Markdown.</p>
-<h3 data-number="6.3.3" id="infrastructure.llm-57-files"><span
-class="header-section-number">6.3.3</span>
-<code>infrastructure.llm</code> (57 files)</h3>
+<h3 data-number="6.3.3" id="infrastructure.llm-57-files"><span class="header-section-number">6.3.3</span> <code>infrastructure.llm</code> (57 files)</h3>
 <p>Prepares prompts and runs optional review and translation tasks.</p>
-<h3 data-number="6.3.4" id="infrastructure.skills-8-files"><span
-class="header-section-number">6.3.4</span>
-<code>infrastructure.skills</code> (8 files)</h3>
-<p>Reads <code>SKILL.md</code> descriptors and builds a registry of
-available skills.</p>
-<h3 data-number="6.3.5" id="infrastructure.tools-6-files"><span
-class="header-section-number">6.3.5</span>
-<code>infrastructure.tools</code> (6 files)</h3>
+<h3 data-number="6.3.4" id="infrastructure.skills-8-files"><span class="header-section-number">6.3.4</span> <code>infrastructure.skills</code> (8 files)</h3>
+<p>Reads <code>SKILL.md</code> descriptors and builds a registry of available skills.</p>
+<h3 data-number="6.3.5" id="infrastructure.tools-6-files"><span class="header-section-number">6.3.5</span> <code>infrastructure.tools</code> (6 files)</h3>
 <p>Registers tools that projects can invoke.</p>
-<h2 data-number="6.4" id="checking-the-evidence"><span
-class="header-section-number">6.4</span> Checking the evidence</h2>
-<h3 data-number="6.4.1"
-id="infrastructure.formal_contracts-5-files"><span
-class="header-section-number">6.4.1</span>
-<code>infrastructure.formal_contracts</code> (5 files)</h3>
+<h2 data-number="6.4" id="checking-the-evidence"><span class="header-section-number">6.4</span> Checking the evidence</h2>
+<h3 data-number="6.4.1" id="infrastructure.formal_contracts-5-files"><span class="header-section-number">6.4.1</span> <code>infrastructure.formal_contracts</code> (5 files)</h3>
 <p>Checks manuscript blocks against declared evidence requirements.</p>
-<h3 data-number="6.4.2" id="infrastructure.rules-6-files"><span
-class="header-section-number">6.4.2</span>
-<code>infrastructure.rules</code> (6 files)</h3>
-<p>Checks project transitions and the rules for running pipeline
-stages.</p>
-<h3 data-number="6.4.3" id="infrastructure.benchmark-4-files"><span
-class="header-section-number">6.4.3</span>
-<code>infrastructure.benchmark</code> (4 files)</h3>
-<p>Scores benchmark runs and compares results against acceptance
-criteria.</p>
-<h3 data-number="6.4.4" id="infrastructure.provenance-9-files"><span
-class="header-section-number">6.4.4</span>
-<code>infrastructure.provenance</code> (9 files)</h3>
-<p>Records which sources and runs produced an artifact and which claims
-it supports.</p>
-<h3 data-number="6.4.5" id="infrastructure.validation-91-files"><span
-class="header-section-number">6.4.5</span>
-<code>infrastructure.validation</code> (91 files)</h3>
+<h3 data-number="6.4.2" id="infrastructure.rules-6-files"><span class="header-section-number">6.4.2</span> <code>infrastructure.rules</code> (6 files)</h3>
+<p>Checks project transitions and the rules for running pipeline stages.</p>
+<h3 data-number="6.4.3" id="infrastructure.benchmark-4-files"><span class="header-section-number">6.4.3</span> <code>infrastructure.benchmark</code> (4 files)</h3>
+<p>Scores benchmark runs and compares results against acceptance criteria.</p>
+<h3 data-number="6.4.4" id="infrastructure.provenance-9-files"><span class="header-section-number">6.4.4</span> <code>infrastructure.provenance</code> (9 files)</h3>
+<p>Records which sources and runs produced an artifact and which claims it supports.</p>
+<h3 data-number="6.4.5" id="infrastructure.validation-91-files"><span class="header-section-number">6.4.5</span> <code>infrastructure.validation</code> (91 files)</h3>
 <p>Checks Markdown, rendered documents and artifact integrity.</p>
-<h3 data-number="6.4.6" id="infrastructure.reporting-437-files"><span
-class="header-section-number">6.4.6</span>
-<code>infrastructure.reporting</code> (437 files)</h3>
+<h3 data-number="6.4.6" id="infrastructure.reporting-490-files"><span class="header-section-number">6.4.6</span> <code>infrastructure.reporting</code> (490 files)</h3>
 <p>Reads test and coverage results and checks publication evidence.</p>
-<h2 data-number="6.5" id="rendering-and-distribution"><span
-class="header-section-number">6.5</span> Rendering and distribution</h2>
-<h3 data-number="6.5.1" id="infrastructure.metadata-3-files"><span
-class="header-section-number">6.5.1</span>
-<code>infrastructure.metadata</code> (3 files)</h3>
-<p>Normalizes repository addresses and prepares publication
-metadata.</p>
-<h3 data-number="6.5.2" id="infrastructure.rendering-135-files"><span
-class="header-section-number">6.5.2</span>
-<code>infrastructure.rendering</code> (135 files)</h3>
+<h2 data-number="6.5" id="rendering-and-distribution"><span class="header-section-number">6.5</span> Rendering and distribution</h2>
+<h3 data-number="6.5.1" id="infrastructure.metadata-3-files"><span class="header-section-number">6.5.1</span> <code>infrastructure.metadata</code> (3 files)</h3>
+<p>Normalizes repository addresses and prepares publication metadata.</p>
+<h3 data-number="6.5.2" id="infrastructure.rendering-135-files"><span class="header-section-number">6.5.2</span> <code>infrastructure.rendering</code> (135 files)</h3>
 <p>Converts manuscript sources into documents, web pages and slides.</p>
-<h3 data-number="6.5.3" id="infrastructure.steganography-15-files"><span
-class="header-section-number">6.5.3</span>
-<code>infrastructure.steganography</code> (15 files)</h3>
+<h3 data-number="6.5.3" id="infrastructure.steganography-15-files"><span class="header-section-number">6.5.3</span> <code>infrastructure.steganography</code> (15 files)</h3>
 <p>Produces optional watermarks and file digests.</p>
-<h3 data-number="6.5.4" id="infrastructure.transmission-6-files"><span
-class="header-section-number">6.5.4</span>
-<code>infrastructure.transmission</code> (6 files)</h3>
+<h3 data-number="6.5.4" id="infrastructure.transmission-6-files"><span class="header-section-number">6.5.4</span> <code>infrastructure.transmission</code> (6 files)</h3>
 <p>Creates and checks the pages that identify a rendered release.</p>
-<h3 data-number="6.5.5" id="infrastructure.publishing-91-files"><span
-class="header-section-number">6.5.5</span>
-<code>infrastructure.publishing</code> (91 files)</h3>
-<p>Formats citations, prepares release bundles and connects to
-archives.</p>
-<h2 data-number="6.6" id="supporting-directories"><span
-class="header-section-number">6.6</span> Supporting directories</h2>
-<p>The inventory also includes <code>infrastructure/config</code> for
-shared settings, <code>infrastructure/docker</code> for container builds
-and <code>infrastructure/logrotate.d</code> for log rotation. These
-directories account for the difference between the two counts in the
-abstract.</p>
+<h3 data-number="6.5.5" id="infrastructure.publishing-92-files"><span class="header-section-number">6.5.5</span> <code>infrastructure.publishing</code> (92 files)</h3>
+<p>Formats citations, prepares release bundles and connects to archives.</p>
+<h2 data-number="6.6" id="supporting-directories"><span class="header-section-number">6.6</span> Supporting directories</h2>
+<p>The inventory also includes <code>infrastructure/config</code> for shared settings, <code>infrastructure/docker</code> for container builds and <code>infrastructure/logrotate.d</code> for log rotation. These directories account for the difference between the two counts in the abstract.</p>
 
 <hr />
 
-<h1 data-number="7" id="appendices"><span
-class="header-section-number">7</span> Appendices</h1>
-<h2 data-number="7.1" id="sec:matrix"><span
-class="header-section-number">7.1</span> Appendix: Comparative Tool
-Matrix</h2>
-<p><strong>Y</strong> means full native support, <strong>P</strong>
-means partial or plugin-based support, and <strong>N</strong> means
-absent. The numbers in P1, P2 and P3 refer to the notes below the
-tables. The heatmap in sec. <a href="#sec:comparison">4.3</a> shows both
-tables together.</p>
-<div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
+<h1 data-number="7" id="appendices"><span class="header-section-number">7</span> Appendices</h1>
+<h2 data-number="7.1" id="sec:matrix"><span class="header-section-number">7.1</span> Appendix: Comparative Tool Matrix</h2>
+<p><strong>Y</strong> means full native support, <strong>P</strong> means partial or plugin-based support, and <strong>N</strong> means absent. The numbers in P1, P2 and P3 refer to the notes below the tables. The heatmap in sec. <a href="#sec:comparison">4.3</a> shows both tables together.</p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable table: Support for 14 capabilities across ten tools, grouped into two tables of five tools each."><table id="tab:comparative-matrix" data-responsive-table="true">
+<caption>Support for 14 capabilities across ten tools, grouped into two tables of five tools each.</caption>
 <colgroup>
 <col style="width: 35%" />
 <col style="width: 14%" />
@@ -1648,8 +1262,7 @@ tables together.</p>
 <td style="text-align: center;">N</td>
 </tr>
 <tr>
-<td style="text-align: left;">Agentic skill protocol (SKILL.md /
-MCP)</td>
+<td style="text-align: left;">Agentic skill protocol (SKILL.md / MCP)</td>
 <td style="text-align: center;">Y</td>
 <td style="text-align: center;">N</td>
 <td style="text-align: center;">N</td>
@@ -1783,8 +1396,7 @@ MCP)</td>
 <td style="text-align: center;">P</td>
 </tr>
 <tr>
-<td style="text-align: left;">Agentic skill protocol (SKILL.md /
-MCP)</td>
+<td style="text-align: left;">Agentic skill protocol (SKILL.md / MCP)</td>
 <td style="text-align: center;">N</td>
 <td style="text-align: center;">N</td>
 <td style="text-align: center;">N</td>
@@ -1833,81 +1445,46 @@ MCP)</td>
 </tr>
 </tbody>
 </table></div>
-<p>Note 1. Nextflow records lineage at the workflow level. A citation
-graph for each rendered document falls outside that scope.</p>
-<p>Note 2. DVC provides content-addressed versioning for data artifacts
-via its object store.</p>
-<p>Note 3. DVC integrates with remote storage (S3, GCS, Azure) but does
-not natively orchestrate distributed compute.</p>
-<p>This matrix is a versioned manuscript snapshot, not a continuously
-updated product survey. A future refresh should re-check every external
-capability against current primary documentation before changing a
-cell.</p>
+<p>Note 1. Nextflow records lineage at the workflow level. A citation graph for each rendered document falls outside that scope.</p>
+<p>Note 2. DVC provides content-addressed versioning for data artifacts via its object store.</p>
+<p>Note 3. DVC integrates with remote storage (S3, GCS, Azure) but does not natively orchestrate distributed compute.</p>
+<p>This matrix is a versioned manuscript snapshot, not a continuously updated product survey. A future refresh should re-check every external capability against current primary documentation before changing a cell.</p>
 
 <hr />
 
-<p><strong>Release:</strong> v2.0.0 · DOI
-<code>10.5281/zenodo.20419007</code> · SHA-256 <code>pending…</code> ·
-pairing pending</p>
+<h1 class="unnumbered unlisted" id="end-of-transmission">END OF TRANSMISSION</h1>
+<p><strong>Release:</strong> v2.0.0 · DOI <code>10.5281/zenodo.20419007</code> · SHA-256 <code>pending…</code> · pairing pending</p>
 <figure>
-<a class="figure-full-size-link" href="../figures/transmission_integrity_strip.png" target="_blank" rel="noopener" aria-label="Open full-size figure, Integrity QR strip"><img src="../figures/transmission_integrity_strip.png"
-style="width:88.0%" alt="Integrity QR strip" /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<a class="figure-full-size-link" href="../figures/transmission_integrity_strip.png" target="_blank" rel="noopener" aria-label="Open full-size figure, Integrity QR strip"><img src="../figures/transmission_integrity_strip.png" style="width:88.0%" alt="Integrity QR strip" /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
 <figcaption>Integrity QR strip</figcaption>
 </figure>
-<p><strong>Prior:</strong> <code>v1.0.8</code> ·
-<code>10.5281/zenodo.20932076</code> · <code>b9bc5cf3…</code> ·
-<code>v2.0.0</code> · <code>10.5281/zenodo.24987671</code> ·
-<code>ca30ec30…</code></p>
+<p><strong>Prior:</strong> <code>v1.0.8</code> · <code>10.5281/zenodo.20932076</code> · <code>b9bc5cf3…</code> · <code>v2.0.0</code> · <code>10.5281/zenodo.24987671</code> · <code>ca30ec30…</code></p>
 <!-- END OF TRANSMISSION -->
 
-<div id="refs" class="references csl-bib-body hanging-indent"
-role="list">
+<div id="refs" class="references csl-bib-body hanging-indent" role="list">
 <div id="ref-allaire2024quarto" class="csl-entry" role="listitem">
-Allaire, J. J., Charles Teague, Carlos Scheidegger, Yihui Xie, and
-Christophe Dervieux. 2024. <em>Quarto</em>. Released. <a
-href="https://doi.org/10.5281/zenodo.5960048">https://doi.org/10.5281/zenodo.5960048</a>.
+Allaire, J. J., Charles Teague, Carlos Scheidegger, Yihui Xie, and Christophe Dervieux. 2024. <em>Quarto</em>. Released. <a href="https://doi.org/10.5281/zenodo.5960048">https://doi.org/10.5281/zenodo.5960048</a>.
 </div>
 <div id="ref-barker2022fair4rs" class="csl-entry" role="listitem">
-Barker, Michelle, Neil P. Chue Hong, Daniel S. Katz, et al. 2022.
-<span>“Introducing the <span>FAIR</span> Principles for Research
-Software.”</span> <em>Scientific Data</em> 9 (1): 622. <a
-href="https://doi.org/10.1038/s41597-022-01710-x">https://doi.org/10.1038/s41597-022-01710-x</a>.
+Barker, Michelle, Neil P. Chue Hong, Daniel S. Katz, et al. 2022. <span>“Introducing the <span>FAIR</span> Principles for Research Software.”</span> <em>Scientific Data</em> 9 (1): 622. <a href="https://doi.org/10.1038/s41597-022-01710-x">https://doi.org/10.1038/s41597-022-01710-x</a>.
 </div>
 <div id="ref-ditommaso2017nextflow" class="csl-entry" role="listitem">
-Di Tommaso, Paolo, Maria Chatzou, Evan W. Floden, Pablo Prieto Barja,
-Emilio Palumbo, and Cedric Notredame. 2017. <span>“Nextflow Enables
-Reproducible Computational Workflows.”</span> <em>Nature
-Biotechnology</em> 35 (4): 316–19. <a
-href="https://doi.org/10.1038/nbt.3820">https://doi.org/10.1038/nbt.3820</a>.
+Di Tommaso, Paolo, Maria Chatzou, Evan W. Floden, Pablo Prieto Barja, Emilio Palumbo, and Cedric Notredame. 2017. <span>“Nextflow Enables Reproducible Computational Workflows.”</span> <em>Nature Biotechnology</em> 35 (4): 316–19. <a href="https://doi.org/10.1038/nbt.3820">https://doi.org/10.1038/nbt.3820</a>.
 </div>
 <div id="ref-gentleman2007research" class="csl-entry" role="listitem">
-Gentleman, Robert, and Duncan Temple Lang. 2007. <span>“Statistical
-Analyses and Reproducible Research.”</span> <em>Journal of Computational
-and Graphical Statistics</em> 16 (1): 1–23. <a
-href="https://doi.org/10.1198/106186007X178663">https://doi.org/10.1198/106186007X178663</a>.
+Gentleman, Robert, and Duncan Temple Lang. 2007. <span>“Statistical Analyses and Reproducible Research.”</span> <em>Journal of Computational and Graphical Statistics</em> 16 (1): 1–23. <a href="https://doi.org/10.1198/106186007X178663">https://doi.org/10.1198/106186007X178663</a>.
 </div>
 <div id="ref-honeyman2024fair4rs" class="csl-entry" role="listitem">
-Honeyman, Tom, Michelle Barker, Daniel S. Katz, and Neil P. Chue Hong.
-2024. <em>The <span>FAIR</span> Principles for Research Software: Three
-Years on</em>. Research Data Alliance Virtual Plenary 24. <a
-href="https://www.rd-alliance.org/wp-content/uploads/2025/04/RDA_VP24_FAIR4RS_Three_Years_On_Reformatted.pdf">https://www.rd-alliance.org/wp-content/uploads/2025/04/RDA_VP24_FAIR4RS_Three_Years_On_Reformatted.pdf</a>.
+Honeyman, Tom, Michelle Barker, Daniel S. Katz, and Neil P. Chue Hong. 2024. <em>The <span>FAIR</span> Principles for Research Software: Three Years on</em>. Research Data Alliance Virtual Plenary 24. <a href="https://www.rd-alliance.org/wp-content/uploads/2025/04/RDA_VP24_FAIR4RS_Three_Years_On_Reformatted.pdf">https://www.rd-alliance.org/wp-content/uploads/2025/04/RDA_VP24_FAIR4RS_Three_Years_On_Reformatted.pdf</a>.
 </div>
 <div id="ref-iterative2024dvc" class="csl-entry" role="listitem">
-Iterative, Inc. 2024. <em><span>DVC</span>: Data Version Control</em>.
-<a href="https://dvc.org" class="uri">Https://dvc.org</a>.
+Iterative, Inc. 2024. <em><span>DVC</span>: Data Version Control</em>. <a href="https://dvc.org" class="uri">Https://dvc.org</a>.
 </div>
 <div id="ref-pimentel2019jupyter" class="csl-entry" role="listitem">
-Pimentel, João Felipe, Leonardo Murta, Vanessa Braganholo, and Juliana
-Freire. 2019. <span>“A Large-Scale Study about Quality and
-Reproducibility of <span>Jupyter</span> Notebooks.”</span>
-<em>Proceedings of the 35th IEEE/ACM International Conference on
-Software Maintenance and Evolution (ICSME)</em>, 507–17. <a
-href="https://doi.org/10.1109/ICSME.2019.00080">https://doi.org/10.1109/ICSME.2019.00080</a>.
+Pimentel, João Felipe, Leonardo Murta, Vanessa Braganholo, and Juliana Freire. 2019. <span>“A Large-Scale Study about Quality and Reproducibility of <span>Jupyter</span> Notebooks.”</span> <em>Proceedings of the 35th IEEE/ACM International Conference on Software Maintenance and Evolution (ICSME)</em>, 507–17. <a href="https://doi.org/10.1109/ICSME.2019.00080">https://doi.org/10.1109/ICSME.2019.00080</a>.
 </div>
 <div id="ref-resa2024actionable" class="csl-entry" role="listitem">
-Research Software Alliance. 2024. <em>Developing Actionable Guidelines
-for <span>FAIR</span> Research Software</em>. ReSA Task Force. <a
-href="https://doi.org/10.5281/zenodo.18877929">https://doi.org/10.5281/zenodo.18877929</a>.
+Research Software Alliance. 2024. <em>Developing Actionable Guidelines for <span>FAIR</span> Research Software</em>. ReSA Task Force. <a href="https://doi.org/10.5281/zenodo.18877929">https://doi.org/10.5281/zenodo.18877929</a>.
 </div>
 </div>
 </main>

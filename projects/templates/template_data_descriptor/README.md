@@ -20,7 +20,7 @@ Last published release: v0.1.0. Recorded publication links refer to that release
 
 Concept DOI: [10.5281/zenodo.21298883](https://doi.org/10.5281/zenodo.21298883) | Last published version DOI: [10.5281/zenodo.21298884](https://zenodo.org/records/21298884) | Repository: [docxology/template_data_descriptor](https://github.com/docxology/template_data_descriptor)
 
-Publishing surface — 20 platforms, 0 published for the intended release:
+Publishing surface — 21 platforms, 0 published for the intended release:
 
 | Platform | Tier | Status | Reference | Credentials |
 | --- | --- | --- | --- | --- |
@@ -36,6 +36,7 @@ Publishing surface — 20 platforms, 0 published for the intended release:
 | netlify | first-class | ⚪ available | — | `NETLIFY_AUTH_TOKEN` |
 | huggingface_hub | first-class | ⚪ available | — | `HUGGINGFACE_TOKEN`, `HF_TOKEN` |
 | osf | first-class | ⚪ available | — | `OSF_TOKEN` |
+| alphaxiv | first-class | ⚪ available | — | `ALPHAXIV_API_KEY`, `ALPHAXIV_TOKEN` |
 | amazon_kdp | documented | 🟡 planned | — | `AMAZON_KDP_EMAIL`, `AMAZON_KDP_PASSWORD` |
 | google_play_books | documented | 🟡 planned | — | `GOOGLE_PLAY_BOOKS_SERVICE_ACCOUNT_JSON` |
 | gumroad | documented | 🟡 planned | — | `GUMROAD_ACCESS_TOKEN` |

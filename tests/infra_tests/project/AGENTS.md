@@ -12,6 +12,8 @@ Tests for `infrastructure.project.discovery` (`discover_projects`, project metad
 
 ## Files
 
+- `_root_descendant.py` checks that the host can observe a process before the census, lane and runtime controls start a detached child. These tests require native `ps` access. Run them on the hosted Linux and macOS workers if a local profile refuses that prerequisite. A refused launch leaves cleanup unverified.
+
 - `test_pdfium_fixture_preparation.py` — actual-platform locked wheel selection, finite curl capability DATA, physical scratch/file controls and hosted fixture ordering; no network or native-provider grant.
 
 - `test_discovery.py` — exhaustive coverage of `discover_projects()`: nested project layouts, qualified-name handling, the `src/` + `tests/` runnable filter, manuscript-only projects, archived/in-progress filtering, edge cases (~47 KB)

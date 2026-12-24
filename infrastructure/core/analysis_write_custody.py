@@ -19,6 +19,7 @@ from typing import Any, Iterator, cast
 from infrastructure.core.analysis_data_custody import MAX_FILE_BYTES
 from infrastructure.core.analysis_read_custody import _ReadCapture, _consumer, _identity
 from infrastructure.core.files.secure_write import (
+    _without_observation,
     atomic_write_bytes_confined,
     atomic_write_bytes_confined_observed,
     read_bytes_confined,
@@ -114,6 +115,7 @@ def current_analysis_write_project() -> Path | None:
     return owner.reads.project
 
 
+@_without_observation()
 def write_analysis_bytes(project: Path, path: Path, content: bytes) -> Path:
     """Write those exact bytes and record the actual completed output body.
 
@@ -142,24 +144,52 @@ def write_analysis_bytes(project: Path, path: Path, content: bytes) -> Path:
         or owner.total_bytes + len(content) > 256 * 1024 * 1024
     ):
         raise ValueError("analysis write is outside its held output/event/body policy")
-    prior_observed = None
+    prior_observed = _prior_body(owner, path)
+    producer = _consumer(owner.reads.repo)
+    read_count = len(owner.reads.rows)
+    after = atomic_write_bytes_confined_observed(project, path, content)
+    _record_write(owner, path, content, after, prior_observed, producer, read_count)
+    return path
+
+
+def _prior_body(owner: _WriteCapture, path: Path) -> dict[str, Any] | None:
+    """Observe a previous target without inferring any replacement history."""
+    project = owner.reads.project
     try:
         before = _identity(path)
         old = read_bytes_confined(project, path, max_bytes=MAX_FILE_BYTES)
         if _identity(path) != before:
             raise ValueError("analysis prior observed body changed during its actual bounded read")
-        prior_observed = {
+        return {
             "sha256": hashlib.sha256(old).hexdigest(),
             "bytes": len(old),
             "native_identity": list(before),
             "retained_path": _retain(owner, old),
         }
     except FileNotFoundError:
-        pass
-    producer = _consumer(owner.reads.repo)
-    read_count = len(owner.reads.rows)
+        return None
+
+
+def _record_write(
+    owner: _WriteCapture,
+    path: Path,
+    content: bytes,
+    after: tuple[int, ...],
+    prior_observed: dict[str, Any] | None,
+    producer: dict[str, Any],
+    read_count: int,
+) -> None:
+    """Join successful writes to the exact published bytes, identity and Source frame."""
+    owner.verify()
+    project = owner.reads.project
+    name = path.relative_to(project).as_posix()
+    if (
+        len(content) > MAX_FILE_BYTES
+        or len(owner.rows) >= 10000
+        or owner.total_bytes + len(content) > 256 * 1024 * 1024
+    ):
+        raise ValueError("analysis write is outside its held output/event/body policy")
     read_digest = canonical_digest(owner.reads.rows[:read_count])
-    after = atomic_write_bytes_confined_observed(project, path, content)
     if _identity(path) != after:
         raise ValueError("analysis target changed after publication of its actual held written inode")
     held = read_bytes_confined(project, path, max_bytes=MAX_FILE_BYTES)
@@ -183,4 +213,3 @@ def write_analysis_bytes(project: Path, path: Path, content: bytes) -> Path:
     )
     owner.total_bytes += len(held)
     owner.verify()
-    return path

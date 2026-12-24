@@ -16,8 +16,9 @@ from PIL import Image
 
 from infrastructure.reporting.native_format_acceptance_checks import _read_pdf_rasters, parse_native_bytes
 from infrastructure.reporting.native_format_acceptance_contracts import NativeArtifact
-from infrastructure.reporting.native_format_acceptance_evidence import _file, _raster, _tool
+from infrastructure.reporting.native_format_acceptance_evidence import _file, _raster, _tools
 from infrastructure.reporting.native_format_portable_custody import validate_executable_observation
+from infrastructure.reporting.native_newspaper_graphics import replay_graphics
 from infrastructure.reporting.native_newspaper_source import NewspaperReference, _texts
 from infrastructure.reporting.native_pdf_stream_bounds import preflight_pdf_streams
 from infrastructure.reporting.native_print_artifact_observer import (
@@ -197,7 +198,7 @@ def admit_print_reference(
         )
         _contact_tiles(reference)
         return reference, source
-    if set(source) != {"source_sha256", "dimensions", "obligations", "pdf", "raster"}:
+    if set(source) != {"source_sha256", "dimensions", "obligations", "graphics", "pdf", "raster"}:
         raise ValueError("newspaper original source projection is incomplete")
     config = provider.load_newspaper_config(project / "content")
     edition = provider.load_edition(project / "content")
@@ -214,10 +215,18 @@ def admit_print_reference(
     versions = raw["versions"]
     if not isinstance(versions, dict) or set(versions) != {"pdftoppm", "pdffonts"}:
         raise ValueError("newspaper original raster tools are incomplete")
-    admitted = {name: _tool(value, reader, run_id, name, f"version-{name}", ["-v"]) for name, value in versions.items()}
+    requests = tuple((value, name, f"version-{name}", ["-v"]) for name, value in versions.items())
+    admitted = dict(zip(versions, _tools(reader, run_id, *requests), strict=True))
+    for name, tool in admitted.items():
+        if _file(versions[name], reader).path != work / f"version-{name}.json" or tool["owner_pid"] != expected_pid:
+            raise ValueError("newspaper raster version belongs to another process or reference")
     _admit_raster(source, pdf, work, reader, run_id=run_id, custody=custody, versions=admitted, deadline=deadline)
     reference = NewspaperReference(
-        source["source_sha256"], tuple(dimensions), pdf.content, tuple(tuple(row) for row in obligations)
+        source["source_sha256"],
+        tuple(dimensions),
+        pdf.content,
+        tuple(tuple(row) for row in obligations),
+        replay_graphics(project, work / "source", reader, source["graphics"], pipeline=True),
     )
     return reference, source
 

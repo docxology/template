@@ -44,7 +44,9 @@ def observe_manuscript_projection(
     source = observe_manuscript_slide_source(
         root, leaf / "source", plan, env=env, deadline=deadline, run_id=run_id, reference_displays=reference_displays
     )
-    ast = reader.read(source["ast"]["path"]).content
+    from infrastructure.reporting.native_slide_assets import archive_slide_document
+
+    ast = archive_slide_document(plan, reader.read(source["ast"]["path"]).content)
     contract = compile_slide_source_contract(
         artifact.id,
         (plan.source, plan.config, *plan.bibliographies),
@@ -82,15 +84,6 @@ def observe_manuscript_projection(
             figure_image_root=plan.figures_directory,
         )
         projected_ast = (json.dumps(composed.document, sort_keys=True, ensure_ascii=False) + "\n").encode()
-        contract = compile_slide_source_contract(
-            artifact.id,
-            (plan.source, plan.config, *plan.bibliographies),
-            projected_ast,
-            profile=plan.profile,
-            title_font_pt=plan.title_font_pt,
-            body_font_pt=plan.body_font_pt,
-            reference_displays=reference_displays,
-        )
     contract = compile_slide_source_contract(
         artifact.id,
         (plan.source, plan.config, *plan.bibliographies),
@@ -101,6 +94,12 @@ def observe_manuscript_projection(
         reference_displays=reference_displays,
     )
     _, bindings = instrument_slide_source(projected_ast, contract, target="beamer")
+    # The citeproc parse identifies the references. The authenticated TeX/AUX
+    # pair supplies the displays used by paint and hydration verification.
+    source["parsed_contract"] = source["contract"]
+    source["contract"] = contract.record()
+    if reference["contract"] != source["contract"]:
+        raise ValueError("Beamer source and independently resolved slide contract differ")
     raster = audit_pdf_raster(
         root,
         leaf,

@@ -13,6 +13,7 @@ Modules:
     arxiv: arXiv submission tarball preparation
     pypi: PyPI / TestPyPI package distribution
     static_site: GitHub Pages, Cloudflare Pages, Netlify deployment
+    alphaxiv: alphaXiv (AI Track) preprint publishing via the MCP server
     archival: IPFS, Software Heritage, and multi-provider archival
     registry: Central platform adapter registry
 """
@@ -44,6 +45,7 @@ from .package import create_publication_package
 from .readiness import validate_publication_readiness
 from .github import create_github_release
 from .arxiv import prepare_arxiv_submission
+from .alphaxiv import AlphaXivAdapter, AlphaXivConfig, AlphaXivResult, validate_ai_disclosure
 from .pypi import PyPIAdapter
 from .static_site import (
     GitHubPagesAdapter,
@@ -109,6 +111,11 @@ __all__ = [
     "publish_to_zenodo",
     "prepare_arxiv_submission",
     "create_github_release",
+    # alphaXiv (AI Track)
+    "AlphaXivAdapter",
+    "AlphaXivConfig",
+    "AlphaXivResult",
+    "validate_ai_disclosure",
     # PyPI
     "PyPIAdapter",
     # Static site

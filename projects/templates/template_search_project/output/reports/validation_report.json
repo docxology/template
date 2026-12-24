@@ -118,7 +118,7 @@
           "file_count": 10,
           "largest_file": "02_methodology_slides.pdf",
           "largest_file_path": "slides/02_methodology_slides.pdf",
-          "size_mb": "0.53"
+          "size_mb": "0.52"
         },
         "web": {
           "exists": true,
@@ -277,7 +277,7 @@
             "optional": false,
             "readable": true,
             "required": true,
-            "size_mb": 0.53
+            "size_mb": 0.52
           },
           "web": {
             "exists": true,
@@ -295,7 +295,7 @@
         "valid": true,
         "warnings": []
       },
-      "total_size_mb": 7.862931251525879
+      "total_size_mb": 7.852870941162109
     },
     "figures": {
       "files": 21,
@@ -304,7 +304,7 @@
     "inventory_mode": "stable-shippable-output-v1",
     "pdf": {
       "files": 2,
-      "size_mb": 0.5114879608154297
+      "size_mb": 0.5114850997924805
     },
     "stable_inventory": {
       "categories": {
@@ -330,7 +330,7 @@
         },
         "pdf": {
           "files": 2,
-          "size_bytes": 536334
+          "size_bytes": 536331
         },
         "reports": {
           "files": 6,
@@ -350,16 +350,16 @@
         },
         "slides": {
           "files": 10,
-          "size_bytes": 558767
+          "size_bytes": 543018
         },
         "web": {
           "files": 15,
-          "size_bytes": 2365265
+          "size_bytes": 2370468
         }
       },
       "mode": "stable-shippable-output-v1",
       "total_files": 399,
-      "total_size_bytes": 8244881
+      "total_size_bytes": 8234332
     }
   },
   "recommendations": [],
@@ -370,11 +370,11 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2026-12-17T22:14:24Z",
+  "timestamp": "2026-12-24T05:28:42Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "6d048eae1b2f410edb0049c997dd26a45ef621ec69cf0a634413c47456aa5447",
+      "sha256": "f2e4c05c608ae3c9e788410873407319374bb675bbbf88c7a8f37e1f2f93e5b3",
       "size_bytes": 143899
     },
     "combined_manuscript": {
@@ -452,19 +452,19 @@
     "fingerprints": {
       "config": {
         "file_count": 18,
-        "sha256": "be62934e9fdadc1b751b4bbe27ba19c43313e1897aa5385035b624af905f5c7d"
+        "sha256": "7bb26e6fbf779cbd239cd857e53f204e0538f45aed6169d2727dcc150bb1371e"
       },
       "output": {
         "file_count": 399,
-        "sha256": "411ca1d5be6d272142111bf3c320dfa829635ea381a8c5b3e788ba45e87c34b2"
+        "sha256": "2ca927acc6a5a545d0ef8507501280b44f71341ab2e69125b09746f9df5783f3"
       },
       "source": {
         "file_count": 56,
         "sha256": "dee3a8ab57cda14c63eac41ea754e056b0cc1da49409d62d490d0345093c1b82"
       },
       "stage": {
-        "file_count": 1801,
-        "sha256": "b6d120b8cb32e77772877819feaaddca94015f0d32a23d8ca640add66d788aed"
+        "file_count": 1865,
+        "sha256": "5eea531aec120966cf4ac6b0e569a30b584961a945186e7b4a045e304bf21fb8"
       }
     },
     "project": "templates/template_search_project",

@@ -258,7 +258,6 @@
     div.csl-indent {
       margin-left: 2em;
     }  </style>
-  
   <script data-template-mathjax-config>
 window.MathJax = window.MathJax || {};
 window.MathJax.chtml = Object.assign({}, window.MathJax.chtml, {
@@ -385,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -438,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -465,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -536,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -571,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -613,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -628,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -648,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -658,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -680,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -759,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -782,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -826,64 +844,18 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="2" id="sec:preface"><span
-class="header-section-number">2</span> Preface</h1>
-<h2 data-number="2.1" id="purpose"><span
-class="header-section-number">2.1</span> Purpose</h2>
-<p>This book introduces systems, quantitative models and reproducible
-computational reasoning through a small tested backbone. Its aim is to
-help a learner say what an equation represents, what a computation
-checks and what observation would challenge a prediction. A precise
-number is useful only when its meaning and custody remain visible. The
-chapters therefore pair equations with input domains, worked arithmetic,
-deterministic figures, labs and answer discussions.</p>
-<p>The examples are instructional. A smooth growth curve does not
-document a real population; a six-row fixture does not report a new
-experiment. Synthetic inputs make selected mathematical properties
-transparent, while the bundled case-study CSV binds one worked example
-to exact source values. The distinction between these demonstrations and
-empirical research is part of the lesson, not an incidental
-disclaimer.</p>
-<h2 data-number="2.2" id="audience-and-prerequisites"><span
-class="header-section-number">2.2</span> Audience and prerequisites</h2>
-<p>Readers need basic arithmetic, familiarity with graphs and a
-willingness to work through a short Python call. Derivatives and
-logarithms are explained where they enter a formalism, and the
-mathematical review supplies additional examples. The book is suitable
-for a guided introductory course or self-directed study. It is not a
-domain-specific engineering design manual, an experimental protocol or a
-claim that a single family of models explains every system.</p>
-<h2 data-number="2.3" id="how-to-use-the-book"><span
-class="header-section-number">2.3</span> How to use the book</h2>
-<p>Begin with a question and a written prediction before running a
-computation. Read the quantities and assumptions in the parameter table.
-Run the example in a fresh interpreter, preserve its output and compare
-it with the stated boundary case. In the lab, change one input while
-holding the rest fixed. In the question bank, explain your reasoning
-before reading the solution. A failed expectation is useful evidence if
-its inputs and cause remain inspectable.</p>
-<p>The units progress from observation and methods to model components,
-dynamic systems and applications. Cross-references connect each chapter
-to its lab and questions, while the glossary defines recurring terms.
-The reference appendices cover notation, derivations, authoring
-conventions, rendering primitives and a section-based index. Their
-purpose is to support the authored examples rather than hide unfinished
-sections behind an attractive table of contents.</p>
-<h2 data-number="2.4" id="computational-record"><span
-class="header-section-number">2.4</span> Computational record</h2>
-<p>The mathematical functions live in <code>textbook.models</code>;
-figures and analysis scripts call the tested source rather than
-maintaining separate formulas. Tests exercise real arrays and files,
-with explicit negative controls for the content gate. The canonical
-complete-manuscript audit checks every configured rendered section. The
-separate scaffold API still creates drafts for new books, and tests
-those drafts independently of this finished canonical content.</p>
-<p>A passing content gate establishes structure and absence of declared
-draft markers. It does not establish scientific validity, hosted
-execution or a new publication deposit. Historical publication
-identifiers continue to identify the releases to which they were
-assigned. This source is an authored teaching record whose computations
-and interpretation can be inspected and improved.</p>
+<h1 data-number="2" id="sec:preface"><span class="header-section-number">2</span> Preface</h1>
+<h2 data-number="2.1" id="purpose"><span class="header-section-number">2.1</span> Purpose</h2>
+<p>This book introduces systems, quantitative models and reproducible computational reasoning through a small tested backbone. Its aim is to help a learner say what an equation represents, what a computation checks and what observation would challenge a prediction. A precise number is useful only when its meaning and custody remain visible. The chapters therefore pair equations with input domains, worked arithmetic, deterministic figures, labs and answer discussions.</p>
+<p>The examples are instructional. A smooth growth curve does not document a real population; a six-row fixture does not report a new experiment. Synthetic inputs make selected mathematical properties transparent, while the bundled case-study CSV binds one worked example to exact source values. The distinction between these demonstrations and empirical research is part of the lesson, not an incidental disclaimer.</p>
+<h2 data-number="2.2" id="audience-and-prerequisites"><span class="header-section-number">2.2</span> Audience and prerequisites</h2>
+<p>Readers need basic arithmetic, familiarity with graphs and a willingness to work through a short Python call. Derivatives and logarithms are explained where they enter a formalism, and the mathematical review supplies additional examples. The book is suitable for a guided introductory course or self-directed study. It is not a domain-specific engineering design manual, an experimental protocol or a claim that a single family of models explains every system.</p>
+<h2 data-number="2.3" id="how-to-use-the-book"><span class="header-section-number">2.3</span> How to use the book</h2>
+<p>Begin with a question and a written prediction before running a computation. Read the quantities and assumptions in the parameter table. Run the example in a fresh interpreter, preserve its output and compare it with the stated boundary case. In the lab, change one input while holding the rest fixed. In the question bank, explain your reasoning before reading the solution. A failed expectation is useful evidence if its inputs and cause remain inspectable.</p>
+<p>The units progress from observation and methods to model components, dynamic systems and applications. Cross-references connect each chapter to its lab and questions, while the glossary defines recurring terms. The reference appendices cover notation, derivations, authoring conventions, rendering primitives and a section-based index. Their purpose is to support the authored examples rather than hide unfinished sections behind an attractive table of contents.</p>
+<h2 data-number="2.4" id="computational-record"><span class="header-section-number">2.4</span> Computational record</h2>
+<p>The mathematical functions live in <code>textbook.models</code>; figures and analysis scripts call the tested source rather than maintaining separate formulas. Tests exercise real arrays and files, with explicit negative controls for the content gate. The canonical complete-manuscript audit checks every configured rendered section. The separate scaffold API still creates drafts for new books, and tests those drafts independently of this finished canonical content.</p>
+<p>A passing content gate establishes structure and absence of declared draft markers. It does not establish scientific validity, hosted execution or a new publication deposit. Historical publication identifiers continue to identify the releases to which they were assigned. This source is an authored teaching record whose computations and interpretation can be inspected and improved.</p>
 </main>
 </body>
 </html>

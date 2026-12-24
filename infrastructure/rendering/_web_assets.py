@@ -226,7 +226,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -253,7 +254,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }"""
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }"""
 
 
 def harden_mathjax_script(html_file: Path) -> None:
@@ -445,6 +446,11 @@ def install_local_mathjax_assets(html_file: Path, *, repo_root: Path) -> None:
         repo_root, manifest_file, (json.dumps(manifest, indent=2, sort_keys=True) + "\n").encode()
     )
     content = html_file.read_text(encoding="utf-8")
+    write_if_changed(html_file, local_mathjax_urls(content))
+
+
+def local_mathjax_urls(content: str) -> str:
+    """Resolve the pinned loader, fonts and extensions relative to the same page."""
     replacements = {
         MATHJAX_URL: "assets/mathjax-4.0.0/mathjax/tex-chtml.js",
         MATHJAX_FONT_URL: "assets/mathjax-4.0.0/newcm/chtml/woff2",
@@ -459,4 +465,4 @@ def install_local_mathjax_assets(html_file: Path, *, repo_root: Path) -> None:
         "window.MathJax.loader = Object.assign({}, window.MathJax.loader, "
         '{paths: {mathjax: "assets/mathjax-4.0.0/mathjax"}});',
     )
-    write_if_changed(html_file, content)
+    return content

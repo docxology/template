@@ -578,35 +578,16 @@ def replay_original_mermaid_batch(
     ):
         raise ValueError("fresh Source reader reused an actual original batch process")
 
-    def shaped_references(paint: dict[str, Any]) -> list[dict[str, Any]]:
-        # Physical provider addresses/path labels are retained observations,
-        # not portable original authority or current provider nominations.
-        # Each current reference below was produced by the fresh actual live
-        # typed shaper with independently held current body/face bytes.
-        return [
-            {
-                "owner_index": owner["owner_index"],
-                "original_text": owner["original_text"],
-                "references": [face["reference"] for face in owner["declared_face_shaping"]],
-            }
-            for owner in paint["font_shaped_bodies"]
-        ]
+    from infrastructure.reporting.native_mermaid_source_glyph_layout import comparable_source_glyphs
 
     for prior, fresh in zip(original["occurrences"], current["occurrences"], strict=True):
         if (
             any(prior[key] != fresh[key] for key in ("ordinal", "identity", "source_graph", "display_graph"))
             or any(
                 prior["paint"][key] != fresh["paint"][key]
-                for key in (
-                    "fonts",
-                    "text_owners",
-                    "original_dom",
-                    "painted_dom",
-                    "font_body_glyphs",
-                    "source_glyph_layout",
-                )
+                for key in ("fonts", "text_owners", "original_dom", "painted_dom")
             )
-            or shaped_references(prior["paint"]) != shaped_references(fresh["paint"])
+            or comparable_source_glyphs(prior["paint"]) != comparable_source_glyphs(fresh["paint"])
             or any(
                 prior["paint"]["paint"][key] != fresh["paint"]["paint"][key]
                 for key in ("width", "height", "rgb_sha256")

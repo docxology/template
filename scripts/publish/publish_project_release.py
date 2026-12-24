@@ -40,6 +40,7 @@ from infrastructure.publishing.release.release_workflow import (  # noqa: E402
 from infrastructure.publishing.preflight import publishing_preflight  # noqa: E402
 from infrastructure.publishing.release.release_cli import (  # noqa: E402
     build_release_parser,
+    resolve_alphaxiv_token,
     resolve_github_token,
     resolve_zenodo_token,
 )
@@ -74,12 +75,16 @@ def main(argv: list[str] | None = None) -> int:
 
     github_token = resolve_github_token(args)
     zenodo_token = resolve_zenodo_token(args, sandbox)
+    alphaxiv_token = resolve_alphaxiv_token(args) if args.alphaxiv else None
 
     if not args.skip_github and not args.dry_run and not github_token:
         logger.error("Set --github-token or GITHUB_TOKEN for GitHub release")
         return 2
     if not args.skip_zenodo and not args.dry_run and not zenodo_token:
         logger.error("Set --zenodo-token or ZENODO_SANDBOX_TOKEN / ZENODO_PROD_TOKEN / ZENODO_TOKEN")
+        return 2
+    if args.alphaxiv and not args.dry_run and not alphaxiv_token:
+        logger.error("Set --alphaxiv-api-key or ALPHAXIV_API_KEY / ALPHAXIV_TOKEN for alphaXiv publishing")
         return 2
 
     if not args.dry_run:
@@ -100,6 +105,15 @@ def main(argv: list[str] | None = None) -> int:
                 if args.zenodo_token
                 else "environment"
                 if zenodo_token
+                else "missing"
+            ),
+            "alphaxiv": (
+                "not-required"
+                if not args.alphaxiv
+                else "cli"
+                if args.alphaxiv_api_key
+                else "environment"
+                if alphaxiv_token
                 else "missing"
             ),
         }
@@ -136,6 +150,10 @@ def main(argv: list[str] | None = None) -> int:
         github_token=github_token,
         zenodo_token=zenodo_token,
         github_target_commit=args.github_target_commit,
+        publish_alphaxiv=args.alphaxiv,
+        alphaxiv_api_key=alphaxiv_token,
+        alphaxiv_new_version_of=args.alphaxiv_new_version_of,
+        alphaxiv_url_slug=args.alphaxiv_url_slug,
     )
 
     try:
@@ -153,8 +171,15 @@ def main(argv: list[str] | None = None) -> int:
         logger.info("GitHub release: %s", result.github_release_url)
     if result.doi:
         logger.info("DOI: https://doi.org/%s", result.doi)
+    if result.alphaxiv_status:
+        logger.info(
+            "alphaXiv: %s%s%s",
+            result.alphaxiv_status,
+            f" — {result.alphaxiv_url}" if result.alphaxiv_url else "",
+            f" ({result.alphaxiv_action})" if result.alphaxiv_action else "",
+        )
     if result.config_updated:
-        logger.info("Updated manuscript config with DOI")
+        logger.info("Updated manuscript config with DOI/alphaXiv identifiers")
     if result.render_exit_code is not None:
         logger.info("Re-render exit code: %s", result.render_exit_code)
 

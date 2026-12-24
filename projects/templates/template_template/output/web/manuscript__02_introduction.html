@@ -6,8 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
   <meta name="description" content="Architecture and Ergonomics from Configuration through Publication" />
-  <title>A template/ approach to Reproducible Generative
-Research</title>
+  <title>A template/ approach to Reproducible Generative Research</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -385,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -438,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -465,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -536,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -571,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -613,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -628,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -648,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -658,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -680,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -759,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -782,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -826,89 +844,28 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="2" id="introduction"><span
-class="header-section-number">2</span> Introduction</h1>
-<p>Suppose a team adds a directory of configuration files to a research
-repository. The directory count rises while the number of Python
-packages stays the same. A plot that counts directories and a sentence
-that calls them all packages now disagree, even if the software runs
-successfully.</p>
-<h2 data-number="2.1" id="the-gap"><span
-class="header-section-number">2.1</span> The Gap</h2>
-<p>This distinction between successful execution and agreement with a
-recorded result matters in practice. Pimentel et al. <span
-class="citation" data-cites="pimentel2019jupyter">(<a
-href="index.html#ref-pimentel2019jupyter" role="doc-biblioref">Pimentel et al.
-2019</a>)</span> studied a corpus of 1.4 million Jupyter notebooks.
-Among the valid notebooks in their execution study, 24.11% ran without
-errors and 4.03% reproduced the recorded results.</p>
-<p>The research compendium brings code, data and narrative together
-<span class="citation" data-cites="gentleman2007research">(<a
-href="index.html#ref-gentleman2007research" role="doc-biblioref">Gentleman and
-Temple Lang 2007</a>)</span>. We ask how a reader can trace a statement
-in such a compendium back to a specific source revision. We examine six
-concerns in <code>template/</code>.</p>
+<h1 data-number="2" id="introduction"><span class="header-section-number">2</span> Introduction</h1>
+<p>Suppose a team adds a directory of configuration files to a research repository. The directory count rises while the number of Python packages stays the same. A plot that counts directories and a sentence that calls them all packages now disagree, even if the software runs successfully.</p>
+<h2 data-number="2.1" id="the-gap"><span class="header-section-number">2.1</span> The Gap</h2>
+<p>This distinction between successful execution and agreement with a recorded result matters in practice. Pimentel et al. <span class="citation" data-cites="pimentel2019jupyter">(<a href="index.html#ref-pimentel2019jupyter" role="doc-biblioref">Pimentel et al. 2019</a>)</span> studied a corpus of 1.4 million Jupyter notebooks. Among the valid notebooks in their execution study, 24.11% ran without errors and 4.03% reproduced the recorded results.</p>
+<p>The research compendium brings code, data and narrative together <span class="citation" data-cites="gentleman2007research">(<a href="index.html#ref-gentleman2007research" role="doc-biblioref">Gentleman and Temple Lang 2007</a>)</span>. We ask how a reader can trace a statement in such a compendium back to a specific source revision. We examine six concerns in <code>template/</code>.</p>
 <ul>
 <li>Order the analysis steps and require tests to pass.</li>
 <li>Render the same manuscript in several formats.</li>
-<li>Record the origin of an artifact and use a cryptographic hash to
-check its contents.</li>
-<li>Keep each project’s inputs and outputs separate in a shared
-repository.</li>
-<li>Document identifiers, metadata and licenses for reuse under the FAIR
-principles for research software <span class="citation"
-data-cites="barker2022fair4rs">(<a href="index.html#ref-barker2022fair4rs"
-role="doc-biblioref">Barker et al. 2022</a>)</span>.</li>
-<li>Give software agents explicit instructions about the files and
-commands each project uses.</li>
+<li>Record the origin of an artifact and use a cryptographic hash to check its contents.</li>
+<li>Keep each project’s inputs and outputs separate in a shared repository.</li>
+<li>Document identifiers, metadata and licenses for reuse under the FAIR principles for research software <span class="citation" data-cites="barker2022fair4rs">(<a href="index.html#ref-barker2022fair4rs" role="doc-biblioref">Barker et al. 2022</a>)</span>.</li>
+<li>Give software agents explicit instructions about the files and commands each project uses.</li>
 </ul>
-<h2 data-number="2.2" id="reproducing-a-count"><span
-class="header-section-number">2.2</span> Reproducing a count</h2>
-<p>From the root of a prepared <code>docxology/template</code> checkout,
-run the analysis for this paper.</p>
+<h2 data-number="2.2" id="reproducing-a-count"><span class="header-section-number">2.2</span> Reproducing a count</h2>
+<p>From the root of a prepared <code>docxology/template</code> checkout, run the analysis for this paper.</p>
 <div class="sourceCode" id="cb1"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python scripts/pipeline/stage_02_analysis.py <span class="dt">\</span></span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">--project</span> templates/template_template</span></code></pre></div>
-<p>Open <code>output/data/metrics.json</code> under
-<code>projects/templates/template_template</code>. Compare
-<code>module_count</code> and <code>importable_package_count</code> with
-the two counts in <code>output/manuscript/00_abstract.md</code>. To
-check the distinction independently, inspect
-<code>infrastructure/config</code> and <code>infrastructure/core</code>.
-Both contribute to the directory count. Only the latter contains the
-package marker <code>__init__.py</code>.</p>
-<p>Follow the build in sec. <a href="manuscript__03a_architecture.html#sec:methods">3</a>, inspect the
-inventory in sec. <a href="manuscript__04_results.html#sec:results">4</a> and check each package
-against the reference in sec. <a href="manuscript__06_infrastructure_modules.html#sec:packages">6</a>.</p>
-<h2 data-number="2.3" id="scope"><span
-class="header-section-number">2.3</span> Scope</h2>
-<p>The project measurements cover the following public exemplars. The
-analysis reads their published directory names from the repository’s
-public project registry.</p>
-<p><code>templates/template_active_inference</code>,
-<code>templates/template_advanced_literature_review</code>,
-<code>templates/template_autopoiesis</code>,
-<code>templates/template_autoresearch_project</code>,
-<code>templates/template_autoscientists</code>,
-<code>templates/template_code_project</code>,
-<code>templates/template_data_descriptor</code>,
-<code>templates/template_eda_notebook</code>,
-<code>templates/template_experiment_tree</code>,
-<code>templates/template_formal</code>,
-<code>templates/template_gold_refinement</code>,
-<code>templates/template_literature_meta_analysis</code>,
-<code>templates/template_madlib</code>,
-<code>templates/template_methods_paper</code>,
-<code>templates/template_newspaper</code>,
-<code>templates/template_pitch_deck</code>,
-<code>templates/template_pools_rules_tools</code>,
-<code>templates/template_prose_project</code>,
-<code>templates/template_redacted_report</code>,
-<code>templates/template_registered_report</code>,
-<code>templates/template_search_project</code>,
-<code>templates/template_sia</code>,
-<code>templates/template_storybook</code>,
-<code>templates/template_template</code>,
-<code>templates/template_textbook</code></p>
+<p>Open <code>output/data/metrics.json</code> under <code>projects/templates/template_template</code>. Compare <code>module_count</code> and <code>importable_package_count</code> with the two counts in <code>output/manuscript/00_abstract.md</code>. To check the distinction independently, inspect <code>infrastructure/config</code> and <code>infrastructure/core</code>. Both contribute to the directory count. Only the latter contains the package marker <code>__init__.py</code>.</p>
+<p>Follow the build in sec. <a href="manuscript__03a_architecture.html#sec:methods">3</a>, inspect the inventory in sec. <a href="manuscript__04_results.html#sec:results">4</a> and check each package against the reference in sec. <a href="manuscript__06_infrastructure_modules.html#sec:packages">6</a>.</p>
+<h2 data-number="2.3" id="scope"><span class="header-section-number">2.3</span> Scope</h2>
+<p>The project measurements cover the following public exemplars. The analysis reads their published directory names from the repository’s public project registry.</p>
+<p><code>templates/template_active_inference</code>, <code>templates/template_advanced_literature_review</code>, <code>templates/template_autopoiesis</code>, <code>templates/template_autoresearch_project</code>, <code>templates/template_autoscientists</code>, <code>templates/template_code_project</code>, <code>templates/template_data_descriptor</code>, <code>templates/template_eda_notebook</code>, <code>templates/template_experiment_tree</code>, <code>templates/template_formal</code>, <code>templates/template_gold_refinement</code>, <code>templates/template_literature_meta_analysis</code>, <code>templates/template_madlib</code>, <code>templates/template_methods_paper</code>, <code>templates/template_newspaper</code>, <code>templates/template_pitch_deck</code>, <code>templates/template_pools_rules_tools</code>, <code>templates/template_prose_project</code>, <code>templates/template_redacted_report</code>, <code>templates/template_registered_report</code>, <code>templates/template_search_project</code>, <code>templates/template_sia</code>, <code>templates/template_storybook</code>, <code>templates/template_template</code>, <code>templates/template_textbook</code></p>
 </main>
 </body>
 </html>

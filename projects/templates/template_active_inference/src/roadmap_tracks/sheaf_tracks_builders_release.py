@@ -81,12 +81,18 @@ def build_evidence_field_index(project_root: Path) -> dict[str, Any]:
     for row in token_provenance.get("tokens") or []:
         tokens_by_source.setdefault(str(row.get("source") or ""), []).append(str(row.get("token") or ""))
     rows = []
+    # A single artifact can support many claims. Resolve each field against
+    # the same payload within this index, then discard it before the next pass.
+    payloads: dict[str, dict[str, Any]] = {}
+    gates = _artifact_maps()[2]
     for claim in _claim_records(root):
         rel = str(claim.get("path") or "")
         evidence = claim.get("evidence") or {}
         field = str(evidence.get("field") or evidence.get("jsonpath") or "")
-        payload = _load_structured(root / rel)
-        validators = list((_artifact_maps()[2]).get(rel, ("validate_outputs",)))
+        if rel not in payloads:
+            payloads[rel] = _load_structured(root / rel)
+        payload = payloads[rel]
+        validators = list(gates.get(rel, ("validate_outputs",)))
         jsonpath = f"$.{field}" if field else "$"
         rows.append(
             {

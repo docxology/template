@@ -38,7 +38,7 @@ function body.
 | PubMed | NCBI usage policy | retstart/retmax | Keyless |
 | SovietRxiv | 30/min (300/min polite) | 1–100/page, cursor | `X-API-Email` |
 | ChinaRxiv | 30/min (300/min polite) | 1–100/page, cursor | `X-API-Email` |
-| Europe PMC | ~10 req/s (undocumented hard limit) | Up to 1,000/page | Keyless |
+| Europe PMC | about 10 req/s (undocumented hard limit) | Up to 1,000/page | Keyless |
 | bioRxiv/medRxiv | No documented limit | 100/page fixed, cursor | Keyless |
 
 Every new search writes `output/data/retrieval_report.json`, a timestamp-free report

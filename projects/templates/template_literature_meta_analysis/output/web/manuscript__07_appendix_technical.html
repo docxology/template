@@ -384,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -437,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -464,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -535,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -570,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -612,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -627,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -647,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -657,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -679,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -758,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -781,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -825,91 +844,37 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="18" id="appendix-b-technical-notes"><span
-class="header-section-number">18</span> Appendix B: Technical Notes</h1>
-<h2 data-number="18.1" id="determinism"><span
-class="header-section-number">18.1</span> Determinism</h2>
-<p>All stochastic steps use fixed seeds (seed = 42 for NMF, SVD, and
-graph layouts). The fixture corpus, TF-IDF/SVD embeddings, and topic
-factorization are byte-stable across runs. Graph centrality scores are
-rounded to a fixed precision and ranked with a node-id tiebreaker so
-that floating-point non-associativity in iterative solvers cannot
-perturb the reported rankings. Record identity uses a content digest
-(SHA-1, <code>usedforsecurity=False</code>) rather than a salted hash,
-so de-duplication and corpus byte-stability hold across processes.</p>
-<h2 data-number="18.2" id="data-model"><span
-class="header-section-number">18.2</span> Data Model</h2>
-<p>Each record is a <code>Paper</code> dataclass with: title, abstract,
-authors (list of <code>Author</code>), year, DOI, arXiv ID, Semantic
-Scholar ID, OpenAlex ID, venue, citation count, references (list of
-canonical IDs), publication date, PDF URL, open-access flag, and
-full-text source. The canonical identifier hierarchy governs
-de-duplication and citation resolution:</p>
+<h1 data-number="18" id="appendix-b-technical-notes"><span class="header-section-number">18</span> Appendix B: Technical Notes</h1>
+<h2 data-number="18.1" id="determinism"><span class="header-section-number">18.1</span> Determinism</h2>
+<p>All stochastic steps use fixed seeds (seed = 42 for NMF, SVD, and graph layouts). The fixture corpus, TF-IDF/SVD embeddings, and topic factorization are byte-stable across runs. Graph centrality scores are rounded to a fixed precision and ranked with a node-id tiebreaker so that floating-point non-associativity in iterative solvers cannot perturb the reported rankings. Record identity uses a content digest (SHA-1, <code>usedforsecurity=False</code>) rather than a salted hash, so de-duplication and corpus byte-stability hold across processes.</p>
+<h2 data-number="18.2" id="data-model"><span class="header-section-number">18.2</span> Data Model</h2>
+<p>Each record is a <code>Paper</code> dataclass with: title, abstract, authors (list of <code>Author</code>), year, DOI, arXiv ID, Semantic Scholar ID, OpenAlex ID, venue, citation count, references (list of canonical IDs), publication date, PDF URL, open-access flag, and full-text source. The canonical identifier hierarchy governs de-duplication and citation resolution:</p>
 <p><span class="math display">\[
 \text{canonical\_id} = \begin{cases}
-\texttt{doi:} + \text{normalize}(\text{DOI}) &amp; \text{if DOI present}
-\\
+\texttt{doi:} + \text{normalize}(\text{DOI}) &amp; \text{if DOI present} \\
 \texttt{arxiv:} + \text{arXiv\_id} &amp; \text{if arXiv ID present} \\
 \texttt{s2:} + \text{S2\_id} &amp; \text{if S2 ID present} \\
-\texttt{openalex:} + \text{OpenAlex\_id} &amp; \text{if OpenAlex ID
-present} \\
+\texttt{openalex:} + \text{OpenAlex\_id} &amp; \text{if OpenAlex ID present} \\
 \texttt{title:} + \text{SHA1}(\text{title})[:16] &amp; \text{otherwise}
 \end{cases}
 \]</span></p>
-<p>DOI normalization lower-cases the DOI and strips any
-<code>https://doi.org/</code> or <code>dx.doi.org/</code> prefix, so the
-same paper returned by two engines under different case or format
-variants merges to a single canonical ID.</p>
-<h2 data-number="18.3" id="nmf-mathematics"><span
-class="header-section-number">18.3</span> NMF Mathematics</h2>
-<p>Non-negative matrix factorization decomposes the TF-IDF document-term
-matrix <span class="math inline">\(\mathbf{V} \in \mathbb{R}^{m \times
-n}\)</span> (where <span class="math inline">\(m\)</span> is the number
-of documents and <span class="math inline">\(n\)</span> is the
-vocabulary size) into <span class="math inline">\(\mathbf{W} \in
-\mathbb{R}^{m \times k}\)</span> and <span
-class="math inline">\(\mathbf{H} \in \mathbb{R}^{k \times n}\)</span>,
-where <span class="math inline">\(k\)</span> is the number of topics
-(here 5). The factorization minimizes:</p>
+<p>DOI normalization lower-cases the DOI and strips any <code>https://doi.org/</code> or <code>dx.doi.org/</code> prefix, so the same paper returned by two engines under different case or format variants merges to a single canonical ID.</p>
+<h2 data-number="18.3" id="nmf-mathematics"><span class="header-section-number">18.3</span> NMF Mathematics</h2>
+<p>Non-negative matrix factorization decomposes the TF-IDF document-term matrix <span class="math inline">\(\mathbf{V} \in \mathbb{R}^{m \times n}\)</span> (where <span class="math inline">\(m\)</span> is the number of documents and <span class="math inline">\(n\)</span> is the vocabulary size) into <span class="math inline">\(\mathbf{W} \in \mathbb{R}^{m \times k}\)</span> and <span class="math inline">\(\mathbf{H} \in \mathbb{R}^{k \times n}\)</span>, where <span class="math inline">\(k\)</span> is the number of topics (here 5). The factorization minimizes:</p>
 <p><span class="math display">\[
-\min_{\mathbf{W}, \mathbf{H} \geq 0} \|\mathbf{V} - \mathbf{W}
-\mathbf{H}\|_F^2
+\min_{\mathbf{W}, \mathbf{H} \geq 0} \|\mathbf{V} - \mathbf{W} \mathbf{H}\|_F^2
 \]</span></p>
-<p>using multiplicative update rules <span class="citation"
-data-cites="lee1999learning">(<a href="index.html#ref-lee1999learning"
-role="doc-biblioref">Lee and Seung 1999</a>)</span> with a fixed random
-seed for reproducibility. The topic-term matrix <span
-class="math inline">\(\mathbf{H}\)</span> gives the top terms per topic;
-the document-topic matrix <span
-class="math inline">\(\mathbf{W}\)</span> gives each document’s topic
-loadings.</p>
-<h2 data-number="18.4" id="growth-rate-estimation"><span
-class="header-section-number">18.4</span> Growth Rate Estimation</h2>
+<p>using multiplicative update rules <span class="citation" data-cites="lee1999learning">(<a href="index.html#ref-lee1999learning" role="doc-biblioref">Lee and Seung 1999</a>)</span> with a fixed random seed for reproducibility. The topic-term matrix <span class="math inline">\(\mathbf{H}\)</span> gives the top terms per topic; the document-topic matrix <span class="math inline">\(\mathbf{W}\)</span> gives each document’s topic loadings.</p>
+<h2 data-number="18.4" id="growth-rate-estimation"><span class="header-section-number">18.4</span> Growth Rate Estimation</h2>
 <p>The compound annual growth rate is:</p>
 <p><span class="math display">\[
-\text{CAGR} =
-\left(\frac{N_{\text{end}}}{N_{\text{start}}}\right)^{1/(T_{\text{end}}
-- T_{\text{start}})} - 1
+\text{CAGR} = \left(\frac{N_{\text{end}}}{N_{\text{start}}}\right)^{1/(T_{\text{end}} - T_{\text{start}})} - 1
 \]</span></p>
-<p>where <span class="math inline">\(N_{\text{start}}\)</span> and <span
-class="math inline">\(N_{\text{end}}\)</span> are the publication counts
-in the first and last years of the analysis, respectively. The compound
-annual growth rate is 5.48%. To estimate doubling time, the pipeline
-uses the arithmetic mean of annual growth rates <span
-class="math inline">\(\bar{g}\)</span>. For a positive mean, the
-estimate is <span class="math inline">\(t_d = \ln(2) / \ln(1 +
-\bar{g})\)</span>, or 9.2 years in this run.</p>
-<h2 data-number="18.5" id="configuration-surface-1"><span
-class="header-section-number">18.5</span> Configuration Surface</h2>
-<p>A single <code>manuscript/config.yaml</code> controls the search
-term, per-engine query and keyword sets, engine enable toggles, subfield
-taxonomy, hypotheses, full-text and embedding options, and paper
-metadata. This run drew on 10 engines, a 6-bucket taxonomy, and 6
-hypotheses.</p>
-<h2 data-number="18.6" id="artifacts"><span
-class="header-section-number">18.6</span> Artifacts</h2>
-<p>Intermediate and final outputs live under <code>output/</code> and
-are disposable and regenerable:</p>
+<p>where <span class="math inline">\(N_{\text{start}}\)</span> and <span class="math inline">\(N_{\text{end}}\)</span> are the publication counts in the first and last years of the analysis, respectively. The compound annual growth rate is 5.48%. To estimate doubling time, the pipeline uses the arithmetic mean of annual growth rates <span class="math inline">\(\bar{g}\)</span>. For a positive mean, the estimate is <span class="math inline">\(t_d = \ln(2) / \ln(1 + \bar{g})\)</span>, or 9.2 years in this run.</p>
+<h2 data-number="18.5" id="configuration-surface-1"><span class="header-section-number">18.5</span> Configuration Surface</h2>
+<p>A single <code>manuscript/config.yaml</code> controls the search term, per-engine query and keyword sets, engine enable toggles, subfield taxonomy, hypotheses, full-text and embedding options, and paper metadata. This run drew on 10 engines, a 6-bucket taxonomy, and 6 hypotheses.</p>
+<h2 data-number="18.6" id="artifacts"><span class="header-section-number">18.6</span> Artifacts</h2>
+<p>Intermediate and final outputs live under <code>output/</code> and are disposable and regenerable:</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
 <colgroup>
 <col style="width: 33%" />
@@ -982,8 +947,7 @@ are disposable and regenerable:</p>
 <tr>
 <td><code>fulltext/fulltext_inventory.json</code></td>
 <td>06</td>
-<td>Provider metadata, declared licenses, and local PDF SHA-256
-checksums; no license is inferred from OA status</td>
+<td>Provider metadata, declared licenses, and local PDF SHA-256 checksums; no license is inferred from OA status</td>
 </tr>
 </tbody>
 </table></div>

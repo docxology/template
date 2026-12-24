@@ -42,6 +42,7 @@ from infrastructure.reporting.native_tool_process_inputs import (
 
 if TYPE_CHECKING:
     from infrastructure.reporting.native_loader_observation import NativeLoaderObservation
+    from infrastructure.reporting.native_pdf_citation_runtime import _CitationInputs
 
 SCHEMA = "template-original-native-tool-process-v1"
 STDIN_SCHEMA = "template-original-native-tool-stdin-process-v2"
@@ -161,17 +162,28 @@ def run_native_tool_process(
     stdin_path: Path | None = None,
     loader: NativeLoaderObservation | None = None,
     observed_processes: list[dict[str, Any]] | None = None,
+    _citation_inputs: _CitationInputs | None = None,
 ) -> dict[str, Any]:
     """Retain actual Popen/guardian outcomes under the original finite clock."""
     _remaining(deadline)
     if observed_processes is not None and not isinstance(observed_processes, list):
         raise ValueError("actual native OS observation sink must be a list")
     if loader is not None:
+        from infrastructure.reporting.native_loader_build import CompiledNativeLoader
         from infrastructure.reporting.native_loader_observation import NativeLoaderObservation
 
-        if type(loader) is not NativeLoaderObservation:
+        if type(loader) is not NativeLoaderObservation or type(loader.compiled) is not CompiledNativeLoader:
             raise ValueError("native loader requires the fixed Source/actual compiler capability")
-        loader.compiled.verify(deadline=deadline)
+        if _citation_inputs is None:
+            loader.compiled.verify(deadline=deadline)
+        else:
+            from infrastructure.reporting.native_pdf_citation_runtime import _CitationInputs
+
+            if type(_citation_inputs) is not _CitationInputs:
+                raise ValueError("native loader requires the exact citation input preparation")
+            _citation_inputs.prepare_loader(loader, directory, env, name, purpose, deadline)
+    elif _citation_inputs is not None:
+        raise ValueError("citation input preparation requires its actual consuming loader")
     if while_live is not None and not callable(while_live):
         raise ValueError("native interaction requires a Source-owned callable")
     if type(preserve_nominated_launcher) is not bool or (

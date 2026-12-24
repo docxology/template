@@ -199,7 +199,7 @@
         "valid": true,
         "warnings": []
       },
-      "total_size_mb": 3.086566925048828
+      "total_size_mb": 3.0873613357543945
     },
     "figures": {
       "files": 5,
@@ -230,16 +230,16 @@
         },
         "slides": {
           "files": 8,
-          "size_bytes": 463843
+          "size_bytes": 460419
         },
         "web": {
           "files": 12,
-          "size_bytes": 2250063
+          "size_bytes": 2254320
         }
       },
       "mode": "stable-shippable-output-v1",
       "total_files": 35,
-      "total_size_bytes": 3236500
+      "total_size_bytes": 3237333
     }
   },
   "recommendations": [],
@@ -250,11 +250,11 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2026-12-17T22:14:24Z",
+  "timestamp": "2026-12-24T05:28:42Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "2e82c7f999a82729524726482bb94d23ae266de69f1f189131ea9f9a64bc0a32",
+      "sha256": "ca31b303ecc6005748940c2ec23dcef45829d6e3a8f51f27ed1117e70d53522f",
       "size_bytes": 11447
     },
     "combined_manuscript": {
@@ -320,19 +320,19 @@
     "fingerprints": {
       "config": {
         "file_count": 14,
-        "sha256": "9524196d011da33a3946705e969d25a4da7fb72d680133df3351d598c302c6d0"
+        "sha256": "45fb727b66aa4224a24e993de9ffa73b2305c8db071ca8be5867fe49a5059a98"
       },
       "output": {
         "file_count": 35,
-        "sha256": "c52a1bc2a80c9586f4f7821f612a24a742d3c6dc7fdd6f1262daa93f8689ca78"
+        "sha256": "215d076f9189f618f0a733093e773549a2c813bdcc5f6bc8dd733d0cf7dc3a2a"
       },
       "source": {
         "file_count": 26,
         "sha256": "14a476af6555e9063f0dcb8d5a42a013b33a9503a039f4c42b8a99ad7b78f0ff"
       },
       "stage": {
-        "file_count": 1801,
-        "sha256": "b6d120b8cb32e77772877819feaaddca94015f0d32a23d8ca640add66d788aed"
+        "file_count": 1865,
+        "sha256": "5eea531aec120966cf4ac6b0e569a30b584961a945186e7b4a045e304bf21fb8"
       }
     },
     "project": "templates/template_registered_report",

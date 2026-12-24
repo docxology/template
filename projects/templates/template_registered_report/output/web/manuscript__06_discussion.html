@@ -6,8 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
   <meta name="description" content="A reproducible exemplar for registered analysis plans" />
-  <title>Registered Report Template: Preregistration, Deviations, and
-Claim Boundaries</title>
+  <title>Registered Report Template: Preregistration, Deviations, and Claim Boundaries</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -385,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -438,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -465,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -536,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -571,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -613,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -628,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -648,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -658,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -680,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -759,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -782,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -826,61 +844,19 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="7" id="sec:discussion"><span
-class="header-section-number">7</span> Discussion</h1>
-<h2 data-number="7.1"
-id="what-the-demonstration-does-and-does-not-show"><span
-class="header-section-number">7.1</span> What the demonstration does and
-does not show</h2>
-<p>The demonstration shows that the registered analysis, run against
-seeded data with a genuine effect (<code>Normal(0.8, 1)</code> treatment
-versus <code>Normal(0, 1)</code> control), recovers a significant
-confirmatory result: an observed mean difference of <code>1.003</code>
-with a two-sided permutation p-value of <code>0.0005</code>. It does
-<strong>not</strong> show anything about any real-world phenomenon. The
-data are synthetic and the effect is injected by construction; the
-number exists to prove that the locked plan, when executed, produces an
-auditable statistic — not to support a scientific claim. This is the
-honest reading of a template: the value is a property of the code path,
-not evidence about the world.</p>
-<h2 data-number="7.2" id="why-the-boundaries-are-enforced-in-code"><span
-class="header-section-number">7.2</span> Why the boundaries are enforced
-in code</h2>
-<p>Prose conventions for “confirmatory versus exploratory” are easy to
-blur once results are in view. Here the boundary is a function contract:
-<code>compare_analysis_to_registration</code> refuses unregistered
-outcomes without a documented deviation,
-<code>build_deviation_ledger</code> assigns a severity to every executed
-element, and <code>build_review_packet</code> partitions confirmatory
-from exploratory outcomes deterministically. The content hash on the
-frozen registration makes silent edits to the locked plan detectable
-(<code>hash_mismatch</code>). Together these turn registered-report
-discipline into checks that fail loudly rather than guidance that can be
-quietly ignored.</p>
-<h2 data-number="7.3" id="limitations-and-scope"><span
-class="header-section-number">7.3</span> Limitations and scope</h2>
+<h1 data-number="7" id="sec:discussion"><span class="header-section-number">7</span> Discussion</h1>
+<h2 data-number="7.1" id="what-the-demonstration-does-and-does-not-show"><span class="header-section-number">7.1</span> What the demonstration does and does not show</h2>
+<p>The demonstration shows that the registered analysis, run against seeded data with a genuine effect (<code>Normal(0.8, 1)</code> treatment versus <code>Normal(0, 1)</code> control), recovers a significant confirmatory result: an observed mean difference of <code>1.003</code> with a two-sided permutation p-value of <code>0.0005</code>. It does <strong>not</strong> show anything about any real-world phenomenon. The data are synthetic and the effect is injected by construction; the number exists to prove that the locked plan, when executed, produces an auditable statistic — not to support a scientific claim. This is the honest reading of a template: the value is a property of the code path, not evidence about the world.</p>
+<h2 data-number="7.2" id="why-the-boundaries-are-enforced-in-code"><span class="header-section-number">7.2</span> Why the boundaries are enforced in code</h2>
+<p>Prose conventions for “confirmatory versus exploratory” are easy to blur once results are in view. Here the boundary is a function contract: <code>compare_analysis_to_registration</code> refuses unregistered outcomes without a documented deviation, <code>build_deviation_ledger</code> assigns a severity to every executed element, and <code>build_review_packet</code> partitions confirmatory from exploratory outcomes deterministically. The content hash on the frozen registration makes silent edits to the locked plan detectable (<code>hash_mismatch</code>). Together these turn registered-report discipline into checks that fail loudly rather than guidance that can be quietly ignored.</p>
+<h2 data-number="7.3" id="limitations-and-scope"><span class="header-section-number">7.3</span> Limitations and scope</h2>
 <ul>
-<li>The demonstration uses a single hypothesis and a single confirmatory
-outcome; real registrations will declare several, and the same helpers
-scale to them.</li>
-<li>A permutation test is used because it is exact, deterministic, and
-dependency-free; forks may register any primary model by naming it in
-the plan.</li>
-<li>Ethics-review and registered-report-stage metadata in the fixture
-are synthetic (<code>status: exempt</code>,
-<code>authority: synthetic-fixture-review</code>) and must be replaced
-with real values before any submission.</li>
+<li>The demonstration uses a single hypothesis and a single confirmatory outcome; real registrations will declare several, and the same helpers scale to them.</li>
+<li>A permutation test is used because it is exact, deterministic, and dependency-free; forks may register any primary model by naming it in the plan.</li>
+<li>Ethics-review and registered-report-stage metadata in the fixture are synthetic (<code>status: exempt</code>, <code>authority: synthetic-fixture-review</code>) and must be replaced with real values before any submission.</li>
 </ul>
-<h2 data-number="7.4" id="using-this-template"><span
-class="header-section-number">7.4</span> Using this template</h2>
-<p>Fork with <code>scripts/audit/copy_exemplar.py</code>, replace
-<code>data/example_registration.json</code> with your own
-preregistration, swap the synthetic generator in
-<code>src/registered_report/demo_study.py</code> for real data
-collection, record stage and ethics metadata, and rerun the tests and
-figure generation. Keep confirmatory claims tied to registered outcomes,
-record every departure in the deviation ledger, and never let post-run
-result prose rewrite the preregistered intent.</p>
+<h2 data-number="7.4" id="using-this-template"><span class="header-section-number">7.4</span> Using this template</h2>
+<p>Fork with <code>scripts/audit/copy_exemplar.py</code>, replace <code>data/example_registration.json</code> with your own preregistration, swap the synthetic generator in <code>src/registered_report/demo_study.py</code> for real data collection, record stage and ethics metadata, and rerun the tests and figure generation. Keep confirmatory claims tied to registered outcomes, record every departure in the deviation ledger, and never let post-run result prose rewrite the preregistered intent.</p>
 </main>
 </body>
 </html>

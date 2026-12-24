@@ -20,6 +20,7 @@ from infrastructure.rendering.native_render_custody import NATIVE_ORIGIN_KEYS
 from infrastructure.rendering.security import IsolatedCompletedProcess
 
 if TYPE_CHECKING:
+    from infrastructure.reporting.native_mermaid_runtime_selection import NativeMermaidSelection
     from infrastructure.reporting.native_source_external_admission import NativeSourceContext
     from infrastructure.reporting.native_stage_child_custody import NativeStageChildReaderOperation
     from infrastructure.reporting.native_tool_producer import NativeProducerOperation
@@ -45,6 +46,8 @@ FIELDS = frozenset(
         "output_before",
         "output",
         "tool_artifacts",
+        "runtime_before",
+        "runtime_after",
         "remaining_admission",
     }
 )
@@ -52,11 +55,16 @@ CALLERS = {
     "inline": ("infrastructure/rendering/_pdf_mermaid.py", "_render_mermaid"),
     "standalone": ("infrastructure/rendering/mermaid_figure.py", "render_mermaid_png"),
 }
+RUNTIME_ADMISSION = (
+    "complete Node/browser descendant consuming-library/shared-cache/kernel custody",
+    "independent complete native Mermaid placement, glyph and ink acceptance",
+)
+# The production packet alone cannot grant any of these facts. Only independent
+# replay of the complete ordered stage can resolve the first two obligations.
 REMAINING_ADMISSION = (
     "complete independently reconstructed Source occurrence/caller-value membership",
     "actual native child output-write causality beyond held before/after bodies",
-    "complete Node/browser descendant consuming-library/shared-cache/kernel custody",
-    "independent complete native Mermaid placement, glyph and ink acceptance",
+    *RUNTIME_ADMISSION,
 )
 
 
@@ -97,6 +105,28 @@ def _normalized(raw: bytes, role: str) -> bytes:
     return raw + b"\n"
 
 
+def _runtime_selector(
+    reader: SnapshotReader, command: list[str], paths: tuple[Path, ...]
+) -> NativeMermaidSelection | None:
+    """Read the actual selected operands in the supervised stage, before executing Node."""
+    from infrastructure.reporting.native_mermaid_runtime_selection import NativeMermaidSelection
+
+    def operand(label: Path) -> dict[str, Any]:
+        if label not in paths:
+            raise ValueError("Mermaid runtime did not consume its actual configuration")
+        return reader.read(label.relative_to(reader.root).as_posix()).json_object()
+
+    request = operand(Path(command[2]))
+    package = Path(request["package_root"])
+    config = request["puppeteer_config"]
+    browser = None if config is None else operand(Path(config)).get("executablePath")
+    if browser is None:
+        return None
+    if not isinstance(browser, str) or not Path(browser).is_absolute() or not package.is_absolute():
+        raise ValueError("Mermaid production requires absolute browser and CLI selections")
+    return NativeMermaidSelection(package, package.parent.parent, Path(command[0]), Path(browser))
+
+
 def run_source_native_mermaid(
     command: list[str],
     source_path: Path,
@@ -107,6 +137,7 @@ def run_source_native_mermaid(
     input_paths: tuple[Path, ...],
     environment: dict[str, str],
     timeout: int,
+    consumer: str = "standalone",
 ) -> IsolatedCompletedProcess | None:
     """Use the already admitted stage owner; return None for ordinary callers.
 
@@ -132,6 +163,9 @@ def run_source_native_mermaid(
         from infrastructure.project.public_acceptance_evidence import write_json
         from infrastructure.project.public_reference_git import remaining
         from infrastructure.project.public_scope import PUBLIC_PROJECT_NAMES
+        from infrastructure.rendering._mermaid_v122 import PRODUCTION_PNG
+        from infrastructure.reporting.native_mermaid_paint_runtime import APPLICATION_FLAG, production_runtime_snapshot
+        from infrastructure.reporting.native_mermaid_runtime_selection import _observe
         from infrastructure.reporting.native_pdf_citation_runtime import CitationRuntime
         from infrastructure.reporting.native_stage_child import (
             current_native_stage_directory,
@@ -141,6 +175,8 @@ def run_source_native_mermaid(
 
         if role not in CALLERS or type(timeout) is not int or timeout <= 0 or not isinstance(raw_source, str):
             raise ValueError("Mermaid production role/timeout/caller source is absent")
+        if consumer not in ({"pdf", "portable", "web"} if role == "inline" else {"standalone"}):
+            raise ValueError("Mermaid production caller differs from the actual consumer")
         root = owner.source.bindings.current_root
         reader = SnapshotReader(root, native_producer_operation=owner)
         owner.verify(reader, run_id=owner.run_id, deadline=owner.deadline)
@@ -181,6 +217,14 @@ def run_source_native_mermaid(
             raise ValueError("Mermaid production caller/input cohort exceeds its finite Source profile")
         if normalized.content != _normalized(raw, role):
             raise ValueError("Mermaid production normalized bytes differ from the actual fixed Source transform")
+        if len(command) != 3 or not command[1].endswith(".mermaid-v122.mjs"):
+            raise ValueError("native Mermaid production requires the Source-pinned 12.2 adapter")
+        selection = _runtime_selector(reader, command, paths)
+        command = [*command, PRODUCTION_PNG + "=" + consumer]
+        runtime_before = None
+        if selection is not None:
+            runtime_before = production_runtime_snapshot(_observe(selection, owner.source, phase_deadline))
+            command.append(APPLICATION_FLAG + runtime_before["application"])
         runtime = CitationRuntime(
             root,
             stage_directory / ("mermaid-" + secrets.token_hex(12)),
@@ -250,6 +294,12 @@ def run_source_native_mermaid(
         selected: dict[str, str] | None = None
         output_binding: dict[str, str] | None = None
         try:
+            runtime_after = None
+            if selection is not None and tool["original_exit_code"] == 0:
+                runtime_after = production_runtime_snapshot(_observe(selection, owner.source, phase_deadline))
+                remaining(phase_deadline)
+                if runtime_before != runtime_after:
+                    raise ValueError("Mermaid production changed the selected npm, Node or Chrome runtime")
             consumed = tool["consumed_input_artifacts"]
             source_rows = [row for row in consumed if row["observation"]["path"] == str(source_path)]
             if len(source_rows) != 1 or source_rows[0]["observation"]["sha256"] != normalized.sha256:
@@ -286,6 +336,8 @@ def run_source_native_mermaid(
                 "output_before": before_binding,
                 "output": output_binding,
                 "tool_artifacts": list(runtime.tools),
+                "runtime_before": runtime_before,
+                "runtime_after": runtime_after,
                 "remaining_admission": list(REMAINING_ADMISSION),
             }
             selected = write_json(root, runtime.directory / "mermaid-production.json", value)
@@ -429,6 +481,21 @@ def validate_source_native_mermaid_stage_artifact(
         or value["consumed_inputs"] != tool.get("consumed_input_artifacts")
     ):
         raise ValueError("Mermaid production DATA differs from its independently authenticated signed ToolAPI")
+    from infrastructure.reporting.native_mermaid_paint_runtime import APPLICATION_FLAG
+
+    before, after = value["runtime_before"], value["runtime_after"]
+    if before is None:
+        if after is not None or len(value["command"]) != 4:
+            raise ValueError("Mermaid production lacks its initial runtime inventory")
+    elif (
+        not isinstance(before, dict)
+        or not isinstance(before.get("application"), str)
+        or len(value["command"]) != 5
+        or value["command"][-1] != APPLICATION_FLAG + before["application"]
+        or value["command"][0] != before.get("node")
+        or (after != before if tool["original_exit_code"] == 0 else after is not None)
+    ):
+        raise ValueError("Mermaid production runtime changed or differs from the supervised command")
     consumed = value["consumed_inputs"]
     if not isinstance(consumed, list) or not 0 < len(consumed) <= 8:
         raise ValueError("Mermaid production actual consumed input cohort is absent")
@@ -471,6 +538,8 @@ def replay_source_native_mermaid_command(
         run_id=stage.run_id,
         required_sdk_modules=(
             "reporting/native_mermaid_production_tool.py",
+            "reporting/native_mermaid_runtime_selection.py",
+            "reporting/native_mermaid_paint_runtime.py",
             "reporting/native_pdf_citation_runtime.py",
         ),
     )

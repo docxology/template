@@ -20,6 +20,7 @@ handoff.
 | `infrastructure.publishing.zenodo` | Zenodo deposit, upload, publish, DOI |
 | `infrastructure.publishing.github` | GitHub release + assets |
 | `infrastructure.publishing.arxiv` | arXiv tarball from manuscript tree |
+| `infrastructure.publishing.alphaxiv` | alphaXiv AI Track publish + versioning via official MCP server |
 | `infrastructure.publishing.pypi` | PyPI / TestPyPI package distribution |
 | `infrastructure.publishing.static_site` | GitHub Pages, Cloudflare Pages, or Netlify deployment |
 | `infrastructure.publishing.archival` | IPFS Pinata, Web3.Storage, Software Heritage, Zenodo mirror |
@@ -137,7 +138,7 @@ Credentials: `GITHUB_TOKEN` (GitHub Pages), `CLOUDFLARE_API_TOKEN` (Cloudflare),
 ## Platform registry
 
 `registry.py` is the single source of truth for all adapter metadata. It
-currently records 12 first-class platforms plus documented ebook, print, retail,
+currently records 13 first-class platforms plus documented ebook, print, retail,
 and payment targets that do not yet have live adapters.
 
 ```python

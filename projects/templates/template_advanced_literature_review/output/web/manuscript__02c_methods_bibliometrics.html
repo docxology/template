@@ -6,8 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
   <meta name="description" content="Synthetic Fixture Exemplar with Source-Aware Retrieval and Optional LLM Analysis" />
-  <title>A Reproducible Multi-Phase Literature-Review Pipeline for
-Exoplanet Atmospheres</title>
+  <title>A Reproducible Multi-Phase Literature-Review Pipeline for Exoplanet Atmospheres</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -385,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -438,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -465,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -536,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -571,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -613,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -628,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -648,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -658,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -680,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -759,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -782,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -826,69 +844,18 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="6" id="bibliometric-and-temporal-analysis"><span
-class="header-section-number">6</span> Bibliometric and Temporal
-Analysis</h1>
-<p>Descriptive statistics summarize the corpus along every available
-axis: counts by year, venue, and author; citation-count distributions;
-and author productivity. Temporal analysis fits the publication time
-series, reporting a compound annual growth rate of 6.76% from 2000 to
-2023 (23 years), with a mean year-over-year growth rate of 38.9% and a
-doubling time of 2.1 years. The peak publication year is 2023 with 9
-records.</p>
-<h2 data-number="6.1" id="growth-metrics"><span
-class="header-section-number">6.1</span> Growth Metrics</h2>
+<h1 data-number="6" id="bibliometric-and-temporal-analysis"><span class="header-section-number">6</span> Bibliometric and Temporal Analysis</h1>
+<p>Descriptive statistics summarize the corpus along every available axis: counts by year, venue, and author; citation-count distributions; and author productivity. Temporal analysis fits the publication time series, reporting a compound annual growth rate of 6.76% from 2000 to 2023 (23 years), with a mean year-over-year growth rate of 38.9% and a doubling time of 2.1 years. The peak publication year is 2023 with 9 records.</p>
+<h2 data-number="6.1" id="growth-metrics"><span class="header-section-number">6.1</span> Growth Metrics</h2>
 <p>The compound annual growth rate (CAGR) is computed as:</p>
 <p><span class="math display">\[
-\text{CAGR} =
-\left(\frac{N_{\text{end}}}{N_{\text{start}}}\right)^{1/(\text{year
-span})} - 1
+\text{CAGR} = \left(\frac{N_{\text{end}}}{N_{\text{start}}}\right)^{1/(\text{year span})} - 1
 \]</span></p>
-<p>where <span class="math inline">\(N_{\text{start}}\)</span> is the
-publication count in the first year (2000) and <span
-class="math inline">\(N_{\text{end}}\)</span> is the count in the last
-year (2023). The mean year-over-year growth rate <span
-class="math inline">\(\bar{g}\)</span> averages the relative changes
-between successive annual counts. When this mean is positive, the
-estimated doubling time is <span class="math inline">\(t_d = \ln(2) /
-\ln(1 + \bar{g})\)</span>. These metrics are stored in
-<code>temporal_analysis.json</code> and injected into the manuscript at
-render time.</p>
-<h2 data-number="6.2" id="subfield-classification"><span
-class="header-section-number">6.2</span> Subfield Classification</h2>
-<p>Subfield classification assigns each record to one of 4 configurable
-buckets (Observational Methods, Atmospheric Molecules, Jwst Instruments,
-and Theoretical Modeling) by priority-aware keyword matching; the
-taxonomy is defined entirely in configuration
-(<code>project_config.subfield_keywords</code>). The largest bucket is
-<strong>Observational Methods</strong> at 51.4% of the classified
-corpus. A per-subfield temporal breakdown
-(<code>subfield_timeline.json</code>) tracks how each sub-area has grown
-over time, enabling identification of emerging or declining research
-threads.</p>
-<h2 data-number="6.3" id="topic-modeling"><span
-class="header-section-number">6.3</span> Topic Modeling</h2>
-<p>A TF-IDF term-weighting of titles and abstracts <span
-class="citation" data-cites="salton1988term">(<a
-href="index.html#ref-salton1988term" role="doc-biblioref">Salton and Buckley
-1988</a>)</span> feeds non-negative matrix factorization (NMF) <span
-class="citation" data-cites="lee1999learning">(<a
-href="index.html#ref-lee1999learning" role="doc-biblioref">Lee and Seung
-1999</a>)</span>, implemented with scikit-learn <span class="citation"
-data-cites="pedregosa2011scikit">(<a href="index.html#ref-pedregosa2011scikit"
-role="doc-biblioref"><span class="nocase">Pedregosa et al.</span>
-2011</a>)</span>. NMF decomposes the document-term matrix <span
-class="math inline">\(\mathbf{V} \approx \mathbf{W} \mathbf{H}\)</span>,
-where <span class="math inline">\(\mathbf{W}\)</span> is the
-document-topic matrix and <span
-class="math inline">\(\mathbf{H}\)</span> is the topic-term matrix. The
-factorization extracts 5 latent topics that cross-cut the keyword
-taxonomy. The random seed is fixed at 42 for reproducibility. The
-reporting follows established systematic-review practice <span
-class="citation" data-cites="page2021prisma">(<a
-href="index.html#ref-page2021prisma" role="doc-biblioref"><span
-class="nocase">Page et al.</span> 2021</a>)</span>, with every figure
-and statistic traceable to a committed artifact.</p>
+<p>where <span class="math inline">\(N_{\text{start}}\)</span> is the publication count in the first year (2000) and <span class="math inline">\(N_{\text{end}}\)</span> is the count in the last year (2023). The mean year-over-year growth rate <span class="math inline">\(\bar{g}\)</span> averages the relative changes between successive annual counts. When this mean is positive, the estimated doubling time is <span class="math inline">\(t_d = \ln(2) / \ln(1 + \bar{g})\)</span>. These metrics are stored in <code>temporal_analysis.json</code> and injected into the manuscript at render time.</p>
+<h2 data-number="6.2" id="subfield-classification"><span class="header-section-number">6.2</span> Subfield Classification</h2>
+<p>Subfield classification assigns each record to one of 4 configurable buckets (Observational Methods, Atmospheric Molecules, Jwst Instruments, and Theoretical Modeling) by priority-aware keyword matching; the taxonomy is defined entirely in configuration (<code>project_config.subfield_keywords</code>). The largest bucket is <strong>Observational Methods</strong> at 51.4% of the classified corpus. A per-subfield temporal breakdown (<code>subfield_timeline.json</code>) tracks how each sub-area has grown over time, enabling identification of emerging or declining research threads.</p>
+<h2 data-number="6.3" id="topic-modeling"><span class="header-section-number">6.3</span> Topic Modeling</h2>
+<p>A TF-IDF term-weighting of titles and abstracts <span class="citation" data-cites="salton1988term">(<a href="index.html#ref-salton1988term" role="doc-biblioref">Salton and Buckley 1988</a>)</span> feeds non-negative matrix factorization (NMF) <span class="citation" data-cites="lee1999learning">(<a href="index.html#ref-lee1999learning" role="doc-biblioref">Lee and Seung 1999</a>)</span>, implemented with scikit-learn <span class="citation" data-cites="pedregosa2011scikit">(<a href="index.html#ref-pedregosa2011scikit" role="doc-biblioref"><span class="nocase">Pedregosa et al.</span> 2011</a>)</span>. NMF decomposes the document-term matrix <span class="math inline">\(\mathbf{V} \approx \mathbf{W} \mathbf{H}\)</span>, where <span class="math inline">\(\mathbf{W}\)</span> is the document-topic matrix and <span class="math inline">\(\mathbf{H}\)</span> is the topic-term matrix. The factorization extracts 5 latent topics that cross-cut the keyword taxonomy. The random seed is fixed at 42 for reproducibility. The reporting follows established systematic-review practice <span class="citation" data-cites="page2021prisma">(<a href="index.html#ref-page2021prisma" role="doc-biblioref"><span class="nocase">Page et al.</span> 2021</a>)</span>, with every figure and statistic traceable to a committed artifact.</p>
 </main>
 </body>
 </html>

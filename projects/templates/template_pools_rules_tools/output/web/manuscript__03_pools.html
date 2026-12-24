@@ -6,8 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
   <meta name="description" content="A Meta-Project Demonstrating Fonds, Rules, and Tools Integration in Research Software" />
-  <title>Pools, Rules, and Tools: A Template-Integrated Resource
-Architecture</title>
+  <title>Pools, Rules, and Tools: A Template-Integrated Resource Architecture</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -385,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -438,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -465,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -536,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -571,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -613,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -628,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -648,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -658,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -680,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -759,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -782,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -826,129 +844,32 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="4" id="sec:pools"><span
-class="header-section-number">4</span> Pools: Fonds as Passive Data
-Resources</h1>
-<h2 data-number="4.1" id="what-is-a-fond"><span
-class="header-section-number">4.1</span> What Is a Fond?</h2>
-<p>A <strong>fond</strong> is a versioned, read-only data pool that any
-project in the repository can consume without modifying. The term evokes
-the culinary concept of a concentrated stock — a stable base that
-enriches whatever is built on top of it. Fonds live under the top-level
-<code>fonds/&lt;scope&gt;/&lt;name&gt;/</code> directory, each
-containing a manifest file (<code>fonds.yaml</code>), a
-<code>data/</code> subdirectory, and optional documentation. This
-architecture separates <em>data ownership</em> from <em>data usage</em>:
-research projects in <code>projects/</code> are consumers, not
-producers, of fond data. The separation prevents the accretion of
-project-specific mutations in shared resources — a recurring source of
-reproducibility failures in collaborative research software <span
-class="citation" data-cites="Wilson2014best">(<a
-href="index.html#ref-Wilson2014best" role="doc-biblioref">Wilson et al.
-2014</a>)</span>.</p>
-<p>The three-layer taxonomy (bibliography, contacts, datasets) maps to
-the three most common categories of curated research data: citable
-literature, human collaboration networks, and input/output datasets.
-Each category carries its own schema enforced by
-<code>rules/templates/template_manuscript_rules</code>. fig. <a
-href="#fig:taxonomy">2</a> compares the three fond types field-by-field:
-every fond shares a manifest and a <code>type</code> discriminator, but
-the source-of-truth format, secondary mirror, and deduplication key
-differ by category — a consequence of each category’s data having a
-naturally different canonical representation (BibTeX for citations, YAML
-for structured contact records, YAML for dataset metadata).</p>
+<h1 data-number="4" id="sec:pools"><span class="header-section-number">4</span> Pools: Fonds as Passive Data Resources</h1>
+<h2 data-number="4.1" id="what-is-a-fond"><span class="header-section-number">4.1</span> What Is a Fond?</h2>
+<p>A <strong>fond</strong> is a versioned, read-only data pool that any project in the repository can consume without modifying. The term evokes the culinary concept of a concentrated stock — a stable base that enriches whatever is built on top of it. Fonds live under the top-level <code>fonds/&lt;scope&gt;/&lt;name&gt;/</code> directory, each containing a manifest file (<code>fonds.yaml</code>), a <code>data/</code> subdirectory, and optional documentation. This architecture separates <em>data ownership</em> from <em>data usage</em>: research projects in <code>projects/</code> are consumers, not producers, of fond data. The separation prevents the accretion of project-specific mutations in shared resources — a recurring source of reproducibility failures in collaborative research software <span class="citation" data-cites="Wilson2014best">(<a href="index.html#ref-Wilson2014best" role="doc-biblioref">Wilson et al. 2014</a>)</span>.</p>
+<p>The three-layer taxonomy (bibliography, contacts, datasets) maps to the three most common categories of curated research data: citable literature, human collaboration networks, and input/output datasets. Each category carries its own schema enforced by <code>rules/templates/template_manuscript_rules</code>. fig. <a href="#fig:taxonomy">2</a> compares the three fond types field-by-field: every fond shares a manifest and a <code>type</code> discriminator, but the source-of-truth format, secondary mirror, and deduplication key differ by category — a consequence of each category’s data having a naturally different canonical representation (BibTeX for citations, YAML for structured contact records, YAML for dataset metadata).</p>
 <figure id="fig:taxonomy">
-<a class="figure-full-size-link" href="../figures/fond_taxonomy.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 2, Each fond declares its type in a manifest."><img src="../figures/fond_taxonomy.png" style="width:85.0%"
-alt="Taxonomy diagram comparing shared manifest fields and category-specific schemas for three fond types." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 2: Each fond declares its type in
-a manifest. The three categories differ in their primary file format,
-secondary copy, and key for detecting duplicates.</figcaption>
+<a class="figure-full-size-link" href="../figures/fond_taxonomy.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 2, Each fond declares its type in a manifest."><img src="../figures/fond_taxonomy.png" style="width:85.0%" alt="Taxonomy diagram comparing shared manifest fields and category-specific schemas for three fond types." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 2: Each fond declares its type in a manifest. The three categories differ in their primary file format, secondary copy, and key for detecting duplicates.</figcaption>
 </figure>
-<h2 data-number="4.2" id="the-three-template-fonds"><span
-class="header-section-number">4.2</span> The Three Template Fonds</h2>
-<h3 data-number="4.2.1" id="template_bibliography"><span
-class="header-section-number">4.2.1</span>
-<code>template_bibliography</code></h3>
-<p>The <code>template_bibliography</code> fond is a curated reference
-library stored in two formats: a BibTeX file
-(<code>data/references.bib</code>) as source of truth, and a flat CSV
-export (<code>data/references.csv</code>) for programmatic querying.
-Deduplication is enforced on the cite key (the primary CSV column). The
-collection spans foundational machine-learning works — the transformer
-architecture <span class="citation"
-data-cites="Vaswani2017attention">(<a href="index.html#ref-Vaswani2017attention"
-role="doc-biblioref">Vaswani et al. 2017</a>)</span>, early
-convolutional network research <span class="citation"
-data-cites="LeCun1998gradient">(<a href="index.html#ref-LeCun1998gradient"
-role="doc-biblioref">LeCun et al. 1998</a>)</span>, and large-scale
-language model pre-training <span class="citation"
-data-cites="Brown2020gpt3">(<a href="index.html#ref-Brown2020gpt3"
-role="doc-biblioref">Brown et al. 2020</a>)</span> — alongside
-software-engineering references on best practices <span class="citation"
-data-cites="Wilson2014best">(<a href="index.html#ref-Wilson2014best"
-role="doc-biblioref">Wilson et al. 2014</a>)</span> and robust software
-design <span class="citation" data-cites="Taschuk2017ten">(<a
-href="index.html#ref-Taschuk2017ten" role="doc-biblioref">Taschuk and Wilson
-2017</a>)</span>. In the current integration run, the fond contains
-<strong>8 entries</strong>.</p>
-<p>The bibliography fond illustrates the <em>registry pattern</em> <span
-class="citation" data-cites="Fowler2002patterns">(<a
-href="index.html#ref-Fowler2002patterns" role="doc-biblioref">Fowler
-2002</a>)</span>: a single authoritative list is maintained centrally,
-and all projects reference it rather than keeping private copies. This
-guarantees citation consistency across all exemplar manuscripts.</p>
-<h3 data-number="4.2.2" id="template_contacts"><span
-class="header-section-number">4.2.2</span>
-<code>template_contacts</code></h3>
-<p>The <code>template_contacts</code> fond holds a registry of research
-collaborators, advisors, and reviewers. Each entry is a YAML object with
-required fields <code>id</code> (a unique slug), <code>name</code>, and
-<code>email</code>, plus optional fields <code>affiliation</code>,
-<code>role</code>, <code>orcid</code>, <code>website</code>, and
-<code>notes</code>. The YAML file (<code>data/contacts.yaml</code>) is
-the source of truth; a JSON mirror (<code>data/contacts.json</code>)
-supports consumers that prefer JSON deserialization. Deduplication is
-enforced on the <code>id</code> field at validation time.</p>
-<h3 data-number="4.2.3" id="template_datasets"><span
-class="header-section-number">4.2.3</span>
-<code>template_datasets</code></h3>
-<p>The <code>template_datasets</code> fond catalogs dataset metadata:
-provenance, licensing, format, size, access URLs, and research tasks. It
-intentionally stores <em>metadata only</em> — no actual data binaries
-are committed to the repository. This design aligns with the principle
-that version control systems should track configuration and metadata
-rather than large binary artefacts <span class="citation"
-data-cites="Kluyver2016jupyter">(<a href="index.html#ref-Kluyver2016jupyter"
-role="doc-biblioref">Kluyver et al. 2016</a>)</span>. Dataset entries
-require <code>id</code>, <code>name</code>, <code>version</code>, and
-<code>license</code> fields. Exemplar entries reference classic
-benchmarks such as MNIST (introduced in <span class="citation"
-data-cites="LeCun1998gradient">(<a href="index.html#ref-LeCun1998gradient"
-role="doc-biblioref">LeCun et al. 1998</a>)</span>) and large-scale
-corpora used in language-model research <span class="citation"
-data-cites="Brown2020gpt3">(<a href="index.html#ref-Brown2020gpt3"
-role="doc-biblioref">Brown et al. 2020</a>)</span>.</p>
-<h2 data-number="4.3" id="fond-manifest-contract"><span
-class="header-section-number">4.3</span> Fond Manifest Contract</h2>
-<p>Every fond root must contain a <code>fonds.yaml</code> manifest with
-at minimum three fields:</p>
-<div class="sourceCode" id="cb1"><pre
-class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">type</span><span class="kw">:</span><span class="at"> bibliography</span><span class="co">   # bibliography | contacts | datasets</span></span>
+<h2 data-number="4.2" id="the-three-template-fonds"><span class="header-section-number">4.2</span> The Three Template Fonds</h2>
+<h3 data-number="4.2.1" id="template_bibliography"><span class="header-section-number">4.2.1</span> <code>template_bibliography</code></h3>
+<p>The <code>template_bibliography</code> fond is a curated reference library stored in two formats: a BibTeX file (<code>data/references.bib</code>) as source of truth, and a flat CSV export (<code>data/references.csv</code>) for programmatic querying. Deduplication is enforced on the cite key (the primary CSV column). The collection spans foundational machine-learning works — the transformer architecture <span class="citation" data-cites="Vaswani2017attention">(<a href="index.html#ref-Vaswani2017attention" role="doc-biblioref">Vaswani et al. 2017</a>)</span>, early convolutional network research <span class="citation" data-cites="LeCun1998gradient">(<a href="index.html#ref-LeCun1998gradient" role="doc-biblioref">LeCun et al. 1998</a>)</span>, and large-scale language model pre-training <span class="citation" data-cites="Brown2020gpt3">(<a href="index.html#ref-Brown2020gpt3" role="doc-biblioref">Brown et al. 2020</a>)</span> — alongside software-engineering references on best practices <span class="citation" data-cites="Wilson2014best">(<a href="index.html#ref-Wilson2014best" role="doc-biblioref">Wilson et al. 2014</a>)</span> and robust software design <span class="citation" data-cites="Taschuk2017ten">(<a href="index.html#ref-Taschuk2017ten" role="doc-biblioref">Taschuk and Wilson 2017</a>)</span>. In the current integration run, the fond contains <strong>8 entries</strong>.</p>
+<p>The bibliography fond illustrates the <em>registry pattern</em> <span class="citation" data-cites="Fowler2002patterns">(<a href="index.html#ref-Fowler2002patterns" role="doc-biblioref">Fowler 2002</a>)</span>: a single authoritative list is maintained centrally, and all projects reference it rather than keeping private copies. This guarantees citation consistency across all exemplar manuscripts.</p>
+<h3 data-number="4.2.2" id="template_contacts"><span class="header-section-number">4.2.2</span> <code>template_contacts</code></h3>
+<p>The <code>template_contacts</code> fond holds a registry of research collaborators, advisors, and reviewers. Each entry is a YAML object with required fields <code>id</code> (a unique slug), <code>name</code>, and <code>email</code>, plus optional fields <code>affiliation</code>, <code>role</code>, <code>orcid</code>, <code>website</code>, and <code>notes</code>. The YAML file (<code>data/contacts.yaml</code>) is the source of truth; a JSON mirror (<code>data/contacts.json</code>) supports consumers that prefer JSON deserialization. Deduplication is enforced on the <code>id</code> field at validation time.</p>
+<h3 data-number="4.2.3" id="template_datasets"><span class="header-section-number">4.2.3</span> <code>template_datasets</code></h3>
+<p>The <code>template_datasets</code> fond catalogs dataset metadata: provenance, licensing, format, size, access URLs, and research tasks. It intentionally stores <em>metadata only</em> — no actual data binaries are committed to the repository. This design aligns with the principle that version control systems should track configuration and metadata rather than large binary artefacts <span class="citation" data-cites="Kluyver2016jupyter">(<a href="index.html#ref-Kluyver2016jupyter" role="doc-biblioref">Kluyver et al. 2016</a>)</span>. Dataset entries require <code>id</code>, <code>name</code>, <code>version</code>, and <code>license</code> fields. Exemplar entries reference classic benchmarks such as MNIST (introduced in <span class="citation" data-cites="LeCun1998gradient">(<a href="index.html#ref-LeCun1998gradient" role="doc-biblioref">LeCun et al. 1998</a>)</span>) and large-scale corpora used in language-model research <span class="citation" data-cites="Brown2020gpt3">(<a href="index.html#ref-Brown2020gpt3" role="doc-biblioref">Brown et al. 2020</a>)</span>.</p>
+<h2 data-number="4.3" id="fond-manifest-contract"><span class="header-section-number">4.3</span> Fond Manifest Contract</h2>
+<p>Every fond root must contain a <code>fonds.yaml</code> manifest with at minimum three fields:</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">type</span><span class="kw">:</span><span class="at"> bibliography</span><span class="co">   # bibliography | contacts | datasets</span></span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">description</span><span class="kw">:</span><span class="at"> </span><span class="st">&quot;Human-readable description of the fond&quot;</span></span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="fu">version</span><span class="kw">:</span><span class="at"> </span><span class="st">&quot;1.0&quot;</span></span>
 <span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="fu">tags</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">curated</span><span class="kw">,</span><span class="at"> exemplar</span><span class="kw">]</span></span></code></pre></div>
-<p>The <code>type</code> field governs which reader function is
-appropriate and what schema the <code>data/</code> directory is expected
-to follow. The <code>version</code> field is incremented whenever the
-schema changes, enabling consumers to detect and handle schema drift
-without silent failures.</p>
-<h2 data-number="4.4" id="fond-reader-module"><span
-class="header-section-number">4.4</span> Fond Reader Module</h2>
-<p>The <code>src/template_pools_rules_tools/tools/fonds_reader.py</code>
-module provides three reader functions — one per fond type — plus a
-convenience aggregator:</p>
-<div class="sourceCode" id="cb2"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> template_pools_rules_tools.tools.fonds_reader <span class="im">import</span> (</span>
+<p>The <code>type</code> field governs which reader function is appropriate and what schema the <code>data/</code> directory is expected to follow. The <code>version</code> field is incremented whenever the schema changes, enabling consumers to detect and handle schema drift without silent failures.</p>
+<h2 data-number="4.4" id="fond-reader-module"><span class="header-section-number">4.4</span> Fond Reader Module</h2>
+<p>The <code>src/template_pools_rules_tools/tools/fonds_reader.py</code> module provides three reader functions — one per fond type — plus a convenience aggregator:</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> template_pools_rules_tools.tools.fonds_reader <span class="im">import</span> (</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>    read_bibliography_fond,</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    read_contacts_fond,</span>
 <span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    read_datasets_fond,</span>
@@ -959,67 +880,19 @@ class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a hr
 <span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>contacts <span class="op">=</span> read_contacts_fond()       <span class="co"># dict | None</span></span>
 <span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>datasets <span class="op">=</span> read_datasets_fond()       <span class="co"># dict | None</span></span>
 <span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>all_fonds <span class="op">=</span> read_all_fonds()          <span class="co"># {&quot;bibliography&quot;: ..., &quot;contacts&quot;: ..., &quot;datasets&quot;: ...}</span></span></code></pre></div>
-<p>The readers look for public fonds in the installed package first,
-then in an exported project, and finally in the repository checkout.
-Each reader checks for a manifest and the required data files. If a file
-is missing or the reader cannot parse the YAML, it logs a warning and
-returns no result for that fond. The pipeline can then process the
-remaining fonds <span class="citation" data-cites="Taschuk2017ten">(<a
-href="index.html#ref-Taschuk2017ten" role="doc-biblioref">Taschuk and Wilson
-2017</a>)</span>. In this run, the readers loaded 3 of 3 expected fonds
-(see fig. <a href="manuscript__06_integration.html#fig:counts">5</a>).</p>
-<h2 data-number="4.5" id="resilience-by-design"><span
-class="header-section-number">4.5</span> Resilience by Design</h2>
-<p>The fond layer enforces resilience at two levels. At the
-<strong>structural</strong> level, readers tolerate missing fonds
-entirely. At the <strong>schema</strong> level, the manifest version
-field allows consumers to check compatibility before processing data.
-This two-level approach means a fond can evolve its schema without
-breaking existing consumers that have not yet been updated: the consumer
-detects the version mismatch and either adapts to it or skips the fond
-outright, instead of crashing on data it doesn’t recognise.</p>
-<h2 data-number="4.6"
-id="worked-example-graceful-degradation-in-practice"><span
-class="header-section-number">4.6</span> Worked Example: Graceful
-Degradation in Practice</h2>
-<p>Consider a concrete failure scenario: a parallel automation agent is
-in the process of authoring
-<code>fonds/templates/template_contacts/</code> and has written
-<code>fonds.yaml</code> but not yet populated
-<code>data/contacts.yaml</code>. A naive reader would raise
-<code>FileNotFoundError</code> the instant
-<code>read_contacts_fond()</code> is called, aborting the entire
-integration pipeline over one incomplete resource.
-<code>read_contacts_fond()</code> instead:</p>
+<p>The readers look for public fonds in the installed package first, then in an exported project, and finally in the repository checkout. Each reader checks for a manifest and the required data files. If a file is missing or the reader cannot parse the YAML, it logs a warning and returns no result for that fond. The pipeline can then process the remaining fonds <span class="citation" data-cites="Taschuk2017ten">(<a href="index.html#ref-Taschuk2017ten" role="doc-biblioref">Taschuk and Wilson 2017</a>)</span>. In this run, the readers loaded 3 of 3 expected fonds (see fig. <a href="manuscript__06_integration.html#fig:counts">5</a>).</p>
+<h2 data-number="4.5" id="resilience-by-design"><span class="header-section-number">4.5</span> Resilience by Design</h2>
+<p>The fond layer enforces resilience at two levels. At the <strong>structural</strong> level, readers tolerate missing fonds entirely. At the <strong>schema</strong> level, the manifest version field allows consumers to check compatibility before processing data. This two-level approach means a fond can evolve its schema without breaking existing consumers that have not yet been updated: the consumer detects the version mismatch and either adapts to it or skips the fond outright, instead of crashing on data it doesn’t recognise.</p>
+<h2 data-number="4.6" id="worked-example-graceful-degradation-in-practice"><span class="header-section-number">4.6</span> Worked Example: Graceful Degradation in Practice</h2>
+<p>Consider a concrete failure scenario: a parallel automation agent is in the process of authoring <code>fonds/templates/template_contacts/</code> and has written <code>fonds.yaml</code> but not yet populated <code>data/contacts.yaml</code>. A naive reader would raise <code>FileNotFoundError</code> the instant <code>read_contacts_fond()</code> is called, aborting the entire integration pipeline over one incomplete resource. <code>read_contacts_fond()</code> instead:</p>
 <ol type="1">
-<li>Resolves the repository root via
-<code>pathlib.Path(__file__).resolve().parents[6]</code>.</li>
-<li>Checks <code>manifest_path.exists()</code> and
-<code>contacts_path.exists()</code> explicitly before any read; on a
-missing path, logs
-<code>logger.warning("contacts fond: missing %s", p)</code> and returns
-<code>None</code> immediately — no exception is ever raised for the
-common case of an in-progress resource.</li>
-<li>If both paths exist, parses each with <code>yaml.safe_load()</code>
-inside a
-<code>try/except (OSError, UnicodeDecodeError, yaml.YAMLError)</code>
-block, so a present-but-malformed file degrades the same way as a
-missing one.</li>
-<li><code>run_integration_demo()</code> records the reduced count in the
-summary dict rather than propagating any exception.</li>
-<li>The manuscript token <code>3</code> reflects the reduced count
-honestly — the pipeline never claims a fond loaded that did not.</li>
+<li>Resolves the repository root via <code>pathlib.Path(__file__).resolve().parents[6]</code>.</li>
+<li>Checks <code>manifest_path.exists()</code> and <code>contacts_path.exists()</code> explicitly before any read; on a missing path, logs <code>logger.warning("contacts fond: missing %s", p)</code> and returns <code>None</code> immediately — no exception is ever raised for the common case of an in-progress resource.</li>
+<li>If both paths exist, parses each with <code>yaml.safe_load()</code> inside a <code>try/except (OSError, UnicodeDecodeError, yaml.YAMLError)</code> block, so a present-but-malformed file degrades the same way as a missing one.</li>
+<li><code>run_integration_demo()</code> records the reduced count in the summary dict rather than propagating any exception.</li>
+<li>The manuscript token <code>3</code> reflects the reduced count honestly — the pipeline never claims a fond loaded that did not.</li>
 </ol>
-<p>This sequence is exercised directly by
-<code>tests/tools/test_fonds_reader.py::test_missing_data_dir_contacts_returns_none</code>,
-which constructs a fond directory with a manifest but no
-<code>data/</code> subdirectory and asserts the reader returns
-<code>None</code> rather than raising. The same
-existence-check-then-parse pattern repeats identically across
-<code>fonds_reader.py</code>’s three readers,
-<code>rules_applier.py</code>, and <code>tools_invoker.py</code>, which
-is why fig. <a href="manuscript__06_integration.html#fig:resilience">8</a> presents it as one repeated
-design, not three independent ad-hoc fixes.</p>
+<p>This sequence is exercised directly by <code>tests/tools/test_fonds_reader.py::test_missing_data_dir_contacts_returns_none</code>, which constructs a fond directory with a manifest but no <code>data/</code> subdirectory and asserts the reader returns <code>None</code> rather than raising. The same existence-check-then-parse pattern repeats identically across <code>fonds_reader.py</code>’s three readers, <code>rules_applier.py</code>, and <code>tools_invoker.py</code>, which is why fig. <a href="manuscript__06_integration.html#fig:resilience">8</a> presents it as one repeated design, not three independent ad-hoc fixes.</p>
 </main>
 </body>
 </html>

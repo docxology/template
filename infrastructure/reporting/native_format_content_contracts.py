@@ -250,6 +250,7 @@ class SemanticContentContract(NativeContentContract):
     # blocker and typed AST occurrence, and replay recomputes these positions.
     metadata_placements: tuple[tuple[int, str, str], ...] = ()
     section_links: tuple[tuple[str, str], ...] = ()
+    repository_links: tuple[tuple[str, str, str, str], ...] = ()
     section_edition_sha256: str = ""
     section_destinations: tuple[tuple[str, str, str | None], ...] = ()
     link_labels: tuple[tuple[str, str | None], ...] = ()
@@ -288,6 +289,9 @@ class SemanticContentContract(NativeContentContract):
         if self.section_links:
             result["section_links"] = [list(item) for item in self.section_links]
             result["section_edition_sha256"] = self.section_edition_sha256
+        if self.repository_links:
+            result["repository_links"] = [list(item) for item in self.repository_links]
+        if self.section_links or self.repository_links:
             result["link_labels"] = [list(item) for item in self.link_labels]
         return result
 

@@ -10,8 +10,6 @@ import json
 import os
 import time
 import subprocess
-import threading
-import signal
 import uuid
 from pathlib import Path
 from typing import Any
@@ -25,6 +23,7 @@ from infrastructure.project.public_root_case_census import produce_root_census
 from infrastructure.project.public_root_case_readback import read_root_census
 from infrastructure.project.public_root_case_contract import census_command, _json
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
+from tests.infra_tests.project._root_descendant import observe_descendant
 
 pytestmark = pytest.mark.timeout(240)
 
@@ -479,80 +478,13 @@ def test_whole_collection_deadline_kills_actual_detached_import_descendant(
         "time.sleep(360)\ndef test_waiting(): assert True\n",
         encoding="utf-8",
     )
-    live: list[int] = []
-    errors: list[str] = []
-    stop = threading.Event()
-    monitor_deadline = time.monotonic() + whole_timeout_seconds + 2
-
-    def native_state(pid: int) -> str | None:
-        observed = subprocess.run(
-            ["ps", "-ww", "-p", str(pid), "-o", "pid=", "-o", "stat=", "-o", "args="],
-            capture_output=True,
-            text=True,
-            timeout=5,
-            check=False,
-        )
-        if observed.returncode == 1 and observed.stdout == observed.stderr == "":
-            return None
-        fields = observed.stdout.strip().split(maxsplit=2)
-        if observed.returncode != 0 or observed.stderr or len(fields) < 2 or fields[0] != str(pid):
-            raise ValueError("native process observation did not establish exact owned PID/token identity")
-        if not fields[1].startswith("Z") and (len(fields) != 3 or token not in fields[2]):
-            raise ValueError("native executable process differs from the actual controlled child token")
-        return fields[1]
-
-    def observe_actual_startup() -> None:
-        while not stop.is_set() and time.monotonic() < monitor_deadline:
-            try:
-                actual = json.loads(startup.read_bytes())
-                pid = actual["pid"]
-                if (
-                    type(pid) is not int
-                    or pid <= 1
-                    or type(actual["started_ns"]) is not int
-                    or actual["token"] != token
-                ):
-                    raise ValueError("descendant startup identity differs from its actual owned invocation")
-                state = native_state(pid)
-                if state is not None and not state.startswith("Z"):
-                    live.append(pid)
-                    return
-            except (FileNotFoundError, json.JSONDecodeError):
-                pass
-            except (OSError, ValueError, subprocess.TimeoutExpired) as error:
-                errors.append(type(error).__name__)
-                return
-            stop.wait(0.02)
-
-    monitor = threading.Thread(target=observe_actual_startup)
-    monitor.start()
-    started = time.monotonic()
-    try:
+    with observe_descendant(startup, token, whole_timeout_seconds):
+        started = time.monotonic()
         bundle = _produce_control(root, root / "output/readiness/deadline", timeout_seconds=whole_timeout_seconds)
-        stop.set()
-        monitor.join(timeout=7)
-        assert not monitor.is_alive() and not errors
-        assert bundle["exit_code"] == 124
-        assert time.monotonic() - started < whole_timeout_seconds + 15
-        assert reached.exists(), "deadline exhausted before actual import; descendant cleanup remains unproven"
-        assert reached.read_text() == "actual collected source imported"
-        assert live, "native observation must prove the genuine detached descendant was alive before timeout"
-        state = native_state(live[0])
-        assert state is None or state.startswith("Z"), "actual detached child remains executable"
-        assert not escaped.exists()
-        with pytest.raises(ValueError):
-            read_root_census(SnapshotReader(root), bundle, policy)
-    finally:
-        stop.set()
-        monitor.join(timeout=7)
-        # On a failed cleanup assertion, kill only the still-owned controlled child.
-        if startup.exists():
-            actual = json.loads(startup.read_bytes())
-            if actual.get("token") == token and type(actual.get("pid")) is int:
-                pid = actual["pid"]
-                state = native_state(pid)
-                if state is not None and not state.startswith("Z"):
-                    try:
-                        os.kill(pid, signal.SIGKILL)
-                    except ProcessLookupError:
-                        pass
+    assert bundle["exit_code"] == 124
+    assert time.monotonic() - started < whole_timeout_seconds + 15
+    assert reached.exists(), "deadline exhausted before actual import; descendant cleanup remains unproven"
+    assert reached.read_text() == "actual collected source imported"
+    assert not escaped.exists()
+    with pytest.raises(ValueError):
+        read_root_census(SnapshotReader(root), bundle, policy)

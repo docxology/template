@@ -6,6 +6,7 @@ import math
 from typing import Any
 
 from infrastructure.reporting.native_format_content_contracts import SemanticContentContract, text_tokens
+from infrastructure.reporting.native_format_html_task_controls import TASK_SCRIPT
 
 
 from infrastructure.reporting.native_format_html_table_witness import TABLE_ATTRIBUTE_SCRIPT
@@ -25,14 +26,17 @@ STRUCTURE_SCRIPT = r"""
   rows:[...t.rows].map(r=>({section:r.parentElement.tagName.toLowerCase(),box:finiteBox(r),
    cells:[...r.cells].map(c=>({...elementState(c),header:c.tagName==='TH',
     row_span:c.rowSpan,col_span:c.colSpan,text_indices:textIndices(c)}))}))}));
+ const noteLink=a=>({...elementState(a),id:a.id,target:a.getAttribute('href'),text:a.textContent,
+   keyboard:a.tabIndex===0&&!a.closest('[inert],[hidden],[aria-hidden="true" i],[aria-disabled="true" i]')&&
+    getComputedStyle(a).pointerEvents!=='none'&&!a.hasAttribute('target')&&!a.hasAttribute('download'),
+   text_indices:textIndices(a),font_px:parseFloat(getComputedStyle(a).fontSize)});
  const footnotes=[...document.querySelectorAll('section.footnotes li[id],.footnotes li[id],li[role="doc-endnote"][id]')]
   .map(n=>({...elementState(n),id:n.id,text_indices:textIndices(n),
-   backlinks:[...n.querySelectorAll('a.footnote-back,a[role="doc-backlink"]')].map(a=>a.getAttribute('href'))}));
- const footnote_refs=[...document.querySelectorAll('a.footnote-ref,a[role="doc-noteref"]')]
-  .map(a=>({...elementState(a),id:a.id,target:a.getAttribute('href'),font_px:parseFloat(getComputedStyle(a).fontSize)}));
+   backlinks:[...n.querySelectorAll('a.footnote-back,a[role="doc-backlink"]')].map(noteLink)}));
+ const footnote_refs=[...document.querySelectorAll('a.footnote-ref,a[role="doc-noteref"]')].map(noteLink);
 """
 
-STRUCTURE_SCRIPT += TABLE_ATTRIBUTE_SCRIPT
+STRUCTURE_SCRIPT += TABLE_ATTRIBUTE_SCRIPT + TASK_SCRIPT
 
 
 def _match_blocks(rows: list[dict[str, Any]], indices: list[int], blocks: list[dict[str, Any]]) -> set[int] | None:
@@ -198,21 +202,77 @@ def inspect_browser_structure(dom: dict[str, Any], contract: SemanticContentCont
             }
         )
     refs = dom.get("footnote_refs", [])
-    if len(notes) != len(contract.footnote_sources) or len(refs) != len(contract.footnote_sources):
+    split = contract.artifact_id.startswith("section:") and contract.artifact_id.endswith(":html")
+    if len(notes) != (0 if split else len(contract.footnote_sources)) or len(refs) != len(contract.footnote_sources):
         findings.append({"code": "html.footnote.source"})
     note_observations = []
+    for source, reference in zip(contract.footnote_sources, refs):
+        identity = source["source_id"]
+        number = source.get("edition_ordinal") if split else source["ordinal"]
+        if type(number) is not int or number < 1:
+            raise ValueError("Footnote reference has no original positive ordinal")
+        findings.extend(_box_findings(reference, dom, "footnote", identity))
+        if (
+            reference["id"] != f"fnref{number}"
+            or reference["target"] != ("index.html" if split else "") + f"#fn{number}"
+            or reference["text"] != str(number)
+            or reference["keyboard"] is not True
+        ):
+            findings.append({"code": "html.footnote.target", "source_id": identity})
+        indices = reference["text_indices"]
+        if len(indices) != 1 or type(indices[0]) is not int or not 0 <= indices[0] < len(rows):
+            raise ValueError("Footnote reference omitted its native text position")
+        required.update(indices)
+        if split:
+            edition = contract.section_edition_sha256
+            if not edition or source.get("index_edition_sha256") != edition:
+                raise ValueError("Split footnote has no physical combined edition")
+            note_observations.append(
+                {
+                    "source_id": identity,
+                    "ordinal": number,
+                    "index_edition_sha256": contract.section_edition_sha256,
+                    "reference_id": reference["id"],
+                    "target": reference["target"],
+                    "box_px": reference["box"],
+                    "text_indices": indices,
+                }
+            )
+    if split:
+        notes = []
     for source, note, reference in zip(contract.footnote_sources, notes, refs):
         identity = source["source_id"]
         findings.extend(_box_findings(note, dom, "footnote", identity))
-        findings.extend(_box_findings(reference, dom, "footnote", identity))
-        if reference.get("target") != f"#{note.get('id')}" or f"#{reference.get('id')}" not in note.get(
-            "backlinks", []
-        ):
-            findings.append({"code": "html.footnote.target", "source_id": identity})
         indices = note["text_indices"]
         if not isinstance(indices, list) or any(not isinstance(i, int) or i < 0 or i >= len(rows) for i in indices):
             raise ValueError("browser note text indices escape actual census")
-        matched = _match_blocks(rows, indices, source["blocks"])
+        backlinks = note["backlinks"]
+        body = indices
+        if note["id"] != f"fn{source['ordinal']}" or len(backlinks) != 1:
+            findings.append({"code": "html.footnote.target", "source_id": identity})
+        else:
+            link = backlinks[0]
+            findings.extend(_box_findings(link, dom, "footnote", identity))
+            # Pandoc's standalone controls retain its return arrow. The
+            # publication writer provides a visible numbered return label.
+            label = (
+                f"Back to reference {source['ordinal']}"
+                if contract.artifact_id == "manuscript:html"
+                else "\u21a9\ufe0e"
+            )
+            if (
+                link["target"] != f"#{reference['id']}"
+                or link["keyboard"] is not True
+                or link["text"] != label
+                or not indices
+                or link["text_indices"] != indices[-1:]
+                or rows[indices[-1]]["text"] != label
+            ):
+                findings.append({"code": "html.footnote.backlink", "source_id": identity})
+            else:
+                required.add(indices[-1])
+                body = indices[:-1]
+        matched = _match_blocks(rows, body, source["blocks"])
         if matched is None:
             findings.append({"code": "html.footnote.content", "source_id": identity})
         else:

@@ -13,6 +13,7 @@ from typing import Any
 from infrastructure.core.execution_boundary import build_bounded_env
 from infrastructure.core.execution_policy import apply_execution_policy
 from infrastructure.core.files.secure_write import atomic_write_text_confined
+from infrastructure.core.testing.ci_module_durations import load_module_durations
 from infrastructure.project.public_acceptance_evidence import bootstrap_command, cell_environment, evidence_directory
 from infrastructure.project.public_root_case_admission import (
     PINNED_MODEL_ENVIRONMENT_KEY,
@@ -20,15 +21,21 @@ from infrastructure.project.public_root_case_admission import (
     admit_plan,
 )
 from infrastructure.project.public_root_case_units import RootCaseUnit, admitted_units
-from infrastructure.project.public_root_case_contract import _artifact, _json, _root_identity
+from infrastructure.project.public_root_case_contract import ROOT_MAX_BUDGET_SECONDS, _artifact, _json, _root_identity
 from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot, SnapshotReader
 
-LAUNCH_SCHEMA = "template-root-lane-launch-v2"
+LAUNCH_SCHEMA = "template-root-lane-launch-v3"
 COORDINATOR_SCHEMA = "template-root-lane-coordinator-v2"
 COORDINATOR_PROCESS_SCHEMA = "template-root-lane-coordinator-process-v2"
 CHUNK_SCHEMA = "template-root-lane-chunk-v2"
 LANE_SCHEMA = "template-root-lane-result-v3"
 PROCESS_SCHEMA = "template-root-lane-native-process-v3"
+ROOT_DURATIONS = Path("infrastructure/config/root-module-durations.json")
+CORE_WORKERS = 4
+# Planning estimates only. Neither the actual lane clock nor case timers derive
+# from these weights. The lightest thousand-case batches took roughly 4–6 min.
+CORE_CHUNK_SECONDS = 15 * 60
+ESTIMATED_CASE_SECONDS = 0.3
 
 
 def write(root: Path, path: Path, payload: object, identity: list[int]) -> dict[str, str]:
@@ -52,45 +59,93 @@ def selection(admitted: RootCaseAdmission, unit_id: str) -> RootCaseUnit:
     return selected
 
 
-def _partitions(unit: RootCaseUnit) -> tuple[int, tuple[tuple[str, ...], ...]]:
-    """Return a supervisor limit and order-preserving, independently replayable chunks."""
+def _external_chunks(nodes: tuple[str, ...], root: Path | None) -> tuple[tuple[str, ...], ...]:
+    """Balance two waves of external fixtures without reordering the census."""
+    size = min(100, (len(nodes) + 3) // 4)
+    durations = load_module_durations(root, ROOT_DURATIONS) if root is not None else {}
+    modules = [(path, tuple(cases)) for path, cases in groupby(nodes, key=lambda node: node.partition("::")[0])]
+    names = {path for path, _ in modules}
+    if len(names) != len(modules) or not names <= durations.keys():
+        return tuple(nodes[i : i + size] for i in range(0, len(nodes), size))
+
+    target = sum(durations[path] / 4 for path, _ in modules)
+    if not 0 < target < float("inf"):
+        raise ValueError("Root external fixture scheduling requires a finite positive duration")
+    chunks: list[tuple[str, ...]] = []
+    current: tuple[str, ...] = ()
+    cost = 0.0
+    for path, module in modules:
+        # Split a dominant module into similarly sized pieces. Pack light
+        # neighboring modules together to avoid extra full pytest startups.
+        count = min(len(module), max(1, round(durations[path] / target)))
+        width = min(100, (len(module) + count - 1) // count)
+        for offset in range(0, len(module), width):
+            piece = module[offset : offset + width]
+            weight = durations[path] * len(piece) / len(module)
+            if current and (cost + weight > target or len(current) + len(piece) > 100):
+                chunks.append(current)
+                current, cost = (), 0.0
+            current += piece
+            cost += weight
+    return (*chunks, current)
+
+
+def chunk_plan(
+    unit: RootCaseUnit, *, root: Path | None = None, core_worker_limit: int = CORE_WORKERS
+) -> tuple[int, tuple[tuple[str, ...], ...]]:
+    """Resolve the same ordered, source-bound chunks on the worker and reader.
+
+    Root observations take precedence. Use existing CI estimates for modules
+    that the interrupted Root runs never reached. Estimates affect only
+    chunk boundaries. They never select a case or set a deadline.
+    """
+    if type(core_worker_limit) is not int or not 1 <= core_worker_limit <= CORE_WORKERS:
+        raise ValueError("Root core worker limit is outside its source-owned bound")
     nodes = unit.nodeids
     if not nodes or len(set(nodes)) != len(nodes):
         raise ValueError("Root lane execution requires a nonempty unique exact case set")
     if unit.lane == "core":
         size = 1000
         if len(nodes) > size:
+            seconds: dict[str, float] = {}
+            if root is not None:
+                seconds = load_module_durations(root)
+                seconds.update(load_module_durations(root, ROOT_DURATIONS))
             # Never overlap a module's fixtures with another copy of that module.
             # If the policy order interleaves modules or a module itself exceeds
             # the receipt ceiling, retain the original serial partition.
             seen: set[str] = set()
             chunks: list[tuple[str, ...]] = []
             current: list[str] = []
+            cost = 0.0
             for path, members in groupby(nodes, key=lambda node: node.partition("::")[0]):
                 module = tuple(members)
                 if not path.endswith(".py") or path in seen or len(module) > size:
                     break
                 seen.add(path)
-                if len(current) + len(module) > size:
+                weight = max(seconds.get(path, 0.0), len(module) * ESTIMATED_CASE_SECONDS)
+                if current and (len(current) + len(module) > size or cost + weight > CORE_CHUNK_SECONDS):
                     chunks.append(tuple(current))
                     current.clear()
+                    cost = 0.0
                 current.extend(module)
+                cost += weight
             else:
-                return 2, (*chunks, tuple(current))
+                chunks.append(tuple(current))
+                return min(core_worker_limit, len(chunks)), tuple(chunks)
     elif unit.lane == "external-fixture" and len(nodes) > 1:
-        size = min(100, (len(nodes) + 3) // 4)
-        return 2, tuple(nodes[i : i + size] for i in range(0, len(nodes), size))
+        return 2, _external_chunks(nodes, root)
     else:
         size = 100
     return 1, tuple(nodes[i : i + size] for i in range(0, len(nodes), size))
 
 
-def chunk_workers(unit: RootCaseUnit) -> int:
-    return _partitions(unit)[0]
+def chunk_workers(unit: RootCaseUnit, *, root: Path | None = None) -> int:
+    return chunk_plan(unit, root=root)[0]
 
 
-def groups(unit: RootCaseUnit) -> tuple[tuple[str, ...], ...]:
-    return _partitions(unit)[1]
+def groups(unit: RootCaseUnit, *, root: Path | None = None) -> tuple[tuple[str, ...], ...]:
+    return chunk_plan(unit, root=root)[1]
 
 
 def lane_command(
@@ -155,9 +210,8 @@ def environment(admission: RootCaseAdmission, lane_id: str, root: Path, director
     return prepared_model_environment(env)
 
 
-def admission(
-    reader: SnapshotReader, snapshot: ArtifactSnapshot, *, origin: Any = None
-) -> tuple[dict[str, Any], RootCaseAdmission]:
+def lane_spec(reader: SnapshotReader, snapshot: ArtifactSnapshot, *, origin: Any = None) -> dict[str, Any]:
+    """Check the launch shape, physical identity and location before reading its process."""
     spec = _json(snapshot)
     if (
         set(spec)
@@ -169,6 +223,7 @@ def admission(
             "nonce",
             "lane",
             "mode",
+            "core_worker_limit",
             "timeout_seconds",
             "test_timeout_seconds",
             "census_bundle_artifact",
@@ -183,8 +238,10 @@ def admission(
         or not isinstance(spec["mode"], str)
         or not isinstance(spec["lane"], str)
         or spec["mode"] not in {"core", "live"}
+        or type(spec["core_worker_limit"]) is not int
+        or not 1 <= spec["core_worker_limit"] <= CORE_WORKERS
         or any(
-            type(spec[key]) is not int or not 1 <= spec[key] <= 14400
+            type(spec[key]) is not int or not 1 <= spec[key] <= ROOT_MAX_BUDGET_SECONDS
             for key in ("timeout_seconds", "test_timeout_seconds")
         )
     ):
@@ -201,6 +258,13 @@ def admission(
     directory = evidence_directory(reader.root, reader.root / spec["directory"])
     if snapshot.path != directory / "lane-spec.json":
         raise ValueError("Root lane specification is outside its original run directory")
+    return spec
+
+
+def admission(
+    reader: SnapshotReader, snapshot: ArtifactSnapshot, *, origin: Any = None
+) -> tuple[dict[str, Any], RootCaseAdmission]:
+    spec = lane_spec(reader, snapshot, origin=origin)
     bundle = _json(_artifact(reader, spec["census_bundle_artifact"]))
     admitted = admit_plan(reader, bundle, origin=origin)
     selection(admitted, spec["lane"])

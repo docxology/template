@@ -258,7 +258,6 @@
     div.csl-indent {
       margin-left: 2em;
     }  </style>
-  
   <script data-template-mathjax-config>
 window.MathJax = window.MathJax || {};
 window.MathJax.chtml = Object.assign({}, window.MathJax.chtml, {
@@ -385,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -438,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -465,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -536,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -571,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -613,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -628,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -648,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -658,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -680,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -759,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -782,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -826,137 +844,51 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="18" id="sec:part_III_frontiers"><span
-class="header-section-number">18</span> Frontiers and Open Problems</h1>
+<h1 data-number="18" id="sec:part_III_frontiers"><span class="header-section-number">18</span> Frontiers and Open Problems</h1>
 <figure id="fig:part_III_frontiers">
-<a class="figure-full-size-link" href="../figures/part_III_frontiers.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 12, Dimensionless static response curves illustrate how shape"><img src="../figures/part_III_frontiers.png"
-style="width:90.0%"
-alt="Three response curves share the same output scale and midpoint but have different slopes near the midpoint; equal normalized range does not make the relationships identical." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 12: Dimensionless static response
-curves illustrate how shape and scale are distinct choices.</figcaption>
+<a class="figure-full-size-link" href="../figures/part_III_frontiers.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 12, Dimensionless static response curves illustrate how shape"><img src="../figures/part_III_frontiers.png" style="width:90.0%" alt="Three response curves share the same output scale and midpoint but have different slopes near the midpoint; equal normalized range does not make the relationships identical." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 12: Dimensionless static response curves illustrate how shape and scale are distinct choices.</figcaption>
 </figure>
 <!-- alt: Three response curves share the same output scale and midpoint but have different slopes near the midpoint; equal normalized range does not make the relationships identical. -->
 <!-- chapter-metadata-badge -->
 <blockquote>
-<p>Guided study · Prerequisites: basic arithmetic and the preceding
-unit’s vocabulary</p>
+<p>Guided study · Prerequisites: basic arithmetic and the preceding unit’s vocabulary</p>
 </blockquote>
 <!-- curriculum-scaffold-start -->
-<h3 data-number="18.0.1" id="study-blueprint-11"><span
-class="header-section-number">18.0.1</span> Study Blueprint</h3>
+<h3 data-number="18.0.1" id="study-blueprint-11"><span class="header-section-number">18.0.1</span> Study Blueprint</h3>
 <ul>
-<li><strong>Big idea:</strong> An open problem becomes productive when
-its uncertainty is turned into a discriminating observation or a
-falsifiable computation.</li>
-<li><strong>Core concepts:</strong> <a
-href="manuscript__glossary.html#gl:model"><strong>model</strong></a>, <a
-href="manuscript__glossary.html#gl:observable"><strong>observable</strong></a>, <a
-href="manuscript__glossary.html#gl:boundary"><strong>boundary</strong></a>, <a
-href="manuscript__glossary.html#gl:emergence"><strong>emergence</strong></a>.</li>
-<li><strong>Quantitative lens:</strong> eq. <a
-href="#eq:part_III_frontiers_model">13</a>.</li>
-<li><strong>Data skill:</strong> Write a claim, a discriminating check
-and an explicit boundary around the result.</li>
-<li><strong>Common misconception to repair:</strong> Reproducible
-execution is valuable evidence about a procedure, but it is not proof of
-scientific truth.</li>
-<li><strong>Primary lab:</strong> sec. <a
-href="part_III__lab_frontiers~713e91a7488b8fb446eecf05544f6f5973449350daaa377df6a46273c1c6df87.html#sec:lab_part_III_frontiers">30</a>.</li>
-<li><strong>Question bank:</strong> sec. <a
-href="part_III__q_frontiers~ffb4d4a05c3bfe9c13ab9cf42550b207a4888f155f296df95bbce024e8aa28de.html#sec:q_part_III_frontiers">42</a>.</li>
-<li><strong>Bridge to computation:</strong>
-<code>textbook.models.normalize_unit_interval</code>.
-<!-- curriculum-scaffold-end --></li>
+<li><strong>Big idea:</strong> An open problem becomes productive when its uncertainty is turned into a discriminating observation or a falsifiable computation.</li>
+<li><strong>Core concepts:</strong> <a href="manuscript__glossary.html#gl:model"><strong>model</strong></a>, <a href="manuscript__glossary.html#gl:observable"><strong>observable</strong></a>, <a href="manuscript__glossary.html#gl:boundary"><strong>boundary</strong></a>, <a href="manuscript__glossary.html#gl:emergence"><strong>emergence</strong></a>.</li>
+<li><strong>Quantitative lens:</strong> eq. <a href="#eq:part_III_frontiers_model">13</a>.</li>
+<li><strong>Data skill:</strong> Write a claim, a discriminating check and an explicit boundary around the result.</li>
+<li><strong>Common misconception to repair:</strong> Reproducible execution is valuable evidence about a procedure, but it is not proof of scientific truth.</li>
+<li><strong>Primary lab:</strong> sec. <a href="part_III__lab_frontiers~713e91a7488b8fb446eecf05544f6f5973449350daaa377df6a46273c1c6df87.html#sec:lab_part_III_frontiers">30</a>.</li>
+<li><strong>Question bank:</strong> sec. <a href="part_III__q_frontiers~ffb4d4a05c3bfe9c13ab9cf42550b207a4888f155f296df95bbce024e8aa28de.html#sec:q_part_III_frontiers">42</a>.</li>
+<li><strong>Bridge to computation:</strong> <code>textbook.models.normalize_unit_interval</code>. <!-- curriculum-scaffold-end --></li>
 </ul>
-<h2 data-number="18.1" id="learning-objectives-11"><span
-class="header-section-number">18.1</span> Learning Objectives</h2>
+<h2 data-number="18.1" id="learning-objectives-11"><span class="header-section-number">18.1</span> Learning Objectives</h2>
 <ol type="1">
 <li>Distinguish a computation limit from a scientific evidence gap.</li>
 <li>Design a small negative control for an ambitious claim.</li>
-<li>Describe reproducibility, reuse and validity as separate
-properties.</li>
+<li>Describe reproducibility, reuse and validity as separate properties.</li>
 </ol>
 <blockquote>
-<p><strong>Opening example.</strong> A team can regenerate every figure,
-yet two rival explanations still fit the data. Another team has a
-plausible theory but cannot reconstruct which input produced its graph.
-The first faces an evidence gap; the second faces a custody gap. Calling
-both problems “more research needed” conceals the different next actions
-that could resolve them.</p>
+<p><strong>Opening example.</strong> A team can regenerate every figure, yet two rival explanations still fit the data. Another team has a plausible theory but cannot reconstruct which input produced its graph. The first faces an evidence gap; the second faces a custody gap. Calling both problems “more research needed” conceals the different next actions that could resolve them.</p>
 </blockquote>
-<h2 data-number="18.2" id="classify-the-uncertainty"><span
-class="header-section-number">18.2</span> Classify the uncertainty</h2>
-<p>Some uncertainty concerns arithmetic or implementation: does the code
-return the expected result on a known case? Some concerns model
-adequacy: do the observations distinguish this explanation from another?
-Some concerns custody: can an output be traced to exact inputs and
-transformations? Some concerns generalization: would the relationship
-persist in another setting? These gaps need different checks. Begin an
-open-problem note by naming the gap, then state the evidence that would
-reduce it. A large experiment or elaborate software system is not
-automatically the smallest useful next step.</p>
-<h2 data-number="18.3" id="negative-controls-constrain-a-claim"><span
-class="header-section-number">18.3</span> Negative controls constrain a
-claim</h2>
-<p>An ambitious claim needs a case that would expose its failure. A
-procedure claiming to preserve all meaningful differences during
-normalization should be challenged with two collections that differ only
-by scale: their normalized outputs coincide. That simple counterexample
-reveals exactly what the procedure does not preserve. It does not make
-normalization useless; it narrows its appropriate claim. A negative
-control is strongest when it fails for the reason relevant to the claim
-rather than through an unrelated missing file or a unavailable tool.</p>
-<h2 data-number="18.4"
-id="computational-limits-need-precise-statements"><span
-class="header-section-number">18.4</span> Computational limits need
-precise statements</h2>
-<p>Terminating on several tested inputs establishes behavior on those
-inputs, not termination for every possible input. Turing’s primary
-computability paper <span class="citation"
-data-cites="turing1937computable">(<a href="index.html#ref-turing1937computable"
-role="doc-biblioref">Turing 1937</a>)</span> is further reading on
-formal limits of computation. This book does not infer an impossibility
-theorem from a timed-out program. A finite deadline provides a practical
-execution boundary and an observable failure result. State that boundary
-and preserve its receipt instead of turning timeout into a successful
-numeric answer or a general theoretical conclusion.</p>
-<h2 data-number="18.5" id="reproducibility-and-reuse"><span
-class="header-section-number">18.5</span> Reproducibility and reuse</h2>
-<p>Reproducing a calculation means preserving enough of the procedure
-and inputs to obtain it again under a declared environment. Reuse adds
-interpretation: someone must understand the quantities, conventions,
-scope and licensing. FAIR guidance <span class="citation"
-data-cites="wilkinson2016fair">(<a href="index.html#ref-wilkinson2016fair"
-role="doc-biblioref"><span class="nocase">Wilkinson et al.</span>
-2016</a>)</span> describes principles for data stewardship, including
-metadata and access conditions. It does not require exposing private
-records merely to make a demonstration look open. Use shareable
-instructional fixtures and describe the boundary around confidential
-material. A readable record can be reproducible while an unsupported
-causal interpretation remains unsupported.</p>
-<h2 data-number="18.6" id="turn-a-frontier-into-a-next-action"><span
-class="header-section-number">18.6</span> Turn a frontier into a next
-action</h2>
-<p>For each open problem, record a producer, expected artifact, consumer
-and negative control. In the normalization case, the producer is the
-tested helper, the artifact is the transformed collection and its
-bounds, the consumer is a comparison, and the control is a scale-shifted
-collection. In a model comparison, the next artifact may be a new
-measurement rather than more code. Robustness practices discussed by
-Taschuk and Wilson <span class="citation"
-data-cites="taschuk2017ten">(<a href="index.html#ref-taschuk2017ten"
-role="doc-biblioref">Taschuk and Wilson 2017</a>)</span> help make
-procedures portable, but they do not decide which observations answer a
-scientific question. That decision remains part of the authored research
-plan.</p>
-<h2 data-number="18.7" id="a-worked-formalism-9"><span
-class="header-section-number">18.7</span> A Worked Formalism</h2>
-<p><span id="eq:part_III_frontiers_model"><span class="math display">\[
-z_i=\frac{x_i-\min_j x_j}{\max_j x_j-\min_j x_j}
-\qquad{(13)}\]</span></span></p>
+<h2 data-number="18.2" id="classify-the-uncertainty"><span class="header-section-number">18.2</span> Classify the uncertainty</h2>
+<p>Some uncertainty concerns arithmetic or implementation: does the code return the expected result on a known case? Some concerns model adequacy: do the observations distinguish this explanation from another? Some concerns custody: can an output be traced to exact inputs and transformations? Some concerns generalization: would the relationship persist in another setting? These gaps need different checks. Begin an open-problem note by naming the gap, then state the evidence that would reduce it. A large experiment or elaborate software system is not automatically the smallest useful next step.</p>
+<h2 data-number="18.3" id="negative-controls-constrain-a-claim"><span class="header-section-number">18.3</span> Negative controls constrain a claim</h2>
+<p>An ambitious claim needs a case that would expose its failure. A procedure claiming to preserve all meaningful differences during normalization should be challenged with two collections that differ only by scale: their normalized outputs coincide. That simple counterexample reveals exactly what the procedure does not preserve. It does not make normalization useless; it narrows its appropriate claim. A negative control is strongest when it fails for the reason relevant to the claim rather than through an unrelated missing file or a unavailable tool.</p>
+<h2 data-number="18.4" id="computational-limits-need-precise-statements"><span class="header-section-number">18.4</span> Computational limits need precise statements</h2>
+<p>Terminating on several tested inputs establishes behavior on those inputs, not termination for every possible input. Turing’s primary computability paper <span class="citation" data-cites="turing1937computable">(<a href="index.html#ref-turing1937computable" role="doc-biblioref">Turing 1937</a>)</span> is further reading on formal limits of computation. This book does not infer an impossibility theorem from a timed-out program. A finite deadline provides a practical execution boundary and an observable failure result. State that boundary and preserve its receipt instead of turning timeout into a successful numeric answer or a general theoretical conclusion.</p>
+<h2 data-number="18.5" id="reproducibility-and-reuse"><span class="header-section-number">18.5</span> Reproducibility and reuse</h2>
+<p>Reproducing a calculation means preserving enough of the procedure and inputs to obtain it again under a declared environment. Reuse adds interpretation: someone must understand the quantities, conventions, scope and licensing. FAIR guidance <span class="citation" data-cites="wilkinson2016fair">(<a href="index.html#ref-wilkinson2016fair" role="doc-biblioref"><span class="nocase">Wilkinson et al.</span> 2016</a>)</span> describes principles for data stewardship, including metadata and access conditions. It does not require exposing private records merely to make a demonstration look open. Use shareable instructional fixtures and describe the boundary around confidential material. A readable record can be reproducible while an unsupported causal interpretation remains unsupported.</p>
+<h2 data-number="18.6" id="turn-a-frontier-into-a-next-action"><span class="header-section-number">18.6</span> Turn a frontier into a next action</h2>
+<p>For each open problem, record a producer, expected artifact, consumer and negative control. In the normalization case, the producer is the tested helper, the artifact is the transformed collection and its bounds, the consumer is a comparison, and the control is a scale-shifted collection. In a model comparison, the next artifact may be a new measurement rather than more code. Robustness practices discussed by Taschuk and Wilson <span class="citation" data-cites="taschuk2017ten">(<a href="index.html#ref-taschuk2017ten" role="doc-biblioref">Taschuk and Wilson 2017</a>)</span> help make procedures portable, but they do not decide which observations answer a scientific question. That decision remains part of the authored research plan.</p>
+<h2 data-number="18.7" id="a-worked-formalism-9"><span class="header-section-number">18.7</span> A Worked Formalism</h2>
+<p><span id="eq:part_III_frontiers_model"><span class="math display">\[ z_i=\frac{x_i-\min_j x_j}{\max_j x_j-\min_j x_j} \qquad{(13)}\]</span></span></p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable table: Table 12: Quantities and conventions for this chapter’s worked example."><table id="tbl:part_III_frontiers_parameters" data-responsive-table="true">
-<caption>Table 12: Quantities and conventions for this chapter’s worked
-example.</caption>
+<caption>Table 12: Quantities and conventions for this chapter’s worked example.</caption>
 <thead>
 <tr>
 <th>Symbol</th>
@@ -982,81 +914,32 @@ example.</caption>
 </tr>
 </tbody>
 </table></div>
-<p>The reference range is twenty. Subtracting ten from the three
-observations gives zero, ten and twenty, and division by the range gives
-zero, one half and one. A constant collection has no nonzero range, so
-the tested function explicitly returns zeros. That convention prevents
-division by zero; it does not manufacture variation or an interpretable
-physical distance.</p>
-<div class="sourceCode" id="cb12"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<p>The reference range is twenty. Subtracting ten from the three observations gives zero, ten and twenty, and division by the range gives zero, one half and one. A constant collection has no nonzero range, so the tested function explicitly returns zeros. That convention prevents division by zero; it does not manufacture variation or an interpretable physical distance.</p>
+<div class="sourceCode" id="cb12"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
 <span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> textbook.models <span class="im">import</span> normalize_unit_interval</span>
 <span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>z <span class="op">=</span> normalize_unit_interval([<span class="fl">10.0</span>, <span class="fl">20.0</span>, <span class="fl">30.0</span>])</span>
 <span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> np.allclose(z, [<span class="fl">0.0</span>, <span class="fl">0.5</span>, <span class="fl">1.0</span>])</span>
 <span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> np.allclose(normalize_unit_interval([<span class="fl">7.0</span>, <span class="fl">7.0</span>]), [<span class="fl">0.0</span>, <span class="fl">0.0</span>])</span>
 <span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(z)</span></code></pre></div>
-<p>The equation is evaluated by the tested
-<code>textbook.models.normalize_unit_interval</code>. The assertions
-above are independent expectations for this designed example; the
-displayed figure in fig. <a href="#fig:part_III_frontiers">12</a> is a
-deterministic illustration with its own explicitly stated inputs, not
-evidence collected from the opening scenario.</p>
-<h2 data-number="18.8" id="assumptions-and-limits-9"><span
-class="header-section-number">18.8</span> Assumptions and Limits</h2>
-<p>Scaling changes representation, not the evidence that generated it.
-Bounds estimated from one dataset must not be silently recalculated when
-comparing it with another. The function normalizes one supplied
-collection; fitting bounds on training data and applying them to future
-data requires a separately declared transformation. A visually neat
-scale can conceal these differences unless original units and bounds are
-retained.</p>
+<p>The equation is evaluated by the tested <code>textbook.models.normalize_unit_interval</code>. The assertions above are independent expectations for this designed example; the displayed figure in fig. <a href="#fig:part_III_frontiers">12</a> is a deterministic illustration with its own explicitly stated inputs, not evidence collected from the opening scenario.</p>
+<h2 data-number="18.8" id="assumptions-and-limits-9"><span class="header-section-number">18.8</span> Assumptions and Limits</h2>
+<p>Scaling changes representation, not the evidence that generated it. Bounds estimated from one dataset must not be silently recalculated when comparing it with another. The function normalizes one supplied collection; fitting bounds on training data and applying them to future data requires a separately declared transformation. A visually neat scale can conceal these differences unless original units and bounds are retained.</p>
 <figure>
-<a class="figure-full-size-link" href="../figures/mermaid_inline/web/inline_mermaid_0012_cfd4b27bda2f.png" target="_blank" rel="noopener" aria-label="Open full-size figure, Mermaid diagram"><img
-src="../figures/mermaid_inline/web/inline_mermaid_0012_cfd4b27bda2f.png"
-style="max-height: 4.2in; height: auto; object-fit: contain;;width:82.0%"
-data-template-max-height="4.2in" alt="Mermaid diagram" /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<a class="figure-full-size-link" href="../figures/mermaid_inline/web/inline_mermaid_0012_cfd4b27bda2f.png" target="_blank" rel="noopener" aria-label="Open full-size figure, Mermaid diagram"><img src="../figures/mermaid_inline/web/inline_mermaid_0012_cfd4b27bda2f.png" style="max-height: 4.2in; height: auto; object-fit: contain;;width:82.0%" data-template-max-height="4.2in" alt="Mermaid diagram" /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
 <figcaption>Mermaid diagram</figcaption>
 </figure>
-<p>This diagram records the direction of a modeling workflow. An arrow
-names a relationship to specify; it does not add an unimplemented
-physical mechanism. Keep the original prediction when making the
-recorded revision.</p>
-<h2 data-number="18.9" id="summary-11"><span
-class="header-section-number">18.9</span> Summary</h2>
-<p>An open problem becomes productive when its uncertainty is turned
-into a discriminating observation or a falsifiable computation. The
-worked example makes a narrow quantitative claim that can be checked
-with exact inputs and a tested function. Reproducible execution is
-valuable evidence about a procedure, but it is not proof of scientific
-truth. State the assumptions, preserve the observation record and choose
-a comparison that can distinguish an arithmetic error from an inadequate
-model. Those habits make a result inspectable without expanding what its
-evidence establishes.</p>
-<h2 data-number="18.10" id="key-terms-11"><span
-class="header-section-number">18.10</span> Key Terms</h2>
-<p><a href="manuscript__glossary.html#gl:model"><strong>model</strong></a>, <a
-href="manuscript__glossary.html#gl:observable"><strong>observable</strong></a>, <a
-href="manuscript__glossary.html#gl:boundary"><strong>boundary</strong></a>, <a
-href="manuscript__glossary.html#gl:emergence"><strong>emergence</strong></a>.</p>
-<h2 data-number="18.11" id="further-reading-11"><span
-class="header-section-number">18.11</span> Further Reading</h2>
-<p>Turing <span class="citation" data-cites="turing1937computable">(<a
-href="index.html#ref-turing1937computable" role="doc-biblioref">Turing
-1937</a>)</span> addresses formal computability; Taschuk and Wilson
-<span class="citation" data-cites="taschuk2017ten">(<a
-href="index.html#ref-taschuk2017ten" role="doc-biblioref">Taschuk and Wilson
-2017</a>)</span> address practical software robustness. Keep those proof
-boundaries distinct.</p>
-<h2 data-number="18.12" id="practice-11"><span
-class="header-section-number">18.12</span> Practice</h2>
+<p>This diagram records the direction of a modeling workflow. An arrow names a relationship to specify; it does not add an unimplemented physical mechanism. Keep the original prediction when making the recorded revision.</p>
+<h2 data-number="18.9" id="summary-11"><span class="header-section-number">18.9</span> Summary</h2>
+<p>An open problem becomes productive when its uncertainty is turned into a discriminating observation or a falsifiable computation. The worked example makes a narrow quantitative claim that can be checked with exact inputs and a tested function. Reproducible execution is valuable evidence about a procedure, but it is not proof of scientific truth. State the assumptions, preserve the observation record and choose a comparison that can distinguish an arithmetic error from an inadequate model. Those habits make a result inspectable without expanding what its evidence establishes.</p>
+<h2 data-number="18.10" id="key-terms-11"><span class="header-section-number">18.10</span> Key Terms</h2>
+<p><a href="manuscript__glossary.html#gl:model"><strong>model</strong></a>, <a href="manuscript__glossary.html#gl:observable"><strong>observable</strong></a>, <a href="manuscript__glossary.html#gl:boundary"><strong>boundary</strong></a>, <a href="manuscript__glossary.html#gl:emergence"><strong>emergence</strong></a>.</p>
+<h2 data-number="18.11" id="further-reading-11"><span class="header-section-number">18.11</span> Further Reading</h2>
+<p>Turing <span class="citation" data-cites="turing1937computable">(<a href="index.html#ref-turing1937computable" role="doc-biblioref">Turing 1937</a>)</span> addresses formal computability; Taschuk and Wilson <span class="citation" data-cites="taschuk2017ten">(<a href="index.html#ref-taschuk2017ten" role="doc-biblioref">Taschuk and Wilson 2017</a>)</span> address practical software robustness. Keep those proof boundaries distinct.</p>
+<h2 data-number="18.12" id="practice-11"><span class="header-section-number">18.12</span> Practice</h2>
 <ul>
-<li><strong>Lab:</strong> sec. <a
-href="part_III__lab_frontiers~713e91a7488b8fb446eecf05544f6f5973449350daaa377df6a46273c1c6df87.html#sec:lab_part_III_frontiers">30</a> — execute the worked
-computation and its boundary control.</li>
-<li><strong>Question bank:</strong> sec. <a
-href="part_III__q_frontiers~ffb4d4a05c3bfe9c13ab9cf42550b207a4888f155f296df95bbce024e8aa28de.html#sec:q_part_III_frontiers">42</a> — compare your reasoning with
-the supplied solutions.</li>
+<li><strong>Lab:</strong> sec. <a href="part_III__lab_frontiers~713e91a7488b8fb446eecf05544f6f5973449350daaa377df6a46273c1c6df87.html#sec:lab_part_III_frontiers">30</a> — execute the worked computation and its boundary control.</li>
+<li><strong>Question bank:</strong> sec. <a href="part_III__q_frontiers~ffb4d4a05c3bfe9c13ab9cf42550b207a4888f155f296df95bbce024e8aa28de.html#sec:q_part_III_frontiers">42</a> — compare your reasoning with the supplied solutions.</li>
 </ul>
 </main>
 </body>

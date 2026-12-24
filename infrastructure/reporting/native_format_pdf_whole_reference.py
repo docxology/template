@@ -37,6 +37,7 @@ from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
 from infrastructure.reporting.native_pdf_stream_bounds import preflight_pdf_streams
 from infrastructure.reporting.native_pdf_reference_figures import (
     freeze_pdf_reference_figures,
+    stage_pdf_reference_figures,
     verify_pdf_reference_figures,
 )
 from infrastructure.reporting.native_projection_contracts import ProjectionSourceUnsupported
@@ -107,15 +108,18 @@ def observe_pdf_whole_reference(
             __name__,
             observe_pdf_source_projection.__module__,
             instrument_source_math_positions.__module__,
+            "infrastructure.reporting.native_pdf_math_trace",
             inspect_pdf_reference_parity.__module__,
             scientific_math_from_ast.__module__,
             CitationRuntime.__module__,
             "infrastructure.reporting.native_pdf_whole_semantic_references",
+            "infrastructure.reporting.native_pdf_crossref_roles",
             "infrastructure.reporting.native_pdf_citations",
             "infrastructure.reporting.native_pdf_citation_replay",
             "infrastructure.reporting.native_scientific_reference_replay",
             "infrastructure.reporting.native_scientific_reference_reproduction",
             freeze_pdf_reference_figures.__module__,
+            "infrastructure.reporting.native_pdf_reference_cover",
             "infrastructure.reporting.native_format_scientific_pdf_observer",
         )
     ):
@@ -163,27 +167,35 @@ def observe_pdf_whole_reference(
         raise ValueError("complete-source reference AST differs from actual original source parsing")
     nodes = scientific_math_from_ast(ast_bytes)
     original_tex = SnapshotReader(root).read(projection["source_tex"]["path"]).content
-    instrumented, bindings, position_blockers = instrument_source_math_positions(original_tex.decode(), nodes)
-    # A frozen image permits a reference compile only. Keep the original
-    # projection requirement plus domain, occurrence and paint obligations.
+    instrumented, bindings, position_blockers = instrument_source_math_positions(
+        original_tex.decode(), nodes, ast_bytes=ast_bytes
+    )
+    # Freezing closes only the writer operand. The enclosing Source witness
+    # independently checks every image, raw occurrence and paint obligation.
     compile_gaps = projection["blockers"]
     figures: list[dict[str, str]] = []
+    cover = projection["cover_input"]
+    figure_guard = SnapshotReader(root)
     blockers = [*compile_gaps, *projection["custody_blockers"], *position_blockers]
     if source_scope is not None and compile_gaps == [FIGURE_INPUT_REQUIRED]:
         try:
             figures = freeze_pdf_reference_figures(
-                root, directory, source_scope, inputs, ast_bytes, original_tex.decode(), deadline=phase
+                root,
+                directory,
+                source_scope,
+                inputs,
+                ast_bytes,
+                original_tex.decode(),
+                deadline=phase,
+                cover=cover,
+                guard=figure_guard,
             )
         except ProjectionSourceUnsupported as error:
             blockers.append(str(error))
-        if figures:
+        else:
             compile_gaps = []
+            blockers.remove(FIGURE_INPUT_REQUIRED)
     raw = _raw_obligations(ast_bytes)
-    if raw:
-        blockers.append("original raw source nodes require independent per-node semantic/layout admission")
-    blockers.append(
-        "source/domain/hydrated provenance and portable original process replay require enclosing admission"
-    )
     if sdk_context is None:
         blockers.append("complete SDK source custody requires the enclosing authenticated native specification")
     common = {
@@ -216,7 +228,7 @@ def observe_pdf_whole_reference(
             "blockers": blockers + ["full BibTeX source reference requires declared bibliography inputs"],
             "elapsed_seconds": pdf_reference_elapsed(started, time.monotonic(), phase),
         }
-    references = {}
+    references: dict[str, dict[str, Any]] = {}
     native_inputs = {}
     environment = dict(env)
     for variable, name in (("TEXMFHOME", "texmfhome"), ("TEXMFCONFIG", "texmfconfig"), ("TEXMFVAR", "texmfvar")):
@@ -261,20 +273,42 @@ def observe_pdf_whole_reference(
         runtime = CitationRuntime(root, directory / label, env=environment, deadline=phase, run_id=run_id)
         for bibliography_path, content in inputs.bibliographies:
             runtime.freeze(Path(bibliography_path).name, content)
-        pdf, custody = compile_reference(runtime, tex)
+        compiled_tex = stage_pdf_reference_figures(runtime, inputs, tex, figures, figure_guard, cover=cover)
+        traced = bindings if label == "instrumented" else ()
+        pdf, custody = compile_reference(runtime, compiled_tex, source_ast=ast_bytes, math_bindings=traced)
         reader = SnapshotReader(root)
-        verify_pdf_reference_figures(figures, custody, directory, directory.relative_to(root), reader, deadline=phase)
+        graphic_artifacts = verify_pdf_reference_figures(
+            figures,
+            custody,
+            runtime.directory,
+            runtime.directory.relative_to(root),
+            reader,
+            deadline=phase,
+            cover=cover,
+        )
+        if not figure_guard.unchanged():
+            raise ValueError("whole PDF original or staged images changed across compilation")
+        if figures or cover is not None:
+            staged = reader.read((runtime.directory / "oracle.tex").relative_to(root).as_posix())
+            if staged.content != compiled_tex:
+                raise ValueError("whole PDF compiled TeX changed its private image operands")
         pdf_snapshot = reader.read((runtime.directory / "oracle.pdf").relative_to(root).as_posix())
         if pdf_snapshot.content != pdf:
             raise ValueError("complete-source compiled PDF changed before bounded raster admission")
+        compiled = {
+            "pdf": {"path": pdf_snapshot.relative, "sha256": pdf_snapshot.sha256},
+            "tex": _binding(root, runtime.directory / "oracle.tex"),
+            "aux": _binding(root, runtime.directory / "oracle.aux"),
+            "dependency_custody": custody,
+            "graphic_artifacts": graphic_artifacts,
+            "tool_artifacts": runtime.tools,
+        }
+        if traced:
+            compiled["math_trace_pdf"] = _binding(root, runtime.directory / "oracle.trace.pdf")
         try:
             preflight_pdf_streams(pdf, deadline=phase, max_objects=4_000_000)
         except ValueError as error:
-            references[label] = {
-                "pdf": {"path": pdf_snapshot.relative, "sha256": pdf_snapshot.sha256},
-                "dependency_custody": custody,
-                "tool_artifacts": runtime.tools,
-            }
+            references[label] = compiled
             return {
                 **common,
                 "references": references,
@@ -305,18 +339,24 @@ def observe_pdf_whole_reference(
             raise ValueError("complete-source raster inputs changed during inspection")
         native_inputs[label] = pdf, tuple(held)
         references[label] = {
-            "pdf": _binding(root, runtime.directory / "oracle.pdf"),
-            "tex": _binding(root, runtime.directory / "oracle.tex"),
-            "aux": _binding(root, runtime.directory / "oracle.aux"),
-            "dependency_custody": custody,
-            "tool_artifacts": runtime.tools,
+            **compiled,
             "raster_tool_artifact": raster["tool_artifacts"][0],
             "raster_tool_artifacts": raster["tool_artifacts"],
             "rasters": raster_bindings,
             "raster": raster,
         }
     positions = source_math_positions_from_aux((directory / "instrumented" / "oracle.aux").read_bytes(), bindings)
-    paint = source_math_paint_from_pdf(native_inputs["instrumented"][0], bindings, deadline=phase)
+    position_pdf = native_inputs["instrumented"][0]
+    trace_pdf = position_pdf
+    if bindings:
+        trace_binding = references["instrumented"]["math_trace_pdf"]
+        snapshot = SnapshotReader(root).read(trace_binding["path"])
+        if snapshot.sha256 != trace_binding["sha256"]:
+            raise ValueError("source math marked PDF changed before paint admission")
+        trace_pdf = snapshot.content
+    paint = source_math_paint_from_pdf(
+        trace_pdf, bindings, deadline=phase, position_pdf=position_pdf if bindings else None
+    )
     parity = inspect_pdf_reference_parity(
         native_inputs["instrumented"][0],
         native_inputs["uninstrumented"][0],

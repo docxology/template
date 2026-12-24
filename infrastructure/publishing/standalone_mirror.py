@@ -72,6 +72,9 @@ from infrastructure.publishing._standalone_git import (
     _git_destination_inventory as _git_destination_inventory,
 )
 from infrastructure.publishing._standalone_git import (
+    _git_destination_reads,
+)
+from infrastructure.publishing._standalone_git import (
     _git_environment as _git_environment,
 )
 from infrastructure.publishing._standalone_git import (
@@ -157,17 +160,34 @@ def _validate_destination_inventory(admitted: str, probe: str, inventory: list[s
         raise ValueError("Git rewrites the admitted publication destination; promotion refused")
 
 
-def _validate_git_destination_current(admitted: str, cwd: Path) -> None:
-    """Keep the same routing predicates in a fresh adjacent-read guardian cohort."""
+def _destination_probe(admitted: str) -> str:
     if not admitted or any(character in admitted for character in "\r\n\0"):
         raise ValueError("publication transport must have one exact admitted destination")
-    probe = f"template-admission-{uuid.uuid4().hex}"
-    inventory, origin = _git_destination_inventory(cwd, admitted, probe)
+    return f"template-admission-{uuid.uuid4().hex}"
+
+
+def _validate_destination_routes(admitted: str, probe: str, inventory: str, origin: str | None) -> None:
     _validate_destination_inventory(admitted, probe, inventory.splitlines())
     if origin is None:
         raise ValueError("native Git admission observer refused otherwise valid destination routing")
     if origin.splitlines() != [admitted]:
         raise ValueError("Git origin push destination differs from the admitted publication target")
+
+
+def _validate_git_destination_current(admitted: str, cwd: Path) -> None:
+    """Check routing only, including for an already synchronized destination."""
+    probe = _destination_probe(admitted)
+    _validate_destination_routes(admitted, probe, *_git_destination_inventory(cwd, admitted, probe))
+
+
+def _read_git_checkout(admitted: str, cwd: Path, *, expected_branch: str | None = None) -> dict[str, str]:
+    """Bind the initial HEAD or check the pre-push branch before reading fresh routes."""
+    probe = _destination_probe(admitted)
+    records = _git_destination_reads(
+        cwd, admitted, probe, read_head=expected_branch is None, expected_branch=expected_branch
+    )
+    _validate_destination_routes(admitted, probe, records.pop("INVENTORY"), records.pop("ORIGIN", None))
+    return {name: value.strip() for name, value in records.items()}
 
 
 def push_admitted_commit(
@@ -749,10 +769,10 @@ def sync_exemplar(
         # A resource refresh cannot change ownership of a manuscript it never writes.
         if adapted_manuscript_layout and not resource_roots:
             _migrate_active_manuscript_inventory(work)
-        branch = _git(["symbolic-ref", "--short", "HEAD"], cwd=work).stdout.strip()
-        destination_revision = _git(["rev-parse", "--verify", "HEAD^{commit}"], cwd=work).stdout.strip()
+        checkout = _read_git_checkout(admitted, work)
+        branch = checkout["BRANCH"]
+        destination_revision = checkout["HEAD"]
         target = PublicationTarget(repository, branch)
-        _validate_git_destination_current(admitted, work)
         if resource_roots:
             _write_resource_receipts(
                 export,
@@ -867,9 +887,7 @@ def sync_exemplar(
                     "--",
                 ],
             )
-        if _git(["symbolic-ref", "--short", "HEAD"], cwd=work).stdout.strip() != branch:
-            raise ValueError("standalone destination branch changed before push")
-        _validate_git_destination_current(admitted, work)
+        _read_git_checkout(admitted, work, expected_branch=branch)
         push = push_admitted_commit(work, admitted, destination_revision, branch)
         if push.returncode != 0:
             return MirrorResult(exemplar, repository, "PUSH FAILED", added, modified, deleted, **evidence)

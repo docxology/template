@@ -36,6 +36,14 @@ INDEX_ARTIFACT = "required-source-native-failure-index"
 SHARD_PREFIX = "required-source-native-failure-shard-"
 
 
+def _is_diagnostic_socket(path: Path) -> bool:
+    """A Unix socket has no byte payload. Every other member must be regular."""
+    if stat.S_ISSOCK(path.lstat().st_mode):
+        return True
+    _file_identity(path)
+    return False
+
+
 def pack_failed_native_evidence(
     root: Path, mirror: Path, scratch: Path, *, repository: str, run_id: int, revision: str, kind: str = "failed-native"
 ) -> None:
@@ -59,6 +67,7 @@ def pack_failed_native_evidence(
     ]
     singles = (scratch / "installed/implementation-input.json", scratch / "failed-installed-launch.json")
     pending: list[tuple[str, Path, Path]] = []
+    sockets: list[str] = []
     for lane, base in inputs:
         if not base.exists():
             continue
@@ -69,12 +78,21 @@ def pack_failed_native_evidence(
                 raise ValueError("failed diagnostic directory contains an unowned alias")
             for name in sorted(filenames):
                 path = Path(parent) / name
-                pending.append((lane + "/" + path.relative_to(base).as_posix(), path, base))
-                if len(pending) > MAX_MEMBERS:
+                label = lane + "/" + path.relative_to(base).as_posix()
+                # Browser processes can leave a Unix socket after a failed
+                # launch. A socket has no file payload. Record the exclusion
+                # without reading it or treating it as original evidence.
+                if _is_diagnostic_socket(path):
+                    sockets.append(hashlib.sha256(os.fsencode(label)).hexdigest())
+                else:
+                    pending.append((label, path, base))
+                if len(pending) + len(sockets) > MAX_MEMBERS:
                     raise ValueError("failed diagnostics exceed the Source-owned finite file census")
     for single in singles:
         if single.exists() or single.is_symlink():
             pending.append((single.name, single, single.parent))
+    if len(pending) + len(sockets) > MAX_MEMBERS:
+        raise ValueError("failed diagnostics exceed the Source-owned finite file census")
     if not pending:
         raise ValueError("failed launch produced no retained execution evidence")
     files: list[dict[str, Any]] = []
@@ -151,6 +169,7 @@ def pack_failed_native_evidence(
         "source_identity": source_fingerprint(root),
         "files": files,
         "shards": shards,
+        **({"excluded_unix_socket_path_sha256": sorted(sockets)} if sockets else {}),
     }
     encoded = (json.dumps(index, sort_keys=True, separators=(",", ":"), allow_nan=False) + "\n").encode()
     if len(encoded) > MAX_ARCHIVE:

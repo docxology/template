@@ -6,8 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
   <meta name="description" content="Synthetic Fixture Exemplar with Source-Aware Retrieval and Optional LLM Analysis" />
-  <title>A Reproducible Multi-Phase Literature-Review Pipeline for
-Exoplanet Atmospheres</title>
+  <title>A Reproducible Multi-Phase Literature-Review Pipeline for Exoplanet Atmospheres</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -385,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -438,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -465,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -536,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -571,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -613,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -628,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -648,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -658,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -680,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -759,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -782,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -826,20 +844,9 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="13" id="results-language-topics-and-embeddings"><span
-class="header-section-number">13</span> Results: Language, Topics, and
-Embeddings</h1>
-<h2 data-number="13.1" id="rq3-topical-and-linguistic-structure"><span
-class="header-section-number">13.1</span> RQ3: Topical and Linguistic
-Structure</h2>
-<p>Text analysis operates over titles, abstracts, and (when available)
-full text. A TF-IDF representation over a 137-feature vocabulary feeds
-non-negative matrix factorization, which extracts 5 latent topics
-cross-cutting the subfield taxonomy. The top vocabulary terms are:
-atmospheric, uncertainty, spectra, temperature, abundance, analysis,
-assumptions, opacity, retrievals, sources, stellar, coverage, evaluated,
-observed, across, composition, models, provide, competing,
-retrieval.</p>
+<h1 data-number="13" id="results-language-topics-and-embeddings"><span class="header-section-number">13</span> Results: Language, Topics, and Embeddings</h1>
+<h2 data-number="13.1" id="rq3-topical-and-linguistic-structure"><span class="header-section-number">13.1</span> RQ3: Topical and Linguistic Structure</h2>
+<p>Text analysis operates over titles, abstracts, and (when available) full text. A TF-IDF representation over a 137-feature vocabulary feeds non-negative matrix factorization, which extracts 5 latent topics cross-cutting the subfield taxonomy. The top vocabulary terms are: atmospheric, uncertainty, spectra, temperature, abundance, analysis, assumptions, opacity, retrievals, sources, stellar, coverage, evaluated, observed, across, composition, models, provide, competing, retrieval.</p>
 <p><strong>Table 3. NMF topics extracted from the corpus.</strong></p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
 <colgroup>
@@ -855,95 +862,53 @@ retrieval.</p>
 <tbody>
 <tr>
 <td>0</td>
-<td>atmospheric, cloud, retrieved, species, changes, structure, models,
-explore</td>
+<td>atmospheric, cloud, retrieved, species, changes, structure, models, explore</td>
 </tr>
 <tr>
 <td>1</td>
-<td>prior, methane, depend, spectral, dioxide, simulated, carbon,
-constrained</td>
+<td>prior, methane, depend, spectral, dioxide, simulated, carbon, constrained</td>
 </tr>
 <tr>
 <td>2</td>
-<td>contributions, separate, resolution, planetary, high, systematics,
-modelled, instrument</td>
+<td>contributions, separate, resolution, planetary, high, systematics, modelled, instrument</td>
 </tr>
 <tr>
 <td>3</td>
-<td>population, reporting, studies, preprocessing, require, harmonized,
-separates, specific</td>
+<td>population, reporting, studies, preprocessing, require, harmonized, separates, specific</td>
 </tr>
 <tr>
 <td>4</td>
-<td>model, intervals, misspecification, noise, quantify, effect, record,
-dependencies</td>
+<td>model, intervals, misspecification, noise, quantify, effect, record, dependencies</td>
 </tr>
 </tbody>
 </table></div>
-<p>The topic labels are computed from the retained corpus and are not
-hand-assigned. Their interpretation should be checked against the
-generated topic-term weights and the configured subfield taxonomy;
-fixture-derived topics describe synthetic text patterns, not the
-scientific field.</p>
+<p>The topic labels are computed from the retained corpus and are not hand-assigned. Their interpretation should be checked against the generated topic-term weights and the configured subfield taxonomy; fixture-derived topics describe synthetic text patterns, not the scientific field.</p>
 <!-- FIGURE: topic_term_bars.png -->
 <figure id="fig:topic_term_bars">
-<a class="figure-full-size-link" href="../figures/topic_term_bars.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 8, Topic-term bar charts for Exoplanet Atmospheres."><img src="../figures/topic_term_bars.png"
-title="Topic-Term Weights"
-alt="Grid of horizontal bar charts, one panel per NMF topic. Each panel lists up to ten leading terms on the vertical axis, and bar length represents that term&#x27;s weight in the topic." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 8: Topic-term bar charts for
-Exoplanet Atmospheres. Each panel shows the top weighted terms for one
-of 5 NMF topics, with bar length proportional to the topic-term weight
-in the <span class="math inline">\(\mathbf{H}\)</span>
-matrix.</figcaption>
+<a class="figure-full-size-link" href="../figures/topic_term_bars.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 8, Topic-term bar charts for Exoplanet Atmospheres."><img src="../figures/topic_term_bars.png" title="Topic-Term Weights" alt="Grid of horizontal bar charts, one panel per NMF topic. Each panel lists up to ten leading terms on the vertical axis, and bar length represents that term&#x27;s weight in the topic." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 8: Topic-term bar charts for Exoplanet Atmospheres. Each panel shows the top weighted terms for one of 5 NMF topics, with bar length proportional to the topic-term weight in the <span class="math inline">\(\mathbf{H}\)</span> matrix.</figcaption>
 </figure>
-<h2 data-number="13.2" id="document-embeddings"><span
-class="header-section-number">13.2</span> Document Embeddings</h2>
-<p>Offline deterministic embeddings (TF-IDF followed by truncated SVD)
-place every document in a shared 50-dimensional vector space. Embedding
-the same text twice yields identical vectors, so the derived similarity
-matrix, nearest-neighbour lists, clusters, and two-dimensional
-projection are all reproducible.</p>
+<h2 data-number="13.2" id="document-embeddings"><span class="header-section-number">13.2</span> Document Embeddings</h2>
+<p>Offline deterministic embeddings (TF-IDF followed by truncated SVD) place every document in a shared 50-dimensional vector space. Embedding the same text twice yields identical vectors, so the derived similarity matrix, nearest-neighbour lists, clusters, and two-dimensional projection are all reproducible.</p>
 <!-- FIGURE: pca_embeddings.png -->
 <figure id="fig:pca_embeddings">
-<a class="figure-full-size-link" href="../figures/pca_embeddings.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 9, PCA projection of document embeddings for Exoplanet Atmospheres."><img src="../figures/pca_embeddings.png" title="PCA Embeddings"
-alt="Scatter plot projecting document TF-IDF vectors onto the first two principal components. Points are coloured by configured subfield, axes state explained variance, and arrows label the strongest well-separated term loadings." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 9: PCA projection of document
-embeddings for Exoplanet Atmospheres. Each point represents one document
-projected onto the first two principal components of the TF-IDF/SVD
-embedding. Colours indicate subfield assignment, showing how the topical
-geography relates to the keyword taxonomy.</figcaption>
+<a class="figure-full-size-link" href="../figures/pca_embeddings.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 9, PCA projection of document embeddings for Exoplanet Atmospheres."><img src="../figures/pca_embeddings.png" title="PCA Embeddings" alt="Scatter plot projecting document TF-IDF vectors onto the first two principal components. Points are coloured by configured subfield, axes state explained variance, and arrows label the strongest well-separated term loadings." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 9: PCA projection of document embeddings for Exoplanet Atmospheres. Each point represents one document projected onto the first two principal components of the TF-IDF/SVD embedding. Colours indicate subfield assignment, showing how the topical geography relates to the keyword taxonomy.</figcaption>
 </figure>
 <!-- FIGURE: dendrogram.png -->
 <figure id="fig:dendrogram">
-<a class="figure-full-size-link" href="../figures/dendrogram.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 10, Hierarchical clustering dendrogram of document embeddings."><img src="../figures/dendrogram.png" title="Document Dendrogram"
-alt="Ward-linkage dendrogram clustering configured subfields by their mean TF-IDF vectors. Leaves name subfields, branch height gives Ward distance, and an inset reports the cophenetic correlation of the hierarchy." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 10: Hierarchical clustering
-dendrogram of document embeddings. The tree shows the similarity
-structure of the corpus: documents that join low in the tree are
-semantically similar, while high-level splits separate the major topical
-clusters.</figcaption>
+<a class="figure-full-size-link" href="../figures/dendrogram.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 10, Hierarchical clustering dendrogram of document embeddings."><img src="../figures/dendrogram.png" title="Document Dendrogram" alt="Ward-linkage dendrogram clustering configured subfields by their mean TF-IDF vectors. Leaves name subfields, branch height gives Ward distance, and an inset reports the cophenetic correlation of the hierarchy." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 10: Hierarchical clustering dendrogram of document embeddings. The tree shows the similarity structure of the corpus: documents that join low in the tree are semantically similar, while high-level splits separate the major topical clusters.</figcaption>
 </figure>
-<h2 data-number="13.3" id="term-analysis"><span
-class="header-section-number">13.3</span> Term Analysis</h2>
-<p>The TF-IDF term heatmap reveals which terms discriminate between
-subfields: terms with high between-subfield variance (rather than high
-global mean) are selected for display.</p>
+<h2 data-number="13.3" id="term-analysis"><span class="header-section-number">13.3</span> Term Analysis</h2>
+<p>The TF-IDF term heatmap reveals which terms discriminate between subfields: terms with high between-subfield variance (rather than high global mean) are selected for display.</p>
 <!-- FIGURE: term_heatmap.png -->
 <figure id="fig:term_heatmap">
-<a class="figure-full-size-link" href="../figures/term_heatmap.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 11, Term heatmap for Exoplanet Atmospheres."><img src="../figures/term_heatmap.png" title="Term Heatmap"
-alt="Heatmap with configured subfields as rows and the twenty terms with greatest between-subfield variance as columns. Cell colour from pale yellow to dark red encodes the subfield&#x27;s mean TF-IDF weight for each term." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 11: Term heatmap for Exoplanet
-Atmospheres. Each cell shows the mean TF-IDF weight of a term within a
-subfield. Terms are selected by between-subfield variance to highlight
-discriminative vocabulary rather than globally frequent
-terms.</figcaption>
+<a class="figure-full-size-link" href="../figures/term_heatmap.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 11, Term heatmap for Exoplanet Atmospheres."><img src="../figures/term_heatmap.png" title="Term Heatmap" alt="Heatmap with configured subfields as rows and the twenty terms with greatest between-subfield variance as columns. Cell colour from pale yellow to dark red encodes the subfield&#x27;s mean TF-IDF weight for each term." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 11: Term heatmap for Exoplanet Atmospheres. Each cell shows the mean TF-IDF weight of a term within a subfield. Terms are selected by between-subfield variance to highlight discriminative vocabulary rather than globally frequent terms.</figcaption>
 </figure>
-<h2 data-number="13.4" id="named-entity-analysis"><span
-class="header-section-number">13.4</span> Named Entity Analysis</h2>
-<p>Named entity extraction over the 80 abstracts identified 1 unique
-entities. The most frequent entities reflect the retained corpus and the
-configured extraction rules; source coverage and fixture status
-determine how they may be interpreted.</p>
+<h2 data-number="13.4" id="named-entity-analysis"><span class="header-section-number">13.4</span> Named Entity Analysis</h2>
+<p>Named entity extraction over the 80 abstracts identified 1 unique entities. The most frequent entities reflect the retained corpus and the configured extraction rules; source coverage and fixture status determine how they may be interpreted.</p>
 <p><strong>Table 4. Top named entities in abstracts.</strong></p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
 <thead>
@@ -961,13 +926,8 @@ determine how they may be interpreted.</p>
 </table></div>
 <!-- FIGURE: entity_bar_chart.png -->
 <figure id="fig:entity_bar_chart">
-<a class="figure-full-size-link" href="../figures/entity_bar_chart.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 12, Top named entities for Exoplanet Atmospheres."><img src="../figures/entity_bar_chart.png" title="Named Entities"
-alt="Descending horizontal bars rank up to twenty named entities extracted from abstracts. Entity labels appear on the vertical axis and bar length represents the number of extracted occurrences in the current corpus." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 12: Top named entities for
-Exoplanet Atmospheres. The horizontal bar chart shows the most
-frequently extracted entities from abstracts, revealing recurring
-objects, instruments, methods, and concepts in the retained
-corpus.</figcaption>
+<a class="figure-full-size-link" href="../figures/entity_bar_chart.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 12, Top named entities for Exoplanet Atmospheres."><img src="../figures/entity_bar_chart.png" title="Named Entities" alt="Descending horizontal bars rank up to twenty named entities extracted from abstracts. Entity labels appear on the vertical axis and bar length represents the number of extracted occurrences in the current corpus." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 12: Top named entities for Exoplanet Atmospheres. The horizontal bar chart shows the most frequently extracted entities from abstracts, revealing recurring objects, instruments, methods, and concepts in the retained corpus.</figcaption>
 </figure>
 <p><strong>Table 5. Top keyphrases by TF-IDF score.</strong></p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
@@ -1040,14 +1000,8 @@ corpus.</figcaption>
 </tr>
 </tbody>
 </table></div>
-<h2 data-number="13.5" id="embedding-similarity-and-clustering"><span
-class="header-section-number">13.5</span> Embedding Similarity and
-Clustering</h2>
-<p>The TF-IDF/SVD embeddings place every document in a 50-dimensional
-vector space. K-means clustering with <span class="math inline">\(k =
-5\)</span> clusters partitions the corpus into topically coherent
-groups. The top similar document pairs, ranked by cosine similarity,
-reveal the most closely related works in the corpus.</p>
+<h2 data-number="13.5" id="embedding-similarity-and-clustering"><span class="header-section-number">13.5</span> Embedding Similarity and Clustering</h2>
+<p>The TF-IDF/SVD embeddings place every document in a 50-dimensional vector space. K-means clustering with <span class="math inline">\(k = 5\)</span> clusters partitions the corpus into topically coherent groups. The top similar document pairs, ranked by cosine similarity, reveal the most closely related works in the corpus.</p>
 <p><strong>Table 6. Top 10 most similar document pairs.</strong></p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
 <colgroup>
@@ -1117,36 +1071,20 @@ reveal the most closely related works in the corpus.</p>
 </table></div>
 <!-- FIGURE: similarity_heatmap.png -->
 <figure id="fig:similarity_heatmap">
-<a class="figure-full-size-link" href="../figures/similarity_heatmap.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 13, Document similarity for Exoplanet Atmospheres."><img src="../figures/similarity_heatmap.png"
-title="Similar Document Pairs"
-alt="Ranked horizontal bars compare up to fifteen document pairs. Each label identifies a pair of paper IDs and bar length gives cosine similarity on a fixed zero-to-one axis." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 13: Document similarity for
-Exoplanet Atmospheres. The horizontal bar chart shows the 15 most
-similar document pairs ranked by cosine similarity of their TF-IDF/SVD
-embeddings. High-similarity pairs share topical and lexical
-content.</figcaption>
+<a class="figure-full-size-link" href="../figures/similarity_heatmap.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 13, Document similarity for Exoplanet Atmospheres."><img src="../figures/similarity_heatmap.png" title="Similar Document Pairs" alt="Ranked horizontal bars compare up to fifteen document pairs. Each label identifies a pair of paper IDs and bar length gives cosine similarity on a fixed zero-to-one axis." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 13: Document similarity for Exoplanet Atmospheres. The horizontal bar chart shows the 15 most similar document pairs ranked by cosine similarity of their TF-IDF/SVD embeddings. High-similarity pairs share topical and lexical content.</figcaption>
 </figure>
 <!-- FIGURE: word_cloud.png -->
 <figure id="fig:word_cloud">
-<a class="figure-full-size-link" href="../figures/word_cloud.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 14, Term cloud for Exoplanet Atmospheres."><img src="../figures/word_cloud.png" title="Term Cloud"
-alt="Term cloud derived from topic-term weights: more heavily weighted corpus terms appear in larger type, with a fixed layout seed and a cividis colour scale; word position and colour do not encode additional quantities." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 14: Term cloud for Exoplanet
-Atmospheres. Term sizes are proportional to their TF-IDF weights across
-the corpus, providing a visual summary of the dominant
-vocabulary.</figcaption>
+<a class="figure-full-size-link" href="../figures/word_cloud.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 14, Term cloud for Exoplanet Atmospheres."><img src="../figures/word_cloud.png" title="Term Cloud" alt="Term cloud derived from topic-term weights: more heavily weighted corpus terms appear in larger type, with a fixed layout seed and a cividis colour scale; word position and colour do not encode additional quantities." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 14: Term cloud for Exoplanet Atmospheres. Term sizes are proportional to their TF-IDF weights across the corpus, providing a visual summary of the dominant vocabulary.</figcaption>
 </figure>
 <!-- FIGURE: cooccurrence_matrix.png -->
 <figure id="fig:cooccurrence_matrix">
-<a class="figure-full-size-link" href="../figures/cooccurrence_matrix.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 15, Term co-occurrence matrix for Exoplanet Atmospheres."><img src="../figures/cooccurrence_matrix.png"
-title="Term Co-occurrence"
-alt="Symmetric square matrix for the thirty most frequent document-level terms. Rows and columns list the same terms; increasingly dark blue cells indicate larger normalized within-document co-occurrence, with a zero diagonal." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 15: Term co-occurrence matrix for
-Exoplanet Atmospheres. Each cell shows the normalized co-occurrence
-frequency of two terms within the same document, revealing which
-concepts tend to appear together in the literature.</figcaption>
+<a class="figure-full-size-link" href="../figures/cooccurrence_matrix.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 15, Term co-occurrence matrix for Exoplanet Atmospheres."><img src="../figures/cooccurrence_matrix.png" title="Term Co-occurrence" alt="Symmetric square matrix for the thirty most frequent document-level terms. Rows and columns list the same terms; increasingly dark blue cells indicate larger normalized within-document co-occurrence, with a zero diagonal." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 15: Term co-occurrence matrix for Exoplanet Atmospheres. Each cell shows the normalized co-occurrence frequency of two terms within the same document, revealing which concepts tend to appear together in the literature.</figcaption>
 </figure>
-<p>These embeddings support semantic retrieval over the corpus and the
-visual map of the literature’s topical geography.</p>
+<p>These embeddings support semantic retrieval over the corpus and the visual map of the literature’s topical geography.</p>
 </main>
 </body>
 </html>

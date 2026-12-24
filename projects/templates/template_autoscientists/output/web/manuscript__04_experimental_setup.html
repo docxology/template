@@ -6,8 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
   <meta name="description" content="Ablatable Mechanisms and Measurable Noise-Robustness under a Matched Experiment Budget" />
-  <title>A Deterministic Testbed for Self-Organizing Agent-Team
-Coordination</title>
+  <title>A Deterministic Testbed for Self-Organizing Agent-Team Coordination</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -385,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -438,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -465,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -536,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -571,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -613,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -628,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -648,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -658,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -680,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -759,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -782,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -826,71 +844,26 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="5" id="sec:setup"><span
-class="header-section-number">5</span> Experimental Setup</h1>
-<h2 data-number="5.1" id="objective-and-budget"><span
-class="header-section-number">5.1</span> Objective and budget</h2>
-<p>All experiments optimize the synthetic objective of sec. <a
-href="manuscript__02_methodology.html#sec:methodology">3</a> with <span class="math inline">\(d =
-4\)</span> dimensions, ripple amplitude <span class="math inline">\(\rho
-= 0.15\)</span>, and per-evaluation noise scale <span
-class="math inline">\(\sigma_{\text{noise}} = 0.02\)</span>. The global
-optimum is the origin, where the clean objective equals <span
-class="math inline">\(0\)</span>. Every configuration is given the
-<strong>same</strong> budget of <span class="math inline">\(60\)</span>
-sequential experiments; coordinated configurations partition that budget
-across teams.</p>
-<h2 data-number="5.2" id="configurations"><span
-class="header-section-number">5.2</span> Configurations</h2>
-<p>The configurations compared in sec. <a href="manuscript__03_results.html#sec:results">4</a>
-correspond directly to <code>SearchConfig</code> objects:</p>
+<h1 data-number="5" id="sec:setup"><span class="header-section-number">5</span> Experimental Setup</h1>
+<h2 data-number="5.1" id="objective-and-budget"><span class="header-section-number">5.1</span> Objective and budget</h2>
+<p>All experiments optimize the synthetic objective of sec. <a href="manuscript__02_methodology.html#sec:methodology">3</a> with <span class="math inline">\(d = 4\)</span> dimensions, ripple amplitude <span class="math inline">\(\rho = 0.15\)</span>, and per-evaluation noise scale <span class="math inline">\(\sigma_{\text{noise}} = 0.02\)</span>. The global optimum is the origin, where the clean objective equals <span class="math inline">\(0\)</span>. Every configuration is given the <strong>same</strong> budget of <span class="math inline">\(60\)</span> sequential experiments; coordinated configurations partition that budget across teams.</p>
+<h2 data-number="5.2" id="configurations"><span class="header-section-number">5.2</span> Configurations</h2>
+<p>The configurations compared in sec. <a href="manuscript__03_results.html#sec:results">4</a> correspond directly to <code>SearchConfig</code> objects:</p>
 <ul>
-<li><strong>Coordinated teams</strong> — the full configuration: <span
-class="math inline">\(3\)</span> teams, all mechanisms on
-(<code>use_confirmation</code>, <code>use_dead_ends</code>,
-<code>use_ranking</code>, <code>use_reorganization</code> all
-true).</li>
-<li><strong>Single-thread baseline</strong> —
-<code>SearchConfig.single_thread_baseline()</code>: <span
-class="math inline">\(1\)</span> team, confirmation on (so the baseline
-is itself noise-honest), all structural coordination off.</li>
-<li><strong>Ablations</strong> — the full configuration with exactly one
-mechanism switched off, generated via
-<code>dataclasses.replace</code>.</li>
+<li><strong>Coordinated teams</strong> — the full configuration: <span class="math inline">\(3\)</span> teams, all mechanisms on (<code>use_confirmation</code>, <code>use_dead_ends</code>, <code>use_ranking</code>, <code>use_reorganization</code> all true).</li>
+<li><strong>Single-thread baseline</strong> — <code>SearchConfig.single_thread_baseline()</code>: <span class="math inline">\(1\)</span> team, confirmation on (so the baseline is itself noise-honest), all structural coordination off.</li>
+<li><strong>Ablations</strong> — the full configuration with exactly one mechanism switched off, generated via <code>dataclasses.replace</code>.</li>
 </ul>
-<p>Confirmation averages each candidate over seeds <span
-class="math inline">\((101, 202, 303)\)</span> and tests against a <span
-class="math inline">\(\sigma = 2\)</span> noise band; the primary
-evaluation seed is <span class="math inline">\(7\)</span>; the
-stagnation window is <span class="math inline">\(10\)</span>
-experiments; a direction is retired after <span
-class="math inline">\(3\)</span> consecutive non-improving experiments.
-These values are the <code>SearchConfig</code> defaults and are echoed
-in <code>manuscript/config.yaml</code>.</p>
-<h2 data-number="5.3" id="proposer"><span
-class="header-section-number">5.3</span> Proposer</h2>
-<p>The rendered figures and the JSON summaries are produced with
-<code>DeterministicProposer</code>, a rule-based agent that reads the
-shared state and emits a concrete proposal. No mock objects are used
-anywhere. The bounded local <code>LiveProposer</code> path is not part
-of the rendered pipeline; it is exercised separately (see sec. <a
-href="manuscript__05_reproducibility.html#sec:reproducibility">6</a>).</p>
-<h2 data-number="5.4" id="outputs"><span
-class="header-section-number">5.4</span> Outputs</h2>
+<p>Confirmation averages each candidate over seeds <span class="math inline">\((101, 202, 303)\)</span> and tests against a <span class="math inline">\(\sigma = 2\)</span> noise band; the primary evaluation seed is <span class="math inline">\(7\)</span>; the stagnation window is <span class="math inline">\(10\)</span> experiments; a direction is retired after <span class="math inline">\(3\)</span> consecutive non-improving experiments. These values are the <code>SearchConfig</code> defaults and are echoed in <code>manuscript/config.yaml</code>.</p>
+<h2 data-number="5.3" id="proposer"><span class="header-section-number">5.3</span> Proposer</h2>
+<p>The rendered figures and the JSON summaries are produced with <code>DeterministicProposer</code>, a rule-based agent that reads the shared state and emits a concrete proposal. No mock objects are used anywhere. The bounded local <code>LiveProposer</code> path is not part of the rendered pipeline; it is exercised separately (see sec. <a href="manuscript__05_reproducibility.html#sec:reproducibility">6</a>).</p>
+<h2 data-number="5.4" id="outputs"><span class="header-section-number">5.4</span> Outputs</h2>
 <p>Two thin orchestrator scripts produce all results:</p>
 <ul>
-<li><code>scripts/run_search_comparison.py</code> →
-<code>output/figures/search_comparison.png</code>,
-<code>output/data/search_comparison.json</code>.</li>
-<li><code>scripts/run_ablation.py</code> →
-<code>output/figures/ablation.png</code>,
-<code>output/figures/ablation_efficiency.png</code>,
-<code>output/data/ablation.json</code>.</li>
+<li><code>scripts/run_search_comparison.py</code> → <code>output/figures/search_comparison.png</code>, <code>output/data/search_comparison.json</code>.</li>
+<li><code>scripts/run_ablation.py</code> → <code>output/figures/ablation.png</code>, <code>output/figures/ablation_efficiency.png</code>, <code>output/data/ablation.json</code>.</li>
 </ul>
-<p>Each script imports all computation from <code>src/</code>, runs the
-configurations, and writes a figure plus a machine-readable summary. The
-numbers quoted in sec. <a href="manuscript__03_results.html#sec:results">4</a> are read directly
-from those JSON files.</p>
+<p>Each script imports all computation from <code>src/</code>, runs the configurations, and writes a figure plus a machine-readable summary. The numbers quoted in sec. <a href="manuscript__03_results.html#sec:results">4</a> are read directly from those JSON files.</p>
 </main>
 </body>
 </html>

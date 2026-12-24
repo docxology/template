@@ -6,8 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
   <meta name="description" content="From Ore to Nine-Nines Purity via Mega-Madlib Token Injection" />
-  <title>Refinement of Gold: A Metallurgical Analogy for Scientific
-Manuscript Composition</title>
+  <title>Refinement of Gold: A Metallurgical Analogy for Scientific Manuscript Composition</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -385,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -438,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -465,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -536,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -571,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -613,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -628,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -648,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -658,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -680,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -759,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -782,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -826,10 +844,8 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="10" id="sec:evaluation"><span
-class="header-section-number">10</span> Quality Probes</h1>
-<h2 data-number="10.1" id="qa-probes"><span
-class="header-section-number">10.1</span> QA probes</h2>
+<h1 data-number="10" id="sec:evaluation"><span class="header-section-number">10</span> Quality Probes</h1>
+<h2 data-number="10.1" id="qa-probes"><span class="header-section-number">10.1</span> QA probes</h2>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
 <colgroup>
 <col style="width: 16%" />
@@ -849,100 +865,56 @@ class="header-section-number">10.1</span> QA probes</h2>
 <tr>
 <td>Monotone purity</td>
 <td>Does purity increase strictly across all refinery stages?</td>
-<td><code>assert_monotone_increase</code> passes on the purity
-sequence.</td>
-<td><code>src/template_gold_refinement/refinery.py</code> and
-<code>output/data/refinery_results.json</code></td>
+<td><code>assert_monotone_increase</code> passes on the purity sequence.</td>
+<td><code>src/template_gold_refinement/refinery.py</code> and <code>output/data/refinery_results.json</code></td>
 </tr>
 <tr>
 <td>Token provenance</td>
-<td>Can every selected token be traced to a category, section, value,
-and config key?</td>
+<td>Can every selected token be traced to a category, section, value, and config key?</td>
 <td>The token plan contains one row for each generated token.</td>
 <td><code>output/reports/token_plan.json</code></td>
 </tr>
 <tr>
 <td>Karat grade correctness</td>
 <td>Does each stage map to the correct karat grade?</td>
-<td><code>karat_for_purity</code> returns the expected grade for each
-stage.</td>
+<td><code>karat_for_purity</code> returns the expected grade for each stage.</td>
 <td><code>src/template_gold_refinement/purity.py</code></td>
 </tr>
 <tr>
 <td>Integrity risk visibility</td>
-<td>Can the manuscript identify high-severity integrity failures and the
-validator or artifact that detects them?</td>
-<td>The integrity risk model emits dimensions, owners, residual risk
-scores, and evidence-tier rows.</td>
-<td><code>src/template_gold_refinement/integrity.py</code> and
-<code>output/figures/integrity_risk_matrix.png</code></td>
+<td>Can the manuscript identify high-severity integrity failures and the validator or artifact that detects them?</td>
+<td>The integrity risk model emits dimensions, owners, residual risk scores, and evidence-tier rows.</td>
+<td><code>src/template_gold_refinement/integrity.py</code> and <code>output/figures/integrity_risk_matrix.png</code></td>
 </tr>
 <tr>
 <td>Scholarship boundary</td>
-<td>Do pre-1800 metallurgy references support the analogy,
-reproducibility, provenance, and source-domain framing without being
-used as evidence for universal manuscript-quality claims?</td>
-<td>The scope, discussion, and evaluation sections cite historically
-bounded metallurgy scholarship while keeping certification local to
-source-owned gates.</td>
-<td><code>manuscript/references.bib</code> and
-<code>manuscript/07_scope.md</code></td>
+<td>Do pre-1800 metallurgy references support the analogy, reproducibility, provenance, and source-domain framing without being used as evidence for universal manuscript-quality claims?</td>
+<td>The scope, discussion, and evaluation sections cite historically bounded metallurgy scholarship while keeping certification local to source-owned gates.</td>
+<td><code>manuscript/references.bib</code> and <code>manuscript/07_scope.md</code></td>
 </tr>
 <tr>
 <td>Reporting-guideline completeness</td>
-<td>Does the manuscript distinguish checklist-style completeness from
-methodological validity?</td>
-<td>The methods, scope, discussion, and evaluation sections cite
-reporting-guideline scholarship while explicitly limiting what the local
-gates prove.</td>
-<td><code>manuscript/02_methodology.md</code>,
-<code>manuscript/04_discussion.md</code>,
-<code>manuscript/07_scope.md</code>, and
-<code>manuscript/08_evaluation.md</code></td>
+<td>Does the manuscript distinguish checklist-style completeness from methodological validity?</td>
+<td>The methods, scope, discussion, and evaluation sections cite reporting-guideline scholarship while explicitly limiting what the local gates prove.</td>
+<td><code>manuscript/02_methodology.md</code>, <code>manuscript/04_discussion.md</code>, <code>manuscript/07_scope.md</code>, and <code>manuscript/08_evaluation.md</code></td>
 </tr>
 <tr>
 <td>Executable-compendium identity</td>
-<td>Can a reader identify the executable package, metadata stack,
-software release, and generated artifacts needed to rebuild the
-manuscript?</td>
-<td>The reproducibility, scope, evaluation, and authoring-contract
-sections cite executable-publication and software-citation scholarship
-while keeping preservation and portability claims bounded.</td>
-<td><code>manuscript/06_reproducibility.md</code>,
-<code>manuscript/07_scope.md</code>,
-<code>manuscript/08_evaluation.md</code>,
-<code>manuscript/09_authoring_contract.md</code>,
-<code>output/reports/evidence_registry.json</code>, and
-<code>output/reports/output_statistics.json</code></td>
+<td>Can a reader identify the executable package, metadata stack, software release, and generated artifacts needed to rebuild the manuscript?</td>
+<td>The reproducibility, scope, evaluation, and authoring-contract sections cite executable-publication and software-citation scholarship while keeping preservation and portability claims bounded.</td>
+<td><code>manuscript/06_reproducibility.md</code>, <code>manuscript/07_scope.md</code>, <code>manuscript/08_evaluation.md</code>, <code>manuscript/09_authoring_contract.md</code>, <code>output/reports/evidence_registry.json</code>, and <code>output/reports/output_statistics.json</code></td>
 </tr>
 <tr>
 <td>Adversarial assay boundary</td>
-<td>Does security language distinguish declared threat scope from real
-scan evidence and external compliance?</td>
-<td>The security assay emits threats, standards, evidence surfaces,
-validators, and claim boundaries without claiming Codex Security
-findings.</td>
-<td><code>src/template_gold_refinement/security_assay.py</code>,
-<code>manuscript/config.yaml</code>, and
-<code>manuscript/03_results.md</code></td>
+<td>Does security language distinguish declared threat scope from real scan evidence and external compliance?</td>
+<td>The security assay emits threats, standards, evidence surfaces, validators, and claim boundaries without claiming Codex Security findings.</td>
+<td><code>src/template_gold_refinement/security_assay.py</code>, <code>manuscript/config.yaml</code>, and <code>manuscript/03_results.md</code></td>
 </tr>
 </tbody>
 </table></div>
-<p>The selected evaluation gate terms are prerender and citation
-validation. They are intentionally narrower than peer review: they check
-source ownership, token coverage, figure registration, claim support,
-and rendering integrity before a human reviewer assesses the substantive
-analogy.</p>
-<p>Evaluation uses three noninterchangeable levels. <strong>Invariant
-tests</strong> reject invalid executable states such as nonmonotone,
-discontinuous, or misordered stages. <strong>Artifact checks</strong>
-establish presence, readability, provenance, and registry parity.
-<strong>Claim-boundary review</strong> asks whether the prose says no
-more than those tests and artifacts support. Certification requires all
-applicable levels; a pass at one level cannot compensate for failure at
-another.</p>
-<h2 data-number="10.2" id="audit-rules"><span
-class="header-section-number">10.2</span> Audit rules</h2>
+<p>The selected evaluation gate terms are prerender and citation validation. They are intentionally narrower than peer review: they check source ownership, token coverage, figure registration, claim support, and rendering integrity before a human reviewer assesses the substantive analogy.</p>
+<p>Evaluation uses three noninterchangeable levels. <strong>Invariant tests</strong> reject invalid executable states such as nonmonotone, discontinuous, or misordered stages. <strong>Artifact checks</strong> establish presence, readability, provenance, and registry parity. <strong>Claim-boundary review</strong> asks whether the prose says no more than those tests and artifacts support. Certification requires all applicable levels; a pass at one level cannot compensate for failure at another.</p>
+<h2 data-number="10.2" id="audit-rules"><span class="header-section-number">10.2</span> Audit rules</h2>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table style="width:100%;" data-responsive-table="true">
 <colgroup>
 <col style="width: 31%" />
@@ -969,8 +941,7 @@ class="header-section-number">10.2</span> Audit rules</h2>
 </tr>
 <tr>
 <td>Token coverage</td>
-<td>Every manuscript <code>{{TOKEN}}</code> must have a generated
-variable</td>
+<td>Every manuscript <code>{{TOKEN}}</code> must have a generated variable</td>
 <td>tests/test_manuscript_variables.py</td>
 </tr>
 <tr>
@@ -985,133 +956,43 @@ variable</td>
 </tr>
 <tr>
 <td>Integrity model coverage</td>
-<td>Integrity dimensions must have unique IDs, owners, validators, and
-evidence surfaces</td>
+<td>Integrity dimensions must have unique IDs, owners, validators, and evidence surfaces</td>
 <td>tests/test_integrity.py</td>
 </tr>
 <tr>
 <td>Scholarship boundary</td>
-<td>Pre-1800 metallurgy citations must anchor framing and limitations
-without substituting for domain validation</td>
+<td>Pre-1800 metallurgy citations must anchor framing and limitations without substituting for domain validation</td>
 <td>prerender citation/evidence validation plus human source review</td>
 </tr>
 <tr>
 <td>Reporting-guideline boundary</td>
-<td>Checklist-style completeness must not be represented as
-methodological validity or external reporting compliance</td>
+<td>Checklist-style completeness must not be represented as methodological validity or external reporting compliance</td>
 <td>prerender citation/evidence validation plus human source review</td>
 </tr>
 <tr>
 <td>AI/template accountability</td>
-<td>Tool assistance must not be represented as authorship or independent
-responsibility</td>
-<td>authoring-contract source review plus publication-ethics citation
-check</td>
+<td>Tool assistance must not be represented as authorship or independent responsibility</td>
+<td>authoring-contract source review plus publication-ethics citation check</td>
 </tr>
 <tr>
 <td>Executable-package identity</td>
-<td>The manuscript must distinguish a regenerated local package from
-long-term archival preservation or universal executable-paper
-compliance</td>
-<td>reproducibility source review plus output statistics and
-evidence-registry validation</td>
+<td>The manuscript must distinguish a regenerated local package from long-term archival preservation or universal executable-paper compliance</td>
+<td>reproducibility source review plus output statistics and evidence-registry validation</td>
 </tr>
 <tr>
 <td>Security assay boundary</td>
-<td>Security standards and scan phases must be represented as scoped
-guidance unless generated scan artifacts exist</td>
+<td>Security standards and scan phases must be represented as scoped guidance unless generated scan artifacts exist</td>
 <td>tests/test_security_assay.py and manuscript source review</td>
 </tr>
 </tbody>
 </table></div>
-<p>The audit rules are summarized visually in fig. <a
-href="manuscript__03_results.html#fig:integrity_gate_matrix">7</a> and algebraically in eq. <a
-href="manuscript__02_methodology.html#eq:integrity_vector">5</a>. A failed audit rule should block
-certification language even if the PDF renders.</p>
-<p>Scholarship adds one more gate: citation validity and claim-boundary
-discipline. A source can support a relation, a practice, or a caution
-without supporting every attractive extrapolation from that source. The
-evaluation surface therefore treats analogy theory, reproducibility
-literature, provenance standards, and pre-1800 metallurgy references as
-boundary-setting evidence, not as decorations added after the pipeline
-already decided the claim <span class="citation"
-data-cites="gentner1983structure peng2011reproducible wilkinson2016fair biringuccio_pirotechnia_1540 agricola_de_re_metallica_1556 badcock_touchstone_1678 cramer_assaying_metals_1741">(<a
-href="index.html#ref-gentner1983structure" role="doc-biblioref">Gentner 1983</a>;
-<a href="index.html#ref-peng2011reproducible" role="doc-biblioref">Peng 2011</a>;
-<a href="index.html#ref-wilkinson2016fair" role="doc-biblioref"><span
-class="nocase">Wilkinson et al.</span> 2016</a>; <a
-href="index.html#ref-biringuccio_pirotechnia_1540"
-role="doc-biblioref">Biringuccio 1540</a>; <a
-href="index.html#ref-agricola_de_re_metallica_1556" role="doc-biblioref">Agricola
-1556</a>; <a href="index.html#ref-badcock_touchstone_1678" role="doc-biblioref">W.
-B. (William Badcock) 1678</a>; <a
-href="index.html#ref-cramer_assaying_metals_1741" role="doc-biblioref">Cramer
-1741</a>)</span>. A passing source review must preserve the distinction
-between historically documented assay/marking practices and this
-exemplar’s local software certification predicate.</p>
-<p>The reporting-guideline literature keeps that gate modest. A passed
-checklist row certifies that a required reporting surface is present and
-traceable; it does not certify that the study behind the report is
-unbiased, sufficiently powered, or externally valid <span
-class="citation"
-data-cites="equator_network_reporting_guidelines vonelm2007strobe percie_du_sert2020arrive">(<a
-href="index.html#ref-equator_network_reporting_guidelines"
-role="doc-biblioref">EQUATOR Network 2026</a>; <a
-href="index.html#ref-vonelm2007strobe" role="doc-biblioref">Elm et al. 2007</a>;
-<a href="index.html#ref-percie_du_sert2020arrive" role="doc-biblioref">Percie du
-Sert et al. 2020</a>)</span>. The same rule governs the quality probes
-here. Passing them supports local claims about source ownership,
-artifact completeness, and reproducible rendering, not universal claims
-about manuscript quality.</p>
-<p>Executable-compendium scholarship adds a more operational evaluation
-target: can a reader identify the paper object, its source code, its
-generated artifacts, its metadata, and the software version needed to
-rebuild it <span class="citation"
-data-cites="nuest2017erc chen2021metadata smith2016softwarecitation">(<a
-href="index.html#ref-nuest2017erc" role="doc-biblioref">Nüst et al. 2017</a>; <a
-href="index.html#ref-chen2021metadata" role="doc-biblioref"><span
-class="nocase">Chen et al.</span> 2021</a>; <a
-href="index.html#ref-smith2016softwarecitation" role="doc-biblioref">Smith et al.
-2016</a>)</span>? The current gates answer that question locally through
-variable hydration, artifact counts, evidence facts, figure
-registration, and PDF/HTML validation. They do not measure long-term
-preservation, cross-platform portability, reviewer workload, or reader
-comprehension; those would require separate empirical studies.</p>
-<p>The adversarial assay adds a security-specific evaluation target: can
-a reader distinguish declared threat scope from actual scan evidence?
-tbl. <a href="manuscript__03_results.html#tbl:security_assay">5</a> maps zero-trust,
-secure-development, supply-chain, SBOM, attack-path, and
-secure-by-design guidance to local evidence surfaces and validators
-<span class="citation"
-data-cites="nist_sp800_207_zero_trust nist_sp800_218_ssdf slsa_v1_2 sigstore_docs mitre_attack cyclonedx_spec spdx_spec cisa_secure_by_design">(<a
-href="index.html#ref-nist_sp800_207_zero_trust" role="doc-biblioref">National
-Institute of Standards and Technology 2020</a>, <a
-href="index.html#ref-nist_sp800_218_ssdf" role="doc-biblioref">2022</a>; <a
-href="index.html#ref-slsa_v1_2" role="doc-biblioref">Open Source Security
-Foundation 2026</a>; <a href="index.html#ref-sigstore_docs"
-role="doc-biblioref">Sigstore 2026</a>; <a href="index.html#ref-mitre_attack"
-role="doc-biblioref">MITRE 2026</a>; <a href="index.html#ref-cyclonedx_spec"
-role="doc-biblioref">CycloneDX 2026</a>; <a href="index.html#ref-spdx_spec"
-role="doc-biblioref">SPDX 2026</a>; <a href="index.html#ref-cisa_secure_by_design"
-role="doc-biblioref">Cybersecurity and Infrastructure Security Agency
-2026</a>)</span>. The passing condition is bounded: the table must be
-complete and the prose must not claim compliance or Codex Security
-findings unless future scan artifacts are generated and integrated.</p>
-<p>The risk model adds prioritization to the gate list. fig. <a
-href="manuscript__03_results.html#fig:integrity_risk_matrix">11</a> separates easy-to-detect
-implementation failures from severe boundary failures that need clearer
-ownership. This keeps the evaluation surface from becoming a checklist
-of equally weighted boxes: token coverage, citation validity, claim
-support, and render readiness all matter, but a high-severity
-low-detectability failure should shape the next source edit before
-cosmetic manuscript polish.</p>
-<p>Figure review follows the same rule. File existence and nonblank
-pixels are necessary but not sufficient. The figure caption, encoding
-declaration, source data, and prose interpretation must describe the
-same measurement. This criterion specifically prohibits inferring a
-stagewise trend from a project-level aggregate, which is why fig. <a
-href="manuscript__03_results.html#fig:purity_claim_scatter">5</a> repeats one observed
-claim-support rate rather than inventing cumulative values.</p>
+<p>The audit rules are summarized visually in fig. <a href="manuscript__03_results.html#fig:integrity_gate_matrix">7</a> and algebraically in eq. <a href="manuscript__02_methodology.html#eq:integrity_vector">5</a>. A failed audit rule should block certification language even if the PDF renders.</p>
+<p>Scholarship adds one more gate: citation validity and claim-boundary discipline. A source can support a relation, a practice, or a caution without supporting every attractive extrapolation from that source. The evaluation surface therefore treats analogy theory, reproducibility literature, provenance standards, and pre-1800 metallurgy references as boundary-setting evidence, not as decorations added after the pipeline already decided the claim <span class="citation" data-cites="gentner1983structure peng2011reproducible wilkinson2016fair biringuccio_pirotechnia_1540 agricola_de_re_metallica_1556 badcock_touchstone_1678 cramer_assaying_metals_1741">(<a href="index.html#ref-gentner1983structure" role="doc-biblioref">Gentner 1983</a>; <a href="index.html#ref-peng2011reproducible" role="doc-biblioref">Peng 2011</a>; <a href="index.html#ref-wilkinson2016fair" role="doc-biblioref"><span class="nocase">Wilkinson et al.</span> 2016</a>; <a href="index.html#ref-biringuccio_pirotechnia_1540" role="doc-biblioref">Biringuccio 1540</a>; <a href="index.html#ref-agricola_de_re_metallica_1556" role="doc-biblioref">Agricola 1556</a>; <a href="index.html#ref-badcock_touchstone_1678" role="doc-biblioref">W. B. (William Badcock) 1678</a>; <a href="index.html#ref-cramer_assaying_metals_1741" role="doc-biblioref">Cramer 1741</a>)</span>. A passing source review must preserve the distinction between historically documented assay/marking practices and this exemplar’s local software certification predicate.</p>
+<p>The reporting-guideline literature keeps that gate modest. A passed checklist row certifies that a required reporting surface is present and traceable; it does not certify that the study behind the report is unbiased, sufficiently powered, or externally valid <span class="citation" data-cites="equator_network_reporting_guidelines vonelm2007strobe percie_du_sert2020arrive">(<a href="index.html#ref-equator_network_reporting_guidelines" role="doc-biblioref">EQUATOR Network 2026</a>; <a href="index.html#ref-vonelm2007strobe" role="doc-biblioref">Elm et al. 2007</a>; <a href="index.html#ref-percie_du_sert2020arrive" role="doc-biblioref">Percie du Sert et al. 2020</a>)</span>. The same rule governs the quality probes here. Passing them supports local claims about source ownership, artifact completeness, and reproducible rendering, not universal claims about manuscript quality.</p>
+<p>Executable-compendium scholarship adds a more operational evaluation target: can a reader identify the paper object, its source code, its generated artifacts, its metadata, and the software version needed to rebuild it <span class="citation" data-cites="nuest2017erc chen2021metadata smith2016softwarecitation">(<a href="index.html#ref-nuest2017erc" role="doc-biblioref">Nüst et al. 2017</a>; <a href="index.html#ref-chen2021metadata" role="doc-biblioref"><span class="nocase">Chen et al.</span> 2021</a>; <a href="index.html#ref-smith2016softwarecitation" role="doc-biblioref">Smith et al. 2016</a>)</span>? The current gates answer that question locally through variable hydration, artifact counts, evidence facts, figure registration, and PDF/HTML validation. They do not measure long-term preservation, cross-platform portability, reviewer workload, or reader comprehension; those would require separate empirical studies.</p>
+<p>The adversarial assay adds a security-specific evaluation target: can a reader distinguish declared threat scope from actual scan evidence? tbl. <a href="manuscript__03_results.html#tbl:security_assay">5</a> maps zero-trust, secure-development, supply-chain, SBOM, attack-path, and secure-by-design guidance to local evidence surfaces and validators <span class="citation" data-cites="nist_sp800_207_zero_trust nist_sp800_218_ssdf slsa_v1_2 sigstore_docs mitre_attack cyclonedx_spec spdx_spec cisa_secure_by_design">(<a href="index.html#ref-nist_sp800_207_zero_trust" role="doc-biblioref">National Institute of Standards and Technology 2020</a>, <a href="index.html#ref-nist_sp800_218_ssdf" role="doc-biblioref">2022</a>; <a href="index.html#ref-slsa_v1_2" role="doc-biblioref">Open Source Security Foundation 2026</a>; <a href="index.html#ref-sigstore_docs" role="doc-biblioref">Sigstore 2026</a>; <a href="index.html#ref-mitre_attack" role="doc-biblioref">MITRE 2026</a>; <a href="index.html#ref-cyclonedx_spec" role="doc-biblioref">CycloneDX 2026</a>; <a href="index.html#ref-spdx_spec" role="doc-biblioref">SPDX 2026</a>; <a href="index.html#ref-cisa_secure_by_design" role="doc-biblioref">Cybersecurity and Infrastructure Security Agency 2026</a>)</span>. The passing condition is bounded: the table must be complete and the prose must not claim compliance or Codex Security findings unless future scan artifacts are generated and integrated.</p>
+<p>The risk model adds prioritization to the gate list. fig. <a href="manuscript__03_results.html#fig:integrity_risk_matrix">11</a> separates easy-to-detect implementation failures from severe boundary failures that need clearer ownership. This keeps the evaluation surface from becoming a checklist of equally weighted boxes: token coverage, citation validity, claim support, and render readiness all matter, but a high-severity low-detectability failure should shape the next source edit before cosmetic manuscript polish.</p>
+<p>Figure review follows the same rule. File existence and nonblank pixels are necessary but not sufficient. The figure caption, encoding declaration, source data, and prose interpretation must describe the same measurement. This criterion specifically prohibits inferring a stagewise trend from a project-level aggregate, which is why fig. <a href="manuscript__03_results.html#fig:purity_claim_scatter">5</a> repeats one observed claim-support rate rather than inventing cumulative values.</p>
 </main>
 </body>
 </html>

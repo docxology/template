@@ -89,3 +89,29 @@ def test_non_math_rows_still_require_their_complete_character_census() -> None:
     dom["text"][1]["characters"] = None  # type: ignore[index]
     with pytest.raises(ValueError, match="complete native character census"):
         inspect_local_paint(dom, _pixels(), [1])
+
+
+def test_fraction_rule_needs_continuous_contrast_on_both_sides() -> None:
+    from PIL import Image
+
+    leaf = {"tag": "mjx-line", "box": [2.25, 4.625, 8.0, 1.0]}
+    dom = {"math": [{}], "math_leaf_census": [[leaf]]}
+    page = Image.new("L", (14, 12), 255)
+
+    def inspect() -> dict:
+        buffer = io.BytesIO()
+        page.save(buffer, format="PNG")
+        return inspect_local_paint(dom, buffer.getvalue(), [])
+
+    assert inspect()["findings"][0]["code"] == "html.math.leaf-invisible"
+    page.paste(0, (2, 5, 10, 6))
+    result = inspect()
+    assert not result["findings"] and not result["blockers"]
+    assert result["regions"][0]["minimum_rule_contrast"] == 255
+    page.putpixel((7, 5), 255)
+    assert inspect()["findings"][0]["code"] == "html.math.leaf-invisible"
+    page.putpixel((7, 5), 0)
+    page.paste(0, (2, 6, 10, 7))
+    assert inspect()["findings"][0]["code"] == "html.math.leaf-invisible"
+    leaf["tag"] = "mjx-c"
+    assert "subpixel math leaf" in inspect()["blockers"][0]

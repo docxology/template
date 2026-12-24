@@ -107,7 +107,7 @@ def _projection(root: Path, change: str) -> tuple[PDFSourceInputs, dict[str, Any
     if change == "baseline-input":
         consumed.reverse()
     baseline = retain("baseline.json", {"command": command, "consumed_input_artifacts": consumed})
-    pair = {
+    pair: dict[str, object] = {
         "tool": "pandoc",
         "purpose": WRITER,
         "observed_tool": writer,
@@ -143,6 +143,7 @@ def _projection(root: Path, change: str) -> tuple[PDFSourceInputs, dict[str, Any
         },
     )
     return inputs, {
+        "cover_input": None,
         "crossref_filter": leg if portable or change == "leg-only" else parent,
         "crossref": {"original_path": crossref["path"], "sha256": crossref["sha256"]},
         "tool_artifacts": [version, writer],

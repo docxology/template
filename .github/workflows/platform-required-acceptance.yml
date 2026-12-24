@@ -13,8 +13,13 @@ on:
         type: string
         description: Successful main push CI run for sdk-v1
         required: false
+      diagnostic:
+        type: string
+        description: "Full profile only. Leave empty for qualification. For diagnostics enter root, root-regressions, browser, office or one template_* name."
+        default: ""
+        required: false
 
-run-name: Platform required acceptance (${{ inputs.profile }}) ${{ github.sha }}
+run-name: Platform required acceptance (${{ inputs.profile }}) ${{ inputs.diagnostic && 'diagnostic ' || '' }}${{ github.sha }}
 
 permissions:
   contents: read
@@ -30,8 +35,124 @@ env:
   OLLAMA_SKIP_TEST_MODEL_PULL: "1"
 
 jobs:
+  browser-diagnostic:
+    if: inputs.profile == 'full' && inputs.diagnostic == 'browser'
+    name: ${{ matrix.job }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            job: browser-diagnostic
+          - runner: macos-latest
+            job: browser-diagnostic-macos
+    runs-on: ${{ matrix.runner }}
+    # The 15 two-viewport checks took 22 minutes on macOS in 50610180559,
+    # before the structure suite. Keep both browser launches per case.
+    timeout-minutes: ${{ matrix.runner == 'macos-latest' && 40 || 25 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          submodules: true
+      - uses: ./.github/actions/setup-python-env
+      - uses: ./.github/actions/setup-docs-lint
+      - uses: ./.github/actions/check-browser
+      - name: Prepare pinned macOS converters for the browser fixtures
+        if: runner.os == 'macOS'
+        uses: ./.github/actions/setup-acceptance-documents
+        with:
+          mode: converter
+      - &linux_converter
+        name: Prepare pinned Pandoc for the browser fixtures
+        if: runner.os == 'Linux'
+        run: |
+          set -euo pipefail
+          directory=$(mktemp -d "$RUNNER_TEMP/pandoc.XXXXXX")
+          archive="$directory/pandoc.tar.gz"
+          curl --proto '=https' --proto-redir '=https' --fail --silent --show-error --location \
+            --retry 2 --max-time 180 --max-filesize 34940580 --output "$archive" \
+            https://github.com/jgm/pandoc/releases/download/3.11/pandoc-3.11-linux-amd64.tar.gz
+          test "$(stat -c %s "$archive")" = 34940580
+          printf '%s  %s\n' '37edb3bbcf722f921a009941bf5874e2e0c09263226c9b4a2d980788cb062ab6' "$archive" | sha256sum --check --status
+          tar -xzOf "$archive" pandoc-3.11/bin/pandoc > "$directory/pandoc"
+          chmod 0755 "$directory/pandoc"
+          "$directory/pandoc" --version
+          printf '%s\n' "$directory" >> "$GITHUB_PATH"
+      - name: Prepare the locked browser and math fixtures
+        run: |
+          uv sync --locked --group dev --group installed-build --group rendering
+          .venv/bin/python -B -m infrastructure.reporting.native_dependency_preparation --repo-root .
+      - name: Check native text and paint on the installed browser
+        run: |
+          .venv/bin/python -B -m pytest -n 2 --dist load --maxschedchunk=1 --no-cov -q --tb=short --durations=8 -rs \
+            tests/infra_tests/reporting/test_native_html_paint.py \
+            tests/infra_tests/reporting/test_native_browser_oracles.py \
+            tests/infra_tests/reporting/test_native_browser_semantics.py
+      # The fast Linux diagnostic has Pandoc alone. Its full crossref suite
+      # runs in the converter job in CI and in the complete Root observation.
+      - name: Verify native structure and cross-references with both macOS converters
+        if: ${{ !cancelled() && runner.os == 'macOS' }}
+        run: |
+          pandoc-crossref --version
+          .venv/bin/python -B -m pytest -n 2 --dist load --maxschedchunk=1 --no-cov -q --tb=short --durations=8 -rs \
+            tests/infra_tests/reporting/test_native_browser_scientific_structure.py
+      - name: Compare signed text with the separately shaped reference
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
+        run: |
+          set -euo pipefail
+          .venv/bin/python -B -m pytest --no-cov -q -s --tb=short \
+            .github/actions/check-browser/paint.py .github/actions/check-browser/responsive.py \
+            .github/actions/check-browser/gallery.py
+      - name: Check the four live Mermaid writers and reject altered images
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
+        run: |
+          .venv/bin/python -B -m pytest --no-cov -q -rs --tb=short --durations=5 --timeout=240 \
+            .github/actions/check-browser/mermaid.py .github/actions/check-browser/placement.py \
+            tests/infra_tests/rendering/test_mermaid_figure.py \
+            tests/infra_tests/rendering/test_web_mermaid_writer.py \
+            tests/infra_tests/rendering/test_portable_mermaid_literal_fences.py
+
+  office-diagnostic:
+    if: inputs.profile == 'full' && inputs.diagnostic == 'office'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-python-env
+      - *linux_converter
+      - name: Prepare the Linux document readers
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          set -euo pipefail
+          uv sync --locked --group dev --group installed-build --group rendering
+          apt_script=.github/actions/setup-acceptance-documents/ubuntu_archive_apt.sh
+          bash "$apt_script" update
+          bash "$apt_script" install -y --no-install-recommends \
+            libreoffice-writer libreoffice-calc libreoffice-impress calibre dpkg zbar-tools poppler-utils
+      - name: Record links selected by the packaged reader
+        run: |
+          set -euo pipefail
+          # This inventory is diagnostic only. The observer independently opens
+          # every admitted target without following the operating system's links.
+          for tree in /usr/lib/libreoffice/program /usr/lib/libreoffice/share/.registry \
+            /etc/libreoffice/registry /usr/share/libreoffice/program; do
+            if [[ -d "$tree" ]]; then
+              find "$tree" -type l -printf '%p -> %l\n' | LC_ALL=C sort | sed -n '1,120p'
+            fi
+          done
+      - name: Check Writer and Impress conversions and compare Calibre package queries
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          .venv/bin/python -B -m pytest --no-cov -q -rs --tb=short -s --durations=5 --timeout=240 \
+            .github/actions/check-browser/office.py .github/actions/check-browser/calibre.py
+
   root-original:
-    if: inputs.profile == 'full'
+    if: inputs.profile == 'full' && (inputs.diagnostic == '' || inputs.diagnostic == 'root' || inputs.diagnostic == 'root-regressions')
     needs: native-linux-documents
     strategy:
       fail-fast: false
@@ -44,7 +165,8 @@ jobs:
             host: darwin
         runner: [ubuntu-24.04, macos-latest]
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: ${{ matrix.host == 'linux' && 200 || 180 }}
+    # Leave the earlier setup and archive margin outside the cohort clock.
+    timeout-minutes: ${{ inputs.diagnostic == 'root-regressions' && (matrix.host == 'linux' && 200 || 180) || (matrix.host == 'linux' && 320 || 330) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -61,6 +183,7 @@ jobs:
           .venv/bin/python -m venv --copies --without-pip projects/templates/template_active_inference/.venv
           uv sync --project projects/templates/template_active_inference --locked --extra dev --python .venv/bin/python
       - name: Prepare exact Source-locked PDFium wheel fixture
+        if: inputs.diagnostic != 'root-regressions'
         shell: bash
         run: |
           set -euo pipefail
@@ -69,6 +192,7 @@ jobs:
           echo "TEMPLATE_TEST_PDFIUM_WHEEL=$wheel" >> "$GITHUB_ENV"
       - uses: ./.github/actions/setup-acceptance-fixtures
       - uses: ./.github/actions/setup-docs-lint
+        if: inputs.diagnostic != 'root-regressions'
       - name: Verify the exact same-attempt Linux preparation artifact
         if: matrix.host == 'linux'
         env:
@@ -104,14 +228,23 @@ jobs:
         with:
           nix-store-snapshot: ${{ matrix.host == 'linux' && format('{0}/template-native-linux-store', runner.temp) || '' }}
           nix-store-manifest-sha256: ${{ matrix.host == 'linux' && needs.native-linux-documents.outputs.manifest-sha256 || '' }}
+      - uses: ./.github/actions/check-browser
+        if: runner.os == 'macOS'
       - name: Prepare source-locked browser math dependencies
+        if: inputs.diagnostic != 'root-regressions'
         run: .venv/bin/python -m infrastructure.reporting.native_dependency_preparation --repo-root .
+      - name: Warm the hash-verified offline cache for the installed Root contracts
+        if: inputs.diagnostic != 'root-regressions'
+        timeout-minutes: 10
+        uses: ./.github/actions/setup-native-offline-cache
       - name: Prepare locked dependencies for the Linux-only installed loader fixture
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && inputs.diagnostic != 'root-regressions'
         timeout-minutes: 10
         uses: ./.github/actions/setup-native-loader-fixture
       - uses: ./.github/actions/setup-acceptance-model
-      - name: Populate the locked Root collection fixture cache
+        if: inputs.diagnostic != 'root-regressions'
+      - name: Populate the locked Root fixture cache
+        if: inputs.diagnostic != 'root-regressions'
         timeout-minutes: 10
         shell: bash
         run: |
@@ -122,10 +255,13 @@ jobs:
           unset UV_FROZEN UV_OFFLINE UV_NO_SYNC VIRTUAL_ENV
           UV_CACHE_DIR=$(uv cache dir)
           export UV_CACHE_DIR
+          # A restored .venv can hide missing wheels. Warm the default project
+          # and build dependencies once for the relocated, dev-only and base installs.
           UV_PROJECT_ENVIRONMENT="$fixture/prepare" uv sync --project "$PWD" --locked --no-python-downloads \
-            --only-group dev --no-install-project --no-install-package desloppify --python "$interpreter"
+            --group dev --group installed-build --no-editable --python "$interpreter"
           echo "UV_CACHE_DIR=$UV_CACHE_DIR" >> "$GITHUB_ENV"
       - name: Prepare the pinned Lean toolchain for the Root build contract
+        if: inputs.diagnostic != 'root-regressions'
         timeout-minutes: 20
         shell: bash
         run: |
@@ -139,6 +275,7 @@ jobs:
       - uses: ./.github/actions/setup-ci-execution-user
         if: runner.os == 'Linux'
       - name: Nominate the pinned Elan default in the Root execution account
+        if: inputs.diagnostic != 'root-regressions'
         timeout-minutes: 2
         shell: bash
         run: |
@@ -169,7 +306,8 @@ jobs:
             test "$(elan which lake)" = "$compiler/bin/lake"
           )
           SELECT_LEAN_DEFAULT
-      - name: Verify the locked Root collection fixture offline
+      - name: Verify locked Root collection and base installs offline
+        if: inputs.diagnostic != 'root-regressions'
         timeout-minutes: 10
         shell: bash
         run: |
@@ -183,12 +321,31 @@ jobs:
           set -euo pipefail
           fixture=$(mktemp -d "$RUNNER_TEMP/template-root-collection-cache.XXXXXX")
           trap 'rm -r -- "$fixture"' EXIT
-          unset UV_FROZEN VIRTUAL_ENV
+          unset UV_FROZEN UV_NO_SYNC UV_PROJECT_ENVIRONMENT VIRTUAL_ENV
           .venv/bin/python -m venv --without-pip --symlinks "$fixture/verify"
           UV_PROJECT_ENVIRONMENT="$fixture/verify" uv sync --project "$PWD" --locked --offline --no-python-downloads \
             --only-group dev --no-install-project --no-install-package desloppify --python "$fixture/verify/bin/python"
+          # Replay the slide capability test's isolated base install in the
+          # execution account before starting any long-running Root chunks.
+          uv run --project "$PWD" --isolated --locked --offline --no-default-groups --no-editable \
+            --no-python-downloads --python "$PWD/.venv/bin/python" \
+            python -I -c 'from infrastructure.rendering.slides_renderer import SlidesRenderer'
           VERIFY_ROOT_CACHE
+      - name: Repeat isolated Root regressions
+        if: inputs.diagnostic == 'root-regressions'
+        # Eight 600 s commands and two 1260 s portable replays can use
+        # 122 minutes. Reserve eight more for startup and original reports.
+        timeout-minutes: 130
+        run: |
+          set -euo pipefail
+          command=(.venv/bin/python -B -m infrastructure.core.testing.root_regressions)
+          if [ "$RUNNER_OS" = Linux ]; then
+            command=(.venv/bin/python -m infrastructure.core.testing.ci_execution_user run
+              --state "$RUNNER_TEMP/template-ci-execution/state.json" -- "${command[@]}")
+          fi
+          "${command[@]}"
       - name: Original complete Root observation
+        if: inputs.diagnostic != 'root-regressions'
         id: root_observation
         continue-on-error: true
         env:
@@ -197,7 +354,8 @@ jobs:
         run: |
           set -euo pipefail
           root_command=(.venv/bin/python -m infrastructure.project.public_acceptance_root
-            --python "$MINOR=$PWD/.venv/bin/python" --mode live
+            --python "$MINOR=$PWD/.venv/bin/python" --mode live --hosted
+            --timeout 16800
             --evidence-dir "output/readiness/root-$HOST-$MINOR")
           if [ "$RUNNER_OS" = Linux ]; then
             root_command=(.venv/bin/python -m infrastructure.core.testing.ci_execution_user run
@@ -208,14 +366,14 @@ jobs:
           printf 'exit_code=%s\n' "$original_status" >> "$GITHUB_OUTPUT"
           exit "$original_status"
       - name: Original macOS process and rendering obligations
-        if: matrix.host == 'darwin' && matrix.python == '3.14'
+        if: inputs.diagnostic == '' && matrix.host == 'darwin' && matrix.python == '3.14'
         continue-on-error: true
         run: >-
           .venv/bin/python -m infrastructure.project.public_acceptance_auxiliary_cli
           --gate root:macos:process --gate root:macos:rendering
           --evidence-dir output/readiness/auxiliary-darwin
       - name: Stop only the owned model daemon and descendants
-        if: always()
+        if: always() && inputs.diagnostic != 'root-regressions'
         shell: bash
         run: |
           python - <<'PYTHON'
@@ -284,7 +442,7 @@ jobs:
           PYTHON
       - name: Retain original source audit
         id: root_artifact
-        if: always()
+        if: always() && inputs.diagnostic != 'root-regressions'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: required-source-root-${{ runner.os }}-${{ matrix.python }}
@@ -296,16 +454,23 @@ jobs:
           if-no-files-found: error
           retention-days: 14
       - name: Retain original designated macOS auxiliary audit
-        if: always() && matrix.host == 'darwin' && matrix.python == '3.14'
+        if: always() && inputs.diagnostic == '' && matrix.host == 'darwin' && matrix.python == '3.14'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: required-source-auxiliary-darwin
           path: output/readiness/auxiliary-darwin/
           if-no-files-found: error
           retention-days: 1
-      - name: Summarize the original Root process and its transport
-        if: always()
-        continue-on-error: true
+      - name: Retain focused results separately from the four original audits
+        if: always() && inputs.diagnostic == 'root-regressions'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: root-regressions-${{ matrix.host }}-${{ matrix.python }}
+          path: ${{ env.TEMPLATE_CI_ARTIFACT_DIRECTORY || 'output/readiness' }}/root-regressions/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Require the original Root process after retaining its evidence
+        if: always() && inputs.diagnostic != 'root-regressions'
         timeout-minutes: 1
         shell: bash
         env:
@@ -314,46 +479,37 @@ jobs:
           ORIGINAL_OUTCOME: ${{ steps.root_observation.outcome }}
           ORIGINAL_EXIT: ${{ steps.root_observation.outputs.exit_code }}
           ARTIFACT_OUTCOME: ${{ steps.root_artifact.outcome }}
+        run: .venv/bin/python -B -m infrastructure.reporting.root_job_outcome
+
+  root-readback:
+    name: Independent Root results
+    needs: root-original
+    if: >-
+      !cancelled() && inputs.profile == 'full' &&
+      (inputs.diagnostic == '' || inputs.diagnostic == 'root')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          submodules: true
+      - uses: ./.github/actions/setup-acceptance-fixtures
+      - uses: ./.github/actions/setup-python-env
+        with:
+          python-version: "3.14.4"
+      - run: uv sync --locked --group dev --group installed-build
+      - name: Read the four original Root archives independently
+        env:
+          ROOT_JOB_RESULT: ${{ needs.root-original.result }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          python3 -B - <<'PYTHON'
-          import os
-          from pathlib import Path
-
-          host, minor = os.environ["HOST"], os.environ["MINOR"]
-          root = Path(os.environ.get("TEMPLATE_CI_ARTIFACT_DIRECTORY") or "output/readiness").absolute()
-          report = root / f"root-{host}-{minor}" / minor / "cohort/runtime-process.json"
-          process = {}
-          try:
-              from infrastructure.core.files.secure_write import read_bytes_confined
-              from infrastructure.reporting.release_readiness_snapshot import json_object_from_bytes
-
-              data = json_object_from_bytes(read_bytes_confined(root, report, max_bytes=128 * 1024))
-              if data.get("schema_version") == "template-root-runtime-native-v3":
-                  process = data
-          except (ImportError, OSError, ValueError, RecursionError):
-              pass
-
-          raw_exit = os.environ.get("ORIGINAL_EXIT", "")
-          rows = [
-              ("Observation step outcome", os.environ.get("ORIGINAL_OUTCOME") or "unavailable"),
-              ("Root command exit", raw_exit if raw_exit.isascii() and raw_exit.isdecimal() else "unavailable"),
-          ]
-          for label, field, value_type in (
-              ("Root subprocess normalized exit", "returncode", int),
-              ("Root subprocess original exit", "original_returncode", int),
-              ("Supervisor timed out", "timed_out", bool),
-          ):
-              value = process.get(field)
-              rows.append((label, str(value).lower() if type(value) is value_type else "unavailable"))
-          rows.append(("Evidence upload outcome", os.environ.get("ARTIFACT_OUTCOME") or "unavailable"))
-          with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a", encoding="utf-8") as summary:
-              print(f"### Original Root observation ({host}, Python {minor})\n", file=summary)
-              print("| Observation | Recorded value |\n| --- | --- |", file=summary)
-              for label, value in rows:
-                  print(f"| {label} | {value} |", file=summary)
-          PYTHON
+          set -eo pipefail
+          .venv/bin/python -B -m infrastructure.reporting.root_matrix_diagnostic | tee -a "$GITHUB_STEP_SUMMARY"
+          test "$ROOT_JOB_RESULT" = success
 
   common-original:
+    if: inputs.diagnostic == ''
     needs: native-linux-documents
     runs-on: ubuntu-24.04
     timeout-minutes: 360
@@ -605,13 +761,86 @@ jobs:
           else:
               raise TimeoutError("Root export was never visible in its original run")
           PYTHON
+      # The official downloader lists run artifacts and immediately downloads by
+      # ID; a just-finalized upload can still be missing from the blob endpoint.
+      # Retry the fixed artifact download under one bounded step clock and verify
+      # both the original artifact digest and the extracted Root export bytes.
       - name: Actual same artifact download
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
-        with:
-          github-token: ${{ github.token }}
-          artifact-ids: ${{ steps.export_upload.outputs.artifact-id }}
-          digest-mismatch: error
-          path: output/readiness/sandbox-download
+        timeout-minutes: 10
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          output/runtime-envs/3.14/bin/python -IB - <<'PYTHON'
+          import hashlib, json, os, subprocess, time, zipfile
+          from pathlib import Path
+
+          readiness = Path("output/readiness")
+          exported = json.loads((readiness / "export-upload-input.json").read_text())["export_artifact"]
+          upload = json.loads((readiness / "export-upload-outputs.json").read_text())
+          artifact_id = upload["artifact-id"]
+          digest = upload["artifact-digest"]
+          expected_name = Path(exported["path"]).name
+          target = readiness / "sandbox-download" / expected_name
+          if os.path.lexists(readiness / "sandbox-download"):
+              raise ValueError("Root export download directory already exists")
+          archive_path = readiness / ".root-export-download.zip"
+          extracted_path = readiness / "sandbox-download.tmp"
+          if os.path.lexists(archive_path) or os.path.lexists(extracted_path):
+              raise ValueError("Root export temporary download already exists")
+          endpoint = f'repos/{os.environ["GITHUB_REPOSITORY"]}/actions/artifacts/{artifact_id}/zip'
+          error = "no attempt was made"
+          try:
+              for attempt, delay in enumerate((0, 2, 4, 8, 16, 30, 30, 30, 30, 30), start=1):
+                  time.sleep(delay)
+                  for path in (archive_path, extracted_path):
+                      path.unlink(missing_ok=True)
+                  with archive_path.open("xb") as output:
+                      process = subprocess.run(
+                          ["gh", "api", "--hostname", "github.com", endpoint],
+                          stdout=output,
+                          stderr=subprocess.PIPE,
+                          check=False,
+                          timeout=120,
+                      )
+                  if process.returncode != 0:
+                      error = process.stderr.decode(errors="replace").strip()
+                      print(f"Root export download attempt {attempt} failed: {error}", flush=True)
+                      continue
+                  with archive_path.open("rb") as archive_bytes:
+                      if hashlib.file_digest(archive_bytes, "sha256").hexdigest() != digest:
+                          error = "downloaded artifact digest differs from the original upload"
+                          print(f"Root export download attempt {attempt} failed: {error}", flush=True)
+                          continue
+                  try:
+                      with zipfile.ZipFile(archive_path) as archive:
+                          entries = archive.infolist()
+                          if len(entries) != 1 or entries[0].is_dir() or entries[0].filename != expected_name:
+                              error = "downloaded artifact does not contain exactly the admitted Root export"
+                              print(f"Root export download attempt {attempt} failed: {error}", flush=True)
+                              continue
+                          with archive.open(entries[0]) as source, extracted_path.open("xb") as sink:
+                              hasher = hashlib.sha256()
+                              while chunk := source.read(1024 * 1024):
+                                  hasher.update(chunk)
+                                  sink.write(chunk)
+                      if hasher.hexdigest() != exported["sha256"]:
+                          error = "extracted Root export digest differs from the admitted export"
+                          print(f"Root export download attempt {attempt} failed: {error}", flush=True)
+                          continue
+                  except (OSError, zipfile.BadZipFile) as exc:
+                      error = f"invalid downloaded artifact archive: {exc}"
+                      print(f"Root export download attempt {attempt} failed: {error}", flush=True)
+                      continue
+                  target.parent.mkdir()
+                  os.replace(extracted_path, target)
+                  print(f"Retrieved root-candidate-export artifact {artifact_id} on attempt {attempt}", flush=True)
+                  break
+              else:
+                  raise TimeoutError(f"Root export download failed after bounded retries: {error}")
+          finally:
+              for path in (archive_path, extracted_path):
+                  path.unlink(missing_ok=True)
+          PYTHON
       - name: Independently verify actual API and retrieved bytes
         env:
           GH_TOKEN: ${{ github.token }}
@@ -835,7 +1064,7 @@ jobs:
           retention-days: 30
 
   auxiliary-plan:
-    if: inputs.profile == 'full'
+    if: inputs.profile == 'full' && inputs.diagnostic == ''
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     outputs:
@@ -855,7 +1084,7 @@ jobs:
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
 
   auxiliary-original:
-    if: inputs.profile == 'full'
+    if: inputs.profile == 'full' && inputs.diagnostic == ''
     needs: [auxiliary-plan, native-linux-documents]
     name: auxiliary-original (${{ matrix.cell }})
     strategy:
@@ -1213,7 +1442,7 @@ jobs:
   # Historical roster-wide diagnostics remain available with sharding disabled.
   # A full roster has not been qualified within this single launcher clock.
   native-original:
-    if: inputs.profile == 'full' && vars.NATIVE_SHARDING_CELLS != 'true'
+    if: inputs.profile == 'full' && inputs.diagnostic == '' && vars.NATIVE_SHARDING_CELLS != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 320
     steps:
@@ -1294,7 +1523,7 @@ jobs:
   # Current hosted acceptance uses the complete Source-owned sharded lane.
   # The roster-wide diagnostic job is outside complete.needs.
   native-plan:
-    if: inputs.profile == 'full' && vars.NATIVE_SHARDING_CELLS == 'true'
+    if: inputs.profile == 'full' && vars.NATIVE_SHARDING_CELLS == 'true' && inputs.diagnostic != 'root' && inputs.diagnostic != 'root-regressions' && inputs.diagnostic != 'browser' && inputs.diagnostic != 'office'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     outputs:
@@ -1306,20 +1535,24 @@ jobs:
           submodules: true
       - uses: ./.github/actions/setup-acceptance-fixtures
       - uses: ./.github/actions/setup-python-env
-      - name: Derive the complete public project matrix from Source
+      - name: Derive the public project matrix from Source
         id: plan
+        env:
+          DIAGNOSTIC: ${{ inputs.diagnostic }}
         run: |
           set -euo pipefail
           # This planner uses runner Python and does not require a cached project environment.
           matrix=$(python -B -c '
           from infrastructure.reporting.native_cell_selection import native_cell_matrix_json
-          print(native_cell_matrix_json())
+          import os
+          print(native_cell_matrix_json(os.environ["DIAGNOSTIC"]))
           ')
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
 
   native-linux-documents:
     name: Prepare a genuine same-run Linux document store for Search
-    if: inputs.profile == 'sdk-v1' || vars.NATIVE_SHARDING_CELLS == 'true'
+    # SDK dispatches must reach the rejection step for every nonempty diagnostic.
+    if: inputs.profile == 'sdk-v1' || (inputs.diagnostic != 'browser' && inputs.diagnostic != 'office' && (inputs.diagnostic != '' || vars.NATIVE_SHARDING_CELLS == 'true'))
     runs-on: ubuntu-24.04
     # The genuine nix source-build fallback (substituter misses) measures up
     # to the 14400s preparation budget plus snapshot capture and upload, so
@@ -1332,6 +1565,9 @@ jobs:
       snapshot-sha256: ${{ steps.snapshot-upload.outputs.artifact-digest }}
       manifest-sha256: ${{ steps.snapshot.outputs.manifest-sha256 }}
     steps:
+      - name: Reject diagnostics outside the full sharded workflow
+        if: inputs.diagnostic != '' && (inputs.profile != 'full' || vars.NATIVE_SHARDING_CELLS != 'true')
+        run: exit 2
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
@@ -1523,6 +1759,7 @@ jobs:
           cell: ${{ matrix.cell }}
           retention-days: 30
       - name: Preserve failed original raw and Code evidence
+        id: retain_native_failure
         if: always() && steps.native.outcome == 'failure'
         run: >-
           .venv/bin/python -m infrastructure.reporting.native_failed_transport
@@ -1530,7 +1767,7 @@ jobs:
           --scratch "$RUNNER_TEMP/template-native-original-scratch"
           --repository "$GITHUB_REPOSITORY" --run-id "$GITHUB_RUN_ID" --revision "$GITHUB_SHA"
       - name: Retain bounded failed-native diagnostics without acceptance
-        if: always() && steps.native.outcome == 'failure'
+        if: always() && steps.native.outcome == 'failure' && steps.retain_native_failure.outcome == 'success'
         uses: ./.github/actions/upload-readiness-shards
         with:
           repo-root: ${{ github.workspace }}
@@ -1544,17 +1781,156 @@ jobs:
           # primary per-cell indexes and shards also explicitly request thirty days.
           retention-days: 30
 
-  complete:
-    needs: [root-original, common-original, auxiliary-original, native-plan, native-original-cell, native-linux-documents]
-    if: always() && !cancelled() && inputs.profile == 'full'
+  native-reader-cell:
+    needs: [native-plan, native-linux-documents, native-original-cell]
+    name: native-reader-cell (${{ matrix.cell }})
+    if: inputs.profile == 'full' && inputs.diagnostic == '' && needs.native-original-cell.result == 'success'
+    # Each project has its own installed process and the original finite clock.
+    strategy:
+      fail-fast: false
+      max-parallel: 16
+      matrix: ${{ fromJSON(needs.native-plan.outputs.matrix) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 320
     steps:
-      - name: Require successful native cell production
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          submodules: true
+          fetch-depth: 0
+      - uses: ./.github/actions/setup-acceptance-fixtures
+      - uses: ./.github/actions/setup-python-env
+        with:
+          python-version: "3.14.4"
+      - &check_linux_snapshot
+        name: Verify the exact same-attempt Linux preparation artifact
         env:
-          NATIVE_JOB_RESULT: ${{ needs.native-original-cell.result }}
+          GH_TOKEN: ${{ github.token }}
+          SNAPSHOT_ID: ${{ needs.native-linux-documents.outputs.snapshot-id }}
+          SNAPSHOT_SHA256: ${{ needs.native-linux-documents.outputs.snapshot-sha256 }}
+          SNAPSHOT_MANIFEST_SHA256: ${{ needs.native-linux-documents.outputs.manifest-sha256 }}
+        shell: bash
         run: |
           set -euo pipefail
+          [[ "$SNAPSHOT_ID" =~ ^[1-9][0-9]{0,18}$ ]]
+          [[ "$SNAPSHOT_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          [[ "$SNAPSHOT_MANIFEST_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          test ! -e "$RUNNER_TEMP/template-native-linux-store"
+          test ! -L "$RUNNER_TEMP/template-native-linux-store"
+          gh api --hostname github.com "repos/$GITHUB_REPOSITORY/actions/artifacts/$SNAPSHOT_ID" |
+            jq -e '
+              (.id | tostring) == env.SNAPSHOT_ID
+              and .name == ("required-native-linux-store-" + env.GITHUB_SHA + "-" + env.GITHUB_RUN_ID + "-" + env.GITHUB_RUN_ATTEMPT)
+              and .digest == ("sha256:" + env.SNAPSHOT_SHA256)
+              and .expired == false
+              and (.workflow_run.id | tostring) == env.GITHUB_RUN_ID
+              and (.workflow_run.repository_id | tostring) == env.GITHUB_REPOSITORY_ID
+              and .workflow_run.head_sha == env.GITHUB_SHA'
+      - &read_linux_snapshot
+        name: Retrieve only the admitted same-attempt Linux preparation
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.native-linux-documents.outputs.snapshot-id }}
+          path: ${{ runner.temp }}/template-native-linux-store
+          digest-mismatch: error
+      - &install_reader
+        uses: ./.github/actions/setup-native-installed-readiness
+        with:
+          nix-store-snapshot: ${{ format('{0}/template-native-linux-store', runner.temp) }}
+          nix-store-manifest-sha256: ${{ needs.native-linux-documents.outputs.manifest-sha256 }}
+      - &discard_linux_download
+        name: Release the downloaded preparation copy before native allocation
+        shell: bash
+        run: |
+          set -euo pipefail
+          snapshot="$RUNNER_TEMP/template-native-linux-store"
+          test -d "$snapshot"
+          test ! -L "$snapshot"
+          rm -r -- "$snapshot"
+      - name: Prepare the exact immutable SIA sandbox image
+        if: matrix.cell == 'template_sia'
+        timeout-minutes: 10
+        shell: bash
+        env:
+          SIA_SANDBOX_IMAGE: python@sha256:51dafde81dbdb6ebde285137a295cf18a47ca95234fe388a343719cb97305b3d
+        run: |
+          set -euo pipefail
+          docker pull "$SIA_SANDBOX_IMAGE"
+          image=$(docker image inspect --format '{{.Id}}' "$SIA_SANDBOX_IMAGE")
+          echo "TEMPLATE_SIA_TEST_IMAGE=$image" >> "$GITHUB_ENV"
+      - name: Keep the declared capacity before native allocation
+        uses: ./.github/actions/reclaim-native-runner-capacity
+      - name: Prepare the pinned local model for the AutoScientists native suite
+        if: matrix.cell == 'template_autoscientists'
+        uses: ./.github/actions/setup-acceptance-model
+      - name: Read one authenticated native Original with the installed SDK
+        id: reader
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          .venv/bin/python -m infrastructure.reporting.native_installed_launcher --mode reader --reader-cell "${{ matrix.cell }}"
+          --source-root "$GITHUB_WORKSPACE" --source-commit "$GITHUB_SHA"
+          --source-identity "$(.venv/bin/python -c 'from pathlib import Path;from infrastructure.reporting.readiness_receipts import source_fingerprint;print(source_fingerprint(Path.cwd()))')"
+          --python "$GITHUB_WORKSPACE/.venv/bin/python" --uv "$(command -v uv)"
+          --expected-platform Linux --timeout 14400
+          --mermaid-package-root "$GITHUB_WORKSPACE/node_modules/@mermaid-js/mermaid-cli"
+          --mermaid-dependency-root "$GITHUB_WORKSPACE/node_modules"
+          --mermaid-node-executable "$(command -v node)"
+          --mermaid-chrome-executable "$CHROME_EXECUTABLE_PATH"
+          --office-font-directory /usr/share/fonts/truetype
+          --office-font-directory "/usr/local/share/fonts/template-acceptance-juliamono"
+          --repository "$GITHUB_REPOSITORY" --run-id "$GITHUB_RUN_ID"
+          --current-root "$RUNNER_TEMP/template-native-reader-root"
+          --scratch "$RUNNER_TEMP/template-native-reader-scratch"
+          --epubcheck-jar "$TEMPLATE_NATIVE_EPUBCHECK" --java-executable "$TEMPLATE_NATIVE_JAVA"
+      - name: Stop only the owned AutoScientists model daemon and descendants
+        if: always() && matrix.cell == 'template_autoscientists'
+        shell: bash
+        run: *stop_owned_acceptance_model
+      - name: Upload verified reader proof
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: required-source-reader-cell-${{ matrix.cell }}
+          path: ${{ runner.temp }}/template-native-reader-root/output/readiness/reader-cell-transport/reader.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Preserve failed reader raw and Code evidence
+        if: always() && steps.reader.outcome == 'failure'
+        run: >-
+          .venv/bin/python -m infrastructure.reporting.native_failed_transport
+          --repo-root "$GITHUB_WORKSPACE" --mirror "$RUNNER_TEMP/template-native-reader-root"
+          --scratch "$RUNNER_TEMP/template-native-reader-scratch" --kind failed-reader
+          --repository "$GITHUB_REPOSITORY" --run-id "$GITHUB_RUN_ID" --revision "$GITHUB_SHA"
+      - name: Keep reader diagnostics separate from proof
+        if: always() && steps.reader.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: failed-reader-cell-${{ matrix.cell }}
+          path: output/readiness/failed-reader-transport
+          if-no-files-found: error
+          retention-days: 30
+
+  complete:
+    needs: [root-original, common-original, auxiliary-original, native-plan, native-original-cell, native-reader-cell, native-linux-documents]
+    if: always() && !cancelled() && inputs.profile == 'full' && inputs.diagnostic == ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 320
+    steps:
+      - name: Require successful Root and native cell production
+        env:
+          ROOT_JOB_RESULT: ${{ needs.root-original.result }}
+          NATIVE_JOB_RESULT: ${{ needs.native-original-cell.result }}
+          READER_JOB_RESULT: ${{ needs.native-reader-cell.result }}
+        run: |
+          set -euo pipefail
+          if [ "$ROOT_JOB_RESULT" != "success" ]; then
+            echo "::error::Root original job result is '$ROOT_JOB_RESULT'"
+            exit 1
+          fi
+          if [ "$READER_JOB_RESULT" != "success" ]; then
+            echo "::error::native reader jobs ended with '$READER_JOB_RESULT'"
+            exit 1
+          fi
           if [ "$NATIVE_JOB_RESULT" != "success" ]; then
             echo "::error::native cell lane result is '$NATIVE_JOB_RESULT', not success"
             exit 1
@@ -1578,39 +1954,10 @@ jobs:
         with:
           name: required-source-auxiliary-darwin
           path: output/readiness/auxiliary-darwin
-      - name: Verify the exact same-attempt Linux preparation artifact
-        env:
-          GH_TOKEN: ${{ github.token }}
-          SNAPSHOT_ID: ${{ needs.native-linux-documents.outputs.snapshot-id }}
-          SNAPSHOT_SHA256: ${{ needs.native-linux-documents.outputs.snapshot-sha256 }}
-          SNAPSHOT_MANIFEST_SHA256: ${{ needs.native-linux-documents.outputs.manifest-sha256 }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          [[ "$SNAPSHOT_ID" =~ ^[1-9][0-9]{0,18}$ ]]
-          [[ "$SNAPSHOT_SHA256" =~ ^[0-9a-f]{64}$ ]]
-          [[ "$SNAPSHOT_MANIFEST_SHA256" =~ ^[0-9a-f]{64}$ ]]
-          test ! -e "$RUNNER_TEMP/template-native-linux-store"
-          test ! -L "$RUNNER_TEMP/template-native-linux-store"
-          gh api --hostname github.com "repos/$GITHUB_REPOSITORY/actions/artifacts/$SNAPSHOT_ID" |
-            jq -e '
-              (.id | tostring) == env.SNAPSHOT_ID
-              and .name == ("required-native-linux-store-" + env.GITHUB_SHA + "-" + env.GITHUB_RUN_ID + "-" + env.GITHUB_RUN_ATTEMPT)
-              and .digest == ("sha256:" + env.SNAPSHOT_SHA256)
-              and .expired == false
-              and (.workflow_run.id | tostring) == env.GITHUB_RUN_ID
-              and (.workflow_run.repository_id | tostring) == env.GITHUB_REPOSITORY_ID
-              and .workflow_run.head_sha == env.GITHUB_SHA'
-      - name: Retrieve only the admitted same-attempt Linux preparation
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          artifact-ids: ${{ needs.native-linux-documents.outputs.snapshot-id }}
-          path: ${{ runner.temp }}/template-native-linux-store
-          digest-mismatch: error
-      - uses: ./.github/actions/setup-native-installed-readiness
-        with:
-          nix-store-snapshot: ${{ format('{0}/template-native-linux-store', runner.temp) }}
-          nix-store-manifest-sha256: ${{ needs.native-linux-documents.outputs.manifest-sha256 }}
+      - *check_linux_snapshot
+      - *read_linux_snapshot
+      - *install_reader
+      - *discard_linux_download
       - name: Require the complete native cell union before any admission
         # This names-only precheck precedes independent authenticated admission.
         env:
@@ -1625,6 +1972,20 @@ jobs:
           from infrastructure.reporting.native_cell_selection import check_native_artifact_listing
           raise SystemExit(check_native_artifact_listing(*sys.argv[1:]))
           ' "$NATIVE_MATRIX" "$RUNNER_TEMP/native-artifacts.txt"
+      - name: Prepare the exact immutable SIA sandbox image
+        timeout-minutes: 10
+        shell: bash
+        env:
+          SIA_SANDBOX_IMAGE: python@sha256:51dafde81dbdb6ebde285137a295cf18a47ca95234fe388a343719cb97305b3d
+        run: |
+          set -euo pipefail
+          docker pull "$SIA_SANDBOX_IMAGE"
+          image=$(docker image inspect --format '{{.Id}}' "$SIA_SANDBOX_IMAGE")
+          echo "TEMPLATE_SIA_TEST_IMAGE=$image" >> "$GITHUB_ENV"
+      - name: Keep the declared capacity before native allocation
+        uses: ./.github/actions/reclaim-native-runner-capacity
+      - name: Prepare the pinned local model for the AutoScientists native suite
+        uses: ./.github/actions/setup-acceptance-model
       - name: Independently admit complete candidate through fresh installed Source
         id: reader
         env:
@@ -1653,6 +2014,10 @@ jobs:
           --root-receipt linux/3.15=output/readiness/root-linux-3.15/receipt.json
           --root-receipt darwin/3.14=output/readiness/root-darwin-3.14/receipt.json
           --root-receipt darwin/3.15=output/readiness/root-darwin-3.15/receipt.json
+      - name: Stop only the owned AutoScientists model daemon and descendants
+        if: always()
+        shell: bash
+        run: *stop_owned_acceptance_model
       - name: Complete passed exact-SHA candidate transport only
         id: candidate_transport
         uses: ./.github/actions/upload-readiness-shards
@@ -1660,6 +2025,7 @@ jobs:
           repo-root: ${{ runner.temp }}/template-native-reader-root
           directory: ${{ runner.temp }}/template-native-reader-root/output/readiness/candidate-transport
           kind: candidate
+          retention-days: 30
       - name: Preserve failed reader raw and Code evidence
         if: always() && steps.reader.outcome == 'failure'
         run: >-

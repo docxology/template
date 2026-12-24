@@ -35,18 +35,5 @@ render:
 
 analysis:
   scripts:
-    - "10_render_cover.py"
-    - "20_render_page_01.py"
-    - "21_render_page_02.py"
-    - "22_render_page_03.py"
-    - "23_render_page_04.py"
-    - "24_render_page_05.py"
-    - "25_render_page_06.py"
-    - "26_render_page_07.py"
-    - "27_render_page_08.py"
-    - "28_render_page_09.py"
-    - "29_render_page_10.py"
-    - "30_render_page_11.py"
-    - "31_render_page_12.py"
-    - "32_render_page_13.py"
+    # The full builder renders each configured page once before assembly.
     - "90_build_storybook_pdf.py"

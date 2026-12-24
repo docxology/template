@@ -32,6 +32,12 @@ surface so the executable release script remains a thin orchestrator.
 `root_release_contract.py` rejects root-repository release tags that do not
 match both the root package version and a released changelog heading.
 
+Use [`sdk_release.py`](sdk_release.py) for the hosted SDK release handoff.
+On `main`, it checks the CI Gate for the exact commit and seals the SDK
+evidence and strict publication audits in a receipt. At the release tag,
+it authenticates the workflow run and artifact, then rebuilds the receipt
+and requires an exact match.
+
 For a release operator's path through standalone GitHub mirrors, real Zenodo DOI
 minting, optional mirrors, and archival handoff, start with
 [Template `docs/guides/publication-runbook.md`](https://github.com/docxology/template/blob/main/docs/guides/publication-runbook.md).
@@ -75,8 +81,9 @@ print(f"Published with DOI: {result.doi}")
 | Netlify | first_class | `infrastructure.publishing.static_site` | `NETLIFY_AUTH_TOKEN` |
 | HuggingFace Hub | first_class | `infrastructure.publishing.huggingface` | `HUGGINGFACE_TOKEN` / `HF_TOKEN` |
 | OSF | first_class | `infrastructure.publishing.osf` | `OSF_TOKEN` |
+| alphaXiv (AI Track) | first_class | `infrastructure.publishing.alphaxiv` | `ALPHAXIV_API_KEY` / `ALPHAXIV_TOKEN` |
 
-`first_class` = implemented, tested, locally verifiable. `documented` = future adapter; registered but no live implementation yet. The registry currently has 12 first-class platforms plus documented ebook, print, retail, and payment targets.
+`first_class` = implemented, tested, locally verifiable. `documented` = future adapter; registered but no live implementation yet. The registry currently has 13 first-class platforms plus documented ebook, print, retail, and payment targets.
 
 Use `infrastructure.publishing.registry` to enumerate or look up platforms programmatically:
 
@@ -134,10 +141,11 @@ graph TD
 - **zenodo/** - [Zenodo REST API](https://developers.zenodo.org/) client and publish workflow
 - **github/** - GitHub Releases API
 - **arxiv/** - arXiv submission tarball preparation
+- **alphaxiv/** - alphaXiv (AI Track) preprint publishing via the official MCP server (`AlphaXivAdapter`, dry-run default, versioned via `new_version_of`)
 - **pypi/** - PyPI / TestPyPI build, check, upload pipeline (`PyPIAdapter`)
 - **static_site/** - Static-site hosting adapters (`GitHubPagesAdapter`, `CloudflarePagesAdapter`, `NetlifyAdapter`, `get_adapter()`)
 - **archival/** - Multi-target long-horizon archival subpackage (`ZenodoProvider`, `IPFSPinataProvider`, `IPFSWeb3StorageProvider`, `SoftwareHeritageProvider`)
-- **registry.py** - `PLATFORM_REGISTRY`, `list_platforms()`, `get_platform()`, `PublishingTier` enum: 12 first-class
+- **registry.py** - `PLATFORM_REGISTRY`, `list_platforms()`, `get_platform()`, `PublishingTier` enum: 13 first-class
 - **status_report.py** - Compile registry + `config.yaml` metadata into a regenerable per-platform README status block (`compile_publishing_status()`, `render_status_block()`, `update_readme_block()`)
 - **reachability.py** - Run opt-in live repository and DOI reachability checks for publishing-status diagnostics
 - **credential_check.py** - Read-only, non-destructive verification that publishing credentials authenticate (`run_probe()`, `check_all()`)

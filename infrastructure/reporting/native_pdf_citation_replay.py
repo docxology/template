@@ -36,17 +36,17 @@ def _validate_original_tools(
     raw: dict[str, Any], reader: SnapshotReader, fresh: dict[str, Any], fresh_reader: SnapshotReader
 ) -> None:
     bindings = raw.get("tool_artifacts")
-    if not isinstance(bindings, list) or len(bindings) != 14:
+    if not isinstance(bindings, list) or len(bindings) != 16:
         raise ValueError("original citation reference omitted its complete actual process cohort")
     expected = [("pandoc", "citation-pandoc-natbib")]
     expected += [
         (name, f"discovery-{index:02d}-{name}")
-        for index, name in enumerate(("xelatex", "bibtex", "xelatex", "xelatex"), 1)
+        for index, name in enumerate(("xelatex", "bibtex", "xelatex", "xelatex", "xelatex"), 1)
     ]
     expected += [("xdvipdfmx", "discovery-native-backend"), ("kpsewhich", "style-resolution")]
     expected += [
         (name, f"reference-{index:02d}-{name}")
-        for index, name in enumerate(("xelatex", "bibtex", "xelatex", "xelatex"), 1)
+        for index, name in enumerate(("xelatex", "bibtex", "xelatex", "xelatex", "xelatex"), 1)
     ]
     expected += [
         ("xdvipdfmx", "reference-native-backend"),
@@ -339,7 +339,13 @@ def inspect_natbib_citations(
                     continue
                 box = [float(char[key]) for key in ("x0", "top", "x1", "bottom")]
                 size = float(char["size"])
-                if not all(math.isfinite(n) for n in (*box, size)) or box[0] >= box[2] or box[1] >= box[3] or size <= 0:
+                if not all(math.isfinite(n) for n in (*box, size)) or box[0] > box[2] or box[1] >= box[3] or size <= 0:
+                    raise ValueError("actual citation glyph has invalid geometry/font metrics")
+                # XeTeX paints nonspacing math accents with zero advance. Keep their
+                # text and owner indices so a citation cannot match across an accent.
+                if box[0] == box[2] and not (
+                    char["adv"] == 0 and all(unicodedata.category(c) == "Mn" for c in char["text"])
+                ):
                     raise ValueError("actual citation glyph has invalid geometry/font metrics")
                 owners.extend([len(glyphs)] * len(text))
                 chars.extend(text)
@@ -433,6 +439,8 @@ def inspect_natbib_citations(
                 if glyph["page"] != number:
                     continue
                 budget(deadline)
+                if glyph["box_pt"][0] == glyph["box_pt"][2]:
+                    raise ValueError("selected citation glyph has no independent horizontal bounds")
                 row = {"glyph_index": index, **glyph}
                 if glyph["font_pt"] < PDF_POLICY["min_supported_font_pt"]:
                     findings.append({"code": "citation.layout.font", "glyph_index": index})

@@ -101,6 +101,30 @@ def test_font_probe_preserves_installed_python_launcher(tmp_path: Path) -> None:
 
 
 @pytest.mark.timeout(30, method="thread")
+def test_sharing_a_physical_face_preserves_each_independent_glyph_and_feature() -> None:
+    from infrastructure.rendering._web_font_assets import read_source_web_font
+    from infrastructure.reporting.native_format_html_source_shaping import select_source_html_shaper
+
+    deadline = time.monotonic() + 25
+    face, _ = read_source_web_font("LiberationSerif", deadline=deadline)
+    shaper = select_source_html_shaper(deadline=deadline)
+    texts = ["office", "AV", "a\u0301", "−2", "+2", "office", "AV "]
+    for enabled in (True, False):
+        actual = shaper.shape_batch(face, 0, texts, deadline=deadline, kerning=enabled, ligatures=enabled)
+        assert actual == [
+            shaper.shape(face, 0, text, deadline=deadline, kerning=enabled, ligatures=enabled) for text in texts
+        ]
+        assert actual[3]["glyphs"] != actual[4]["glyphs"]
+        pair, followed = actual[1]["glyphs"], actual[-1]["glyphs"]
+        assert followed[-1]["source_cluster"] == 2
+        assert (pair[1]["x_advance_units"] != followed[1]["x_advance_units"]) == enabled
+    with pytest.raises(TimeoutError):
+        shaper.shape_batch(face, 0, texts, deadline=time.monotonic() - 1)
+    with pytest.raises(ValueError, match="finite bound"):
+        shaper.shape_batch(face, 0, ["x" * 200001] * 2, deadline=deadline)
+
+
+@pytest.mark.timeout(30, method="thread")
 def test_contextual_shaping_shares_only_its_own_exact_probe_timer() -> None:
     import signal
     from contextvars import copy_context

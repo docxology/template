@@ -133,6 +133,61 @@ def test_link_requires_exact_own_source_and_native_annotation(change: str) -> No
     assert bool(result["findings"]) == (change != "none")
 
 
+def test_relative_file_link_accepts_hyperref_remote_pdf_target() -> None:
+    uri = "../../template_template/"
+    ast = _ast(
+        [{"t": "Para", "c": [{"t": "Link", "c": [["", [], []], [{"t": "Str", "c": "template link"}], [uri, ""]]}]}]
+    )
+    plan = compile_pdf_semantic_plan(
+        "manuscript:pdf", (("actual.md", b"[template link](../../template_template/)"),), ast
+    )
+    actual, expected = _literal(plan), _literal(plan)
+    link = {"page": 1, "annotation_index": 0, "uri": uri + ".pdf", "box_pt": [0, 9, 26, 16]}
+    actual["links"], expected["links"] = [copy.deepcopy(link)], [copy.deepcopy(link)]
+    result = inspect_pdf_literal_roles(plan, actual, expected, _parity(), deadline=time.monotonic() + 60)
+    assert not result["findings"] and not result["blockers"]
+    assert result["observations"][0]["annotations"][0]["uri"] == uri + ".pdf"
+    actual["links"][0]["uri"] = "../../template_template_other/.pdf"
+    result = inspect_pdf_literal_roles(plan, actual, expected, _parity(), deadline=time.monotonic() + 60)
+    assert result["findings"] and not result["observations"]
+
+
+def test_glancing_next_line_annotation_is_not_claimed_or_rejected() -> None:
+    uri = "https://example.org/source"
+    ast = _ast(
+        [{"t": "Para", "c": [{"t": "Link", "c": [["", [], []], [{"t": "Str", "c": "actual link label"}], [uri, ""]]}]}]
+    )
+    plan = compile_pdf_semantic_plan(
+        "manuscript:pdf", (("actual.md", b"[actual link label](https://example.org/source)"),), ast
+    )
+    actual, expected = _literal(plan), _literal(plan)
+    link = {"page": 1, "annotation_index": 0, "uri": uri, "box_pt": [0, 9, 26, 16]}
+    glancing = {"page": 1, "annotation_index": 1, "uri": "https://example.org/elsewhere", "box_pt": [25, 15, 60, 30]}
+    actual["links"], expected["links"] = [copy.deepcopy(link)], [copy.deepcopy(link)]
+    actual["links"].append(glancing)
+    result = inspect_pdf_literal_roles(plan, actual, expected, _parity(), deadline=time.monotonic() + 60)
+    assert not result["findings"] and not result["blockers"]
+    assert [row["annotation_index"] for row in result["observations"][0]["annotations"]] == [0]
+    wide = {"page": 1, "annotation_index": 2, "uri": "https://example.org/elsewhere", "box_pt": [4, 14.5, 30, 30]}
+    actual["links"].append(wide)
+    result = inspect_pdf_literal_roles(plan, actual, expected, _parity(), deadline=time.monotonic() + 60)
+    assert result["findings"] and not result["observations"]
+
+
+def test_destination_observation_reads_remote_file_target_without_opening() -> None:
+    from pdfminer.psparser import PSLiteral
+
+    from infrastructure.reporting.native_pdf_crossref_roles import destination_observation
+
+    data = {
+        "Subtype": PSLiteral("Link"),
+        "A": {"S": PSLiteral("GoToR"), "F": b"../../template_template/.pdf"},
+    }
+    assert destination_observation(None, data, {}, {}) == {"uri": "../../template_template/.pdf"}
+    data["A"]["F"] = b"\xff"
+    assert destination_observation(None, data, {}, {}) is None
+
+
 def test_exact_literal_role_feeds_existing_full_occurrence_paint_control() -> None:
     plan = _code_plan()
     literal = _literal(plan)

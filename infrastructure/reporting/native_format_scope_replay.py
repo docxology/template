@@ -119,11 +119,14 @@ def replay_native_scope_evidence(
     from infrastructure.reporting.native_format_acceptance_validation import native_environment_for_replay
     from infrastructure.reporting.native_format_acceptance_evidence import _file
     from infrastructure.reporting.native_format_acceptance_contracts import validate_native_specification
-    from infrastructure.reporting.native_office_full_worker_context import NativeOfficeReaderSelection
+    from infrastructure.reporting.native_office_full_worker_context import (
+        NativeOfficeReaderSelection,
+        observe_office_replay_fonts,
+        verify_office_font_nominations,
+    )
     from infrastructure.reporting.native_mermaid_runtime_selection import NativeMermaidSelection
     from infrastructure.reporting.native_full_worker_pdfium import NativePDFiumProvider
     from infrastructure.reporting.native_office_diagram_runtime import PDFiumRuntimeAdmission
-    from infrastructure.reporting.native_office_full_worker_context import verify_office_font_nominations
     from infrastructure.reporting.native_tool_producer import current_native_producer_operation
 
     if renderer_current:
@@ -195,9 +198,7 @@ def replay_native_scope_evidence(
         raise ValueError("Current native artifacts require fresh same-selection per-scope Source/PDFium nominations")
     pdfium_provider.verify_current(deadline=operation.deadline)
     pdfium_runtime.verify()
-    verify_office_font_nominations(
-        specification["source_inputs"]["office_fonts"], office_font_files, deadline=operation.deadline
-    )
+    font_pins = observe_office_replay_fonts(operation, requirement.scope, specification_file, office_font_files)
     remaining(operation.deadline)
     attempt: dict[str, Any] | None = None
     try:
@@ -303,6 +304,7 @@ def replay_native_scope_evidence(
                 current_pitch = replay_pitch_controls(
                     raw["observer_controls"]["configured_pitch"],
                     reader,
+                    current_stage_reader=current_stage_reader,
                     current_source=current_source,
                     directory=current_directory / "configured-pitch-controls",
                     formats=requirement.formats,
@@ -323,6 +325,7 @@ def replay_native_scope_evidence(
                     native_environment_for_replay(current_source.bindings.current_root),
                     pdfium_provider=pdfium_provider,
                     office_font_files=office_font_files,
+                    observer_tools=current_observer_tools,
                 )
             )
             current_control = reproduce_loader_persistent_rx_control(
@@ -366,7 +369,7 @@ def replay_native_scope_evidence(
             ):
                 raise ValueError("Current selected lineage differs from the actual Source/Core artifact join")
             original_pdf = {}
-            if requirement.scope == "templates/template_code_project":
+            if raw.get("whole_pdf_cohort") is not None:
                 from infrastructure.reporting.native_tool_replay import authenticate_original_native_artifact
 
                 authority = authenticate_original_native_artifact(
@@ -433,6 +436,8 @@ def replay_native_scope_evidence(
                 env=native_environment_for_replay(current_source.bindings.current_root),
                 deadline=operation.deadline,
             )
+            from infrastructure.reporting.native_execution_lineage import executed_manuscript_inputs
+
             selected_lineage = (
                 classify_selected_native_lineage(
                     raw["analysis_data_graph"],
@@ -440,6 +445,15 @@ def replay_native_scope_evidence(
                     code_values=None if code is None else code["original"],
                     figure_domains=original_figures,
                     native_locations=original_locations,
+                    execution=executed_manuscript_inputs(
+                        operation.source,
+                        reader,
+                        raw["analysis_data_graph"],
+                        raw["hydration_reconstruction"],
+                        deadline=operation.deadline,
+                        mermaid_commands=renderer[0]["mermaid_commands"]["original"],
+                        renderers=renderer[0]["original"],
+                    ),
                 ),
                 classify_selected_native_lineage(
                     current_graph,
@@ -447,6 +461,15 @@ def replay_native_scope_evidence(
                     code_values=None if code is None else code["current"],
                     figure_domains=current_figures,
                     native_locations=current_locations,
+                    execution=executed_manuscript_inputs(
+                        current_source,
+                        current_stage_reader,
+                        current_graph,
+                        current_hydration,
+                        deadline=operation.deadline,
+                        mermaid_commands=renderer[0]["mermaid_commands"]["current"],
+                        renderers=renderer[0]["current"],
+                    ),
                     graph_artifacts={
                         "analysis": comparison_body["current_graph"],
                         "hydration": comparison_body["current_hydration"],
@@ -473,6 +496,7 @@ def replay_native_scope_evidence(
                 "stage_children": list(owner.stage_children),
                 "tool_artifacts": list(owner.retained_tool_bindings),
             }
+        verify_office_font_nominations(font_pins, office_font_files, deadline=operation.deadline)
         operation.verify(reader)
         return {
             "current_analysis": analysis,

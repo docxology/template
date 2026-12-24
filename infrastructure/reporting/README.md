@@ -92,6 +92,16 @@ Acceptance evidence helpers keep scope selection separate from proof. `evidence_
 
 `native_cell_selection.py` names the primary index and shard prefix for one declared native cell without changing index filenames or shard members. `cell_selection` checks local admissibility only. The joined `union_selection` is the sole completeness assertion: every declared public scope appears exactly once, with nothing missing, duplicated or extra.
 
+For one public project, [`native_reader_matrix.py`](native_reader_matrix.py)
+replays the native format checks and ties the installed reader's result to
+the original evidence. For the full matrix,
+[`native_reader_collection.py`](native_reader_collection.py) authenticates
+each reader job and its upload against the same workflow attempt.
+
+Use [`sdk_release_reader.py`](sdk_release_reader.py) to check restored SDK
+installation, runtime, coverage, export and sandbox transfer evidence against
+the exact source revision. Scientific qualification runs separately.
+
 The reporting module provides reporting capabilities for pipeline execution, including:
 
 - Consolidated pipeline reports (JSON, HTML, Markdown)
@@ -538,12 +548,18 @@ resource dictionaries remain unsupported. Incremental,
 encrypted, hybrid, Form, Type3 and pattern programs remain unsupported and blocked.
 These controls retain original PDF bytes and do not grant publication acceptance.
 
-Each native stage child seals a single `payload-stage.bin` beside its receipt.
-The stage reader checks the complete file binding and consumes the hook,
-implementation, Source, Code and cache records in order. Every record has
-an exact compressed range, decoded length and SHA-256 digest. Both stored
-and decoded totals include the receipt under the existing 64 MiB limit.
-Other worker roles retain their own closure format.
+A stage child seals a private `payload-stage.bin` beside its `receipt.json`.
+Each print, slide, browser, semantic browser, fixture, Office science, whole
+PDF, Crossref or Pitch control seals a separate `closure/receipt.json`.
+A control stores the compressed body under
+`control-payload-<sha256>/payload-stage.bin` within its own group. A sibling
+can reuse identical bytes only after checking them against its own records.
+The reader derives that path from the signed receipt location and the digest.
+It checks the exact contents of both directories and verifies the hook,
+implementation, Source, Code and cache records in order. Every frame has an
+exact compressed range, decoded length and SHA-256 digest. Both stored and
+decoded totals include the receipt under the 64 MiB limit. The enclosing
+worker and prepared SDK keep their separate formats.
 
 `native_stage_child_completion.py` closes one actual fixed child after ToolAPI
 return under a fresh synchronous Source boundary. Private DATA validators keep

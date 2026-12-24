@@ -13,8 +13,9 @@
 **State:** unpublished / pending pairing
 
 **Pairing:** pending — unresolved:
-- ✗ GitHub release URL: `pending`
-- ✗ PDF SHA-256: `pending`
+
+- GitHub release URL: `pending`
+- PDF SHA-256: `pending`
 
 ```{=latex}
 \subsubsection*{Release metadata}

@@ -69,6 +69,7 @@ class SourceNativeMermaid(Protocol):
         input_paths: tuple[Path, ...],
         environment: dict[str, str],
         timeout: int,
+        consumer: str = "standalone",
     ) -> IsolatedCompletedProcess | None: ...
 
 

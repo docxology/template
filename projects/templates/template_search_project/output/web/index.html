@@ -6,8 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
   <meta name="description" content="A configurable pipeline from query → references.bib → LLM-driven reading report" />
-  <title>Reproducible Literature Synthesis with infrastructure/search
-and infrastructure/reference</title>
+  <title>Reproducible Literature Synthesis with infrastructure/search and infrastructure/reference</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -385,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -438,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -465,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -536,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -571,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -613,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -628,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -648,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -658,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -680,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -759,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -782,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -826,573 +844,228 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <header id="title-block-header">
-<h1 class="title">Reproducible Literature Synthesis with
-infrastructure/search and infrastructure/reference</h1>
-<p class="subtitle">A configurable pipeline from query → references.bib
-→ LLM-driven reading report</p>
+<h1 class="title">Reproducible Literature Synthesis with infrastructure/search and infrastructure/reference</h1>
+<p class="subtitle">A configurable pipeline from query → references.bib → LLM-driven reading report</p>
 <p class="author">Daniel Ari Friedman</p>
 </header>
 <nav id="TOC" role="doc-toc">
 <ul>
-<li><a href="#sec:abstract" id="toc-sec:abstract"><span
-class="toc-section-number">1</span> Abstract</a></li>
-<li><a href="#sec:introduction" id="toc-sec:introduction"><span
-class="toc-section-number">2</span> Introduction</a></li>
-<li><a href="#sec:methodology" id="toc-sec:methodology"><span
-class="toc-section-number">3</span> Methodology</a>
+<li><a href="#sec:abstract" id="toc-sec:abstract"><span class="toc-section-number">1</span> Abstract</a></li>
+<li><a href="#sec:introduction" id="toc-sec:introduction"><span class="toc-section-number">2</span> Introduction</a></li>
+<li><a href="#sec:methodology" id="toc-sec:methodology"><span class="toc-section-number">3</span> Methodology</a>
 <ul>
-<li><a href="#search" id="toc-search"><span
-class="toc-section-number">3.1</span> Search</a></li>
-<li><a href="#cache" id="toc-cache"><span
-class="toc-section-number">3.2</span> Cache</a></li>
-<li><a href="#enrichment" id="toc-enrichment"><span
-class="toc-section-number">3.3</span> Enrichment</a></li>
-<li><a href="#export" id="toc-export"><span
-class="toc-section-number">3.4</span> Export</a></li>
-<li><a href="#synthesis" id="toc-synthesis"><span
-class="toc-section-number">3.5</span> Synthesis</a></li>
-<li><a href="#report" id="toc-report"><span
-class="toc-section-number">3.6</span> Report</a></li>
-<li><a href="#diagnostic-figures" id="toc-diagnostic-figures"><span
-class="toc-section-number">3.7</span> Diagnostic figures</a></li>
+<li><a href="#search" id="toc-search"><span class="toc-section-number">3.1</span> Search</a></li>
+<li><a href="#cache" id="toc-cache"><span class="toc-section-number">3.2</span> Cache</a></li>
+<li><a href="#enrichment" id="toc-enrichment"><span class="toc-section-number">3.3</span> Enrichment</a></li>
+<li><a href="#export" id="toc-export"><span class="toc-section-number">3.4</span> Export</a></li>
+<li><a href="#synthesis" id="toc-synthesis"><span class="toc-section-number">3.5</span> Synthesis</a></li>
+<li><a href="#report" id="toc-report"><span class="toc-section-number">3.6</span> Report</a></li>
+<li><a href="#diagnostic-figures" id="toc-diagnostic-figures"><span class="toc-section-number">3.7</span> Diagnostic figures</a></li>
 </ul></li>
-<li><a href="#sec:results" id="toc-sec:results"><span
-class="toc-section-number">4</span> Results</a>
+<li><a href="#sec:results" id="toc-sec:results"><span class="toc-section-number">4</span> Results</a>
 <ul>
-<li><a href="#checking-the-counts" id="toc-checking-the-counts"><span
-class="toc-section-number">4.1</span> Checking the counts</a></li>
-<li><a href="#output-artefacts" id="toc-output-artefacts"><span
-class="toc-section-number">4.2</span> Output artefacts</a></li>
+<li><a href="#checking-the-counts" id="toc-checking-the-counts"><span class="toc-section-number">4.1</span> Checking the counts</a></li>
+<li><a href="#output-artefacts" id="toc-output-artefacts"><span class="toc-section-number">4.2</span> Output artefacts</a></li>
 </ul></li>
-<li><a href="#sec:conclusion" id="toc-sec:conclusion"><span
-class="toc-section-number">5</span> Conclusion</a></li>
-<li><a href="#sec:pipeline_internals"
-id="toc-sec:pipeline_internals"><span
-class="toc-section-number">6</span> Pipeline Internals</a>
+<li><a href="#sec:conclusion" id="toc-sec:conclusion"><span class="toc-section-number">5</span> Conclusion</a></li>
+<li><a href="#sec:pipeline_internals" id="toc-sec:pipeline_internals"><span class="toc-section-number">6</span> Pipeline Internals</a>
 <ul>
-<li><a href="#data-structures" id="toc-data-structures"><span
-class="toc-section-number">6.1</span> Data structures</a></li>
-<li><a href="#on-disk-layout" id="toc-on-disk-layout"><span
-class="toc-section-number">6.2</span> On-disk layout</a></li>
-<li><a href="#citation-key-collision-handling"
-id="toc-citation-key-collision-handling"><span
-class="toc-section-number">6.3</span> Citation-key collision
-handling</a></li>
-<li><a href="#failure-isolation" id="toc-failure-isolation"><span
-class="toc-section-number">6.4</span> Failure isolation</a></li>
+<li><a href="#data-structures" id="toc-data-structures"><span class="toc-section-number">6.1</span> Data structures</a></li>
+<li><a href="#on-disk-layout" id="toc-on-disk-layout"><span class="toc-section-number">6.2</span> On-disk layout</a></li>
+<li><a href="#citation-key-collision-handling" id="toc-citation-key-collision-handling"><span class="toc-section-number">6.3</span> Citation-key collision handling</a></li>
+<li><a href="#failure-isolation" id="toc-failure-isolation"><span class="toc-section-number">6.4</span> Failure isolation</a></li>
 </ul></li>
-<li><a href="#sec:reproducibility" id="toc-sec:reproducibility"><span
-class="toc-section-number">7</span> Reproducibility</a>
+<li><a href="#sec:reproducibility" id="toc-sec:reproducibility"><span class="toc-section-number">7</span> Reproducibility</a>
 <ul>
-<li><a href="#checking-a-second-run"
-id="toc-checking-a-second-run"><span
-class="toc-section-number">7.1</span> Checking a second run</a></li>
-<li><a href="#switching-to-live-search"
-id="toc-switching-to-live-search"><span
-class="toc-section-number">7.2</span> Switching to live search</a></li>
+<li><a href="#checking-a-second-run" id="toc-checking-a-second-run"><span class="toc-section-number">7.1</span> Checking a second run</a></li>
+<li><a href="#switching-to-live-search" id="toc-switching-to-live-search"><span class="toc-section-number">7.2</span> Switching to live search</a></li>
 </ul></li>
-<li><a href="#sec:deep_search" id="toc-sec:deep_search"><span
-class="toc-section-number">8</span> Deep Search</a>
+<li><a href="#sec:deep_search" id="toc-sec:deep_search"><span class="toc-section-number">8</span> Deep Search</a>
 <ul>
-<li><a href="#configuration" id="toc-configuration"><span
-class="toc-section-number">8.1</span> Configuration</a></li>
-<li><a href="#pipeline-shape" id="toc-pipeline-shape"><span
-class="toc-section-number">8.2</span> Pipeline shape</a></li>
-<li><a href="#reading-a-generated-note"
-id="toc-reading-a-generated-note"><span
-class="toc-section-number">8.3</span> Reading a generated note</a></li>
-<li><a href="#on-disk-layout-1" id="toc-on-disk-layout-1"><span
-class="toc-section-number">8.4</span> On-disk layout</a></li>
-<li><a href="#determinism" id="toc-determinism"><span
-class="toc-section-number">8.5</span> Determinism</a></li>
-<li><a href="#paperclip-backend" id="toc-paperclip-backend"><span
-class="toc-section-number">8.6</span> Paperclip backend</a></li>
-<li><a href="#cli" id="toc-cli"><span
-class="toc-section-number">8.7</span> CLI</a></li>
+<li><a href="#configuration" id="toc-configuration"><span class="toc-section-number">8.1</span> Configuration</a></li>
+<li><a href="#pipeline-shape" id="toc-pipeline-shape"><span class="toc-section-number">8.2</span> Pipeline shape</a></li>
+<li><a href="#reading-a-generated-note" id="toc-reading-a-generated-note"><span class="toc-section-number">8.3</span> Reading a generated note</a></li>
+<li><a href="#on-disk-layout-1" id="toc-on-disk-layout-1"><span class="toc-section-number">8.4</span> On-disk layout</a></li>
+<li><a href="#determinism" id="toc-determinism"><span class="toc-section-number">8.5</span> Determinism</a></li>
+<li><a href="#paperclip-backend" id="toc-paperclip-backend"><span class="toc-section-number">8.6</span> Paperclip backend</a></li>
+<li><a href="#cli" id="toc-cli"><span class="toc-section-number">8.7</span> CLI</a></li>
 </ul></li>
-<li><a href="#sec:supplemental_s1" id="toc-sec:supplemental_s1"><span
-class="toc-section-number">9</span> Supplemental S1. Checking a search
-result</a>
+<li><a href="#sec:supplemental_s1" id="toc-sec:supplemental_s1"><span class="toc-section-number">9</span> Supplemental S1. Checking a search result</a>
 <ul>
-<li><a href="#which-records-belong-together"
-id="toc-which-records-belong-together"><span
-class="toc-section-number">9.1</span> Which records belong
-together?</a></li>
-<li><a href="#repeat-the-check" id="toc-repeat-the-check"><span
-class="toc-section-number">9.2</span> Repeat the check</a></li>
+<li><a href="#which-records-belong-together" id="toc-which-records-belong-together"><span class="toc-section-number">9.1</span> Which records belong together?</a></li>
+<li><a href="#repeat-the-check" id="toc-repeat-the-check"><span class="toc-section-number">9.2</span> Repeat the check</a></li>
 </ul></li>
-<li><a href="#sec:references" id="toc-sec:references"><span
-class="toc-section-number">10</span> References</a></li>
+<li><a href="#sec:references" id="toc-sec:references"><span class="toc-section-number">10</span> References</a></li>
 </ul>
 </nav>
 <main id="main-content" tabindex="-1">
 
-<h1 data-number="1" id="sec:abstract"><span
-class="header-section-number">1</span> Abstract</h1>
-<p>A search can return two works with the same title. How can a reader
-tell which one a paper cites? This example follows a query through
-retrieval, deduplication and bibliography export. In the recorded run,
-the query <em>reproducible research optimization</em> used local and
-returned 6 distinct records. Of these, 4 had a DOI and 6 had an
-abstract. The default demonstration uses a fixed local corpus so that a
-reader can repeat it offline.</p>
-<p>An optional deep search accepts multiple keywords and retrieves up to
-100 records per keyword. The supplement sec. <a
-href="#sec:supplemental_s1">9</a> uses archived results to show how
-comparing years and identifiers can prevent a mistaken merge. The
-results sec. <a href="#sec:results">4</a> describe the current run
-separately.</p>
+<h1 data-number="1" id="sec:abstract"><span class="header-section-number">1</span> Abstract</h1>
+<p>A search can return two works with the same title. How can a reader tell which one a paper cites? This example follows a query through retrieval, deduplication and bibliography export. In the recorded run, the query <em>reproducible research optimization</em> used local and returned 6 distinct records. Of these, 4 had a DOI and 6 had an abstract. The default demonstration uses a fixed local corpus so that a reader can repeat it offline.</p>
+<p>An optional deep search accepts multiple keywords and retrieves up to 100 records per keyword. The supplement sec. <a href="#sec:supplemental_s1">9</a> uses archived results to show how comparing years and identifiers can prevent a mistaken merge. The results sec. <a href="#sec:results">4</a> describe the current run separately.</p>
 
 <hr />
 
-<h1 data-number="2" id="sec:introduction"><span
-class="header-section-number">2</span> Introduction</h1>
-<p>Reproducible computational research demands that every claim be
-traceable back to a stable artifact — code, data, and citations alike
-<span class="citation" data-cites="peng2011reproducible">(<a
-href="#ref-peng2011reproducible" role="doc-biblioref">Peng
-2011</a>)</span>. Manual literature curation is a well-known bottleneck
-in such workflows: a graduate student writing a related-work section may
-spend hours searching arXiv, Crossref, and Google Scholar; copying
-citations into a <code>.bib</code> file by hand; and tracking which
-papers they have actually read. Three failure modes recur:</p>
+<h1 data-number="2" id="sec:introduction"><span class="header-section-number">2</span> Introduction</h1>
+<p>Reproducible computational research demands that every claim be traceable back to a stable artifact — code, data, and citations alike <span class="citation" data-cites="peng2011reproducible">(<a href="#ref-peng2011reproducible" role="doc-biblioref">Peng 2011</a>)</span>. Manual literature curation is a well-known bottleneck in such workflows: a graduate student writing a related-work section may spend hours searching arXiv, Crossref, and Google Scholar; copying citations into a <code>.bib</code> file by hand; and tracking which papers they have actually read. Three failure modes recur:</p>
 <ol type="1">
-<li><strong>Style drift</strong> — hand-edited <code>.bib</code> files
-accumulate formatting inconsistencies that hide real semantic conflicts
-in version-control diffs.</li>
-<li><strong>Stale state</strong> — the bibliography, the reading list,
-and the manuscript prose drift apart as the project evolves; the
-citation key in the manuscript no longer matches the entry in
-<code>.bib</code>, or the entry no longer matches the actual paper.</li>
-<li><strong>Lost context</strong> — abstracts and full text are read
-once during search, then discarded; six months later the same paper has
-to be re-skimmed to recall its contribution.</li>
+<li><strong>Style drift</strong> — hand-edited <code>.bib</code> files accumulate formatting inconsistencies that hide real semantic conflicts in version-control diffs.</li>
+<li><strong>Stale state</strong> — the bibliography, the reading list, and the manuscript prose drift apart as the project evolves; the citation key in the manuscript no longer matches the entry in <code>.bib</code>, or the entry no longer matches the actual paper.</li>
+<li><strong>Lost context</strong> — abstracts and full text are read once during search, then discarded; six months later the same paper has to be re-skimmed to recall its contribution.</li>
 </ol>
-<p><code>template_search_project</code> exists to demonstrate one
-disciplined solution. The pipeline outputs are summarised in sec. <a
-href="#sec:methodology">3</a> (overview figure at the start of that
-section):</p>
+<p><code>template_search_project</code> exists to demonstrate one disciplined solution. The pipeline outputs are summarised in sec. <a href="#sec:methodology">3</a> (overview figure at the start of that section):</p>
 <ul>
-<li>The search module combines results across providers. It uses
-identifiers to detect duplicates and stores responses by query.</li>
-<li>The reference module reads and writes BibTeX records for the
-manuscript.</li>
-<li>The reporting module assembles the reading report. When a language
-model is enabled, the synthesis module supplies optional notes.</li>
+<li>The search module combines results across providers. It uses identifiers to detect duplicates and stores responses by query.</li>
+<li>The reference module reads and writes BibTeX records for the manuscript.</li>
+<li>The reporting module assembles the reading report. When a language model is enabled, the synthesis module supplies optional notes.</li>
 </ul>
-<p>A reader can trace a citation from a search result to a bibliography
-entry and then to the rendered document. The worked example sec. <a
-href="#sec:supplemental_s1">9</a> shows why the title alone can be
-misleading.</p>
+<p>A reader can trace a citation from a search result to a bibliography entry and then to the rendered document. The worked example sec. <a href="#sec:supplemental_s1">9</a> shows why the title alone can be misleading.</p>
 
 <hr />
 
-<h1 data-number="3" id="sec:methodology"><span
-class="header-section-number">3</span> Methodology</h1>
-<p>Two distinct workflows run on top of
-<code>infrastructure/search/literature</code> and
-<code>infrastructure/reference/citation</code>:</p>
+<h1 data-number="3" id="sec:methodology"><span class="header-section-number">3</span> Methodology</h1>
+<p>Two distinct workflows run on top of <code>infrastructure/search/literature</code> and <code>infrastructure/reference/citation</code>:</p>
 <ul>
-<li>The standard pipeline searches one query, optionally retrieves more
-metadata and assigns a unique key to each result. It writes the selected
-records to <code>output/corpus.json</code> and exports
-<code>output/bibliography/references.bib</code>. The reading report can
-include summaries when synthesis is enabled.</li>
-<li>Deep search repeats retrieval for each keyword and combines the
-results. It keeps per-keyword records under
-<code>output/deep_search/</code>. With unified export enabled, the
-deduplicated bibliography goes to
-<code>output/bibliography/references_deep.bib</code>.</li>
+<li>The standard pipeline searches one query, optionally retrieves more metadata and assigns a unique key to each result. It writes the selected records to <code>output/corpus.json</code> and exports <code>output/bibliography/references.bib</code>. The reading report can include summaries when synthesis is enabled.</li>
+<li>Deep search repeats retrieval for each keyword and combines the results. It keeps per-keyword records under <code>output/deep_search/</code>. With unified export enabled, the deduplicated bibliography goes to <code>output/bibliography/references_deep.bib</code>.</li>
 </ul>
-<p>The standard pipeline is described first in this section; the
-deep-search workflow is documented in sec. <a
-href="#sec:deep_search">8</a>. Diagnostic figures for the latest
-pipeline run appear at the end of this section.</p>
-<h2 data-number="3.1" id="search"><span
-class="header-section-number">3.1</span> Search</h2>
-<p>The search stage is intentionally faithful to the standard
-literature-search pattern documented in foundational optimisation
-textbooks <span class="citation"
-data-cites="boyd2004convex nocedal2006numerical">(<a
-href="#ref-boyd2004convex" role="doc-biblioref">Boyd and Vandenberghe
-2004</a>; <a href="#ref-nocedal2006numerical"
-role="doc-biblioref">Nocedal and Wright 2006</a>)</span> — a
-deterministic query, capped result count, and explicit failure isolation
-between sources — so reviewers familiar with those references can reason
-about the workflow without learning new abstractions.</p>
-<p>A <code>SearchQuery</code> is constructed from
-<code>config.search</code>:</p>
-<div class="sourceCode" id="cb1"><pre
-class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>SearchQuery(</span>
+<p>The standard pipeline is described first in this section; the deep-search workflow is documented in sec. <a href="#sec:deep_search">8</a>. Diagnostic figures for the latest pipeline run appear at the end of this section.</p>
+<h2 data-number="3.1" id="search"><span class="header-section-number">3.1</span> Search</h2>
+<p>The search stage is intentionally faithful to the standard literature-search pattern documented in foundational optimisation textbooks <span class="citation" data-cites="boyd2004convex nocedal2006numerical">(<a href="#ref-boyd2004convex" role="doc-biblioref">Boyd and Vandenberghe 2004</a>; <a href="#ref-nocedal2006numerical" role="doc-biblioref">Nocedal and Wright 2006</a>)</span> — a deterministic query, capped result count, and explicit failure isolation between sources — so reviewers familiar with those references can reason about the workflow without learning new abstractions.</p>
+<p>A <code>SearchQuery</code> is constructed from <code>config.search</code>:</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>SearchQuery(</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    text<span class="op">=</span>config.search.query,</span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    max_results<span class="op">=</span>config.search.max_results,</span>
 <span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    year_min<span class="op">=</span>config.search.year_min,</span>
 <span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    year_max<span class="op">=</span>config.search.year_max,</span>
 <span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
-<p>A <code>LiteratureClient</code> is constructed with the configured
-backends. Each backend produces a normalised <code>Paper</code> record;
-the aggregator deduplicates by DOI → arXiv id → normalised (title,
-year), keeping the highest-scored copy and filling missing fields from
-the loser.</p>
-<p>Per-backend errors are recorded into <code>SearchResult.errors</code>
-rather than raised. A network outage in one backend never breaks the
-workflow; partial coverage is reported by the final stage.</p>
-<h2 data-number="3.2" id="cache"><span
-class="header-section-number">3.2</span> Cache</h2>
-<p><code>SearchCache</code> writes one JSON file per query, named by a
-16-character SHA-256 prefix of the canonical query identity. Identical
-queries (modulo whitespace and case) share a cache entry. Cache files
-are pretty-printed JSON, version-control-friendly, and contain a
-<code>_cached_at</code> timestamp for optional TTL enforcement.</p>
-<h2 data-number="3.3" id="enrichment"><span
-class="header-section-number">3.3</span> Enrichment</h2>
+<p>A <code>LiteratureClient</code> is constructed with the configured backends. Each backend produces a normalised <code>Paper</code> record; the aggregator deduplicates by DOI → arXiv id → normalised (title, year), keeping the highest-scored copy and filling missing fields from the loser.</p>
+<p>Per-backend errors are recorded into <code>SearchResult.errors</code> rather than raised. A network outage in one backend never breaks the workflow; partial coverage is reported by the final stage.</p>
+<h2 data-number="3.2" id="cache"><span class="header-section-number">3.2</span> Cache</h2>
+<p><code>SearchCache</code> writes one JSON file per query, named by a 16-character SHA-256 prefix of the canonical query identity. Identical queries (modulo whitespace and case) share a cache entry. Cache files are pretty-printed JSON, version-control-friendly, and contain a <code>_cached_at</code> timestamp for optional TTL enforcement.</p>
+<h2 data-number="3.3" id="enrichment"><span class="header-section-number">3.3</span> Enrichment</h2>
 <p>Two fetchers populate fields the search backends did not supply:</p>
 <ul>
-<li><code>AbstractFetcher</code> — currently fetches arXiv abstracts via
-the export API, writes them to <code>&lt;safe_id&gt;.txt</code> under
-the configured cache directory, and re-uses them on subsequent
-runs.</li>
-<li><code>FulltextFetcher</code> — downloads PDFs (arXiv URL,
-<code>paper.pdf_url</code>, or a caller-supplied override), writes the
-bytes verbatim to <code>&lt;safe_id&gt;.pdf</code>, and extracts text
-via <code>pypdf</code> to <code>&lt;safe_id&gt;.txt</code>. Without
-<code>pypdf</code> the PDF is still cached, and the fetcher returns
-<code>status="error"</code> with an informative message; the rest of the
-pipeline continues.</li>
+<li><code>AbstractFetcher</code> — currently fetches arXiv abstracts via the export API, writes them to <code>&lt;safe_id&gt;.txt</code> under the configured cache directory, and re-uses them on subsequent runs.</li>
+<li><code>FulltextFetcher</code> — downloads PDFs (arXiv URL, <code>paper.pdf_url</code>, or a caller-supplied override), writes the bytes verbatim to <code>&lt;safe_id&gt;.pdf</code>, and extracts text via <code>pypdf</code> to <code>&lt;safe_id&gt;.txt</code>. Without <code>pypdf</code> the PDF is still cached, and the fetcher returns <code>status="error"</code> with an informative message; the rest of the pipeline continues.</li>
 </ul>
-<p>Both fetchers stamp <code>paper.abstract</code> /
-<code>paper.fulltext</code> in place, so downstream stages see enriched
-records without re-loading.</p>
-<h2 data-number="3.4" id="export"><span
-class="header-section-number">3.4</span> Export</h2>
-<p>For every paper, <code>paper_to_bibentry()</code> produces a
-<code>BibEntry</code> whose:</p>
+<p>Both fetchers stamp <code>paper.abstract</code> / <code>paper.fulltext</code> in place, so downstream stages see enriched records without re-loading.</p>
+<h2 data-number="3.4" id="export"><span class="header-section-number">3.4</span> Export</h2>
+<p>For every paper, <code>paper_to_bibentry()</code> produces a <code>BibEntry</code> whose:</p>
 <ul>
-<li>citation key follows the exemplar’s
-<code>&lt;author&gt;&lt;year&gt;&lt;title-word&gt;</code> convention
-with stop-word filtering and unicode folding;</li>
-<li>entry type is routed by <code>venue_type</code> (journal →
-<code>@article</code>, conference → <code>@inproceedings</code>, book →
-<code>@book</code>, preprint → <code>@article</code>, etc.);</li>
-<li>fields are emitted in the order observed in
-<code>references.bib</code>: title, author, journal/booktitle, year,
-volume, number, pages, publisher, edition, isbn, doi, url, abstract,
-keywords.</li>
+<li>citation key follows the exemplar’s <code>&lt;author&gt;&lt;year&gt;&lt;title-word&gt;</code> convention with stop-word filtering and unicode folding;</li>
+<li>entry type is routed by <code>venue_type</code> (journal → <code>@article</code>, conference → <code>@inproceedings</code>, book → <code>@book</code>, preprint → <code>@article</code>, etc.);</li>
+<li>fields are emitted in the order observed in <code>references.bib</code>: title, author, journal/booktitle, year, volume, number, pages, publisher, edition, isbn, doi, url, abstract, keywords.</li>
 </ul>
-<p>A <code>BibDatabase</code> collects these entries and
-<code>write_bibfile</code> renders them in the project’s house format:
-2-space indent, trailing-comma rule, <code>pages={N--M}</code>, verbatim
-DOIs/years, bare unicode.</p>
-<h2 data-number="3.5" id="synthesis"><span
-class="header-section-number">3.5</span> Synthesis</h2>
-<p>Two LLM passes produce the reading report (see
-<code>src/pipeline/synthesis.py</code>):</p>
+<p>A <code>BibDatabase</code> collects these entries and <code>write_bibfile</code> renders them in the project’s house format: 2-space indent, trailing-comma rule, <code>pages={N--M}</code>, verbatim DOIs/years, bare unicode.</p>
+<h2 data-number="3.5" id="synthesis"><span class="header-section-number">3.5</span> Synthesis</h2>
+<p>Two LLM passes produce the reading report (see <code>src/pipeline/synthesis.py</code>):</p>
 <ul>
-<li><strong>Per-paper synthesis</strong> —
-<code>build_paper_block(paper, citation_key, max_fulltext=4000)</code>
-renders the paper as a markdown block; <code>synthesise_per_paper</code>
-formats <code>PROMPT_PER_PAPER</code> and calls the injected
-<code>llm</code> callable. The prompt requests five sections:
-CONTRIBUTION, METHOD, EVIDENCE, LIMITATION, TAGS, plus a citation-key
-reference.</li>
-<li><strong>Corpus synthesis</strong> — <code>build_corpus_block</code>
-concatenates every paper into a single citation-keyed block;
-<code>synthesise_corpus</code> formats <code>PROMPT_CORPUS</code>, which
-asks for 3–7 thematic clusters, methodological agreements /
-disagreements (≥ 2 papers each), and three open questions that the
-corpus does not answer.</li>
+<li><strong>Per-paper synthesis</strong> — <code>build_paper_block(paper, citation_key, max_fulltext=4000)</code> renders the paper as a markdown block; <code>synthesise_per_paper</code> formats <code>PROMPT_PER_PAPER</code> and calls the injected <code>llm</code> callable. The prompt requests five sections: CONTRIBUTION, METHOD, EVIDENCE, LIMITATION, TAGS, plus a citation-key reference.</li>
+<li><strong>Corpus synthesis</strong> — <code>build_corpus_block</code> concatenates every paper into a single citation-keyed block; <code>synthesise_corpus</code> formats <code>PROMPT_CORPUS</code>, which asks for 3–7 thematic clusters, methodological agreements / disagreements (≥ 2 papers each), and three open questions that the corpus does not answer.</li>
 </ul>
-<p>Both functions return a
-<code>SynthesisResult(kind, prompt, text, paper_id)</code> record so the
-prompt is recoverable for reproducibility. The synthesis layer takes a
-callable <code>llm: (str) -&gt; str</code> so tests pass a deterministic
-local function (no Ollama dependency) and runtime callers pass a thin
-adapter around <code>infrastructure.llm.LLMClient</code>. Determinism in
-production runs is enforced by
-<code>OllamaClientConfig(seed=42, temperature=0.0)</code>.</p>
-<p>The deep-search workflow uses a richer prompt
-(<code>src/search/deep_search.py::DEEP_PROMPT</code>) with seven
-sections (CONTRIBUTION / METHOD / EVIDENCE / LIMITATIONS / CONNECTIONS /
-SIGNIFICANCE / TAGS) and a much larger <code>max_fulltext</code> budget
-(400000 characters by default).</p>
-<h2 data-number="3.6" id="report"><span
-class="header-section-number">3.6</span> Report</h2>
-<p><code>src/analysis/report.py::write_reading_report</code> assembles a
-markdown file with:</p>
+<p>Both functions return a <code>SynthesisResult(kind, prompt, text, paper_id)</code> record so the prompt is recoverable for reproducibility. The synthesis layer takes a callable <code>llm: (str) -&gt; str</code> so tests pass a deterministic local function (no Ollama dependency) and runtime callers pass a thin adapter around <code>infrastructure.llm.LLMClient</code>. Determinism in production runs is enforced by <code>OllamaClientConfig(seed=42, temperature=0.0)</code>.</p>
+<p>The deep-search workflow uses a richer prompt (<code>src/search/deep_search.py::DEEP_PROMPT</code>) with seven sections (CONTRIBUTION / METHOD / EVIDENCE / LIMITATIONS / CONNECTIONS / SIGNIFICANCE / TAGS) and a much larger <code>max_fulltext</code> budget (400000 characters by default).</p>
+<h2 data-number="3.6" id="report"><span class="header-section-number">3.6</span> Report</h2>
+<p><code>src/analysis/report.py::write_reading_report</code> assembles a markdown file with:</p>
 <ul>
-<li>Topic, result count, year filter, and any backend errors at the
-top.</li>
+<li>Topic, result count, year filter, and any backend errors at the top.</li>
 <li>A per-source count table.</li>
 <li>One-line summaries for every paper.</li>
 <li>The corpus synthesis (if present).</li>
 <li>All per-paper notes (if present).</li>
 </ul>
-<p>Use the bracketed keys in the reading report to locate the
-corresponding entries in
-<code>output/bibliography/references.bib</code>.</p>
-<h2 data-number="3.7" id="diagnostic-figures"><span
-class="header-section-number">3.7</span> Diagnostic figures</h2>
-<p><code>scripts/y_generate_search_figures.py</code> (a thin
-orchestrator over <code>src/publish/figures.py</code>) writes three
-diagnostic plots into <code>output/figures/</code> from
-<code>output/search/results.json</code>. Each figure uses Matplotlib’s
-<code>Agg</code> backend so the pipeline runs headlessly in CI; the
-colour palette is colourblind-safe (Wong, <em>Nature Methods</em>
-2011).</p>
-<p>fig. <a href="#fig:papers_per_source">1</a> reports the per-backend
-contribution counts before deduplication, surfacing which sources
-actually returned coverage for the configured query. The bar values are
-read directly from <code>SearchResult.per_source_counts</code> (set by
-<code>LiteratureClient</code> <em>before</em> the DOI / arXiv-id / title
-merge step), so a backend that returned five papers all duplicating
-arXiv hits still scores five here.</p>
+<p>Use the bracketed keys in the reading report to locate the corresponding entries in <code>output/bibliography/references.bib</code>.</p>
+<h2 data-number="3.7" id="diagnostic-figures"><span class="header-section-number">3.7</span> Diagnostic figures</h2>
+<p><code>scripts/y_generate_search_figures.py</code> (a thin orchestrator over <code>src/publish/figures.py</code>) writes three diagnostic plots into <code>output/figures/</code> from <code>output/search/results.json</code>. Each figure uses Matplotlib’s <code>Agg</code> backend so the pipeline runs headlessly in CI; the colour palette is colourblind-safe (Wong, <em>Nature Methods</em> 2011).</p>
+<p>fig. <a href="#fig:papers_per_source">1</a> reports the per-backend contribution counts before deduplication, surfacing which sources actually returned coverage for the configured query. The bar values are read directly from <code>SearchResult.per_source_counts</code> (set by <code>LiteratureClient</code> <em>before</em> the DOI / arXiv-id / title merge step), so a backend that returned five papers all duplicating arXiv hits still scores five here.</p>
 <figure id="fig:papers_per_source">
-<a class="figure-full-size-link" href="../figures/papers_per_source.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 1, Per-source paper counts read from SearchResult.per_source_counts"><img src="../figures/papers_per_source.png"
-alt="A vertical bar chart compares the raw paper contributions from each configured search backend before duplicate records are merged, with counts printed above the bars." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 1: Per-source paper counts read
-from <code>SearchResult.per_source_counts</code> (pre-deduplication
-contribution per backend). The numeric label above each bar reports the
-raw count; the y-axis spans <code>[0, max + headroom]</code>. Bar order
-follows <code>project_config.search.sources</code>. Empty runs render
-<code>(no results)</code> centred. Generated by
-<code>src/publish/figures.py::plot_papers_per_source</code>.</figcaption>
+<a class="figure-full-size-link" href="../figures/papers_per_source.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 1, Per-source paper counts read from SearchResult.per_source_counts"><img src="../figures/papers_per_source.png" alt="A vertical bar chart compares the raw paper contributions from each configured search backend before duplicate records are merged, with counts printed above the bars." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 1: Per-source paper counts read from <code>SearchResult.per_source_counts</code> (pre-deduplication contribution per backend). The numeric label above each bar reports the raw count; the y-axis spans <code>[0, max + headroom]</code>. Bar order follows <code>project_config.search.sources</code>. Empty runs render <code>(no results)</code> centred. Generated by <code>src/publish/figures.py::plot_papers_per_source</code>.</figcaption>
 </figure>
-<p>fig. <a href="#fig:year_histogram">2</a> shows the publication-year
-distribution <em>after</em> the merge step (one bar per unique paper,
-not per backend hit) — useful for spotting backend coverage gaps in
-older / newer literature. Papers with no <code>year</code> field are
-dropped silently from the histogram (they remain in the corpus).</p>
+<p>fig. <a href="#fig:year_histogram">2</a> shows the publication-year distribution <em>after</em> the merge step (one bar per unique paper, not per backend hit) — useful for spotting backend coverage gaps in older / newer literature. Papers with no <code>year</code> field are dropped silently from the histogram (they remain in the corpus).</p>
 <figure id="fig:year_histogram">
-<a class="figure-full-size-link" href="../figures/year_histogram.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 2, Publication-year histogram of the deduplicated paper roster."><img src="../figures/year_histogram.png"
-alt="A one-bin-per-year histogram shows how the deduplicated papers are distributed across their observed publication years; records without a year are omitted." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 2: Publication-year histogram of
-the deduplicated paper roster. One bin per year (no smoothing); the
-x-axis spans the observed <code>[min(year), max(year)]</code> from
-<code>result.papers</code>. Papers with <code>year is None</code> are
-dropped; the y-axis is per-year paper count. Generated by
-<code>src/publish/figures.py::plot_year_histogram</code>.</figcaption>
+<a class="figure-full-size-link" href="../figures/year_histogram.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 2, Publication-year histogram of the deduplicated paper roster."><img src="../figures/year_histogram.png" alt="A one-bin-per-year histogram shows how the deduplicated papers are distributed across their observed publication years; records without a year are omitted." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 2: Publication-year histogram of the deduplicated paper roster. One bin per year (no smoothing); the x-axis spans the observed <code>[min(year), max(year)]</code> from <code>result.papers</code>. Papers with <code>year is None</code> are dropped; the y-axis is per-year paper count. Generated by <code>src/publish/figures.py::plot_year_histogram</code>.</figcaption>
 </figure>
-<p>fig. <a href="#fig:score_distribution">3</a> shows the per-paper
-relevance scores returned by the backends, ranked descending. The
-offline <code>LocalBackend</code> sets <code>Paper.score</code> to the
-fraction of query terms found in a paper’s searchable title, abstract,
-keywords, or author text. This is a lexical match score, not a
-calibrated relevance probability. A backend that leaves
-<code>Paper.score</code> at its default <code>0.0</code> produces a
-zero-length bar while retaining the paper’s y-axis tick.</p>
+<p>fig. <a href="#fig:score_distribution">3</a> shows the per-paper relevance scores returned by the backends, ranked descending. The offline <code>LocalBackend</code> sets <code>Paper.score</code> to the fraction of query terms found in a paper’s searchable title, abstract, keywords, or author text. This is a lexical match score, not a calibrated relevance probability. A backend that leaves <code>Paper.score</code> at its default <code>0.0</code> produces a zero-length bar while retaining the paper’s y-axis tick.</p>
 <figure id="fig:score_distribution">
-<a class="figure-full-size-link" href="../figures/score_distribution.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 3, Per-paper backend-reported relevance scores ranked descending (highest at top)."><img src="../figures/score_distribution.png"
-alt="Horizontal bars rank papers from highest to lowest backend-reported relevance score, while unscored local-backend records appear as zero-length bars." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 3: Per-paper backend-reported
-relevance scores ranked descending (highest at top). Each horizontal bar
-is one <code>Paper.score</code>; long y-tick titles are truncated with
-an ellipsis. <code>LocalBackend</code> scores are query-term match
-fractions; an unspecified score defaults to <code>0.0</code> and yields
-a zero-length bar. Generated by
-<code>src/publish/figures.py::plot_score_distribution</code>.</figcaption>
+<a class="figure-full-size-link" href="../figures/score_distribution.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 3, Per-paper backend-reported relevance scores ranked descending (highest at top)."><img src="../figures/score_distribution.png" alt="Horizontal bars rank papers from highest to lowest backend-reported relevance score, while unscored local-backend records appear as zero-length bars." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 3: Per-paper backend-reported relevance scores ranked descending (highest at top). Each horizontal bar is one <code>Paper.score</code>; long y-tick titles are truncated with an ellipsis. <code>LocalBackend</code> scores are query-term match fractions; an unspecified score defaults to <code>0.0</code> and yields a zero-length bar. Generated by <code>src/publish/figures.py::plot_score_distribution</code>.</figcaption>
 </figure>
 
 <hr />
 
-<h1 data-number="4" id="sec:results"><span
-class="header-section-number">4</span> Results</h1>
-<p><strong>Recorded query.</strong> The search for <em>reproducible
-research optimization</em> returned 6 distinct records from local. Of
-these, 4 have a DOI and 6 have an abstract. The source breakdown is
-local=6. The recorded error field is <code>none</code>.</p>
-<p><strong>Optional deep search.</strong> The configuration lists 3
-keywords (convex optimization; stochastic gradient descent; reproducible
-research). The recorded result after deduplication is
-<code>&lt;deep-search not run&gt;</code>. The default offline run leaves
-this stage disabled. The archived examples in sec. <a
-href="#sec:supplemental_s1">9</a> come from a separate search.</p>
-<p>When <code>sources: [local]</code> is used, this section reports
-fixture execution only. It must not be read as a claim about empirical
-literature coverage; a live-provider run requires source-level
-provenance and a separately reviewed claim boundary.</p>
-<p>The diagnostic figures generated for this run are catalogued in
-sec. <a href="#sec:methodology">3</a>: fig. <a
-href="#fig:papers_per_source">1</a> surfaces per-backend coverage,
-fig. <a href="#fig:year_histogram">2</a> surfaces the temporal
-distribution, and fig. <a href="#fig:score_distribution">3</a> surfaces
-the relevance-score profile. The full determinism contract for each
-stage is itemised in tbl. <a href="#tbl:determinism">1</a> of sec. <a
-href="#sec:reproducibility">7</a>.</p>
-<h2 data-number="4.1" id="checking-the-counts"><span
-class="header-section-number">4.1</span> Checking the counts</h2>
-<p>Open <code>output/search/results.json</code> and compare the
-identifiers with those in the exported bibliography. Two results can
-share an author, a year or even a title. Inspect the DOI or arXiv
-identifier before deciding whether to combine them. The recorded query
-and field counts are available in
-<code>output/data/manuscript_variables.json</code>.</p>
-<h2 data-number="4.2" id="output-artefacts"><span
-class="header-section-number">4.2</span> Output artefacts</h2>
-<p>The search writes a reusable corpus to
-<code>output/corpus.json</code>, a bibliography to
-<code>output/bibliography/references.bib</code> and a reading report to
-<code>output/reading_report.md</code>. The manuscript includes
-additional citation keys through <code>generated_search.bib</code>. A
-model can add reading notes when synthesis is enabled. The default
-offline run requires no model.</p>
+<h1 data-number="4" id="sec:results"><span class="header-section-number">4</span> Results</h1>
+<p><strong>Recorded query.</strong> The search for <em>reproducible research optimization</em> returned 6 distinct records from local. Of these, 4 have a DOI and 6 have an abstract. The source breakdown is local=6. The recorded error field is <code>none</code>.</p>
+<p><strong>Optional deep search.</strong> The configuration lists 3 keywords (convex optimization; stochastic gradient descent; reproducible research). The recorded result after deduplication is <code>&lt;deep-search not run&gt;</code>. The default offline run leaves this stage disabled. The archived examples in sec. <a href="#sec:supplemental_s1">9</a> come from a separate search.</p>
+<p>When <code>sources: [local]</code> is used, this section reports fixture execution only. It must not be read as a claim about empirical literature coverage; a live-provider run requires source-level provenance and a separately reviewed claim boundary.</p>
+<p>The diagnostic figures generated for this run are catalogued in sec. <a href="#sec:methodology">3</a>: fig. <a href="#fig:papers_per_source">1</a> surfaces per-backend coverage, fig. <a href="#fig:year_histogram">2</a> surfaces the temporal distribution, and fig. <a href="#fig:score_distribution">3</a> surfaces the relevance-score profile. The full determinism contract for each stage is itemised in tbl. <a href="#tbl:determinism">1</a> of sec. <a href="#sec:reproducibility">7</a>.</p>
+<h2 data-number="4.1" id="checking-the-counts"><span class="header-section-number">4.1</span> Checking the counts</h2>
+<p>Open <code>output/search/results.json</code> and compare the identifiers with those in the exported bibliography. Two results can share an author, a year or even a title. Inspect the DOI or arXiv identifier before deciding whether to combine them. The recorded query and field counts are available in <code>output/data/manuscript_variables.json</code>.</p>
+<h2 data-number="4.2" id="output-artefacts"><span class="header-section-number">4.2</span> Output artefacts</h2>
+<p>The search writes a reusable corpus to <code>output/corpus.json</code>, a bibliography to <code>output/bibliography/references.bib</code> and a reading report to <code>output/reading_report.md</code>. The manuscript includes additional citation keys through <code>generated_search.bib</code>. A model can add reading notes when synthesis is enabled. The default offline run requires no model.</p>
 
 <hr />
 
-<h1 data-number="5" id="sec:conclusion"><span
-class="header-section-number">5</span> Conclusion</h1>
-<p>The offline example separates discovery, citation management and
-optional synthesis. A reviewer can repeat the search over the bundled
-corpus, inspect the resulting BibTeX database and compare its
-identifiers with the references in the manuscript.</p>
-<p>The small <code>data/corpus.json</code> fixture contains records for
-testing this workflow <span class="citation"
-data-cites="boyd2004convex nocedal2006numerical nesterov2013gradient kingma2014adam reddi2018convergence peng2011reproducible">(<a
-href="#ref-boyd2004convex" role="doc-biblioref">Boyd and Vandenberghe
-2004</a>; <a href="#ref-nocedal2006numerical"
-role="doc-biblioref">Nocedal and Wright 2006</a>; <a
-href="#ref-nesterov2013gradient" role="doc-biblioref">Nesterov 2013</a>;
-<a href="#ref-kingma2014adam" role="doc-biblioref">Kingma and Ba
-2014</a>; <a href="#ref-reddi2018convergence" role="doc-biblioref">Reddi
-et al. 2018</a>; <a href="#ref-peng2011reproducible"
-role="doc-biblioref">Peng 2011</a>)</span>. Drawing scientific
-conclusions from a search would require a documented selection method
-and an assessment of the underlying studies.</p>
-<p>For a live review, preserve the configuration, software revision,
-query results and selected records. A provider can update its index
-between two requests. A saved result lets another reader check the
-selection even after the index changes.</p>
+<h1 data-number="5" id="sec:conclusion"><span class="header-section-number">5</span> Conclusion</h1>
+<p>The offline example separates discovery, citation management and optional synthesis. A reviewer can repeat the search over the bundled corpus, inspect the resulting BibTeX database and compare its identifiers with the references in the manuscript.</p>
+<p>The small <code>data/corpus.json</code> fixture contains records for testing this workflow <span class="citation" data-cites="boyd2004convex nocedal2006numerical nesterov2013gradient kingma2014adam reddi2018convergence peng2011reproducible">(<a href="#ref-boyd2004convex" role="doc-biblioref">Boyd and Vandenberghe 2004</a>; <a href="#ref-nocedal2006numerical" role="doc-biblioref">Nocedal and Wright 2006</a>; <a href="#ref-nesterov2013gradient" role="doc-biblioref">Nesterov 2013</a>; <a href="#ref-kingma2014adam" role="doc-biblioref">Kingma and Ba 2014</a>; <a href="#ref-reddi2018convergence" role="doc-biblioref">Reddi et al. 2018</a>; <a href="#ref-peng2011reproducible" role="doc-biblioref">Peng 2011</a>)</span>. Drawing scientific conclusions from a search would require a documented selection method and an assessment of the underlying studies.</p>
+<p>For a live review, preserve the configuration, software revision, query results and selected records. A provider can update its index between two requests. A saved result lets another reader check the selection even after the index changes.</p>
 
 <hr />
 
-<h1 data-number="6" id="sec:pipeline_internals"><span
-class="header-section-number">6</span> Pipeline Internals</h1>
-<p>This supplemental section documents the data structures and on-disk
-artifacts the pipeline produces, for readers who want to extend or audit
-it.</p>
-<h2 data-number="6.1" id="data-structures"><span
-class="header-section-number">6.1</span> Data structures</h2>
-<p>The Mermaid class diagram in this subsection shows the high-level
-record relationships through the pipeline. Field-level details are
-documented in <code>infrastructure/search/literature/models.py</code>
-(<a
-href="https://github.com/docxology/template/tree/main/infrastructure/search/literature">source
-on GitHub</a>) and <code>src/pipeline/pipeline.py</code> (<a
-href="https://github.com/docxology/template/tree/main/projects/templates/template_search_project/src">source
-on GitHub</a>).</p>
+<h1 data-number="6" id="sec:pipeline_internals"><span class="header-section-number">6</span> Pipeline Internals</h1>
+<p>This supplemental section documents the data structures and on-disk artifacts the pipeline produces, for readers who want to extend or audit it.</p>
+<h2 data-number="6.1" id="data-structures"><span class="header-section-number">6.1</span> Data structures</h2>
+<p>The Mermaid class diagram in this subsection shows the high-level record relationships through the pipeline. Field-level details are documented in <code>infrastructure/search/literature/models.py</code> (<a href="https://github.com/docxology/template/tree/main/infrastructure/search/literature">source on GitHub</a>) and <code>src/pipeline/pipeline.py</code> (<a href="https://github.com/docxology/template/tree/main/projects/templates/template_search_project/src">source on GitHub</a>).</p>
 <figure>
-<a class="figure-full-size-link" href="../figures/mermaid_inline/web/inline_mermaid_0001_3b4550d86d13.png" target="_blank" rel="noopener" aria-label="Open full-size figure, Mermaid diagram"><img
-src="../figures/mermaid_inline/web/inline_mermaid_0001_3b4550d86d13.png"
-style="max-height: 4.2in; height: auto; object-fit: contain;;width:82.0%"
-data-template-max-height="4.2in" alt="Mermaid diagram" /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<a class="figure-full-size-link" href="../figures/mermaid_inline/web/inline_mermaid_0001_3b4550d86d13.png" target="_blank" rel="noopener" aria-label="Open full-size figure, Mermaid diagram"><img src="../figures/mermaid_inline/web/inline_mermaid_0001_3b4550d86d13.png" style="max-height: 4.2in; height: auto; object-fit: contain;;width:82.0%" data-template-max-height="4.2in" alt="Mermaid diagram" /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
 <figcaption>Mermaid diagram</figcaption>
 </figure>
-<h2 data-number="6.2" id="on-disk-layout"><span
-class="header-section-number">6.2</span> On-disk layout</h2>
-<p>The project keeps committed input data in <code>data/</code>,
-regeneratable outputs in <code>output/</code>, and the manuscript source
-in <code>manuscript/</code>. The Mermaid flowchart in this subsection
-illustrates every artefact the standard pipeline writes:</p>
+<h2 data-number="6.2" id="on-disk-layout"><span class="header-section-number">6.2</span> On-disk layout</h2>
+<p>The project keeps committed input data in <code>data/</code>, regeneratable outputs in <code>output/</code>, and the manuscript source in <code>manuscript/</code>. The Mermaid flowchart in this subsection illustrates every artefact the standard pipeline writes:</p>
 <ul>
-<li><code>data/corpus.json</code> — the bundled offline corpus, CI-safe
-default for <code>LocalBackend</code>.</li>
-<li><code>output/search/results.json</code> — raw
-<code>SearchResult</code> JSON from the latest run.</li>
-<li><code>output/search/cache/search_&lt;hash&gt;.json</code> —
-deterministic <code>SearchCache</code> files.</li>
-<li><code>output/cache/abs/&lt;safe_id&gt;.txt</code> — one cached
-abstract per paper.</li>
-<li><code>output/cache/pdf/&lt;safe_id&gt;.{pdf,txt}</code> — PDF bytes
-plus extracted text.</li>
-<li><code>output/llm/synthesis.md</code> — corpus-level LLM synthesis
-(when enabled).</li>
-<li><code>output/llm/per_paper/&lt;safe_id&gt;.md</code> — one per-paper
-note per paper (when enabled).</li>
-<li><code>output/figures/papers_per_source.png</code>,
-<code>year_histogram.png</code>, <code>score_distribution.png</code> —
-diagnostic figures.</li>
-<li><code>output/data/manuscript_variables.json</code> — substitution
-table consumed by the resolver.</li>
-<li><code>output/corpus.json</code> — enriched corpus, written in
-<code>LocalBackend</code>-compatible format so it can re-seed a
-deterministic future run.</li>
-<li><code>output/enrichment_log.json</code> — one entry per fetcher per
-paper.</li>
-<li><code>output/reading_report.md</code> — final markdown reading
-report.</li>
-<li><code>output/run_summary.json</code> — one-line metadata for the
-run.</li>
-<li><code>output/bibliography/references.bib</code> contains the
-generated BibTeX records.</li>
+<li><code>data/corpus.json</code> — the bundled offline corpus, CI-safe default for <code>LocalBackend</code>.</li>
+<li><code>output/search/results.json</code> — raw <code>SearchResult</code> JSON from the latest run.</li>
+<li><code>output/search/cache/search_&lt;hash&gt;.json</code> — deterministic <code>SearchCache</code> files.</li>
+<li><code>output/cache/abs/&lt;safe_id&gt;.txt</code> — one cached abstract per paper.</li>
+<li><code>output/cache/pdf/&lt;safe_id&gt;.{pdf,txt}</code> — PDF bytes plus extracted text.</li>
+<li><code>output/llm/synthesis.md</code> — corpus-level LLM synthesis (when enabled).</li>
+<li><code>output/llm/per_paper/&lt;safe_id&gt;.md</code> — one per-paper note per paper (when enabled).</li>
+<li><code>output/figures/papers_per_source.png</code>, <code>year_histogram.png</code>, <code>score_distribution.png</code> — diagnostic figures.</li>
+<li><code>output/data/manuscript_variables.json</code> — substitution table consumed by the resolver.</li>
+<li><code>output/corpus.json</code> — enriched corpus, written in <code>LocalBackend</code>-compatible format so it can re-seed a deterministic future run.</li>
+<li><code>output/enrichment_log.json</code> — one entry per fetcher per paper.</li>
+<li><code>output/reading_report.md</code> — final markdown reading report.</li>
+<li><code>output/run_summary.json</code> — one-line metadata for the run.</li>
+<li><code>output/bibliography/references.bib</code> contains the generated BibTeX records.</li>
 </ul>
 <figure>
-<a class="figure-full-size-link" href="../figures/mermaid_inline/web/inline_mermaid_0002_83fb885e11ad.png" target="_blank" rel="noopener" aria-label="Open full-size figure, Mermaid diagram"><img
-src="../figures/mermaid_inline/web/inline_mermaid_0002_83fb885e11ad.png"
-style="max-height: 4.2in; height: auto; object-fit: contain;;width:82.0%"
-data-template-max-height="4.2in" alt="Mermaid diagram" /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<a class="figure-full-size-link" href="../figures/mermaid_inline/web/inline_mermaid_0002_83fb885e11ad.png" target="_blank" rel="noopener" aria-label="Open full-size figure, Mermaid diagram"><img src="../figures/mermaid_inline/web/inline_mermaid_0002_83fb885e11ad.png" style="max-height: 4.2in; height: auto; object-fit: contain;;width:82.0%" data-template-max-height="4.2in" alt="Mermaid diagram" /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
 <figcaption>Mermaid diagram</figcaption>
 </figure>
-<h2 data-number="6.3" id="citation-key-collision-handling"><span
-class="header-section-number">6.3</span> Citation-key collision
-handling</h2>
-<p>A bibliography key combines an author name, a publication year and a
-word from the title. Two chapters in the supplement sec. <a
-href="#sec:supplemental_s1">9</a> share the same first choice of key.
-The standard search keeps the first key and tries letter suffixes in
-order, beginning with <code>a</code> and <code>b</code>. It considers
-suffixes up to three letters long before falling back to a numeric
-counter.</p>
-<p>The pipeline records the final key for each paper and uses that
-mapping for both the bibliography and the reading report. Deep search
-assigns keys across all keywords after deduplication sec. <a
-href="#sec:deep_search">8</a>.</p>
-<h2 data-number="6.4" id="failure-isolation"><span
-class="header-section-number">6.4</span> Failure isolation</h2>
+<h2 data-number="6.3" id="citation-key-collision-handling"><span class="header-section-number">6.3</span> Citation-key collision handling</h2>
+<p>A bibliography key combines an author name, a publication year and a word from the title. Two chapters in the supplement sec. <a href="#sec:supplemental_s1">9</a> share the same first choice of key. The standard search keeps the first key and tries letter suffixes in order, beginning with <code>a</code> and <code>b</code>. It considers suffixes up to three letters long before falling back to a numeric counter.</p>
+<p>The pipeline records the final key for each paper and uses that mapping for both the bibliography and the reading report. Deep search assigns keys across all keywords after deduplication sec. <a href="#sec:deep_search">8</a>.</p>
+<h2 data-number="6.4" id="failure-isolation"><span class="header-section-number">6.4</span> Failure isolation</h2>
 <ul>
-<li><strong>A backend is unreachable.</strong>
-<code>LiteratureClient</code> records the message into
-<code>result.errors[name]</code> and continues. The reading report
-surfaces these errors in a callout block at the top.</li>
-<li><strong>An abstract fetch fails.</strong> The fetcher records
-<code>status="error"</code> in <code>enrichment_log.json</code> and the
-paper keeps its existing (possibly empty) abstract.</li>
-<li><strong>A PDF fetch fails or <code>pypdf</code> is missing.</strong>
-Same pattern — the PDF, if downloaded, is still cached on disk. The
-reading report does not reference the missing fulltext.</li>
-<li><strong>The LLM is unreachable or unconfigured.</strong>
-<code>scripts/run_search_pipeline.py</code> logs a warning and skips the
-synthesis stage entirely — <code>output/llm/</code> is left empty and
-the reading report omits both the per-paper-notes and cross-corpus
-sections. No placeholder text is ever written into the archive, so a
-missing LLM is observable from the absence of those sections rather than
-from a fake “(LLM unavailable)” string.</li>
+<li><strong>A backend is unreachable.</strong> <code>LiteratureClient</code> records the message into <code>result.errors[name]</code> and continues. The reading report surfaces these errors in a callout block at the top.</li>
+<li><strong>An abstract fetch fails.</strong> The fetcher records <code>status="error"</code> in <code>enrichment_log.json</code> and the paper keeps its existing (possibly empty) abstract.</li>
+<li><strong>A PDF fetch fails or <code>pypdf</code> is missing.</strong> Same pattern — the PDF, if downloaded, is still cached on disk. The reading report does not reference the missing fulltext.</li>
+<li><strong>The LLM is unreachable or unconfigured.</strong> <code>scripts/run_search_pipeline.py</code> logs a warning and skips the synthesis stage entirely — <code>output/llm/</code> is left empty and the reading report omits both the per-paper-notes and cross-corpus sections. No placeholder text is ever written into the archive, so a missing LLM is observable from the absence of those sections rather than from a fake “(LLM unavailable)” string.</li>
 </ul>
 
 <hr />
 
-<h1 data-number="7" id="sec:reproducibility"><span
-class="header-section-number">7</span> Reproducibility</h1>
-<p>To repeat a computation, a reader needs the inputs as well as the
-code <span class="citation" data-cites="peng2011reproducible">(<a
-href="#ref-peng2011reproducible" role="doc-biblioref">Peng
-2011</a>)</span>. The default search reads the bundled
-<code>data/corpus.json</code>. Abstract fetching, full text retrieval
-and language model synthesis are disabled. This makes it possible to
-repeat the query without a network connection.</p>
-<h2 data-number="7.1" id="checking-a-second-run"><span
-class="header-section-number">7.1</span> Checking a second run</h2>
-<p>Use two clean copies of the same revision with the recorded
-dependencies. From the repository root in each copy, run the standard
-search.</p>
+<h1 data-number="7" id="sec:reproducibility"><span class="header-section-number">7</span> Reproducibility</h1>
+<p>To repeat a computation, a reader needs the inputs as well as the code <span class="citation" data-cites="peng2011reproducible">(<a href="#ref-peng2011reproducible" role="doc-biblioref">Peng 2011</a>)</span>. The default search reads the bundled <code>data/corpus.json</code>. Abstract fetching, full text retrieval and language model synthesis are disabled. This makes it possible to repeat the query without a network connection.</p>
+<h2 data-number="7.1" id="checking-a-second-run"><span class="header-section-number">7.1</span> Checking a second run</h2>
+<p>Use two clean copies of the same revision with the recorded dependencies. From the repository root in each copy, run the standard search.</p>
 <div class="sourceCode" id="cb2"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python projects/templates/template_search_project/scripts/run_search_pipeline.py</span></code></pre></div>
-<p>Compare the selected identifiers in
-<code>output/search/results.json</code>, then the citation keys and
-fields in <code>output/bibliography/references.bib</code>. If the
-records agree but a chart differs, check the plotting environment.
-tbl. <a href="#tbl:determinism">1</a> lists the inputs to check at each
-step.</p>
+<p>Compare the selected identifiers in <code>output/search/results.json</code>, then the citation keys and fields in <code>output/bibliography/references.bib</code>. If the records agree but a chart differs, check the plotting environment. tbl. <a href="#tbl:determinism">1</a> lists the inputs to check at each step.</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable table: Table 1: Conditions for repeating the same search and presentation steps."><table id="tbl:determinism" data-responsive-table="true">
-<caption>Table 1: Conditions for repeating the same search and
-presentation steps.</caption>
+<caption>Table 1: Conditions for repeating the same search and presentation steps.</caption>
 <thead>
 <tr>
 <th>Stage</th>
@@ -1448,157 +1121,66 @@ presentation steps.</caption>
 </tr>
 </tbody>
 </table></div>
-<h2 data-number="7.2" id="switching-to-live-search"><span
-class="header-section-number">7.2</span> Switching to live search</h2>
-<p>Select the desired providers under
-<code>project_config.search.sources</code>. Record the exact query,
-time, provider responses and errors with the run. To study a change in
-the deduplication rule, apply both rules to the same saved responses.
-Repeating the live query could also change the input set and obscure the
-effect of the rule.</p>
+<h2 data-number="7.2" id="switching-to-live-search"><span class="header-section-number">7.2</span> Switching to live search</h2>
+<p>Select the desired providers under <code>project_config.search.sources</code>. Record the exact query, time, provider responses and errors with the run. To study a change in the deduplication rule, apply both rules to the same saved responses. Repeating the live query could also change the input set and obscure the effect of the rule.</p>
 
 <hr />
 
-<h1 data-number="8" id="sec:deep_search"><span
-class="header-section-number">8</span> Deep Search</h1>
-<p>The deep-search workflow extends the standard literature pipeline
-along three axes: <strong>breadth</strong> (multi-keyword fan-out),
-<strong>depth</strong> (full enrichment of every paper, abstract + PDF
-fulltext), and <strong>archival quality</strong> (per-paper
-multi-section LLM reading notes saved as standalone markdown). It is
-invoked from the same configuration file but a separate orchestrator
-script.</p>
-<h2 data-number="8.1" id="configuration"><span
-class="header-section-number">8.1</span> Configuration</h2>
-<p>The <code>deep_search:</code> block in
-<code>manuscript/config.yaml</code> controls the run. The most-used
-knobs:</p>
+<h1 data-number="8" id="sec:deep_search"><span class="header-section-number">8</span> Deep Search</h1>
+<p>The deep-search workflow extends the standard literature pipeline along three axes: <strong>breadth</strong> (multi-keyword fan-out), <strong>depth</strong> (full enrichment of every paper, abstract + PDF fulltext), and <strong>archival quality</strong> (per-paper multi-section LLM reading notes saved as standalone markdown). It is invoked from the same configuration file but a separate orchestrator script.</p>
+<h2 data-number="8.1" id="configuration"><span class="header-section-number">8.1</span> Configuration</h2>
+<p>The <code>deep_search:</code> block in <code>manuscript/config.yaml</code> controls the run. The most-used knobs:</p>
 <ul>
-<li><code>keywords</code> — list of free-text queries (each becomes one
-<code>SearchQuery</code>).</li>
-<li><code>max_results_per_keyword</code> — per-keyword cap (100 by
-default; honoured by the aggregator after dedup).</li>
-<li><code>sources</code> — backend list, same vocabulary as the standard
-pipeline (<code>arxiv</code>, <code>crossref</code>, <code>local</code>,
-<code>paperclip</code>).</li>
-<li><code>fetch_abstracts</code> / <code>fetch_fulltext</code> — when
-both are <code>true</code>, every returned paper has its abstract
-fetched (arXiv export API) and (where a PDF URL is available) its
-fulltext extracted via <code>pypdf</code>. Cached on disk under
-<code>output/cache/abs/</code> and <code>output/cache/pdf/</code>.</li>
-<li><code>llm_per_paper</code> — when <code>true</code> and Ollama is
-reachable, each paper gets a multi-section markdown reading note
-generated by the local LLM. When <code>false</code>, or when the LLM
-stack is genuinely unreachable at runtime, the per-paper note is written
-with only the abstract / fulltext-excerpt sections; the synthesis
-section is omitted entirely (no placeholder text). The composer’s
-Supplemental S1 also drops the per-paper synthesis subsection in that
-case rather than emitting empty rows.</li>
-<li><code>write_unified_bibtex</code> enables the combined bibliography.
-The configuration selects its destination through
-<code>unified_bibtex_path</code>.</li>
+<li><code>keywords</code> — list of free-text queries (each becomes one <code>SearchQuery</code>).</li>
+<li><code>max_results_per_keyword</code> — per-keyword cap (100 by default; honoured by the aggregator after dedup).</li>
+<li><code>sources</code> — backend list, same vocabulary as the standard pipeline (<code>arxiv</code>, <code>crossref</code>, <code>local</code>, <code>paperclip</code>).</li>
+<li><code>fetch_abstracts</code> / <code>fetch_fulltext</code> — when both are <code>true</code>, every returned paper has its abstract fetched (arXiv export API) and (where a PDF URL is available) its fulltext extracted via <code>pypdf</code>. Cached on disk under <code>output/cache/abs/</code> and <code>output/cache/pdf/</code>.</li>
+<li><code>llm_per_paper</code> — when <code>true</code> and Ollama is reachable, each paper gets a multi-section markdown reading note generated by the local LLM. When <code>false</code>, or when the LLM stack is genuinely unreachable at runtime, the per-paper note is written with only the abstract / fulltext-excerpt sections; the synthesis section is omitted entirely (no placeholder text). The composer’s Supplemental S1 also drops the per-paper synthesis subsection in that case rather than emitting empty rows.</li>
+<li><code>write_unified_bibtex</code> enables the combined bibliography. The configuration selects its destination through <code>unified_bibtex_path</code>.</li>
 </ul>
-<h2 data-number="8.2" id="pipeline-shape"><span
-class="header-section-number">8.2</span> Pipeline shape</h2>
-<p>The project reads the keyword list and search limits from
-<code>manuscript/config.yaml</code>. Each keyword produces a query.
-After optional enrichment, the project combines the results, removes
-duplicates and assigns citation keys. The unified bibliography is
-written to <code>output/bibliography/references_deep.bib</code> when
-enabled.</p>
+<h2 data-number="8.2" id="pipeline-shape"><span class="header-section-number">8.2</span> Pipeline shape</h2>
+<p>The project reads the keyword list and search limits from <code>manuscript/config.yaml</code>. Each keyword produces a query. After optional enrichment, the project combines the results, removes duplicates and assigns citation keys. The unified bibliography is written to <code>output/bibliography/references_deep.bib</code> when enabled.</p>
 <figure>
-<a class="figure-full-size-link" href="../figures/mermaid_inline/web/inline_mermaid_0003_80a863d1871e.png" target="_blank" rel="noopener" aria-label="Open full-size figure, Mermaid diagram"><img
-src="../figures/mermaid_inline/web/inline_mermaid_0003_80a863d1871e.png"
-style="max-height: 4.2in; height: auto; object-fit: contain;;width:82.0%"
-data-template-max-height="4.2in" alt="Mermaid diagram" /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<a class="figure-full-size-link" href="../figures/mermaid_inline/web/inline_mermaid_0003_80a863d1871e.png" target="_blank" rel="noopener" aria-label="Open full-size figure, Mermaid diagram"><img src="../figures/mermaid_inline/web/inline_mermaid_0003_80a863d1871e.png" style="max-height: 4.2in; height: auto; object-fit: contain;;width:82.0%" data-template-max-height="4.2in" alt="Mermaid diagram" /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
 <figcaption>Mermaid diagram</figcaption>
 </figure>
-<h2 data-number="8.3" id="reading-a-generated-note"><span
-class="header-section-number">8.3</span> Reading a generated note</h2>
-<p>When a language model is enabled, the prompt asks for the
-contribution, method, evidence, limitations, connections to other work,
-significance for the query and subject tags. A useful check is to
-compare the claim with the cited experiment or proof. The note should
-also identify what the evidence leaves open.</p>
-<p>The prompt limits comparisons to works named in the input. A reviewer
-can check that constraint against the original passages. When synthesis
-is disabled, the retrieved records remain available for manual
-reading.</p>
-<h2 data-number="8.4" id="on-disk-layout-1"><span
-class="header-section-number">8.4</span> On-disk layout</h2>
-<p>A successful deep-search run writes the following artefacts (paths
-shown relative to the project root); a Mermaid tree in this subsection
-depicts the same hierarchy:</p>
+<h2 data-number="8.3" id="reading-a-generated-note"><span class="header-section-number">8.3</span> Reading a generated note</h2>
+<p>When a language model is enabled, the prompt asks for the contribution, method, evidence, limitations, connections to other work, significance for the query and subject tags. A useful check is to compare the claim with the cited experiment or proof. The note should also identify what the evidence leaves open.</p>
+<p>The prompt limits comparisons to works named in the input. A reviewer can check that constraint against the original passages. When synthesis is disabled, the retrieved records remain available for manual reading.</p>
+<h2 data-number="8.4" id="on-disk-layout-1"><span class="header-section-number">8.4</span> On-disk layout</h2>
+<p>A successful deep-search run writes the following artefacts (paths shown relative to the project root); a Mermaid tree in this subsection depicts the same hierarchy:</p>
 <ul>
-<li><code>output/deep_search/aggregate.json</code> — every unique paper
-across keywords.</li>
-<li><code>output/deep_search/aggregate_report.md</code> — cross-keyword
-markdown summary.</li>
-<li><code>output/deep_search/run_summary.json</code> — one-line metadata
-for the run.</li>
-<li><code>output/deep_search/&lt;keyword_slug&gt;/papers.json</code> —
-enriched per-keyword paper list.</li>
-<li><code>output/deep_search/&lt;keyword_slug&gt;/reading_report.md</code>
-— per-keyword markdown summary.</li>
-<li><code>output/deep_search/&lt;keyword_slug&gt;/per_paper/&lt;safe_id&gt;.md</code>
-— one reading note per paper.</li>
-<li><code>output/bibliography/references_deep.bib</code> holds the
-optional unified export.</li>
+<li><code>output/deep_search/aggregate.json</code> — every unique paper across keywords.</li>
+<li><code>output/deep_search/aggregate_report.md</code> — cross-keyword markdown summary.</li>
+<li><code>output/deep_search/run_summary.json</code> — one-line metadata for the run.</li>
+<li><code>output/deep_search/&lt;keyword_slug&gt;/papers.json</code> — enriched per-keyword paper list.</li>
+<li><code>output/deep_search/&lt;keyword_slug&gt;/reading_report.md</code> — per-keyword markdown summary.</li>
+<li><code>output/deep_search/&lt;keyword_slug&gt;/per_paper/&lt;safe_id&gt;.md</code> — one reading note per paper.</li>
+<li><code>output/bibliography/references_deep.bib</code> holds the optional unified export.</li>
 </ul>
 <figure>
-<a class="figure-full-size-link" href="../figures/mermaid_inline/web/inline_mermaid_0004_e7b0cfb59e6b.png" target="_blank" rel="noopener" aria-label="Open full-size figure, Mermaid diagram"><img
-src="../figures/mermaid_inline/web/inline_mermaid_0004_e7b0cfb59e6b.png"
-style="max-height: 4.2in; height: auto; object-fit: contain;;width:82.0%"
-data-template-max-height="4.2in" alt="Mermaid diagram" /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<a class="figure-full-size-link" href="../figures/mermaid_inline/web/inline_mermaid_0004_e7b0cfb59e6b.png" target="_blank" rel="noopener" aria-label="Open full-size figure, Mermaid diagram"><img src="../figures/mermaid_inline/web/inline_mermaid_0004_e7b0cfb59e6b.png" style="max-height: 4.2in; height: auto; object-fit: contain;;width:82.0%" data-template-max-height="4.2in" alt="Mermaid diagram" /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
 <figcaption>Mermaid diagram</figcaption>
 </figure>
-<h2 data-number="8.5" id="determinism"><span
-class="header-section-number">8.5</span> Determinism</h2>
+<h2 data-number="8.5" id="determinism"><span class="header-section-number">8.5</span> Determinism</h2>
 <p>Three caches make this workflow replayable:</p>
 <ol type="1">
-<li><code>SearchCache</code>
-(<code>output/search/cache/search_&lt;hash&gt;.json</code>) — keyed on
-canonical query identity per keyword.</li>
-<li>Abstract cache
-(<code>output/cache/abs/&lt;safe_id&gt;.txt</code>).</li>
-<li>Fulltext cache
-(<code>output/cache/pdf/&lt;safe_id&gt;.{pdf,txt}</code>).</li>
-<li>LLM seed (<code>project_config.deep_search.llm_seed: 42</code>) +
-temperature (<code>0.0</code>).</li>
+<li><code>SearchCache</code> (<code>output/search/cache/search_&lt;hash&gt;.json</code>) — keyed on canonical query identity per keyword.</li>
+<li>Abstract cache (<code>output/cache/abs/&lt;safe_id&gt;.txt</code>).</li>
+<li>Fulltext cache (<code>output/cache/pdf/&lt;safe_id&gt;.{pdf,txt}</code>).</li>
+<li>LLM seed (<code>project_config.deep_search.llm_seed: 42</code>) + temperature (<code>0.0</code>).</li>
 </ol>
-<p>Commit any subset of these caches to version control to freeze a
-run.</p>
-<h2 data-number="8.6" id="paperclip-backend"><span
-class="header-section-number">8.6</span> Paperclip backend</h2>
-<p>The <a href="https://paperclip.gxl.ai">Paperclip backend</a> is
-opt-in. Enable it by:</p>
+<p>Commit any subset of these caches to version control to freeze a run.</p>
+<h2 data-number="8.6" id="paperclip-backend"><span class="header-section-number">8.6</span> Paperclip backend</h2>
+<p>The <a href="https://paperclip.gxl.ai">Paperclip backend</a> is opt-in. Enable it by:</p>
 <ol type="1">
-<li>Creating
-<code>projects/templates/template_search_project/.env</code>
-(gitignored) with your <code>PAPERCLIP_API_KEY=gxl_…</code> (template at
-<code>.env.example</code>).</li>
-<li>Including <code>paperclip</code> in
-<code>project_config.deep_search.sources</code>.</li>
+<li>Creating <code>projects/templates/template_search_project/.env</code> (gitignored) with your <code>PAPERCLIP_API_KEY=gxl_…</code> (template at <code>.env.example</code>).</li>
+<li>Including <code>paperclip</code> in <code>project_config.deep_search.sources</code>.</li>
 </ol>
-<p>The orchestrator scripts auto-load <code>.env</code> via the
-lightweight <code>src.dotenv</code> module before constructing the
-backend list. The <code>PaperclipBackend</code> adapter mirrors the wire
-protocol of the official <code>gxl_paperclip</code> Python SDK:
-<code>POST /papers</code> with an <code>X-API-Key</code> header and a
-JSON-RPC <code>tools/call</code> envelope. We support both the modern
-<code>structuredContent.papers</code> response shape and the older
-text-only <code>content[].text</code> shape (best-effort regex
-extraction).</p>
-<p>Failure-isolation: any per-backend error (including a
-method-rejection response the production endpoint may return during
-migration) is captured into <code>SearchResult.errors[paperclip]</code>
-and the run continues. See
-<code>output/deep_search/&lt;keyword&gt;/papers.json</code> and the
-aggregate <code>run_summary.json</code> for the recorded errors.</p>
-<h2 data-number="8.7" id="cli"><span
-class="header-section-number">8.7</span> CLI</h2>
-<div class="sourceCode" id="cb3"><pre
-class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Run with everything from config.yaml (assumes project_config.deep_search.enabled: true)</span></span>
+<p>The orchestrator scripts auto-load <code>.env</code> via the lightweight <code>src.dotenv</code> module before constructing the backend list. The <code>PaperclipBackend</code> adapter mirrors the wire protocol of the official <code>gxl_paperclip</code> Python SDK: <code>POST /papers</code> with an <code>X-API-Key</code> header and a JSON-RPC <code>tools/call</code> envelope. We support both the modern <code>structuredContent.papers</code> response shape and the older text-only <code>content[].text</code> shape (best-effort regex extraction).</p>
+<p>Failure-isolation: any per-backend error (including a method-rejection response the production endpoint may return during migration) is captured into <code>SearchResult.errors[paperclip]</code> and the run continues. See <code>output/deep_search/&lt;keyword&gt;/papers.json</code> and the aggregate <code>run_summary.json</code> for the recorded errors.</p>
+<h2 data-number="8.7" id="cli"><span class="header-section-number">8.7</span> CLI</h2>
+<div class="sourceCode" id="cb3"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Run with everything from config.yaml (assumes project_config.deep_search.enabled: true)</span></span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="ex">uv</span> run python projects/templates/template_search_project/scripts/run_deep_search.py</span>
 <span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Force-enable without touching config.yaml</span></span>
@@ -1620,134 +1202,58 @@ class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="
 
 <hr />
 
-<h1 data-number="9" id="sec:supplemental_s1"><span
-class="header-section-number">9</span> Supplemental S1. Checking a
-search result</h1>
-<p>A repeated title can hide two different publications. Consider the
-first two entries for each keyword in the <a
-href="https://github.com/docxology/template/blob/main/projects/templates/template_search_project/docs/deep_search_snapshot.md">archived
-search tables</a>. We use the recorded order so the selection can be
-repeated without rerunning a search.</p>
-<h2 data-number="9.1" id="which-records-belong-together"><span
-class="header-section-number">9.1</span> Which records belong
-together?</h2>
-<p><strong>Convex optimization.</strong> The chapters on convex
-optimization problems <span class="citation"
-data-cites="anon2004convex">(<a href="#ref-anon2004convex"
-role="doc-biblioref">Cambridge University Press 2004b</a>)</span> and
-convex functions <span class="citation" data-cites="anon2004convexa">(<a
-href="#ref-anon2004convexa" role="doc-biblioref">Cambridge University
-Press 2004a</a>)</span> share a publication year. Their distinct chapter
-identifiers let us cite them separately.</p>
-<p><strong>Stochastic gradient descent.</strong> A record about speech
-disambiguation <span class="citation"
-data-cites="gwozdz2018stochastic">(<a href="#ref-gwozdz2018stochastic"
-role="doc-biblioref">Gwóźdź 2018</a>)</span> and one titled
-<em>Stochastic gradient descent</em> <span class="citation"
-data-cites="wang2018stochastic">(<a href="#ref-wang2018stochastic"
-role="doc-biblioref">Wang and Murphy 2018</a>)</span> match the same
-query. The shared phrase alone tells us little about which record a
-reader needs.</p>
-<p><strong>Reproducible research.</strong> Two records for
-<em>Introducing Reproducible Research</em> name the same author <span
-class="citation"
-data-cites="gandrud2018introducing gandrud2020introducing">(<a
-href="#ref-gandrud2018introducing" role="doc-biblioref">Gandrud
-2018</a>, <a href="#ref-gandrud2020introducing"
-role="doc-biblioref">2020</a>)</span>. Their years, page ranges and
-ISBNs differ. Merging by title would lose the distinction between the
-editions.</p>
-<h2 data-number="9.2" id="repeat-the-check"><span
-class="header-section-number">9.2</span> Repeat the check</h2>
-<p>Look up the two Gandrud entries in the <a
-href="https://github.com/docxology/template/blob/main/projects/templates/template_search_project/manuscript/references_deep.bib">curated
-bibliography</a>. Compare the year and ISBN fields, then follow the DOI
-links in the archived tables. Record which edition supplied the passage
-you intend to cite. The keyword search found both records. Choosing the
-edition requires checking the source.</p>
+<h1 data-number="9" id="sec:supplemental_s1"><span class="header-section-number">9</span> Supplemental S1. Checking a search result</h1>
+<p>A repeated title can hide two different publications. Consider the first two entries for each keyword in the <a href="https://github.com/docxology/template/blob/main/projects/templates/template_search_project/docs/deep_search_snapshot.md">archived search tables</a>. We use the recorded order so the selection can be repeated without rerunning a search.</p>
+<h2 data-number="9.1" id="which-records-belong-together"><span class="header-section-number">9.1</span> Which records belong together?</h2>
+<p><strong>Convex optimization.</strong> The chapters on convex optimization problems <span class="citation" data-cites="anon2004convex">(<a href="#ref-anon2004convex" role="doc-biblioref">Cambridge University Press 2004b</a>)</span> and convex functions <span class="citation" data-cites="anon2004convexa">(<a href="#ref-anon2004convexa" role="doc-biblioref">Cambridge University Press 2004a</a>)</span> share a publication year. Their distinct chapter identifiers let us cite them separately.</p>
+<p><strong>Stochastic gradient descent.</strong> A record about speech disambiguation <span class="citation" data-cites="gwozdz2018stochastic">(<a href="#ref-gwozdz2018stochastic" role="doc-biblioref">Gwóźdź 2018</a>)</span> and one titled <em>Stochastic gradient descent</em> <span class="citation" data-cites="wang2018stochastic">(<a href="#ref-wang2018stochastic" role="doc-biblioref">Wang and Murphy 2018</a>)</span> match the same query. The shared phrase alone tells us little about which record a reader needs.</p>
+<p><strong>Reproducible research.</strong> Two records for <em>Introducing Reproducible Research</em> name the same author <span class="citation" data-cites="gandrud2018introducing gandrud2020introducing">(<a href="#ref-gandrud2018introducing" role="doc-biblioref">Gandrud 2018</a>, <a href="#ref-gandrud2020introducing" role="doc-biblioref">2020</a>)</span>. Their years, page ranges and ISBNs differ. Merging by title would lose the distinction between the editions.</p>
+<h2 data-number="9.2" id="repeat-the-check"><span class="header-section-number">9.2</span> Repeat the check</h2>
+<p>Look up the two Gandrud entries in the <a href="https://github.com/docxology/template/blob/main/projects/templates/template_search_project/manuscript/references_deep.bib">curated bibliography</a>. Compare the year and ISBN fields, then follow the DOI links in the archived tables. Record which edition supplied the passage you intend to cite. The keyword search found both records. Choosing the edition requires checking the source.</p>
 
 <hr />
 
-<h1 data-number="10" id="sec:references"><span
-class="header-section-number">10</span> References</h1>
-<p>The project keeps two curated bibliographies. The <a
-href="https://github.com/docxology/template/blob/main/projects/templates/template_search_project/manuscript/references.bib">standard
-bibliography</a> supports the offline demonstration. The <a
-href="https://github.com/docxology/template/blob/main/projects/templates/template_search_project/manuscript/references_deep.bib">deep-search
-bibliography</a> preserves the records examined in sec. <a
-href="#sec:supplemental_s1">9</a>.</p>
-<p>A new search writes a separate database under
-<code>output/bibliography/</code>. During manuscript preparation the
-project checks records with matching keys, preserves the curated entries
-and writes additional citations to <code>generated_search.bib</code>.
-Conflicting metadata stops the build. The renderer reads the combined
-set of bibliography files in the prepared manuscript directory.</p>
-<p>Follow the <a
-href="https://github.com/docxology/template/blob/main/projects/templates/template_search_project/docs/rendering_pipeline.md">rendering
-guide</a> to compose an additional supplement from a new deep search.
-The archived example remains available for comparison.</p>
+<h1 data-number="10" id="sec:references"><span class="header-section-number">10</span> References</h1>
+<p>The project keeps two curated bibliographies. The <a href="https://github.com/docxology/template/blob/main/projects/templates/template_search_project/manuscript/references.bib">standard bibliography</a> supports the offline demonstration. The <a href="https://github.com/docxology/template/blob/main/projects/templates/template_search_project/manuscript/references_deep.bib">deep-search bibliography</a> preserves the records examined in sec. <a href="#sec:supplemental_s1">9</a>.</p>
+<p>A new search writes a separate database under <code>output/bibliography/</code>. During manuscript preparation the project checks records with matching keys, preserves the curated entries and writes additional citations to <code>generated_search.bib</code>. Conflicting metadata stops the build. The renderer reads the combined set of bibliography files in the prepared manuscript directory.</p>
+<p>Follow the <a href="https://github.com/docxology/template/blob/main/projects/templates/template_search_project/docs/rendering_pipeline.md">rendering guide</a> to compose an additional supplement from a new deep search. The archived example remains available for comparison.</p>
 
-<div id="refs" class="references csl-bib-body hanging-indent"
-role="list">
+<div id="refs" class="references csl-bib-body hanging-indent" role="list">
 <div id="ref-boyd2004convex" class="csl-entry" role="listitem">
-Boyd, Stephen, and Lieven Vandenberghe. 2004. <em>Convex
-Optimization</em>. Cambridge University Press. <a
-href="https://doi.org/10.1017/CBO9780511804441">https://doi.org/10.1017/CBO9780511804441</a>.
+Boyd, Stephen, and Lieven Vandenberghe. 2004. <em>Convex Optimization</em>. Cambridge University Press. <a href="https://doi.org/10.1017/CBO9780511804441">https://doi.org/10.1017/CBO9780511804441</a>.
 </div>
 <div id="ref-anon2004convexa" class="csl-entry" role="listitem">
-Cambridge University Press. 2004a. <em>Convex Functions</em>. Cambridge
-University Press. <a
-href="https://doi.org/10.1017/cbo9780511804441.004">https://doi.org/10.1017/cbo9780511804441.004</a>.
+Cambridge University Press. 2004a. <em>Convex Functions</em>. Cambridge University Press. <a href="https://doi.org/10.1017/cbo9780511804441.004">https://doi.org/10.1017/cbo9780511804441.004</a>.
 </div>
 <div id="ref-anon2004convex" class="csl-entry" role="listitem">
-Cambridge University Press. 2004b. <em>Convex Optimization
-Problems</em>. Cambridge University Press. <a
-href="https://doi.org/10.1017/cbo9780511804441.005">https://doi.org/10.1017/cbo9780511804441.005</a>.
+Cambridge University Press. 2004b. <em>Convex Optimization Problems</em>. Cambridge University Press. <a href="https://doi.org/10.1017/cbo9780511804441.005">https://doi.org/10.1017/cbo9780511804441.005</a>.
 </div>
 <div id="ref-gandrud2018introducing" class="csl-entry" role="listitem">
-Gandrud, Christopher. 2018. <em>Introducing Reproducible Research</em>.
-Chapman; Hall/CRC. <a
-href="https://doi.org/10.1201/9781315382548-1">https://doi.org/10.1201/9781315382548-1</a>.
+Gandrud, Christopher. 2018. <em>Introducing Reproducible Research</em>. Chapman; Hall/CRC. <a href="https://doi.org/10.1201/9781315382548-1">https://doi.org/10.1201/9781315382548-1</a>.
 </div>
 <div id="ref-gandrud2020introducing" class="csl-entry" role="listitem">
-Gandrud, Christopher. 2020. <em>Introducing Reproducible Research</em>.
-Chapman; Hall/CRC. <a
-href="https://doi.org/10.1201/9780429031854-2">https://doi.org/10.1201/9780429031854-2</a>.
+Gandrud, Christopher. 2020. <em>Introducing Reproducible Research</em>. Chapman; Hall/CRC. <a href="https://doi.org/10.1201/9780429031854-2">https://doi.org/10.1201/9780429031854-2</a>.
 </div>
 <div id="ref-gwozdz2018stochastic" class="csl-entry" role="listitem">
-Gwóźdź, Maja. 2018. <em>Stochastic and Semi-Stochastic Gradient Descent
-in Speech Disambiguation</em>. <a
-href="https://doi.org/10.7490/f1000research.1115776.1">https://doi.org/10.7490/f1000research.1115776.1</a>.
+Gwóźdź, Maja. 2018. <em>Stochastic and Semi-Stochastic Gradient Descent in Speech Disambiguation</em>. <a href="https://doi.org/10.7490/f1000research.1115776.1">https://doi.org/10.7490/f1000research.1115776.1</a>.
 </div>
 <div id="ref-kingma2014adam" class="csl-entry" role="listitem">
-Kingma, Diederik P, and Jimmy Ba. 2014. <span>“Adam: A Method for
-Stochastic Optimization.”</span> <em>ICLR</em>. <a
-href="https://arxiv.org/abs/1412.6980">https://arxiv.org/abs/1412.6980</a>.
+Kingma, Diederik P, and Jimmy Ba. 2014. <span>“Adam: A Method for Stochastic Optimization.”</span> <em>ICLR</em>. <a href="https://arxiv.org/abs/1412.6980">https://arxiv.org/abs/1412.6980</a>.
 </div>
 <div id="ref-nesterov2013gradient" class="csl-entry" role="listitem">
-Nesterov, Yurii. 2013. <span>“Gradient Methods for Minimizing Composite
-Functions.”</span> <em>Mathematical Programming</em> 140 (1): 125–61. <a
-href="https://doi.org/10.1007/s10107-012-0629-5">https://doi.org/10.1007/s10107-012-0629-5</a>.
+Nesterov, Yurii. 2013. <span>“Gradient Methods for Minimizing Composite Functions.”</span> <em>Mathematical Programming</em> 140 (1): 125–61. <a href="https://doi.org/10.1007/s10107-012-0629-5">https://doi.org/10.1007/s10107-012-0629-5</a>.
 </div>
 <div id="ref-nocedal2006numerical" class="csl-entry" role="listitem">
-Nocedal, Jorge, and Stephen Wright. 2006. <em>Numerical
-Optimization</em>. 2nd ed. Springer Science &amp; Business Media. <a
-href="https://doi.org/10.1007/978-0-387-40065-5">https://doi.org/10.1007/978-0-387-40065-5</a>.
+Nocedal, Jorge, and Stephen Wright. 2006. <em>Numerical Optimization</em>. 2nd ed. Springer Science &amp; Business Media. <a href="https://doi.org/10.1007/978-0-387-40065-5">https://doi.org/10.1007/978-0-387-40065-5</a>.
 </div>
 <div id="ref-peng2011reproducible" class="csl-entry" role="listitem">
-Peng, Roger D. 2011. <span>“Reproducible Research in Computational
-Science.”</span> <em>Science</em> 334 (6060): 1226–27. <a
-href="https://doi.org/10.1126/science.1213847">https://doi.org/10.1126/science.1213847</a>.
+Peng, Roger D. 2011. <span>“Reproducible Research in Computational Science.”</span> <em>Science</em> 334 (6060): 1226–27. <a href="https://doi.org/10.1126/science.1213847">https://doi.org/10.1126/science.1213847</a>.
 </div>
 <div id="ref-reddi2018convergence" class="csl-entry" role="listitem">
-Reddi, Sashank J, Satyen Kale, and Sanjiv Kumar. 2018. <span>“On the
-Convergence of Adam and Beyond.”</span> <em>ICLR</em>. <a
-href="https://arxiv.org/abs/1904.09237">https://arxiv.org/abs/1904.09237</a>.
+Reddi, Sashank J, Satyen Kale, and Sanjiv Kumar. 2018. <span>“On the Convergence of Adam and Beyond.”</span> <em>ICLR</em>. <a href="https://arxiv.org/abs/1904.09237">https://arxiv.org/abs/1904.09237</a>.
 </div>
 <div id="ref-wang2018stochastic" class="csl-entry" role="listitem">
-Wang, David, and Andrew Murphy. 2018. <span>“Stochastic Gradient
-Descent.”</span> <em>Radiopaedia.org</em>, ahead of print. <a
-href="https://doi.org/10.53347/rid-61715">https://doi.org/10.53347/rid-61715</a>.
+Wang, David, and Andrew Murphy. 2018. <span>“Stochastic Gradient Descent.”</span> <em>Radiopaedia.org</em>, ahead of print. <a href="https://doi.org/10.53347/rid-61715">https://doi.org/10.53347/rid-61715</a>.
 </div>
 </div>
 </main>

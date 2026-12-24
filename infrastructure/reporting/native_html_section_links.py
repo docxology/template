@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import hashlib
+import posixpath
 import re
 import stat
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
-from urllib.parse import quote, unquote
+from urllib.parse import quote, unquote, urlsplit
 
 from infrastructure.core.pipeline.fingerprints import canonical_digest
 from infrastructure.rendering._web_postprocess import _FRAGMENT_URL_SAFE, _FragmentDocument
@@ -133,6 +134,8 @@ class _EditionDocument(_FragmentDocument):
     def __init__(self, text: str) -> None:
         self.unavailable: set[str] = set()
         self.parents: list[tuple[str, bool]] = []
+        self.note_routes: dict[str, str | None] = {}
+        self.note_bodies: set[str] = set()
         super().__init__(text)
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
@@ -149,6 +152,10 @@ class _EditionDocument(_FragmentDocument):
         )
         if name and suppressed:
             self.unavailable.add(name)
+        if name and tag == "a" and fields.get("role") == "doc-noteref":
+            self.note_routes[name] = fields.get("href")
+        if name and tag == "li" and self.parents and self.parents[-1][0] == "ol":
+            self.note_bodies.add(name)
         if tag not in _VOID:
             if len(self.parents) >= 256:
                 raise ValueError("section anchor ancestry exceeds its finite budget")
@@ -178,6 +185,7 @@ def _verify_edition(
     expected: dict[str, NativeArtifact],
     wanted: set[str],
     deadline: float,
+    note_numbers: tuple[int, ...] = (),
 ) -> str:
     """Physical pages corroborate the AST. They never nominate a destination."""
     remaining = _MAX_EDITION_BYTES
@@ -193,6 +201,16 @@ def _verify_edition(
         document = _EditionDocument(held.content.decode("utf-8"))
         if page.id == contract.artifact_id and not _exact_routes(contract, [href for _, _, href in document.anchors]):
             raise ValueError("physical section routes differ from the admitted source")
+        for number in note_numbers:
+            if page.id == "manuscript:html":
+                if (
+                    f"fn{number}" not in document.note_bodies
+                    or document.note_routes.get(f"fnref{number}") != f"#fn{number}"
+                ):
+                    raise ValueError("Combined HTML footnote is missing or redirected")
+            elif page.id == contract.artifact_id:
+                if document.note_routes.get(f"fnref{number}") != f"index.html#fn{number}":
+                    raise ValueError("Split HTML footnote does not target its combined edition")
         for name in wanted:
             count = document.identifiers[name]
             required = name in expected and (page.id == "manuscript:html" or page == expected[name])
@@ -209,6 +227,95 @@ def _verify_edition(
         bindings.append([page.id, held.relative, held.sha256])
     remaining_seconds(deadline)
     return canonical_digest(bindings)
+
+
+def _repository_links(
+    contract: SemanticContentContract,
+    page: NativeArtifact,
+    sources: tuple[tuple[str, bytes], ...],
+    reader: SnapshotReader,
+    deadline: float,
+) -> tuple[tuple[str, str, str, str], ...]:
+    """Resolve repository files and public project roots from authored paths."""
+    from yaml import safe_load
+
+    from infrastructure.project.public_scope import PUBLIC_PROJECT_NAMES
+
+    bindings: list[tuple[str, str, str, str]] = []
+    repository = None
+    documents = {name for name, _ in sources if name.endswith(".md")}
+    for name in tuple(documents):
+        parent, filename = posixpath.split(name)
+        if parent.endswith("/output/manuscript"):
+            authored = parent.removesuffix("/output/manuscript") + "/manuscript/" + filename
+            if (reader.root / authored).is_file():
+                documents.add(authored)
+    parents = {posixpath.dirname(name) for name in documents}
+
+    def candidate(parent: str, path: str) -> str | None:
+        relative = posixpath.normpath(posixpath.join(parent, path))
+        if relative == ".." or relative.startswith("../") or relative.startswith("/"):
+            return None
+        resolved = reader.root / relative
+        return relative if resolved.is_file() or resolved.is_dir() else None
+
+    for identity, href in contract.link_sources:
+        remaining_seconds(deadline)
+        parsed = urlsplit(href)
+        if parsed.scheme or parsed.netloc or not parsed.path or parsed.path.startswith("/"):
+            continue
+        path = unquote(parsed.path, errors="strict")
+        if path.startswith("/") or "\\" in path or "\x00" in path:
+            raise ValueError("unsafe local manuscript link")
+        if path.endswith(".html") or path.startswith("../figures/"):
+            continue
+        # The deployed page owns sibling assets, including generated results.
+        # Prefer an authored counterpart only for a duplicate manuscript file.
+        relative = candidate(posixpath.dirname(page.path), path)
+        if relative is None:
+            targets = {match for parent in parents if (match := candidate(parent, path)) is not None}
+            for target_path in tuple(targets):
+                directory, basename = posixpath.split(target_path)
+                if directory.endswith("/output/manuscript"):
+                    sibling = directory.removesuffix("/output/manuscript") + "/manuscript/" + basename
+                    if sibling in targets:
+                        targets.remove(target_path)
+            if len(targets) > 1:
+                raise ValueError("local manuscript file link lacks one unambiguous Source target")
+            relative = targets.pop() if targets else candidate("", path)
+            if relative is None:
+                raise ValueError("local manuscript file link lacks one unambiguous Source target")
+        is_directory = reader.public_path(relative).is_dir()
+        if is_directory:
+            # A project tree URL presents its landing document. Hold those
+            # bytes separately from the directory's deployed URL and spelling.
+            if not relative.startswith("projects/") or relative.removeprefix("projects/") not in PUBLIC_PROJECT_NAMES:
+                raise ValueError("directory link must name a public project root")
+            landing = relative + "/README.md"
+            if not reader.public_path(landing).is_file():
+                raise ValueError("public project directory link lacks a landing document")
+            target = reader.read(landing)
+        else:
+            target = reader.read(relative)
+        if relative in documents:
+            # Rendered manuscript-to-manuscript links have page destinations.
+            continue
+        if repository is None:
+            citation = safe_load(reader.read("CITATION.cff", max_bytes=1024 * 1024).content)
+            url = citation.get("repository-code") if isinstance(citation, dict) else None
+            if not isinstance(url, str) or not re.fullmatch(r"https://github[.]com/[\w.-]+/[\w.-]+/?", url):
+                raise ValueError("local manuscript file link lacks a canonical repository")
+            repository = url.rstrip("/")
+        route = "tree" if is_directory else "blob"
+        deployed = repository + f"/{route}/main/" + quote(relative, safe="/-._~")
+        if is_directory and parsed.path.endswith("/"):
+            deployed += "/"
+        if parsed.query:
+            deployed += "?" + parsed.query
+        if parsed.fragment:
+            deployed += "#" + parsed.fragment
+        bindings.append((identity, deployed, target.relative, target.sha256))
+    return tuple(bindings)
 
 
 def bind_section_links(
@@ -230,8 +337,10 @@ def bind_section_links(
         raise ValueError("invalid section source roster")
     from infrastructure.reporting.native_format_semantic_source import semantic_contract_ast
 
+    contract = replace(contract, repository_links=_repository_links(contract, artifact, sources, reader, deadline))
     wanted = _targets(full_ast, deadline)
-    if not wanted:
+    split_notes = section and bool(contract.footnote_sources)
+    if not wanted and not split_notes:
         if section and any(target.startswith("#") for _, target in contract.link_sources):
             raise ValueError("section fragment has no complete source context")
         return contract
@@ -268,7 +377,7 @@ def bind_section_links(
         if tag.startswith("h") and not label
     )
     contract = replace(contract, section_destinations=destinations, blockers=contract.blockers + unresolved)
-    if not fragments:
+    if not fragments and not split_notes:
         return contract
     deployed = {}
     for target, keys in fragments.items():
@@ -280,22 +389,65 @@ def bind_section_links(
         deployed[target] = prefix + target
     links = tuple((identity, deployed[target]) for identity, target in contract.link_sources if target in deployed)
     bound = replace(contract, section_links=links)
-    edition = _verify_edition(bound, roster, reader, owners, wanted, deadline)
+    note_numbers: tuple[int, ...] = ()
+    if split_notes:
+        from infrastructure.reporting.native_format_html_text_edition import resolve_text_edition
+
+        if Path(index.path).name != "index.html":
+            raise ValueError("Split footnotes require the canonical combined edition")
+        note_numbers = resolve_text_edition(
+            full_ast, tuple(body for _, body in sources), pages.index(artifact), owned
+        ).note_numbers
+        if len(note_numbers) != len(bound.footnote_sources):
+            raise ValueError("Section lost one or more original footnotes")
+        for number in note_numbers:
+            for name, owner in ((f"fn{number}", index), (f"fnref{number}", artifact)):
+                if name in owners:
+                    raise ValueError("Authored fragment collides with a generated note")
+                wanted.add(name)
+                owners[name] = owner
+    edition = _verify_edition(bound, roster, reader, owners, wanted, deadline, note_numbers)
+    if split_notes:
+        notes = tuple(
+            {**note, "edition_ordinal": number, "index_edition_sha256": edition}
+            for note, number in zip(bound.footnote_sources, note_numbers, strict=True)
+        )
+        bound = replace(bound, footnote_sources=notes)
     return replace(bound, section_edition_sha256=edition)
 
 
-def _exact_routes(contract: SemanticContentContract, observed: list[str]) -> bool:
-    routes = dict(contract.section_links)
-    fragments = {target[1:] for key, target in contract.link_sources if key in routes}
-    selected = [
-        routes.get(key, target) for key, target in contract.link_sources if target.partition("#")[2] in fragments
+def _routes(contract: SemanticContentContract) -> dict[str, str]:
+    # Web links retain their Pandoc spelling. Select only destinations from
+    # this page's own AST so navigation, thumbnails and backlinks stay separate.
+    routes = {key: href for key, href in contract.link_sources if href.lower().startswith(("https://", "http://"))}
+    routes.update(contract.section_links)
+    routes.update((key, target) for key, target, _, _ in contract.repository_links)
+    return routes
+
+
+def _selected_links(contract: SemanticContentContract, observed: list[str]) -> tuple[list[tuple[str, str]], list[int]]:
+    routes = _routes(contract)
+    sections = dict(contract.section_links)
+    fragments = {target[1:] for key, target in contract.link_sources if key in sections}
+    destinations = set(routes.values())
+
+    def selected(href: str) -> bool:
+        return href in destinations or href.partition("#")[2] in fragments
+
+    expected = [
+        (key, routes.get(key, target)) for key, target in contract.link_sources if selected(routes.get(key, target))
     ]
-    return selected == [href for href in observed if href.partition("#")[2] in fragments]
+    return expected, [index for index, href in enumerate(observed) if selected(href)]
+
+
+def _exact_routes(contract: SemanticContentContract, observed: list[str]) -> bool:
+    ordered, indices = _selected_links(contract, observed)
+    return [target for _, target in ordered] == [observed[i] for i in indices]
 
 
 def inspect_section_links(contract: SemanticContentContract, observed: list[str]) -> list[dict[str, str]]:
-    """Check the exact ordered split destinations, including repeated occurrences."""
-    routes = dict(contract.section_links)
+    """Check the exact ordered destinations, including repeated occurrences."""
+    routes = _routes(contract)
     expected = [(key, routes.get(key, target)) for key, target in contract.link_sources]
     seen = set(observed)
     findings = [{"code": "html.link.source", "source_id": key} for key, href in expected if href not in seen]
@@ -378,22 +530,20 @@ def link_placements(contract: SemanticContentContract, dom: dict[str, Any], requ
     """Check the native link's actual text, visible area and interactive state."""
     from infrastructure.reporting.native_format_browser_structure import _box_findings
 
-    if not contract.section_links:
+    routes = _routes(contract)
+    if not routes:
         return []
     findings = []
     links = dom["links"]
     placements = dom.get("link_placements")
     if not isinstance(placements, list) or len(placements) != len(links):
         raise ValueError("browser omitted the native link geometry census")
-    routes = dict(contract.section_links)
     labels = dict(contract.link_labels)
-    selected = {target[1:] for key, target in contract.link_sources if key in routes}
-    expected = [
-        (key, routes.get(key, target)) for key, target in contract.link_sources if target.partition("#")[2] in selected
-    ]
-    actual = [(href, row) for href, row in zip(links, placements, strict=True) if href.partition("#")[2] in selected]
+    expected, positions = _selected_links(contract, links)
+    actual = [(links[i], placements[i]) for i in positions]
     if [item[1] for item in expected] != [item[0] for item in actual]:
         return [{"code": "html.link.placement-order"}]
+    previous = -1
     for (identity, target), (href, observed) in zip(expected, actual, strict=True):
         if identity not in routes:
             continue
@@ -404,14 +554,22 @@ def link_placements(contract: SemanticContentContract, dom: dict[str, Any], requ
             raise ValueError("browser link omitted its text occurrence census")
         label = labels.get(identity)
         text = observed.get("text")
+        # The browser omits whitespace-only nodes. Bind the remaining nodes in
+        # order to the label whose geometry and interactive state were checked.
+        indexed = "".join(dom["text"][i]["text"] for i in indices)
         if (
             not label
             or not isinstance(text, str)
             or (text != label and re.sub(r" *[\t\r\n\f][ \t\r\n\f]*", " ", text) != label)
             or not indices
+            or indices[0] <= previous
+            or any(left >= right for left, right in zip(indices, indices[1:]))
+            or "".join(indexed.split()) != "".join(text.split())
             or observed.get("interactive") is not True
         ):
             findings.append({"code": "html.link.label", "source_id": identity})
         findings.extend(_box_findings(observed, dom, "link", identity))
         required.update(indices)
+        if indices:
+            previous = indices[-1]
     return findings

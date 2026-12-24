@@ -27,6 +27,7 @@ from infrastructure.reporting.native_format_acceptance_checks import (
 )
 from infrastructure.reporting.native_format_acceptance_contracts import native_deadline_guard, native_environment
 from infrastructure.reporting.native_format_portable_custody import executable_observation
+from infrastructure.reporting.native_newspaper_graphics import graphic_bindings
 from infrastructure.reporting.native_newspaper_source import build_newspaper_reference, _fonts, _glyphs
 from infrastructure.reporting.native_print_font_custody import observe_print_fonts
 from infrastructure.reporting.native_storybook_source import (
@@ -153,6 +154,7 @@ def _run_print_witness(root: Path, directory: Path, owner: Any, budget: float) -
                     "source_sha256": newspaper.source_sha256,
                     "dimensions": list(newspaper.dimensions),
                     "obligations": [list(page) for page in newspaper.obligations],
+                    "graphics": graphic_bindings(newspaper.graphics, work / "source", root),
                     "pdf": write_binary(root, work / "source.pdf", newspaper.pdf),
                 }
             binding = write_binary(root, work / "candidate.pdf", candidate)

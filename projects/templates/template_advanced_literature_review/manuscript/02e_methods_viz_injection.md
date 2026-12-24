@@ -5,7 +5,7 @@
 Figures are rendered headlessly (matplotlib Agg backend) and deterministically from the
 analysis artifacts: subfield distributions, the publication growth curve, the citation
 network, topic-term bars, a term cloud, and embedding projections. All figures use a
-colourblind-safe palette (Wong 2011, 8 colours) with high-contrast labels at $\geq 16$pt.
+colourblind-safe palette (Wong 2011, 8 colours) with high-contrast labels of at least 16 pt.
 This run produced {{NUM_FIGURES}} figures at 300 DPI. The full figure set includes:
 
 - **Field overview**: field summary and subfield distribution

@@ -20,9 +20,9 @@ from infrastructure.project.public_root_lane_contract import (
     LANE_SCHEMA,
     PROCESS_SCHEMA,
     admission,
-    chunk_workers,
-    groups,
+    chunk_plan,
     lane_command,
+    lane_spec,
     selection,
 )
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
@@ -53,6 +53,7 @@ def _read_lane_result(reader: SnapshotReader, bundle: object, *, origin: Any = N
     directory = reader.root / spec["directory"]
     _zero(process, lane_command(reader.root, snapshot, origin=origin))
     selected = selection(admitted, spec["lane"])
+    workers, pieces = chunk_plan(selected, root=reader.root, core_worker_limit=spec["core_worker_limit"])
     if admitted.plan.platform not in selected.platforms or admitted.plan.runtime not in selected.runtimes:
         raise ValueError("Root lane original census runtime/platform is outside its source-owned applicability")
     if (
@@ -120,18 +121,20 @@ def _read_lane_result(reader: SnapshotReader, bundle: object, *, origin: Any = N
         or result["census_sha256"] != admitted.plan.census_sha256
         or result["plan_sha256"] != digest(asdict(admitted.plan))
         or result["source_identity"] != admitted.plan.source_identity
-        or result["deliverables_identity"] != RuntimeScope(reader.root, "root").deliverables_identity()
+        or result["deliverables_identity"] != RuntimeScope.for_publication(reader).deliverables_identity()
         or result["selected_nodes"] != list(selected.nodeids)
         or result["blockers"] != []
         or type(result["exit_code"]) is not int
         or result["exit_code"] != 0
         or not _within_deadline(result["duration_seconds"], spec["timeout_seconds"])
         or not isinstance(result["records"], list)
-        or len(result["records"]) != len(groups(selected))
+        or len(result["records"]) != len(pieces)
     ):
         raise ValueError("Root lane completion does not match its current complete policy and original native process")
     original_bundle = _json(_artifact(reader, spec["census_bundle_artifact"]))
-    census = _json(_artifact(reader, original_bundle["receipt_artifact"]))
+    by_node = {case["nodeid"]: case for case in admitted.cases}
+    if len(by_node) != len(admitted.cases):
+        raise ValueError("Root census contains repeated case metadata")
     original_spec = _json(_artifact(reader, original_bundle["spec_artifact"]))
     runtime = original_spec["runtime"]
     measured = measurement(reader.root)
@@ -143,7 +146,7 @@ def _read_lane_result(reader: SnapshotReader, bundle: object, *, origin: Any = N
     seen: set[str] = set()
     timeline: list[tuple[float, int]] = []
     intervals: list[tuple[float, float]] = []
-    for index, (record, nodes) in enumerate(zip(result["records"], groups(selected), strict=True)):
+    for index, (record, nodes) in enumerate(zip(result["records"], pieces, strict=True)):
         if (
             not isinstance(record, dict)
             or set(record) != {"index", "nodes", "receipt_artifact", "process_artifact"}
@@ -162,7 +165,9 @@ def _read_lane_result(reader: SnapshotReader, bundle: object, *, origin: Any = N
             raise ValueError("Root lane repeats a retained native child artifact")
         seen.update((child_snapshot.relative, native_snapshot.relative))
         _zero(native, lane_command(reader.root, snapshot, chunk=index, origin=origin))
-        expected_metadata = {case["nodeid"]: case for case in census["cases"] if case["nodeid"] in nodes}
+        # The full census may have tens of thousands of cases. Index it once
+        # instead of scanning every node of every chunk for each census row.
+        expected_metadata = {node: by_node[node] for node in nodes}
         if (
             native_snapshot.path != chunk_directory / "process.json"
             or child_snapshot.path != chunk_directory / "receipt.json"
@@ -276,7 +281,6 @@ def _read_lane_result(reader: SnapshotReader, bundle: object, *, origin: Any = N
         merge(measured, _json(coverage_data), original_spec["implementation"])
         timeline.extend(((native["launch_offset_seconds"], 1), (native["finish_offset_seconds"], -1)))
         intervals.append((native["launch_offset_seconds"], native["finish_offset_seconds"]))
-    workers = chunk_workers(selected)
     for index, (launch, _) in enumerate(intervals):
         if sum(finish <= launch for _, finish in intervals[:index]) < max(0, index + 1 - workers):
             raise ValueError("Root lane chunk timeline exceeds its source-owned concurrency or launch order")
@@ -313,7 +317,9 @@ def read_lane(reader: SnapshotReader, bundle: object, *, origin: Any = None) -> 
     ):
         raise ValueError("Root lane requires its exact successful original outer bundle")
     snapshot = _artifact(reader, bundle["spec_artifact"])
-    spec, _ = admission(reader, snapshot, origin=origin)
+    # The inner reader independently admits the complete census and lane
+    # against this held snapshot after validating the coordinator envelope.
+    spec = lane_spec(reader, snapshot, origin=origin)
     directory = reader.root / spec["directory"]
     outer_snapshot = _artifact(reader, bundle["coordinator_artifact"])
     outer = _json(outer_snapshot)

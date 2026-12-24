@@ -17,7 +17,7 @@ import subprocess
 import sys
 import tempfile
 from dataclasses import replace
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import Any
 
 from infrastructure.project.public_acceptance_auxiliary_supervision import complete_auxiliary_observation
@@ -26,6 +26,8 @@ from infrastructure.core.files.secure_write import read_bytes_confined
 from infrastructure.core.pipeline.fingerprints import canonical_digest
 from infrastructure.project.public_acceptance_evidence import evidence_directory, write_json
 from infrastructure.project.installed_acceptance_artifacts import write_binary
+from infrastructure.project.public_portable_output import pipeline_scope
+from infrastructure.project.public_reference_git import GitReference, blob_identity, remaining
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
 
 from infrastructure.project.public_acceptance_auxiliary_pipeline_failure import (
@@ -438,6 +440,85 @@ def _require_complete_stage_outcomes(expected: tuple[str, ...], rows: list[dict[
         raise ValueError("portable pipeline omitted/reordered/duplicated fresh stage outcomes")
 
 
+def _pipeline_relative(value: object) -> str:
+    if not isinstance(value, str) or "\\" in value or "\0" in value:
+        raise ValueError("portable pipeline requires a canonical relative output path")
+    path = Path(value)
+    if (
+        not path.parts
+        or path.is_absolute()
+        or PureWindowsPath(value).drive
+        or ".." in path.parts
+        or path.as_posix() != value
+    ):
+        raise ValueError("portable pipeline requires a canonical relative output path")
+    return value
+
+
+def _checked_pipeline_links(
+    scope: str, directory: Path, custody: object, baseline: SnapshotReader, reference: GitReference | None
+) -> dict[str, Any]:
+    """Consume only exact pre-render links. All other evidence remains relative to the reader."""
+    if (
+        not isinstance(custody, dict)
+        or custody.get("schema_version") != SCHEMA
+        or custody.get("scope") != scope
+        or not isinstance(custody.get("output_before"), list)
+        or not isinstance(custody.get("output_after"), list)
+    ):
+        raise ValueError("portable pipeline scope/schema/fresh-output boundary differs")
+    prefix = f"projects/{scope}/output/"
+    rows = custody["output_before"]
+    # The producer copied git ls-files in index order, including volatile reports
+    # outside the stable deliverable inventory. The held commit fixes that exact roster.
+    tracked = [item for item in reference.files if item.path.startswith(prefix)] if reference else []
+    if reference is not None and len(tracked) != len(rows):
+        raise ValueError("portable pipeline baseline differs from the tracked output inventory")
+    seen: set[str] = set()
+    for index, row in enumerate(rows):
+        if baseline.operation_deadline is not None:
+            remaining(baseline.operation_deadline)
+        if not isinstance(row, dict) or set(row) != {"relative", "source_binding"}:
+            raise ValueError("portable pipeline baseline requires an exact source binding")
+        label = prefix + _pipeline_relative(row["relative"])
+        if label in seen or (reference is not None and tracked[index].path != label):
+            raise ValueError("portable pipeline baseline differs from the tracked output inventory")
+        seen.add(label)
+        held = baseline.read(label)
+        if (
+            held.path != baseline.root / label
+            or row["source_binding"] != {"path": label, "sha256": held.sha256}
+            or (reference is not None and blob_identity(held.content, reference.object_format) != tracked[index].oid)
+        ):
+            raise ValueError("portable pipeline baseline differs from its published bytes")
+    for row in custody["output_after"]:
+        if not isinstance(row, dict) or set(row) != {"relative", "sha256", "binding"}:
+            raise ValueError("portable pipeline requires an exact retained output binding")
+        path = directory / "pipeline-outputs" / _pipeline_relative(row["relative"])
+        if not isinstance(row["sha256"], str) or row["binding"] != {"path": path.as_posix(), "sha256": row["sha256"]}:
+            raise ValueError("portable pipeline fresh output binding is outside its retained path")
+    return {key: value for key, value in custody.items() if key != "output_before"}
+
+
+def portable_pipeline_links(
+    scope: str, owner: Path, custody: object, reader: SnapshotReader, *, deadline: float | None = None
+) -> tuple[dict[str, Any], SnapshotReader]:
+    """Separate the immutable publication from outputs regenerated on a hosted reader."""
+    from infrastructure.reporting.native_hosted_publication import publication_root
+
+    root = publication_root(reader)
+    baseline, reference = reader, None
+    if root != reader.root:
+        if pipeline_scope(reader.root, owner) != scope:
+            raise ValueError("portable pipeline does not belong to the hosted project cell")
+        operation = reader.native_operation
+        end = operation.deadline if deadline is None else min(deadline, operation.deadline)
+        baseline = SnapshotReader(root, operation_deadline=end)
+        reference = operation.source.reference.git
+    links = _checked_pipeline_links(scope, owner.parent.relative_to(reader.root), custody, baseline, reference)
+    return links, baseline
+
+
 def validate_portable_pipeline(
     scope: str,
     details: dict[str, Any],
@@ -456,15 +537,18 @@ def validate_portable_pipeline(
 
     if details.get("pipeline_schema") != SCHEMA or not isinstance(details.get("portable_pipeline_artifact"), dict):
         raise ValueError("versioned portable pipeline requires its original artifact binding")
-    custody = artifact(details["portable_pipeline_artifact"]).json_object()
-    portable_directory = reader.public_path(details["portable_pipeline_artifact"]["path"]).parent
-    child_relative = _child_relative(reader.root, portable_directory)
+    binding = details["portable_pipeline_artifact"]
+    owner = reader.public_path(binding["path"])
     if (
-        custody.get("schema_version") != SCHEMA
-        or custody.get("scope") != scope
-        or not isinstance(custody.get("output_before"), list)
+        set(binding) != {"path", "sha256"}
+        or binding["path"] != owner.relative_to(reader.root).as_posix()
+        or owner.name != "portable-pipeline.json"
     ):
-        raise ValueError("portable pipeline scope/schema/fresh-output boundary differs")
+        raise ValueError("portable pipeline manifest must use its canonical path")
+    custody = artifact(binding).json_object()
+    _, baseline = portable_pipeline_links(scope, owner, custody, reader, deadline=reader.operation_deadline)
+    portable_directory = owner.parent
+    child_relative = _child_relative(reader.root, portable_directory)
     expected_files = {path.relative_to(reader.root).as_posix() for path in public_source_paths(reader.root)}
     bound_files = custody["source_files"]
     if len(bound_files) != len(expected_files) or {row["path"] for row in bound_files} != expected_files:
@@ -572,11 +656,6 @@ def validate_portable_pipeline(
         or not _REQUIRED.issubset(original.expected_stage_keys)
     ):
         raise ValueError("portable pipeline original full plan/environment/selection/outcomes differ")
-    for row in custody["output_before"]:
-        binding = row["source_binding"]
-        if binding["path"] != f"projects/{scope}/output/{row['relative']}":
-            raise ValueError("portable pipeline baseline is outside current public output scope")
-        artifact(binding)
     logical = _read_logical_plan(
         reader.root,
         scope,
@@ -607,8 +686,7 @@ def validate_portable_pipeline(
     if not files or len({row["relative"] for row in files}) != len(files):
         raise ValueError("portable pipeline has no fresh complete output inventory")
     for row in files:
-        relative = Path(row["relative"])
-        if relative.is_absolute() or ".." in relative.parts or artifact(row["binding"]).sha256 != row["sha256"]:
+        if artifact(row["binding"]).sha256 != row["sha256"]:
             raise ValueError("portable pipeline fresh output byte binding is unsafe or changed")
     execution_file = next((row for row in files if row["relative"] == ".pipeline/execution.json"), None)
     if execution_file is None or artifact(execution_file["binding"]).json_object() != execution:
@@ -616,6 +694,8 @@ def validate_portable_pipeline(
     from infrastructure.project.public_acceptance_pipeline_measurement import validate_retained_project_measurement
 
     validate_retained_project_measurement(scope, custody, facts, process, reader, portable_directory)
+    if baseline is not reader and not baseline.unchanged():
+        raise ValueError("portable pipeline published baseline changed during validation")
 
 
 if __name__ == "__main__":

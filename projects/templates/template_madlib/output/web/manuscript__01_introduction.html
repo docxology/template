@@ -6,8 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
   <meta name="description" content="A public exemplar for source-owned lexical composition" />
-  <title>Template Madlib: Deterministic Token Injection for Conditional
-IMRAD Manuscripts</title>
+  <title>Template Madlib: Deterministic Token Injection for Conditional IMRAD Manuscripts</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -320,8 +319,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -373,7 +371,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -400,7 +399,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -471,7 +470,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -506,12 +505,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -548,6 +553,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -563,7 +574,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -583,7 +598,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -593,7 +608,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -615,8 +634,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -694,8 +713,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -717,7 +735,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -761,37 +779,12 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="2"
-id="introduction-lexicon-as-data-and-manuscript-as-build-artifact"><span
-class="header-section-number">2</span> Introduction: Lexicon as Data and
-Manuscript as Build Artifact</h1>
-<p>Mad Lib style generation is usually treated as a toy because it
-foregrounds the visible blank rather than the source of the replacement.
-In a research pipeline, the blank is not the hard part. The hard part is
-making every replacement reviewable, deterministic, and honest about
-what it can support. <code>template_madlib</code> turns that constraint
-into the subject of the exemplar.</p>
-<p>The project treats nouns such as pipeline, protocol, section, lexicon
-and verbs such as hydrate, condition, bind, bind as versioned data.
-Changing a lexicon entry is therefore closer to changing an input table
-than editing prose in place. That distinction matters because the
-generated manuscript can be rerendered, diffed, and validated without
-asking the reader to trust an invisible drafting session.</p>
-<p>The introduction is configured to separate playful Mad Lib syntax
-from research claims, identify drift between prose and source data,
-frame configuration as an inspectable dataset, and position conditional
-prose as a reproducibility problem. Those moves keep the manuscript from
-pretending to be an open-ended language model. It is a bounded template:
-authors declare categories, slots, section switches, method steps, and
-claim boundaries; source code transforms those declarations into
-manuscript bodies and evidence tables.</p>
-<p>This exemplar is useful for protocols, educational scaffolds, review
-forms, templated reports, and other documents where conditional text is
-unavoidable but should never become untraceable. The same pattern can be
-extended with domain-specific validators while leaving the shared
-rendering infrastructure untouched.</p>
-<h2 data-number="2.1" id="contribution-ledger"><span
-class="header-section-number">2.1</span> Contribution Ledger</h2>
+<h1 data-number="2" id="introduction-lexicon-as-data-and-manuscript-as-build-artifact"><span class="header-section-number">2</span> Introduction: Lexicon as Data and Manuscript as Build Artifact</h1>
+<p>Mad Lib style generation is usually treated as a toy because it foregrounds the visible blank rather than the source of the replacement. In a research pipeline, the blank is not the hard part. The hard part is making every replacement reviewable, deterministic, and honest about what it can support. <code>template_madlib</code> turns that constraint into the subject of the exemplar.</p>
+<p>The project treats nouns such as pipeline, protocol, section, lexicon and verbs such as hydrate, condition, bind, bind as versioned data. Changing a lexicon entry is therefore closer to changing an input table than editing prose in place. That distinction matters because the generated manuscript can be rerendered, diffed, and validated without asking the reader to trust an invisible drafting session.</p>
+<p>The introduction is configured to separate playful Mad Lib syntax from research claims, identify drift between prose and source data, frame configuration as an inspectable dataset, and position conditional prose as a reproducibility problem. Those moves keep the manuscript from pretending to be an open-ended language model. It is a bounded template: authors declare categories, slots, section switches, method steps, and claim boundaries; source code transforms those declarations into manuscript bodies and evidence tables.</p>
+<p>This exemplar is useful for protocols, educational scaffolds, review forms, templated reports, and other documents where conditional text is unavoidable but should never become untraceable. The same pattern can be extended with domain-specific validators while leaving the shared rendering infrastructure untouched.</p>
+<h2 data-number="2.1" id="contribution-ledger"><span class="header-section-number">2.1</span> Contribution Ledger</h2>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
 <colgroup>
 <col style="width: 50%" />
@@ -805,62 +798,40 @@ class="header-section-number">2.1</span> Contribution Ledger</h2>
 </thead>
 <tbody>
 <tr>
-<td>A Mad Lib manuscript can remain reproducible when the lexicon is
-treated as data.</td>
-<td>Local exemplar claim; publication status remains config-declared and
-does not imply empirical validation.</td>
+<td>A Mad Lib manuscript can remain reproducible when the lexicon is treated as data.</td>
+<td>Local exemplar claim; publication status remains config-declared and does not imply empirical validation.</td>
 </tr>
 <tr>
-<td>Conditional IMRAD section bodies can be rendered without shared
-renderer changes.</td>
-<td>Local exemplar claim; publication status remains config-declared and
-does not imply empirical validation.</td>
+<td>Conditional IMRAD section bodies can be rendered without shared renderer changes.</td>
+<td>Local exemplar claim; publication status remains config-declared and does not imply empirical validation.</td>
 </tr>
 <tr>
-<td>Large-grain manuscript variables can preserve author-readable source
-files while still producing a complete manuscript.</td>
-<td>Local exemplar claim; publication status remains config-declared and
-does not imply empirical validation.</td>
+<td>Large-grain manuscript variables can preserve author-readable source files while still producing a complete manuscript.</td>
+<td>Local exemplar claim; publication status remains config-declared and does not imply empirical validation.</td>
 </tr>
 <tr>
-<td>Token provenance can connect playful lexical substitution to serious
-publication hygiene.</td>
-<td>Local exemplar claim; publication status remains config-declared and
-does not imply empirical validation.</td>
+<td>Token provenance can connect playful lexical substitution to serious publication hygiene.</td>
+<td>Local exemplar claim; publication status remains config-declared and does not imply empirical validation.</td>
 </tr>
 <tr>
-<td>A generated Methods section can be methodologically useful when
-protocol rows, phases, figures, and validation gates share one
-config-owned source.</td>
-<td>Local exemplar claim; publication status remains config-declared and
-does not imply empirical validation.</td>
+<td>A generated Methods section can be methodologically useful when protocol rows, phases, figures, and validation gates share one config-owned source.</td>
+<td>Local exemplar claim; publication status remains config-declared and does not imply empirical validation.</td>
 </tr>
 <tr>
-<td>Configured-field origin tracking can make loader defaults visible
-enough for reviewers and downstream forks.</td>
-<td>Local exemplar claim; publication status remains config-declared and
-does not imply empirical validation.</td>
+<td>Configured-field origin tracking can make loader defaults visible enough for reviewers and downstream forks.</td>
+<td>Local exemplar claim; publication status remains config-declared and does not imply empirical validation.</td>
 </tr>
 <tr>
-<td>Pipeline-owned output regeneration can keep PDF, HTML, slides, data,
-reports, and copied deliverables aligned without hand-editing generated
-artifacts.</td>
-<td>Local exemplar claim; publication status remains config-declared and
-does not imply empirical validation.</td>
+<td>Pipeline-owned output regeneration can keep PDF, HTML, slides, data, reports, and copied deliverables aligned without hand-editing generated artifacts.</td>
+<td>Local exemplar claim; publication status remains config-declared and does not imply empirical validation.</td>
 </tr>
 <tr>
-<td>A generated-method exemplar can make review handoff auditable when
-the review packet includes source config, data artifacts, figures,
-validation results, and copy statistics.</td>
-<td>Local exemplar claim; publication status remains config-declared and
-does not imply empirical validation.</td>
+<td>A generated-method exemplar can make review handoff auditable when the review packet includes source config, data artifacts, figures, validation results, and copy statistics.</td>
+<td>Local exemplar claim; publication status remains config-declared and does not imply empirical validation.</td>
 </tr>
 <tr>
-<td>Fork migration guidance can reduce overclaiming when it names the
-source, test, validator, and evidence surfaces that must change before
-domain use.</td>
-<td>Local exemplar claim; publication status remains config-declared and
-does not imply empirical validation.</td>
+<td>Fork migration guidance can reduce overclaiming when it names the source, test, validator, and evidence surfaces that must change before domain use.</td>
+<td>Local exemplar claim; publication status remains config-declared and does not imply empirical validation.</td>
 </tr>
 </tbody>
 </table></div>

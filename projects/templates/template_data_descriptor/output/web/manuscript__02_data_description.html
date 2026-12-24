@@ -6,8 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
   <meta name="description" content="A FAIR-style exemplar for dataset papers" />
-  <title>Data Descriptor Template: Schema, Provenance, and Release
-Readiness</title>
+  <title>Data Descriptor Template: Schema, Provenance, and Release Readiness</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -385,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -438,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -465,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -536,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -571,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -613,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -628,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -648,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -658,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -680,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -759,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -782,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -826,53 +844,21 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="3" id="sec:data"><span
-class="header-section-number">3</span> Data description</h1>
-<p>The demonstration dataset consists of two comma-separated files under
-<code>data/fixtures/</code>, described by the machine-readable
-descriptor <code>data/example_descriptor.json</code>:</p>
+<h1 data-number="3" id="sec:data"><span class="header-section-number">3</span> Data description</h1>
+<p>The demonstration dataset consists of two comma-separated files under <code>data/fixtures/</code>, described by the machine-readable descriptor <code>data/example_descriptor.json</code>:</p>
 <ul>
-<li><code>fixtures/measurements.csv</code> — one row per synthetic
-sample, with a bounded measurement, an assignment group, a capture
-instrument, and a collection date.</li>
-<li><code>fixtures/subjects.csv</code> — one row per synthetic subject,
-with an enrollment site and date. Each measurement references a subject
-through the <code>subject_id</code> foreign key.</li>
+<li><code>fixtures/measurements.csv</code> — one row per synthetic sample, with a bounded measurement, an assignment group, a capture instrument, and a collection date.</li>
+<li><code>fixtures/subjects.csv</code> — one row per synthetic subject, with an enrollment site and date. Each measurement references a subject through the <code>subject_id</code> foreign key.</li>
 </ul>
-<h2 data-number="3.1" id="file-inventory"><span
-class="header-section-number">3.1</span> File inventory</h2>
-<p>The descriptor declares each file’s media type, sha256 checksum, and
-row count. fig. <a href="#fig:file_inventory">1</a> shows the declared
-row counts, read directly from the descriptor by
-<code>file_inventory_rows()</code> in
-<code>src/data_descriptor/figures.py</code> and plotted by the thin
-analysis script <a
-href="https://github.com/docxology/template/blob/main/projects/templates/template_data_descriptor/scripts/generate_figures.py"><code>scripts/generate_figures.py</code></a>.
-The quality gate in sec. <a href="manuscript__05_quality_validation.html#sec:quality">6</a> compares the
-declared counts with the rows in each file.</p>
+<h2 data-number="3.1" id="file-inventory"><span class="header-section-number">3.1</span> File inventory</h2>
+<p>The descriptor declares each file’s media type, sha256 checksum, and row count. fig. <a href="#fig:file_inventory">1</a> shows the declared row counts, read directly from the descriptor by <code>file_inventory_rows()</code> in <code>src/data_descriptor/figures.py</code> and plotted by the thin analysis script <a href="https://github.com/docxology/template/blob/main/projects/templates/template_data_descriptor/scripts/generate_figures.py"><code>scripts/generate_figures.py</code></a>. The quality gate in sec. <a href="manuscript__05_quality_validation.html#sec:quality">6</a> compares the declared counts with the rows in each file.</p>
 <figure id="fig:file_inventory">
-<a class="figure-full-size-link" href="../figures/file_inventory.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 1, Declared row counts per file from file_inventory_rows() ."><img src="../figures/file_inventory.png"
-alt="2 horizontal bars encode descriptor-declared row counts: fixtures/measurements.csv: 12; fixtures/subjects.csv: 6. Largest declared count 12 occurs for fixtures/measurements.csv. Declared counts alone do not verify file bytes." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 1: Declared row counts per file
-from <code>file_inventory_rows()</code>. The measurement table has more
-rows than its companion subject table. Both files have the declared
-media type <code>text/csv</code>. The bars show the counts recorded in
-the descriptor.</figcaption>
+<a class="figure-full-size-link" href="../figures/file_inventory.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 1, Declared row counts per file from file_inventory_rows() ."><img src="../figures/file_inventory.png" alt="2 horizontal bars encode descriptor-declared row counts: fixtures/measurements.csv: 12; fixtures/subjects.csv: 6. Largest declared count 12 occurs for fixtures/measurements.csv. Declared counts alone do not verify file bytes." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 1: Declared row counts per file from <code>file_inventory_rows()</code>. The measurement table has more rows than its companion subject table. Both files have the declared media type <code>text/csv</code>. The bars show the counts recorded in the descriptor.</figcaption>
 </figure>
-<p>Running the script regenerates the figures under
-<code>output/figures/</code>; the prose below and in later sections
-describes what those artifacts show. Because the figures are produced
-from the descriptor and the fixture bytes, they cannot drift from the
-data without the tests and the quality gate noticing.</p>
-<h2 data-number="3.2" id="release-boundary"><span
-class="header-section-number">3.2</span> Release boundary</h2>
-<p>The descriptor is deliberately a <em>metadata</em> object. For a real
-dataset, the descriptor and its checksums can be published even when the
-underlying bytes are access-controlled: the checksums let a downstream
-user verify integrity once they obtain the files through the appropriate
-channel. In this template the fixture bytes are public and small, so
-they are shipped alongside the descriptor and used to demonstrate
-end-to-end verification.</p>
+<p>Running the script regenerates the figures under <code>output/figures/</code>; the prose below and in later sections describes what those artifacts show. Because the figures are produced from the descriptor and the fixture bytes, they cannot drift from the data without the tests and the quality gate noticing.</p>
+<h2 data-number="3.2" id="release-boundary"><span class="header-section-number">3.2</span> Release boundary</h2>
+<p>The descriptor is deliberately a <em>metadata</em> object. For a real dataset, the descriptor and its checksums can be published even when the underlying bytes are access-controlled: the checksums let a downstream user verify integrity once they obtain the files through the appropriate channel. In this template the fixture bytes are public and small, so they are shipped alongside the descriptor and used to demonstrate end-to-end verification.</p>
 </main>
 </body>
 </html>

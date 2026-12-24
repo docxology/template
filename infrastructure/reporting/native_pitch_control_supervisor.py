@@ -31,7 +31,8 @@ def supervise_pitch_controls(
     deadline: float,
     run_id: str,
 ) -> list[dict[str, Any]]:
-    from infrastructure.reporting.native_pitch_control_custody import PitchControlReaderOperation
+    from infrastructure.reporting.native_pitch_control_custody import PITCH_ROLE
+    from infrastructure.reporting.native_print_child_custody import _verify_produced_control
 
     owner = current_native_producer_operation()
     if (
@@ -55,7 +56,6 @@ def supervise_pitch_controls(
         leaf = directory / f"pitch-control-{ordinal:04d}"
         create_private_native_directory(root, leaf)
         create_private_native_directory(root, leaf / "closure")
-        source.verify_correspondence(source.reference, root, reader, deadline)
         path = leaf / "implementation.json"
         atomic_write_bytes_confined(root, path, source.bindings.expected_implementation_bytes, mode=0o600)
         implementation = reader.read(path.relative_to(root).as_posix())
@@ -115,6 +115,8 @@ def supervise_pitch_controls(
         ]
         # The whole existing scope clock bounds this complete axis; each nested
         # tool still has its own real API cap. There is no fresh suite budget.
+        if not reader.unchanged():
+            raise ValueError("earlier control evidence changed before the next launch")
         process = native_tool_record(
             root,
             leaf,
@@ -139,8 +141,7 @@ def supervise_pitch_controls(
             "closure_artifact": {"path": closure.relative, "sha256": closure.sha256},
             "original_exit_code": expected,
         }
-        context = PitchControlReaderOperation(source, reader, [item], scope=SCOPE, run_id=run_id, deadline=deadline)
-        context.child(item, SnapshotReader(root, native_control_operation=context))
+        _verify_produced_control(item, reader, leaf, SCOPE, PITCH_ROLE, name, run_id=run_id, deadline=deadline)
         actual = observation.json_object()
         if actual["plan"] != plan or actual["name"] != name or actual["oracle_exit_code"] != expected:
             raise ValueError("Pitch original child altered its whole Source selector or outcome")

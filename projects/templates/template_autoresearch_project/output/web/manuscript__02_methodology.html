@@ -6,8 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
   <meta name="description" content="A public exemplar for autoresearch, metric loops, evidence ledgers, review gates, and template orchestration" />
-  <title>Bounded AutoResearch for a Tiny Reproducible Machine-Learning
-Task</title>
+  <title>Bounded AutoResearch for a Tiny Reproducible Machine-Learning Task</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -320,8 +319,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -373,7 +371,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -400,7 +399,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -471,7 +470,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -506,12 +505,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -548,6 +553,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -563,7 +574,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -583,7 +598,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -593,7 +608,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -615,8 +634,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -694,8 +713,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -717,7 +735,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -761,45 +779,16 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="3" id="sec:methodology"><span
-class="header-section-number">3</span> Methodology</h1>
-<p>The loop is implemented through the project source surface summarized
-by the validated run artifacts. The project scripts remain thin
-dispatchers; reusable behavior writes
-<code>output/data/autoresearch_loop.json</code>,
-<code>output/data/ml_task_results.json</code>,
-<code>output/figures/figure_registry.json</code>,
-<code>output/data/autoresearch_phase_ledger.json</code>, and
-<code>output/data/manuscript_variable_provenance.json</code>.</p>
-<h2 data-number="3.1" id="sec:task-data"><span
-class="header-section-number">3.1</span> Task And Data</h2>
-<p>The task is <code>small MNIST neural-network classification</code>.
-The default configuration loads <code>data/mnist_small.npz</code>, with
-provenance in <code>data/mnist_small_provenance.json</code>, and uses
-seed <code>20260525</code>. The subset contains <code>2000</code>
-training images and <code>500</code> test images, with <code>10</code>
-classes present in both splits and image shape <code>28 by 28</code>.
-The provenance artifact records upstream source-file hashes, the subset
-seed, class counts, and the compressed subset hash. The default pipeline
-never downloads data at runtime. The train and test splits contain
-<code>200</code> and <code>50</code> examples per class, respectively.
-The registered class-balance diagnostic is fig. <a
-href="#fig:mnist_class_balance">1</a>, and the dataset contact sheet is
-fig. <a href="#fig:mnist_subset_contact_sheet">2</a>.</p>
+<h1 data-number="3" id="sec:methodology"><span class="header-section-number">3</span> Methodology</h1>
+<p>The loop is implemented through the project source surface summarized by the validated run artifacts. The project scripts remain thin dispatchers; reusable behavior writes <code>output/data/autoresearch_loop.json</code>, <code>output/data/ml_task_results.json</code>, <code>output/figures/figure_registry.json</code>, <code>output/data/autoresearch_phase_ledger.json</code>, and <code>output/data/manuscript_variable_provenance.json</code>.</p>
+<h2 data-number="3.1" id="sec:task-data"><span class="header-section-number">3.1</span> Task And Data</h2>
+<p>The task is <code>small MNIST neural-network classification</code>. The default configuration loads <code>data/mnist_small.npz</code>, with provenance in <code>data/mnist_small_provenance.json</code>, and uses seed <code>20260525</code>. The subset contains <code>2000</code> training images and <code>500</code> test images, with <code>10</code> classes present in both splits and image shape <code>28 by 28</code>. The provenance artifact records upstream source-file hashes, the subset seed, class counts, and the compressed subset hash. The default pipeline never downloads data at runtime. The train and test splits contain <code>200</code> and <code>50</code> examples per class, respectively. The registered class-balance diagnostic is fig. <a href="#fig:mnist_class_balance">1</a>, and the dataset contact sheet is fig. <a href="#fig:mnist_subset_contact_sheet">2</a>.</p>
 <figure id="fig:mnist_class_balance">
-<a class="figure-full-size-link" href="../figures/mnist_class_balance.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 1, Train and test class counts from output/data/ml_class_balance.json"><img src="../figures/mnist_class_balance.png"
-alt="Grouped bar chart showing train and test example counts for each digit class." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 1: Train and test class counts
-from output/data/ml_class_balance.json; the local fixture contains 2000
-train and 500 test examples across 10 classes. Generation method:
-Grouped train/test class-count bars from the local MNIST fixture.
-Registry metadata records the generation method, source artifact, and
-claim boundary for validation.</figcaption>
+<a class="figure-full-size-link" href="../figures/mnist_class_balance.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 1, Train and test class counts from output/data/ml_class_balance.json"><img src="../figures/mnist_class_balance.png" alt="Grouped bar chart showing train and test example counts for each digit class." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 1: Train and test class counts from output/data/ml_class_balance.json; the local fixture contains 2000 train and 500 test examples across 10 classes. Generation method: Grouped train/test class-count bars from the local MNIST fixture. Registry metadata records the generation method, source artifact, and claim boundary for validation.</figcaption>
 </figure>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable table: Table 1: Local fixture class-balance table from output/data/ml_class_balance.json ; counts describe the offline fixtu…"><table id="tbl:class-balance" data-responsive-table="true">
-<caption>Table 1: Local fixture class-balance table from
-<code>output/data/ml_class_balance.json</code>; counts describe the
-offline fixture used by this run.</caption>
+<caption>Table 1: Local fixture class-balance table from <code>output/data/ml_class_balance.json</code>; counts describe the offline fixture used by this run.</caption>
 <thead>
 <tr>
 <th>Split</th>
@@ -932,145 +921,38 @@ offline fixture used by this run.</caption>
 </tbody>
 </table></div>
 <figure id="fig:mnist_subset_contact_sheet">
-<a class="figure-full-size-link" href="../figures/mnist_subset_contact_sheet.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 2, Deterministic class-balanced contact sheet"><img src="../figures/mnist_subset_contact_sheet.png"
-alt="Two-row grid with one local handwritten digit example for each class zero through nine." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 2: Deterministic class-balanced
-contact sheet for MNIST handwritten digit database from
-data/mnist_small.npz and data/mnist_small_provenance.json; the figure
-documents the local subset used by the offline run. Generation method:
-Class-balanced contact sheet from fixed local MNIST arrays. Registry
-metadata records the generation method, source artifact, and claim
-boundary for validation.</figcaption>
+<a class="figure-full-size-link" href="../figures/mnist_subset_contact_sheet.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 2, Deterministic class-balanced contact sheet"><img src="../figures/mnist_subset_contact_sheet.png" alt="Two-row grid with one local handwritten digit example for each class zero through nine." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 2: Deterministic class-balanced contact sheet for MNIST handwritten digit database from data/mnist_small.npz and data/mnist_small_provenance.json; the figure documents the local subset used by the offline run. Generation method: Class-balanced contact sheet from fixed local MNIST arrays. Registry metadata records the generation method, source artifact, and claim boundary for validation.</figcaption>
 </figure>
-<p>The baseline is <code>nearest_centroid_baseline</code>
-(<code>nearest-centroid</code>). The bounded candidate set is configured
-by the task artifact and covers
-<code>MLP, nearest-centroid, softmax regression, tiny patch-attention</code>,
-including <code>Tiny patch-attention classifier</code> and at least one
-deferred proposal. The transformer-style candidate borrows the
-patch-token representation for comparison while staying inside the
-configured iteration budget. This is intentionally a small configured
-model, not a claim about full-scale image-transformer performance.</p>
-<h2 data-number="3.2" id="sec:bounded-loop"><span
-class="header-section-number">3.2</span> Bounded Loop</h2>
+<p>The baseline is <code>nearest_centroid_baseline</code> (<code>nearest-centroid</code>). The bounded candidate set is configured by the task artifact and covers <code>MLP, nearest-centroid, softmax regression, tiny patch-attention</code>, including <code>Tiny patch-attention classifier</code> and at least one deferred proposal. The transformer-style candidate borrows the patch-token representation for comparison while staying inside the configured iteration budget. This is intentionally a small configured model, not a claim about full-scale image-transformer performance.</p>
+<h2 data-number="3.2" id="sec:bounded-loop"><span class="header-section-number">3.2</span> Bounded Loop</h2>
 <p>The run follows <code>7</code> configured stages:</p>
 <ul>
-<li>Resolve the human-authored program, project topic, and research
-questions.</li>
-<li>Build an <code>AutoResearchPlan</code> from the domain profile,
-experiment plan, and pipeline DAG.</li>
-<li>Validate exact stage-gate names declared in
-<code>autoresearch.yaml</code>: an entry Validation rejects unknown
-stage names — misspelling a gate name halts configuration before any
-phase executes. naming a stage absent from <code>pipeline.yaml</code> is
-a validation error (<code>AUTORESEARCH.STAGE_UNKNOWN</code>), never
-silently skipped. The claim substance gate has negative controls in
-<code>tests/test_gate_negative_controls.py</code>, which feeds missing,
-hollow, and garbage evidence artifacts and asserts each claim is
-rejected.</li>
-<li>Evaluate the configured <code>MNIST</code> candidate set up to the
-configured iteration budget.</li>
-<li>Generate claims only from configured questions and local artifact
-paths.</li>
-<li>Write data, reports, figures, benchmark scores, and review packets
-under the declared output contract.</li>
-<li>Run strict AutoResearch readiness validation and write readiness
-reports.</li>
+<li>Resolve the human-authored program, project topic, and research questions.</li>
+<li>Build an <code>AutoResearchPlan</code> from the domain profile, experiment plan, and pipeline DAG.</li>
+<li>Validate exact stage-gate names declared in <code>autoresearch.yaml</code>: an entry Validation rejects unknown stage names — misspelling a gate name halts configuration before any phase executes. naming a stage absent from <code>pipeline.yaml</code> is a validation error (<code>AUTORESEARCH.STAGE_UNKNOWN</code>), never silently skipped. The claim substance gate has negative controls in <code>tests/test_gate_negative_controls.py</code>, which feeds missing, hollow, and garbage evidence artifacts and asserts each claim is rejected.</li>
+<li>Evaluate the configured <code>MNIST</code> candidate set up to the configured iteration budget.</li>
+<li>Generate claims only from configured questions and local artifact paths.</li>
+<li>Write data, reports, figures, benchmark scores, and review packets under the declared output contract.</li>
+<li>Run strict AutoResearch readiness validation and write readiness reports.</li>
 </ul>
-<p>Candidates are declared in the proposal ledger and resolved from the
-task configuration for execution. Each executable candidate declares a
-model type, seed, training schedule, and model-specific parameters. The
-configured training policy includes learning-rate decay
-<code>0.995</code> and gradient clipping norm <code>5</code>, both
-recorded from the validated task run rather than described as a
-free-form manuscript setting. The loop evaluates at most <code>4</code>
-configured iterations, selects the highest <code>test_accuracy</code>,
-and breaks ties by lower parameter count and identifier. Candidates
-outside the budget are recorded as deferred; the run-derived status
-summary is <code>accepted: 1, deferred: 1, rejected: 3</code>.</p>
-<p>The closure is concrete and file-backed.
-<code>output/data/research_program.json</code> constrains proposals;
-proposal records feed the bounded evaluation; evaluation writes
-<code>output/data/ml_candidate_ledger.json</code> and
-<code>output/data/run_ledger.json</code>; ledgers support
-artifact-linked claims; claims hydrate the manuscript through
-<code>output/data/manuscript_variables.json</code>; readiness validation
-writes <code>output/reports/autoresearch_readiness.json</code>; loop
-settlement is recorded in
-<code>output/data/autoresearch_phase_ledger.json</code>; and review
-state is captured in <code>output/data/review_decisions.json</code>. The
-loop therefore maintains an inspectable research process around a small
-metric result without making the process self-approving or opaque.</p>
-<p>The concrete closure is intentionally close to research-object and
-workflow-run provenance practice. The artifact manifest lists generated
-objects and checksums; the figure registry binds captions to source
-artifacts; the variable provenance sidecar records the source pointer
-for each injected token or table; and the review packet keeps human
-decisions outside generated approval. This is a minimal local analogue
-of machine-readable provenance rather than a claim of full
-research-object packaging.</p>
-<p>The generated schema manifest at
-<code>output/data/autoresearch_schema_manifest.json</code> records
-<code>34</code> schema-versioned governance payload(s) plus documented
-generic-table exemptions. The local research-object manifest at
-<code>output/data/research_object_manifest.json</code> packages observed
-project paths, hashes, the evidence registry, the source ledger, the
-schema manifest, and the manual approval state. It is deliberately named
-a local research-object manifest, not RO-Crate or SLSA compliance.</p>
-<h2 data-number="3.3" id="sec:safety-controls"><span
-class="header-section-number">3.3</span> Safety Controls</h2>
-<p>The default autonomy level is <code>proposal_only</code>. The run
-ledger records <code>0</code> LLM calls and USD <code>0.00</code> cost.
-The edit allowlist is restricted to the public project source and
-manuscript surfaces, plus the task configuration file, and the pipeline
-never executes generated code. Review gates are emitted with deferred
-decisions so that validation can confirm the gates exist without
-pretending that the machine approved publication.</p>
-<p>Publication approval is a non-generated input. The run may read
-<code>human_review.yaml</code> and copy its state into review payloads,
-but generated readiness cannot set publication approval by itself; the
-default local review state remains <code>false</code>.</p>
-<p>Disclosure: <code>AI-assisted AutoResearch</code> status is declared
-for this exemplar because it models machine-produced plans, ledgers,
-reports, and manuscript variables as review inputs rather than
-autonomous approval.</p>
-<h2 data-number="3.4" id="sec:adversarial-supply-chain-controls"><span
-class="header-section-number">3.4</span> Adversarial And Supply-Chain
-Controls</h2>
-<p>The security layer is configured as <code>local_deterministic</code>
-with network policy <code>default_offline</code>, integrity algorithm
-<code>sha256</code>, external signing <code>false</code>, and framework
-labels <code>STRIDE, MITRE_ATT&amp;CK_T1195</code>. Its scope is
-<code>Local research-artifact integrity evidence for this deterministic public exemplar</code>.
-These values are generated from
-<code>output/data/autoresearch_security_profile.json</code>; the default
-run remains offline and deterministic.</p>
-<p>The local threat model covers <code>7</code> asset(s), <code>7</code>
-threat row(s), and <code>7</code> control row(s). The security artifacts
-are written to <code>output/data/autoresearch_threat_model.json</code>,
-<code>output/data/autoresearch_supply_chain_inventory.json</code>,
-<code>output/data/autoresearch_integrity_attestation.json</code>, and
-<code>output/reports/autoresearch_security_review.md</code>. The
-control-matrix figure is fig. <a
-href="#fig:autoresearch_security_control_matrix">3</a>. The table and
-figure are generated from the threat model and inventory, not manually
-maintained.</p>
+<p>Candidates are declared in the proposal ledger and resolved from the task configuration for execution. Each executable candidate declares a model type, seed, training schedule, and model-specific parameters. The configured training policy includes learning-rate decay <code>0.995</code> and gradient clipping norm <code>5</code>, both recorded from the validated task run rather than described as a free-form manuscript setting. The loop evaluates at most <code>4</code> configured iterations, selects the highest <code>test_accuracy</code>, and breaks ties by lower parameter count and identifier. Candidates outside the budget are recorded as deferred; the run-derived status summary is <code>accepted: 1, deferred: 1, rejected: 3</code>.</p>
+<p>The closure is concrete and file-backed. <code>output/data/research_program.json</code> constrains proposals; proposal records feed the bounded evaluation; evaluation writes <code>output/data/ml_candidate_ledger.json</code> and <code>output/data/run_ledger.json</code>; ledgers support artifact-linked claims; claims hydrate the manuscript through <code>output/data/manuscript_variables.json</code>; readiness validation writes <code>output/reports/autoresearch_readiness.json</code>; loop settlement is recorded in <code>output/data/autoresearch_phase_ledger.json</code>; and review state is captured in <code>output/data/review_decisions.json</code>. The loop therefore maintains an inspectable research process around a small metric result without making the process self-approving or opaque.</p>
+<p>The concrete closure is intentionally close to research-object and workflow-run provenance practice. The artifact manifest lists generated objects and checksums; the figure registry binds captions to source artifacts; the variable provenance sidecar records the source pointer for each injected token or table; and the review packet keeps human decisions outside generated approval. This is a minimal local analogue of machine-readable provenance rather than a claim of full research-object packaging.</p>
+<p>The generated schema manifest at <code>output/data/autoresearch_schema_manifest.json</code> records <code>34</code> schema-versioned governance payload(s) plus documented generic-table exemptions. The local research-object manifest at <code>output/data/research_object_manifest.json</code> packages observed project paths, hashes, the evidence registry, the source ledger, the schema manifest, and the manual approval state. It is deliberately named a local research-object manifest, not RO-Crate or SLSA compliance.</p>
+<h2 data-number="3.3" id="sec:safety-controls"><span class="header-section-number">3.3</span> Safety Controls</h2>
+<p>The default autonomy level is <code>proposal_only</code>. The run ledger records <code>0</code> LLM calls and USD <code>0.00</code> cost. The edit allowlist is restricted to the public project source and manuscript surfaces, plus the task configuration file, and the pipeline never executes generated code. Review gates are emitted with deferred decisions so that validation can confirm the gates exist without pretending that the machine approved publication.</p>
+<p>Publication approval is a non-generated input. The run may read <code>human_review.yaml</code> and copy its state into review payloads, but generated readiness cannot set publication approval by itself; the default local review state remains <code>false</code>.</p>
+<p>Disclosure: <code>AI-assisted AutoResearch</code> status is declared for this exemplar because it models machine-produced plans, ledgers, reports, and manuscript variables as review inputs rather than autonomous approval.</p>
+<h2 data-number="3.4" id="sec:adversarial-supply-chain-controls"><span class="header-section-number">3.4</span> Adversarial And Supply-Chain Controls</h2>
+<p>The security layer is configured as <code>local_deterministic</code> with network policy <code>default_offline</code>, integrity algorithm <code>sha256</code>, external signing <code>false</code>, and framework labels <code>STRIDE, MITRE_ATT&amp;CK_T1195</code>. Its scope is <code>Local research-artifact integrity evidence for this deterministic public exemplar</code>. These values are generated from <code>output/data/autoresearch_security_profile.json</code>; the default run remains offline and deterministic.</p>
+<p>The local threat model covers <code>7</code> asset(s), <code>7</code> threat row(s), and <code>7</code> control row(s). The security artifacts are written to <code>output/data/autoresearch_threat_model.json</code>, <code>output/data/autoresearch_supply_chain_inventory.json</code>, <code>output/data/autoresearch_integrity_attestation.json</code>, and <code>output/reports/autoresearch_security_review.md</code>. The control-matrix figure is fig. <a href="#fig:autoresearch_security_control_matrix">3</a>. The table and figure are generated from the threat model and inventory, not manually maintained.</p>
 <figure id="fig:autoresearch_security_control_matrix">
-<a class="figure-full-size-link" href="../figures/autoresearch_security_control_matrix.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 3, Local security-control matrix from output/data/autoresearch_threat_model.json"><img src="../figures/autoresearch_security_control_matrix.png"
-alt="Matrix of local security controls mapped to framework-inspired evidence surfaces and status." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 3: Local security-control matrix
-from output/data/autoresearch_threat_model.json; controls map NIST,
-SLSA, and ATT&amp;CK-inspired safeguards to deterministic evidence
-surfaces without claiming production security certification. Generation
-method: structured control matrix with separate control, evidence,
-framework, and status columns. Generation method: Structured control
-matrix from local threat-model controls. Registry metadata records the
-generation method, source artifact, and claim boundary for
-validation.</figcaption>
+<a class="figure-full-size-link" href="../figures/autoresearch_security_control_matrix.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 3, Local security-control matrix from output/data/autoresearch_threat_model.json"><img src="../figures/autoresearch_security_control_matrix.png" alt="Matrix of local security controls mapped to framework-inspired evidence surfaces and status." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 3: Local security-control matrix from output/data/autoresearch_threat_model.json; controls map NIST, SLSA, and ATT&amp;CK-inspired safeguards to deterministic evidence surfaces without claiming production security certification. Generation method: structured control matrix with separate control, evidence, framework, and status columns. Generation method: Structured control matrix from local threat-model controls. Registry metadata records the generation method, source artifact, and claim boundary for validation.</figcaption>
 </figure>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable table: Table 2: Local security artifacts generated for the bounded AutoResearch run."><table id="tbl:security-artifacts" data-responsive-table="true">
-<caption>Table 2: Local security artifacts generated for the bounded
-AutoResearch run.</caption>
+<caption>Table 2: Local security artifacts generated for the bounded AutoResearch run.</caption>
 <colgroup>
 <col style="width: 33%" />
 <col style="width: 33%" />
@@ -1086,46 +968,38 @@ AutoResearch run.</caption>
 <tbody>
 <tr>
 <td>profile</td>
-<td><a href="https://github.com/docxology/template/blob/main/projects/templates/template_autoresearch_project/output/data/autoresearch_security_profile.json">security
-profile</a></td>
+<td><a href="https://github.com/docxology/template/blob/main/projects/templates/template_autoresearch_project/output/data/autoresearch_security_profile.json">security profile</a></td>
 <td>local_deterministic</td>
 </tr>
 <tr>
 <td>threat model</td>
-<td><a href="https://github.com/docxology/template/blob/main/projects/templates/template_autoresearch_project/output/data/autoresearch_threat_model.json">threat
-model</a></td>
+<td><a href="https://github.com/docxology/template/blob/main/projects/templates/template_autoresearch_project/output/data/autoresearch_threat_model.json">threat model</a></td>
 <td>default_offline</td>
 </tr>
 <tr>
 <td>inventory</td>
-<td><a href="https://github.com/docxology/template/blob/main/projects/templates/template_autoresearch_project/output/data/autoresearch_supply_chain_inventory.json">supply
-inventory</a></td>
+<td><a href="https://github.com/docxology/template/blob/main/projects/templates/template_autoresearch_project/output/data/autoresearch_supply_chain_inventory.json">supply inventory</a></td>
 <td>14 inputs</td>
 </tr>
 <tr>
 <td>inventory export</td>
-<td><a href="https://github.com/docxology/template/blob/main/projects/templates/template_autoresearch_project/output/data/autoresearch_inventory_export.json">inventory
-export</a></td>
+<td><a href="https://github.com/docxology/template/blob/main/projects/templates/template_autoresearch_project/output/data/autoresearch_inventory_export.json">inventory export</a></td>
 <td>local non-SBOM export</td>
 </tr>
 <tr>
 <td>attestation</td>
-<td><a href="https://github.com/docxology/template/blob/main/projects/templates/template_autoresearch_project/output/data/autoresearch_integrity_attestation.json">integrity
-attestation</a></td>
+<td><a href="https://github.com/docxology/template/blob/main/projects/templates/template_autoresearch_project/output/data/autoresearch_integrity_attestation.json">integrity attestation</a></td>
 <td>passed</td>
 </tr>
 <tr>
 <td>review</td>
-<td><a href="https://github.com/docxology/template/blob/main/projects/templates/template_autoresearch_project/output/reports/autoresearch_security_review.md">security
-review</a></td>
+<td><a href="https://github.com/docxology/template/blob/main/projects/templates/template_autoresearch_project/output/reports/autoresearch_security_review.md">security review</a></td>
 <td>human review input</td>
 </tr>
 </tbody>
 </table></div>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable table: Table 3: Threat-model rows from output/data/autoresearch_threat_model.json ; ATT&amp;CK labels scope supply-chain comprom…"><table id="tbl:security-threat-model" data-responsive-table="true">
-<caption>Table 3: Threat-model rows from
-<code>output/data/autoresearch_threat_model.json</code>; ATT&amp;CK
-labels scope supply-chain compromise analogies.</caption>
+<caption>Table 3: Threat-model rows from <code>output/data/autoresearch_threat_model.json</code>; ATT&amp;CK labels scope supply-chain compromise analogies.</caption>
 <colgroup>
 <col style="width: 20%" />
 <col style="width: 20%" />
@@ -1154,126 +1028,53 @@ labels scope supply-chain compromise analogies.</caption>
 <td>config drift</td>
 <td>Tampering</td>
 <td>T1195.001</td>
-<td>Task settings could silently change candidate scope, budgets, or
-diag…</td>
+<td>Task settings could silently change candidate scope, budgets, or diag…</td>
 <td>Configuration review is still a human responsibility.</td>
 </tr>
 <tr>
 <td>source edit</td>
 <td>Elevation of privilege</td>
 <td>T1195.001</td>
-<td>Source changes could bypass the thin-script and no-generated-code
-bou…</td>
-<td>The default run does not perform full static application security
-tes…</td>
+<td>Source changes could bypass the thin-script and no-generated-code bou…</td>
+<td>The default run does not perform full static application security tes…</td>
 </tr>
 <tr>
 <td>output tamper</td>
 <td>Repudiation</td>
 <td>T1195.002</td>
-<td>Generated reports or figures could be edited after analysis but
-befor…</td>
+<td>Generated reports or figures could be edited after analysis but befor…</td>
 <td>Local checksum evidence is not externally signed.</td>
 </tr>
 <tr>
 <td>manuscript injection</td>
 <td>Information disclosure</td>
 <td>T1195.002</td>
-<td>Manual prose could hard-code run facts that bypass validated
-variables.</td>
+<td>Manual prose could hard-code run facts that bypass validated variables.</td>
 <td>Stable scholarly prose and citekeys remain manually authored.</td>
 </tr>
 <tr>
 <td>self approval</td>
 <td>Spoofing</td>
 <td>T1195</td>
-<td>Generated review packets could be mistaken for human publication
-appr…</td>
+<td>Generated review packets could be mistaken for human publication appr…</td>
 <td>Publication remains outside the automated loop.</td>
 </tr>
 <tr>
 <td>build assumption</td>
 <td>Denial of service</td>
 <td>T1195.003</td>
-<td>A local or CI build context could omit checks or run stale
-generated…</td>
+<td>A local or CI build context could omit checks or run stale generated…</td>
 <td>The exemplar does not sign build logs or isolate runners.</td>
 </tr>
 </tbody>
 </table></div>
-<h2 data-number="3.5" id="sec:positioning-autonomous-science"><span
-class="header-section-number">3.5</span> Positioning Against Autonomous
-Science Systems</h2>
-<p>The implementation should be read as a bounded local analogue of
-current AutoResearch trends, not as a miniature autonomous scientist.
-Artifact manifests, evidence registries, review gates, and manuscript
-hydration provide machine-readable governance surfaces for one offline
-project run. They do not perform autonomous literature mining, proof
-search, live agent orchestration, runtime dataset expansion,
-self-modifying code search, or self-approval of publication claims.</p>
-<h2 data-number="3.6" id="sec:evidence-scoring"><span
-class="header-section-number">3.6</span> Evidence And Scoring</h2>
-<p>The experiment writes <code>output/data/ml_task_results.json</code>,
-<code>output/data/ml_candidate_ledger.json</code>,
-<code>output/data/ml_confusion_matrix.csv</code>,
-<code>output/data/ml_training_history.csv</code>,
-<code>output/data/ml_error_examples.json</code>,
-<code>output/data/ml_prediction_records.json</code>,
-<code>output/data/ml_classification_diagnostics.json</code>,
-<code>output/data/ml_candidate_intervals.json</code>,
-<code>output/data/ml_class_balance.json</code>,
-<code>output/data/ml_calibration_report.json</code>,
-<code>output/data/ml_calibration_bin_intervals.json</code>,
-<code>output/data/ml_robustness_report.json</code>,
-<code>output/data/ml_probability_diagnostics.json</code>,
-<code>output/data/ml_bootstrap_intervals.json</code>,
-<code>output/data/ml_paired_comparison.json</code>,
-<code>output/data/ml_candidate_rank_stability.json</code>,
-<code>output/data/ml_statistical_summary.json</code>,
-<code>output/data/ml_training_diagnostics.json</code>,
-<code>output/reports/ml_benchmark_score.json</code>,
-<code>output/data/benchmark_boundary.json</code>,
-<code>output/data/figure_quality_report.json</code>, and registered
-figures through <code>output/figures/figure_registry.json</code>. The
-diagnostic payloads preserve probabilities, confidence and margin
-summaries, class metrics, calibration bins, confusion-pair summaries,
-train/test gaps, deterministic no-retrain perturbation scores, bootstrap
-intervals, paired baseline comparison, rank-stability frequencies,
-calibration-bin Wilson intervals, selective accuracy thresholds, Brier
-score, negative log likelihood, top-2 accuracy, probability-quality
-comparisons, learning-rate traces, best-epoch markers, final learning
-rates, and train-test gap summaries without serializing model weights.
-The benchmark score combines metric improvement, budget compliance,
-offline execution, transformer-candidate coverage, and
-candidate-selection status. The benchmark-boundary artifact records
-fixture scope, metric direction, candidate families, budget,
-statistical-method artifacts, and explicit non-claims, so
-benchmark-adjacent statistics remain local readiness diagnostics rather
-than broad empirical or publication claims. Manuscript variables are
-hydrated from these artifacts, and readiness validation checks
-<code>output/reports/evidence_registry.json</code>,
-<code>output/reports/artifact_manifest.json</code>, method ledgers,
-review gates, benchmark outputs, the phase ledger, figure-quality
-report, and AI-assisted disclosure before rendering is treated as ready
-for review. The reviewer-facing
-<code>output/data/autoresearch_evidence_overview.json</code> then
-summarizes readiness versus publication approval, claim-evidence rows,
-source-ledger status, benchmark boundary issues, and security/integrity
-status without granting approval. The generated tables and figure blocks
-used in sec. <a href="manuscript__03_results.html#sec:results">4</a> are sourced through
-<code>output/data/manuscript_variable_provenance.json</code> and
-<code>output/data/manuscript_figure_blocks.json</code>, so captions,
-artifact tables, and run-derived result statements share the same
-validated artifact base.</p>
-<p>The figure registry also carries the method contract for each
-visualization: source artifact, generated file, rendering method, and
-claim boundary. The rendered method table below is generated from that
-registry rather than maintained manually.</p>
+<h2 data-number="3.5" id="sec:positioning-autonomous-science"><span class="header-section-number">3.5</span> Positioning Against Autonomous Science Systems</h2>
+<p>The implementation should be read as a bounded local analogue of current AutoResearch trends, not as a miniature autonomous scientist. Artifact manifests, evidence registries, review gates, and manuscript hydration provide machine-readable governance surfaces for one offline project run. They do not perform autonomous literature mining, proof search, live agent orchestration, runtime dataset expansion, self-modifying code search, or self-approval of publication claims.</p>
+<h2 data-number="3.6" id="sec:evidence-scoring"><span class="header-section-number">3.6</span> Evidence And Scoring</h2>
+<p>The experiment writes <code>output/data/ml_task_results.json</code>, <code>output/data/ml_candidate_ledger.json</code>, <code>output/data/ml_confusion_matrix.csv</code>, <code>output/data/ml_training_history.csv</code>, <code>output/data/ml_error_examples.json</code>, <code>output/data/ml_prediction_records.json</code>, <code>output/data/ml_classification_diagnostics.json</code>, <code>output/data/ml_candidate_intervals.json</code>, <code>output/data/ml_class_balance.json</code>, <code>output/data/ml_calibration_report.json</code>, <code>output/data/ml_calibration_bin_intervals.json</code>, <code>output/data/ml_robustness_report.json</code>, <code>output/data/ml_probability_diagnostics.json</code>, <code>output/data/ml_bootstrap_intervals.json</code>, <code>output/data/ml_paired_comparison.json</code>, <code>output/data/ml_candidate_rank_stability.json</code>, <code>output/data/ml_statistical_summary.json</code>, <code>output/data/ml_training_diagnostics.json</code>, <code>output/reports/ml_benchmark_score.json</code>, <code>output/data/benchmark_boundary.json</code>, <code>output/data/figure_quality_report.json</code>, and registered figures through <code>output/figures/figure_registry.json</code>. The diagnostic payloads preserve probabilities, confidence and margin summaries, class metrics, calibration bins, confusion-pair summaries, train/test gaps, deterministic no-retrain perturbation scores, bootstrap intervals, paired baseline comparison, rank-stability frequencies, calibration-bin Wilson intervals, selective accuracy thresholds, Brier score, negative log likelihood, top-2 accuracy, probability-quality comparisons, learning-rate traces, best-epoch markers, final learning rates, and train-test gap summaries without serializing model weights. The benchmark score combines metric improvement, budget compliance, offline execution, transformer-candidate coverage, and candidate-selection status. The benchmark-boundary artifact records fixture scope, metric direction, candidate families, budget, statistical-method artifacts, and explicit non-claims, so benchmark-adjacent statistics remain local readiness diagnostics rather than broad empirical or publication claims. Manuscript variables are hydrated from these artifacts, and readiness validation checks <code>output/reports/evidence_registry.json</code>, <code>output/reports/artifact_manifest.json</code>, method ledgers, review gates, benchmark outputs, the phase ledger, figure-quality report, and AI-assisted disclosure before rendering is treated as ready for review. The reviewer-facing <code>output/data/autoresearch_evidence_overview.json</code> then summarizes readiness versus publication approval, claim-evidence rows, source-ledger status, benchmark boundary issues, and security/integrity status without granting approval. The generated tables and figure blocks used in sec. <a href="manuscript__03_results.html#sec:results">4</a> are sourced through <code>output/data/manuscript_variable_provenance.json</code> and <code>output/data/manuscript_figure_blocks.json</code>, so captions, artifact tables, and run-derived result statements share the same validated artifact base.</p>
+<p>The figure registry also carries the method contract for each visualization: source artifact, generated file, rendering method, and claim boundary. The rendered method table below is generated from that registry rather than maintained manually.</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable table: Table 4: Registry-backed figure methods from figure_registry.json ; full validation hooks, alt text, and claim bounda…"><table id="tbl:figure-methods" data-responsive-table="true">
-<caption>Table 4: Registry-backed figure methods from <a
-href="../figures/figure_registry.json"><code>figure_registry.json</code></a>;
-full validation hooks, alt text, and claim boundaries remain in the
-registry.</caption>
+<caption>Table 4: Registry-backed figure methods from <a href="../figures/figure_registry.json"><code>figure_registry.json</code></a>; full validation hooks, alt text, and claim boundaries remain in the registry.</caption>
 <colgroup>
 <col style="width: 25%" />
 <col style="width: 25%" />
@@ -1293,198 +1094,151 @@ registry.</caption>
 <td>fig. <a href="manuscript__03_results.html#fig:autoresearch_candidate_lifecycle">12</a></td>
 <td><a href="https://github.com/docxology/template/blob/main/projects/templates/template_autoresearch_project/output/data/ml_candidate_ledger.json">candidate ledger</a></td>
 <td>Candidate lifecycle status-count bar chart.</td>
-<td>Lifecycle counts describe bounded orchestration, not autonomous
-approval.</td>
+<td>Lifecycle counts describe bounded orchestration, not autonomous approval.</td>
 </tr>
 <tr>
 <td>fig. <a href="manuscript__03_results.html#fig:autoresearch_closure_flow">24</a></td>
 <td><a href="https://github.com/docxology/template/blob/main/projects/templates/template_autoresearch_project/output/data/autoresearch_loop.json">loop</a></td>
 <td>File-backed process-flow diagram from final loop state.</td>
-<td>The workflow is file-backed and inspectable but not
-self-approving.</td>
+<td>The workflow is file-backed and inspectable but not self-approving.</td>
 </tr>
 <tr>
 <td>fig. <a href="manuscript__03_results.html#fig:autoresearch_integrity_chain">25</a></td>
-<td><a href="https://github.com/docxology/template/blob/main/projects/templates/template_autoresearch_project/output/data/autoresearch_integrity_attestation.json">integrity
-attestation</a></td>
-<td>Local checksum attestation chain with checked, missing, and mismatch
-counts.</td>
-<td>Integrity checks are local SHA-256 observations and are not
-externally signed provenance.</td>
+<td><a href="https://github.com/docxology/template/blob/main/projects/templates/template_autoresearch_project/output/data/autoresearch_integrity_attestation.json">integrity attestation</a></td>
+<td>Local checksum attestation chain with checked, missing, and mismatch counts.</td>
+<td>Integrity checks are local SHA-256 observations and are not externally signed provenance.</td>
 </tr>
 <tr>
 <td>fig. <a href="#fig:autoresearch_security_control_matrix">3</a></td>
-<td><a href="https://github.com/docxology/template/blob/main/projects/templates/template_autoresearch_project/output/data/autoresearch_threat_model.json">threat
-model</a></td>
+<td><a href="https://github.com/docxology/template/blob/main/projects/templates/template_autoresearch_project/output/data/autoresearch_threat_model.json">threat model</a></td>
 <td>Structured control matrix from local threat-model controls.</td>
-<td>Controls are local research-artifact safeguards, not production
-security certification.</td>
+<td>Controls are local research-artifact safeguards, not production security certification.</td>
 </tr>
 <tr>
 <td>fig. <a href="manuscript__03_results.html#fig:autoresearch_stage_matrix">23</a></td>
 <td><a href="https://github.com/docxology/template/blob/main/projects/templates/template_autoresearch_project/output/data/autoresearch_loop.json">loop</a></td>
 <td>Horizontal count summary from final loop metrics.</td>
-<td>Readiness artifacts summarize local validation only; publication
-approval is human.</td>
+<td>Readiness artifacts summarize local validation only; publication approval is human.</td>
 </tr>
 <tr>
 <td>fig. <a href="manuscript__03_results.html#fig:ml_bootstrap_intervals">19</a></td>
-<td><a href="https://github.com/docxology/template/blob/main/projects/templates/template_autoresearch_project/output/data/ml_bootstrap_intervals.json">bootstrap
-intervals</a></td>
+<td><a href="https://github.com/docxology/template/blob/main/projects/templates/template_autoresearch_project/output/data/ml_bootstrap_intervals.json">bootstrap intervals</a></td>
 <td>Horizontal percentile-bootstrap interval plot.</td>
 <td>Bootstrap intervals summarize local test-set resampling only.</td>
 </tr>
 <tr>
 <td>fig. <a href="manuscript__03_results.html#fig:ml_calibration_reliability">13</a></td>
-<td><a href="https://github.com/docxology/template/blob/main/projects/templates/template_autoresearch_project/output/data/ml_calibration_report.json">calibration
-report</a></td>
+<td><a href="https://github.com/docxology/template/blob/main/projects/templates/template_autoresearch_project/output/data/ml_calibration_report.json">calibration report</a></td>
 <td>Reliability curve with confidence-bin support histogram.</td>
 <td>Calibration values describe the fixed local split only.</td>
 </tr>
 <tr>
 <td>fig. <a href="manuscript__03_results.html#fig:ml_candidate_rank_stability">5</a></td>
-<td><a href="https://github.com/docxology/template/blob/main/projects/templates/template_autoresearch_project/output/data/ml_candidate_rank_stability.json">candidate rank
-stability</a></td>
+<td><a href="https://github.com/docxology/template/blob/main/projects/templates/template_autoresearch_project/output/data/ml_candidate_rank_stability.json">candidate rank stability</a></td>
 <td>Bootstrap top-rank frequency and mean-rank comparison.</td>
-<td>Rank stability describes local resampling behavior, not
-model-selection certainty.</td>
+<td>Rank stability describes local resampling behavior, not model-selection certainty.</td>
 </tr>
 <tr>
 <td>fig. <a href="manuscript__03_results.html#fig:ml_candidate_scores">4</a></td>
-<td><a href="https://github.com/docxology/template/blob/main/projects/templates/template_autoresearch_project/output/data/ml_candidate_intervals.json">candidate
-intervals</a></td>
-<td>Lollipop accuracy comparison with Wilson interval error bars and
-direct labels.</td>
-<td>Scores apply only to the fixed local subset and configured
-candidates.</td>
+<td><a href="https://github.com/docxology/template/blob/main/projects/templates/template_autoresearch_project/output/data/ml_candidate_intervals.json">candidate intervals</a></td>
+<td>Lollipop accuracy comparison with Wilson interval error bars and direct labels.</td>
+<td>Scores apply only to the fixed local subset and configured candidates.</td>
 </tr>
 <tr>
 <td>fig. <a href="manuscript__03_results.html#fig:ml_classification_metrics_heatmap">14</a></td>
-<td><a href="https://github.com/docxology/template/blob/main/projects/templates/template_autoresearch_project/output/data/ml_classification_diagnostics.json">class
-diagnostics</a></td>
+<td><a href="https://github.com/docxology/template/blob/main/projects/templates/template_autoresearch_project/output/data/ml_classification_diagnostics.json">class diagnostics</a></td>
 <td>Per-class precision, recall, and F1 heatmap.</td>
-<td>Class metrics diagnose this run only and are not full-dataset
-estimates.</td>
+<td>Class metrics diagnose this run only and are not full-dataset estimates.</td>
 </tr>
 <tr>
 <td>fig. <a href="manuscript__03_results.html#fig:ml_complexity_accuracy">10</a></td>
 <td><a href="https://github.com/docxology/template/blob/main/projects/templates/template_autoresearch_project/output/data/ml_task_results.json">task results</a></td>
 <td>Log-parameter scatter plot against held-out accuracy.</td>
-<td>The plot compares this bounded candidate set and does not infer a
-scaling law.</td>
+<td>The plot compares this bounded candidate set and does not infer a scaling law.</td>
 </tr>
 <tr>
 <td>fig. <a href="manuscript__03_results.html#fig:ml_confusion_matrix">6</a></td>
 <td><a href="https://github.com/docxology/template/blob/main/projects/templates/template_autoresearch_project/output/data/ml_confusion_matrix.csv">confusion matrix</a></td>
 <td>Row-normalized heatmap with cell counts and row percentages.</td>
-<td>Confusion counts diagnose this run only and do not imply
-full-dataset generalization.</td>
+<td>Confusion counts diagnose this run only and do not imply full-dataset generalization.</td>
 </tr>
 <tr>
 <td>fig. <a href="manuscript__03_results.html#fig:ml_confusion_pairs">15</a></td>
-<td><a href="https://github.com/docxology/template/blob/main/projects/templates/template_autoresearch_project/output/data/ml_classification_diagnostics.json">class
-diagnostics</a></td>
-<td>Ranked off-diagonal confusion-pair bars with true-class error
-rates.</td>
-<td>Pair counts identify local error cases and are not a general
-taxonomy.</td>
+<td><a href="https://github.com/docxology/template/blob/main/projects/templates/template_autoresearch_project/output/data/ml_classification_diagnostics.json">class diagnostics</a></td>
+<td>Ranked off-diagonal confusion-pair bars with true-class error rates.</td>
+<td>Pair counts identify local error cases and are not a general taxonomy.</td>
 </tr>
 <tr>
 <td>fig. <a href="manuscript__03_results.html#fig:ml_generalization_gap">16</a></td>
-<td><a href="https://github.com/docxology/template/blob/main/projects/templates/template_autoresearch_project/output/data/ml_classification_diagnostics.json">class
-diagnostics</a></td>
-<td>Grouped train/test accuracy and loss bars by evaluated
-candidate.</td>
-<td>Gaps are local bounded-loop diagnostics, not convergence
-guarantees.</td>
+<td><a href="https://github.com/docxology/template/blob/main/projects/templates/template_autoresearch_project/output/data/ml_classification_diagnostics.json">class diagnostics</a></td>
+<td>Grouped train/test accuracy and loss bars by evaluated candidate.</td>
+<td>Gaps are local bounded-loop diagnostics, not convergence guarantees.</td>
 </tr>
 <tr>
 <td>fig. <a href="manuscript__03_results.html#fig:ml_learning_curves">8</a></td>
 <td><a href="https://github.com/docxology/template/blob/main/projects/templates/template_autoresearch_project/output/data/ml_training_history.csv">training history</a></td>
-<td>Epoch-level held-out accuracy lines with accepted best-epoch
-marker.</td>
-<td>Learning curves diagnose configured training only, not convergence
-in general.</td>
+<td>Epoch-level held-out accuracy lines with accepted best-epoch marker.</td>
+<td>Learning curves diagnose configured training only, not convergence in general.</td>
 </tr>
 <tr>
 <td>fig. <a href="manuscript__03_results.html#fig:ml_paired_correctness">20</a></td>
-<td><a href="https://github.com/docxology/template/blob/main/projects/templates/template_autoresearch_project/output/data/ml_paired_comparison.json">paired
-comparison</a></td>
+<td><a href="https://github.com/docxology/template/blob/main/projects/templates/template_autoresearch_project/output/data/ml_paired_comparison.json">paired comparison</a></td>
 <td>Matched accepted-versus-baseline correctness heatmap.</td>
 <td>Matched comparison is limited to the fixed local test split.</td>
 </tr>
 <tr>
 <td>fig. <a href="manuscript__03_results.html#fig:ml_per_class_accuracy">7</a></td>
 <td><a href="https://github.com/docxology/template/blob/main/projects/templates/template_autoresearch_project/output/data/ml_confusion_matrix.csv">confusion matrix</a></td>
-<td>Per-class accuracy bars computed from the confusion matrix
-diagonal.</td>
-<td>Per-class values diagnose this local split only and do not certify
-robustness.</td>
+<td>Per-class accuracy bars computed from the confusion matrix diagonal.</td>
+<td>Per-class values diagnose this local split only and do not certify robustness.</td>
 </tr>
 <tr>
 <td>fig. <a href="manuscript__03_results.html#fig:ml_probability_margin_distribution">18</a></td>
-<td><a href="https://github.com/docxology/template/blob/main/projects/templates/template_autoresearch_project/output/data/ml_probability_diagnostics.json">probability
-diagnostics</a></td>
+<td><a href="https://github.com/docxology/template/blob/main/projects/templates/template_autoresearch_project/output/data/ml_probability_diagnostics.json">probability diagnostics</a></td>
 <td>Confidence and margin histograms split by correctness.</td>
-<td>Distributions are descriptive diagnostics for the fixed local test
-split.</td>
+<td>Distributions are descriptive diagnostics for the fixed local test split.</td>
 </tr>
 <tr>
 <td>fig. <a href="manuscript__03_results.html#fig:ml_probability_quality">22</a></td>
-<td><a href="https://github.com/docxology/template/blob/main/projects/templates/template_autoresearch_project/output/data/ml_statistical_summary.json">statistical
-summary</a></td>
+<td><a href="https://github.com/docxology/template/blob/main/projects/templates/template_autoresearch_project/output/data/ml_statistical_summary.json">statistical summary</a></td>
 <td>Brier score and negative-log-likelihood bar comparison.</td>
-<td>Probability-quality metrics compare the configured evaluated
-candidates only.</td>
+<td>Probability-quality metrics compare the configured evaluated candidates only.</td>
 </tr>
 <tr>
 <td>fig. <a href="manuscript__03_results.html#fig:ml_robustness_matrix">17</a></td>
-<td><a href="https://github.com/docxology/template/blob/main/projects/templates/template_autoresearch_project/output/data/ml_robustness_report.json">robustness
-report</a></td>
-<td>Candidate-by-transform accuracy heatmap for deterministic
-perturbations.</td>
-<td>Deterministic perturbations are a smoke test and do not certify
-robustness.</td>
+<td><a href="https://github.com/docxology/template/blob/main/projects/templates/template_autoresearch_project/output/data/ml_robustness_report.json">robustness report</a></td>
+<td>Candidate-by-transform accuracy heatmap for deterministic perturbations.</td>
+<td>Deterministic perturbations are a smoke test and do not certify robustness.</td>
 </tr>
 <tr>
 <td>fig. <a href="manuscript__03_results.html#fig:ml_selective_accuracy">21</a></td>
-<td><a href="https://github.com/docxology/template/blob/main/projects/templates/template_autoresearch_project/output/data/ml_statistical_summary.json">statistical
-summary</a></td>
-<td>Confidence-threshold coverage and selective-accuracy line
-chart.</td>
-<td>Selective accuracy describes thresholded predictions on the fixed
-local split only.</td>
+<td><a href="https://github.com/docxology/template/blob/main/projects/templates/template_autoresearch_project/output/data/ml_statistical_summary.json">statistical summary</a></td>
+<td>Confidence-threshold coverage and selective-accuracy line chart.</td>
+<td>Selective accuracy describes thresholded predictions on the fixed local split only.</td>
 </tr>
 <tr>
 <td>fig. <a href="manuscript__03_results.html#fig:ml_training_dynamics">9</a></td>
-<td><a href="https://github.com/docxology/template/blob/main/projects/templates/template_autoresearch_project/output/data/ml_training_diagnostics.json">training
-diagnostics</a></td>
+<td><a href="https://github.com/docxology/template/blob/main/projects/templates/template_autoresearch_project/output/data/ml_training_diagnostics.json">training diagnostics</a></td>
 <td>Final and best-epoch accuracy bars plus train-test gap bars.</td>
-<td>Training dynamics diagnose this configured deterministic run
-only.</td>
+<td>Training dynamics diagnose this configured deterministic run only.</td>
 </tr>
 <tr>
 <td>fig. <a href="#fig:mnist_class_balance">1</a></td>
 <td><a href="https://github.com/docxology/template/blob/main/projects/templates/template_autoresearch_project/output/data/ml_class_balance.json">class balance</a></td>
-<td>Grouped train/test class-count bars from the local MNIST
-fixture.</td>
-<td>Class counts describe the local fixed fixture and are not population
-statistics.</td>
+<td>Grouped train/test class-count bars from the local MNIST fixture.</td>
+<td>Class counts describe the local fixed fixture and are not population statistics.</td>
 </tr>
 <tr>
 <td>fig. <a href="manuscript__03_results.html#fig:mnist_error_examples">11</a></td>
 <td><a href="https://github.com/docxology/template/blob/main/projects/templates/template_autoresearch_project/output/data/ml_error_examples.json">error examples</a></td>
-<td>Deterministic grid of the first accepted-candidate
-misclassifications.</td>
-<td>Examples are qualitative diagnostics for this run, not an error
-taxonomy.</td>
+<td>Deterministic grid of the first accepted-candidate misclassifications.</td>
+<td>Examples are qualitative diagnostics for this run, not an error taxonomy.</td>
 </tr>
 <tr>
 <td>fig. <a href="#fig:mnist_subset_contact_sheet">2</a></td>
 <td><a href="https://github.com/docxology/template/blob/main/projects/templates/template_autoresearch_project/data/mnist_small.npz">small</a></td>
 <td>Class-balanced contact sheet from fixed local MNIST arrays.</td>
-<td>The sheet illustrates the local fixed subset and is not a
-statistical sample claim.</td>
+<td>The sheet illustrates the local fixed subset and is not a statistical sample claim.</td>
 </tr>
 </tbody>
 </table></div>

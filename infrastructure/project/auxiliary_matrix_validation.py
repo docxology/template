@@ -8,6 +8,7 @@ from typing import Any
 
 from infrastructure.project.auxiliary_matrix_hosted import AuxiliaryMatrixHostedContext, AuxiliaryMatrixOriginal, SCHEMA
 from infrastructure.project.auxiliary_matrix_plan import matrix_plan, receipt_path, validate_cell
+from infrastructure.project.public_portable_output import is_pipeline_output
 from infrastructure.project.public_reference_git import remaining
 from infrastructure.reporting.original_job_outcome import validate_auxiliary_receipt_closure
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
@@ -109,7 +110,10 @@ def _authenticate_graph(
                     raise ValueError("auxiliary project evidence changed after live collection")
                 if path not in seen and path.endswith(".json"):
                     seen.add(path)
-                    pending.append(held.json_object())
+                    # Project outputs can be arrays or contain project-relative links.
+                    # Their bytes are authenticated above. Only receipts extend the graph.
+                    if not is_pipeline_output(reader.root, held.path):
+                        pending.append(held.json_object())
             pending.extend(item for item in value.values() if isinstance(item, (dict, list)))
         elif isinstance(value, list):
             pending.extend(item for item in value if isinstance(item, (dict, list)))

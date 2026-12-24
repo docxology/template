@@ -78,8 +78,10 @@ def inspect_epub(
     tool_env["QT_DEBUG_PLUGINS"] = "1"
     tool_env["QT_LOGGING_RULES"] = "qt.core.plugin.factoryloader.debug=false;qt.core.plugin.loader.debug=false"
     if linux_calibre:
+        from infrastructure.project.native_linux_calibre_custody import QT_LOGGING
         from infrastructure.reporting.native_linux_calibre_runtime import observe_linux_calibre_runtime
 
+        tool_env["QT_LOGGING_RULES"] = QT_LOGGING
         linux_selection, runtime_before = observe_linux_calibre_runtime(
             root,
             directory / "calibre-before",

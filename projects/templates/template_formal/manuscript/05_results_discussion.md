@@ -943,7 +943,7 @@ one-step non-existence claim its name promised. Re-verified directly:
 A second cross-vendor audit pass caught one more instance of the exact
 vacuity class `no_direct_idle_to_established` had already been introduced
 to fix: the theorem `closed_only_via_known_paths` concluded a three-way
-`Reaches idle established ∨ Reaches idle idle ∨ Reaches idle handshaking`
+`Reaches idle established` $\lor$ `Reaches idle idle` $\lor$ `Reaches idle handshaking`
 disjunction, and `Reaches idle idle` is unconditionally provable via
 `Reaches.refl` regardless of which run was passed in — so the whole
 disjunction was satisfiable by a fixed proof term that never inspected its

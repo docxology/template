@@ -6,8 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
   <meta name="description" content="Short/Medium/Long PDF+PPTX decks from one token-resolved content source" />
-  <title>template_pitch_deck: Reproducible, Validated Pitch-Deck
-Generation</title>
+  <title>template_pitch_deck: Reproducible, Validated Pitch-Deck Generation</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -385,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -438,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -465,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -536,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -571,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -613,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -628,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -648,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -658,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -680,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -759,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -782,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -826,61 +844,13 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="2" id="sec:introduction"><span
-class="header-section-number">2</span> Introduction</h1>
-<p>Every other public exemplar in this monorepo renders a manuscript:
-prose, figures, citations, a combined PDF. None of them render a
-<em>pitch</em> — a short-form, persuasion-oriented artifact whose job is
-not to document a method but to move an audience to a decision. Pitch
-decks live outside the repository’s reproducibility guarantees entirely:
-built by hand in proprietary tools, their claims untethered from any
-generator, their content unchecked for the boilerplate language
-(“synergy,” “disruptive,” “10x”) that makes a real pitch land badly with
-a sophisticated audience.</p>
-<p><code>template_pitch_deck</code> treats a pitch deck the same way
-this repository treats a manuscript: as a build artifact with a single
-source of truth, a validation gate (unresolved tokens or clichéd
-phrasing fail the audit before any render, never warn), and a
-reproducibility guarantee. Three properties make that possible, and each
-gate carries proof-of-detection tests: for example,
-<code>tests/test_cliche_lint.py::test_lint_text_detects_known_cliche</code>
-fires the cliché gate on a deliberately generic phrase.</p>
-<p><strong>One content source, six artifacts.</strong>
-<code>manuscript/deck_content_{short,medium,long}.yaml</code> define the
-slide-by-slide narrative at three lengths; the live token builder
-(<code>src/template_pitch_deck/deck_tokens.py</code>) supplies the
-facts. <code>scripts/20_render_decks.py</code> resolves tokens once and
-calls both renderers —
-<code>infrastructure.rendering.slide_deck.render_pdf</code> and
-<code>infrastructure.rendering.pptx_deck.render_pptx</code> — against
-the identical resolved content, so PDF and PPTX cannot drift from each
-other.</p>
-<p><strong>Facts, not fabrication.</strong> Every numeric claim produced
-by <code>src/template_pitch_deck/deck_tokens.py</code> about the pitch
-subject (<code>template_template</code>) is generated from a live read
-of that project’s own <code>README.md</code>/<code>AGENTS.md</code> or
-the repository’s public exemplar roster — never hand-typed, never a
-plausible-sounding invented metric.
-<code>src/template_pitch_deck/token_resolution.py</code> raises loudly
-if any <code>{{TOKEN}}</code> in the content source has no corresponding
-resolved value, and a rendered artifact’s extracted text is checked to
-contain zero leftover <code>{{</code> literals.</p>
-<p><strong>Cliché is a lint, not a vibe.</strong>
-<code>src/template_pitch_deck/cliche_lint.py</code> runs a word-boundary
-denylist of pitch-deck stock phrases over every resolved slide before
-render. A pitch that reads as generic — regardless of how factually
-accurate it is — fails the same way an uncovered line of code fails a
-coverage gate. Negative control:
-<code>test_lint_text_word_boundary_avoids_false_positive_on_substring</code>
-proves the word-boundary rule fires only on real hits, not
-substrings.</p>
-<p>The remainder of this manuscript covers the deck-rendering
-architecture (sec. <a href="manuscript__02_deck_architecture.html#sec:architecture">3</a>), the validation
-model (sec. <a href="manuscript__03_content_and_validation.html#sec:validation">4</a>), and the reproducibility
-guarantees (sec. <a href="manuscript__04_reproducibility.html#sec:reproducibility">5</a>) that let
-<code>uv run python projects/templates/template_pitch_deck/scripts/20_render_decks.py</code>
-produce the same six files, byte-for-byte, on any machine with this repo
-checked out.</p>
+<h1 data-number="2" id="sec:introduction"><span class="header-section-number">2</span> Introduction</h1>
+<p>Every other public exemplar in this monorepo renders a manuscript: prose, figures, citations, a combined PDF. None of them render a <em>pitch</em> — a short-form, persuasion-oriented artifact whose job is not to document a method but to move an audience to a decision. Pitch decks live outside the repository’s reproducibility guarantees entirely: built by hand in proprietary tools, their claims untethered from any generator, their content unchecked for the boilerplate language (“synergy,” “disruptive,” “10x”) that makes a real pitch land badly with a sophisticated audience.</p>
+<p><code>template_pitch_deck</code> treats a pitch deck the same way this repository treats a manuscript: as a build artifact with a single source of truth, a validation gate (unresolved tokens or clichéd phrasing fail the audit before any render, never warn), and a reproducibility guarantee. Three properties make that possible, and each gate carries proof-of-detection tests: for example, <code>tests/test_cliche_lint.py::test_lint_text_detects_known_cliche</code> fires the cliché gate on a deliberately generic phrase.</p>
+<p><strong>One content source, six artifacts.</strong> <code>manuscript/deck_content_{short,medium,long}.yaml</code> define the slide-by-slide narrative at three lengths; the live token builder (<code>src/template_pitch_deck/deck_tokens.py</code>) supplies the facts. <code>scripts/20_render_decks.py</code> resolves tokens once and calls both renderers — <code>infrastructure.rendering.slide_deck.render_pdf</code> and <code>infrastructure.rendering.pptx_deck.render_pptx</code> — against the identical resolved content, so PDF and PPTX cannot drift from each other.</p>
+<p><strong>Facts, not fabrication.</strong> Every numeric claim produced by <code>src/template_pitch_deck/deck_tokens.py</code> about the pitch subject (<code>template_template</code>) is generated from a live read of that project’s own <code>README.md</code>/<code>AGENTS.md</code> or the repository’s public exemplar roster — never hand-typed, never a plausible-sounding invented metric. <code>src/template_pitch_deck/token_resolution.py</code> raises loudly if any <code>{{TOKEN}}</code> in the content source has no corresponding resolved value, and a rendered artifact’s extracted text is checked to contain zero leftover <code>{{</code> literals.</p>
+<p><strong>Cliché is a lint, not a vibe.</strong> <code>src/template_pitch_deck/cliche_lint.py</code> runs a word-boundary denylist of pitch-deck stock phrases over every resolved slide before render. A pitch that reads as generic — regardless of how factually accurate it is — fails the same way an uncovered line of code fails a coverage gate. Negative control: <code>test_lint_text_word_boundary_avoids_false_positive_on_substring</code> proves the word-boundary rule fires only on real hits, not substrings.</p>
+<p>The remainder of this manuscript covers the deck-rendering architecture (sec. <a href="manuscript__02_deck_architecture.html#sec:architecture">3</a>), the validation model (sec. <a href="manuscript__03_content_and_validation.html#sec:validation">4</a>), and the reproducibility guarantees (sec. <a href="manuscript__04_reproducibility.html#sec:reproducibility">5</a>) that let <code>uv run python projects/templates/template_pitch_deck/scripts/20_render_decks.py</code> produce the same six files, byte-for-byte, on any machine with this repo checked out.</p>
 </main>
 </body>
 </html>

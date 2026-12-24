@@ -104,17 +104,22 @@ def test_relocated_whole_native_data_survives_but_launch_and_reader_require_cust
     producer = tmp_path / "producer"
     create_native_fixture(REPO, producer)
     env = os.environ.copy()
+    # The Root worker pins its shared environment for ordinary subprocesses.
+    # Install the same wheel that Root prepares offline. An editable build
+    # would need an additional backend dependency and link back to the producer.
+    for key in ("UV_FROZEN", "UV_NO_SYNC", "UV_PROJECT_ENVIRONMENT", "UV_PYTHON", "VIRTUAL_ENV"):
+        env.pop(key, None)
     env.update(SOURCE_DATE_EPOCH="1700000000", MPLCONFIGDIR=str(tmp_path / "matplotlib"))
     setup = run_bounded_subprocess(
-        ["uv", "sync", "--locked", "--offline", "--group", "dev", "--python", sys.executable],
+        ["uv", "sync", "--locked", "--offline", "--no-editable", "--group", "dev", "--python", sys.executable],
         cwd=producer,
-        # `--locked` verifies the lockfile itself; an inherited UV_FROZEN conflicts with it.
-        env={name: value for name, value in env.items() if name != "UV_FROZEN"},
+        env={**env, "UV_PROJECT_ENVIRONMENT": str(producer / ".venv")},
         timeout=90,
         capture_output=True,
     )
     assert setup.returncode == 0, setup.stderr
     interpreter = producer / ".venv/bin/python"
+    assert interpreter.is_file()
     status = run_bounded_subprocess(
         [
             str(interpreter),

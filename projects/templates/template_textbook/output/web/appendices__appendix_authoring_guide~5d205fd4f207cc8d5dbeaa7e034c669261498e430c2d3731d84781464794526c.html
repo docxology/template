@@ -258,7 +258,6 @@
     div.csl-indent {
       margin-left: 2em;
     }  </style>
-  
   <script data-template-mathjax-config>
 window.MathJax = window.MathJax || {};
 window.MathJax.chtml = Object.assign({}, window.MathJax.chtml, {
@@ -385,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -438,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -465,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -536,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -571,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -613,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -628,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -648,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -658,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -680,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -759,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -782,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -826,127 +844,30 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="43" id="sec:appendix_authoring_guide"><span
-class="header-section-number">43</span> Appendix A — Authoring and
-Verification</h1>
+<h1 data-number="43" id="sec:appendix_authoring_guide"><span class="header-section-number">43</span> Appendix A — Authoring and Verification</h1>
 <!-- chapter-metadata-badge -->
 <blockquote>
 <p>Reference appendix · For authors and contributors.</p>
 </blockquote>
-<p>A technical book needs a traceable path from an idea to an
-explanation, a computation, and a checked artifact. This appendix
-describes that path for this book. The canonical chapters are authored
-examples. The separate scaffolding API creates draft outlines for new
-work; generating an outline does not establish that a chapter is ready
-to teach.</p>
-<h2 data-number="43.1" id="declare-the-structure"><span
-class="header-section-number">43.1</span> Declare the structure</h2>
-<p>The live structure uses <code>units:</code> in
-<code>config.yaml</code>. Each unit declares a directory, an
-introduction, and a list of chapter files. The chapter stem connects its
-source to its lab, question bank, and figure. For example,
-<code>part_II/dynamics_and_change.md</code> connects to
-<code>labs/part_II/lab_dynamics_and_change.md</code> and
-<code>questions/part_II/q_dynamics_and_change.md</code>. A renamed file
-requires all three entries and their section references to move
-together. Keep software release metadata separate from publication
-evidence; an intended version does not turn an old DOI into a new
-deposit.</p>
-<p>The engine derives the table of contents from this configuration.
-Authors supply stable labels such as
-<code>{#sec:part_II_dynamics_and_change}</code>; rendering supplies
-display numbers. Do not write a second chapter roster in a script or
-assume that changing a display title changes the source filename.</p>
-<h2 data-number="43.2"
-id="create-a-draft-without-replacing-authored-work"><span
-class="header-section-number">43.2</span> Create a draft without
-replacing authored work</h2>
-<p>From the project directory,
-<code>uv run python scripts/scaffold_chapter.py</code> creates only
-missing files. Its structural contract supplies headings, a learning
-blueprint, a labelled formalism, and companion locations. Fill each
-instructional element with a purpose, assumptions, an example, and an
-answer that a learner can inspect. Retain useful structure while
-replacing draft markers with authored material. Keep generation tests in
-temporary directories so tests never rewrite the canonical
-manuscript.</p>
-<p>A chapter should answer a concrete question. Name its state,
-observations, units, model, and limits before choosing a computation. A
-lab should make a prediction before running code, show the resulting
-arithmetic, and discuss a failure case. A question bank should include
-answers with reasoning, rather than simply repeating definitions. A
-correct calculation under explicit assumptions is a useful result even
-when it does not establish a real-world claim.</p>
-<h2 data-number="43.3" id="bind-prose-to-computation"><span
-class="header-section-number">43.3</span> Bind prose to computation</h2>
-<p>Put reusable mathematics in <code>src/textbook/models.py</code>;
-scripts coordinate calls and file output. For a worked numerical
-example, independently derive a small exact case and assert it in
-runnable Python. For growth, the initial condition and carrying-capacity
-limit are separate checks. For decay, compare a half-life ratio with a
-direct exponential evaluation. For a fit, inspect residuals as well as
-the displayed slope.</p>
-<p>Figures come from <code>src/visualization/plots.py</code>. Run
-<code>uv run python scripts/generate_figures.py</code> to generate
-deterministic plots from declared model parameters and the bundled
-instructional fixture. Explain the axes, units, and uncertainty
-convention in the caption and supply meaningful alt text. A fixed random
-seed can make an illustration reproducible; it cannot make simulated
-observations into empirical measurements.</p>
-<p>Mermaid specifications live in
-<code>src/mermaid/diagram_specs.yaml</code>. Run
-<code>uv run python scripts/generate_diagrams.py</code> to produce
-diagram assets. Where a rendering backend is unavailable, a saved source
-specification preserves the diagram’s content but is not evidence that a
-graphical artifact rendered successfully.</p>
-<h2 data-number="43.4" id="cite-and-cross-reference-responsibly"><span
-class="header-section-number">43.4</span> Cite and cross-reference
-responsibly</h2>
-<p>Citations resolve to <code>references.bib</code>. Record
-publisher-verified authors, title, year, and DOI or URL; explain
-precisely why the source is useful. This book uses primary publications
-for model adequacy, scientific computing, communication, computation,
-dynamics, and reproducibility. A citation does not transfer every claim
-in a chapter to its source. Mathematical examples derived here should
-identify their assumptions and derivation.</p>
-<p>Glossary links use the anchors declared in
-<code>GLOSSARY_ANCHORS</code> and authored in <code>glossary.md</code>.
-Figures, tables, equations, and sections use <code>[@fig:...]</code>,
-<code>[@tbl:...]</code>, <code>[@eq:...]</code>, and
-<code>[@sec:...]</code>. Keep labels unique. A section reference is
-preferable to a hand-written page number because pagination varies
-across PDF, HTML, and EPUB.</p>
-<h2 data-number="43.5" id="require-content-completion"><span
-class="header-section-number">43.5</span> Require content
-completion</h2>
-<p>Run
-<code>uv run python scripts/audit_textbook_quality.py --require-complete</code>.
-The completion mode requires every configured chapter, introduction,
-front-matter file, lab, question bank, and reference section to exist
-and contain no draft markers. Structural mode remains available for
-deliberate new outlines. Neither mode can infer scientific truth from
-the absence of markers.</p>
-<p>Run the isolated project test suite after source changes. Its model
-cases, configuration controls, manuscript integrity checks, and runnable
-examples provide distinct evidence. Inspect the changed source and final
-artifacts as well. A passing test suite does not certify that every
-explanation is sufficient for every audience, and a render that finishes
-does not establish that its numeric claims match the source.</p>
-<h2 data-number="43.6" id="contributor-checklist"><span
-class="header-section-number">43.6</span> Contributor checklist</h2>
-<p>Before accepting a chapter, verify its question, assumptions,
-numerical example, figure, citations, lab solution, and question
-answers. Preserve the source data and release history. Record the
-interpreter and commands used for local verification, identify missing
-rendering backends, and keep publication pending until the intended
-artifacts actually exist. This practice follows the reproducible
-computational workflow discussed by Sandve and colleagues <span
-class="citation" data-cites="sandve2013ten">(<a
-href="index.html#ref-sandve2013ten" role="doc-biblioref">Sandve et al.
-2013</a>)</span> and the tested software practices discussed by Wilson
-and colleagues <span class="citation" data-cites="wilson2014best">(<a
-href="index.html#ref-wilson2014best" role="doc-biblioref"><span
-class="nocase">Wilson et al.</span> 2014</a>)</span>.</p>
+<p>A technical book needs a traceable path from an idea to an explanation, a computation, and a checked artifact. This appendix describes that path for this book. The canonical chapters are authored examples. The separate scaffolding API creates draft outlines for new work; generating an outline does not establish that a chapter is ready to teach.</p>
+<h2 data-number="43.1" id="declare-the-structure"><span class="header-section-number">43.1</span> Declare the structure</h2>
+<p>The live structure uses <code>units:</code> in <code>config.yaml</code>. Each unit declares a directory, an introduction, and a list of chapter files. The chapter stem connects its source to its lab, question bank, and figure. For example, <code>part_II/dynamics_and_change.md</code> connects to <code>labs/part_II/lab_dynamics_and_change.md</code> and <code>questions/part_II/q_dynamics_and_change.md</code>. A renamed file requires all three entries and their section references to move together. Keep software release metadata separate from publication evidence; an intended version does not turn an old DOI into a new deposit.</p>
+<p>The engine derives the table of contents from this configuration. Authors supply stable labels such as <code>{#sec:part_II_dynamics_and_change}</code>; rendering supplies display numbers. Do not write a second chapter roster in a script or assume that changing a display title changes the source filename.</p>
+<h2 data-number="43.2" id="create-a-draft-without-replacing-authored-work"><span class="header-section-number">43.2</span> Create a draft without replacing authored work</h2>
+<p>From the project directory, <code>uv run python scripts/scaffold_chapter.py</code> creates only missing files. Its structural contract supplies headings, a learning blueprint, a labelled formalism, and companion locations. Fill each instructional element with a purpose, assumptions, an example, and an answer that a learner can inspect. Retain useful structure while replacing draft markers with authored material. Keep generation tests in temporary directories so tests never rewrite the canonical manuscript.</p>
+<p>A chapter should answer a concrete question. Name its state, observations, units, model, and limits before choosing a computation. A lab should make a prediction before running code, show the resulting arithmetic, and discuss a failure case. A question bank should include answers with reasoning, rather than simply repeating definitions. A correct calculation under explicit assumptions is a useful result even when it does not establish a real-world claim.</p>
+<h2 data-number="43.3" id="bind-prose-to-computation"><span class="header-section-number">43.3</span> Bind prose to computation</h2>
+<p>Put reusable mathematics in <code>src/textbook/models.py</code>; scripts coordinate calls and file output. For a worked numerical example, independently derive a small exact case and assert it in runnable Python. For growth, the initial condition and carrying-capacity limit are separate checks. For decay, compare a half-life ratio with a direct exponential evaluation. For a fit, inspect residuals as well as the displayed slope.</p>
+<p>Figures come from <code>src/visualization/plots.py</code>. Run <code>uv run python scripts/generate_figures.py</code> to generate deterministic plots from declared model parameters and the bundled instructional fixture. Explain the axes, units, and uncertainty convention in the caption and supply meaningful alt text. A fixed random seed can make an illustration reproducible; it cannot make simulated observations into empirical measurements.</p>
+<p>Mermaid specifications live in <code>src/mermaid/diagram_specs.yaml</code>. Run <code>uv run python scripts/generate_diagrams.py</code> to produce diagram assets. Where a rendering backend is unavailable, a saved source specification preserves the diagram’s content but is not evidence that a graphical artifact rendered successfully.</p>
+<h2 data-number="43.4" id="cite-and-cross-reference-responsibly"><span class="header-section-number">43.4</span> Cite and cross-reference responsibly</h2>
+<p>Citations resolve to <code>references.bib</code>. Record publisher-verified authors, title, year, and DOI or URL; explain precisely why the source is useful. This book uses primary publications for model adequacy, scientific computing, communication, computation, dynamics, and reproducibility. A citation does not transfer every claim in a chapter to its source. Mathematical examples derived here should identify their assumptions and derivation.</p>
+<p>Glossary links use the anchors declared in <code>GLOSSARY_ANCHORS</code> and authored in <code>glossary.md</code>. Figures, tables, equations, and sections use <code>[@fig:...]</code>, <code>[@tbl:...]</code>, <code>[@eq:...]</code>, and <code>[@sec:...]</code>. Keep labels unique. A section reference is preferable to a hand-written page number because pagination varies across PDF, HTML, and EPUB.</p>
+<h2 data-number="43.5" id="require-content-completion"><span class="header-section-number">43.5</span> Require content completion</h2>
+<p>Run <code>uv run python scripts/audit_textbook_quality.py --require-complete</code>. The completion mode requires every configured chapter, introduction, front-matter file, lab, question bank, and reference section to exist and contain no draft markers. Structural mode remains available for deliberate new outlines. Neither mode can infer scientific truth from the absence of markers.</p>
+<p>Run the isolated project test suite after source changes. Its model cases, configuration controls, manuscript integrity checks, and runnable examples provide distinct evidence. Inspect the changed source and final artifacts as well. A passing test suite does not certify that every explanation is sufficient for every audience, and a render that finishes does not establish that its numeric claims match the source.</p>
+<h2 data-number="43.6" id="contributor-checklist"><span class="header-section-number">43.6</span> Contributor checklist</h2>
+<p>Before accepting a chapter, verify its question, assumptions, numerical example, figure, citations, lab solution, and question answers. Preserve the source data and release history. Record the interpreter and commands used for local verification, identify missing rendering backends, and keep publication pending until the intended artifacts actually exist. This practice follows the reproducible computational workflow discussed by Sandve and colleagues <span class="citation" data-cites="sandve2013ten">(<a href="index.html#ref-sandve2013ten" role="doc-biblioref">Sandve et al. 2013</a>)</span> and the tested software practices discussed by Wilson and colleagues <span class="citation" data-cites="wilson2014best">(<a href="index.html#ref-wilson2014best" role="doc-biblioref"><span class="nocase">Wilson et al.</span> 2014</a>)</span>.</p>
 </main>
 </body>
 </html>

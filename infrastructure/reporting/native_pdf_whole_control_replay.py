@@ -7,48 +7,43 @@ unresolved scientific, renderer, runtime or writer obligations.
 
 from __future__ import annotations
 
-import hashlib
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
+from infrastructure.core.pipeline.fingerprints import canonical_digest
 from infrastructure.project.public_reference_git import remaining
 from infrastructure.reporting.native_format_acceptance_contracts import (
     NativeArtifact,
     create_private_native_directory,
     native_artifact_contract,
 )
-from infrastructure.reporting.native_format_acceptance_evidence import _file, _raster, _tool
-from infrastructure.reporting.native_format_content_contracts import semantic_content_contract_from_ast
-from infrastructure.reporting.native_format_current_pandoc import current_pandoc_reader
+from infrastructure.reporting.native_format_acceptance_evidence import _file, _raster
 from infrastructure.reporting.native_format_joint_source import require_native_operation
-from infrastructure.reporting.native_format_pdf_reference_parity import inspect_pdf_reference_parity
-from infrastructure.reporting.native_format_pdf_source import PDFSourceInputs, pdf_source_inputs
+from infrastructure.reporting.native_format_pdf_source import (
+    PDFSourceInputs,
+    pdf_source_inputs,
+    replay_manuscript_pdf_source,
+)
 from infrastructure.reporting.native_hydration_reconstruction import replay_native_pdf_recomposition
+from infrastructure.reporting.native_pdf_whole_cohort import WholePDFReference
 from infrastructure.reporting.native_pdf_whole_control_effect import inspect_whole_pdf_native_effect
 from infrastructure.reporting.native_pdf_whole_control_run import SCHEMA as OBSERVATION_SCHEMA
 from infrastructure.reporting.native_pdf_whole_control_run import raster_bytes
-from infrastructure.reporting.native_pdf_whole_control_supervisor import SUITE_REMAINING
+from infrastructure.reporting.native_pdf_whole_batches import batch_members, batch_outcomes
+from infrastructure.reporting.native_pdf_whole_control_supervisor import SUITE_SCHEMA
+from infrastructure.reporting.native_pdf_whole_diagnostics import pdf_status, projection_digest, writer_controls
 from infrastructure.reporting.native_pdf_whole_controls import mutate_whole_pdf_native
-from infrastructure.reporting.native_pdf_whole_reference_replay import replay_whole_pdf_reference
 from infrastructure.reporting.native_pdf_whole_source_witness import observe_whole_pdf_source_predicates
 from infrastructure.reporting.native_print_child_custody import WholePDFControlReaderOperation
 from infrastructure.reporting.native_tool_producer import current_native_producer_operation
 from infrastructure.reporting.native_tool_replay import authenticate_original_native_artifact
 from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot, SnapshotReader
 
-SUITE_SCHEMA = "template-source-owned-whole-pdf-control-suite-v1"
-_SOURCE_FIELDS = {
-    "schema_version",
-    "source_inputs",
-    "markdown",
-    "ast",
-    "parser_artifact",
-    "citation_engine",
-    "blockers",
-    "contract",
-}
 _BASELINE_FIELDS = {
+    "scope",
+    "run_id",
     "artifact",
     "declared_formats",
     "pdf",
@@ -65,7 +60,8 @@ _OBSERVATION_FIELDS = {
     "scope",
     "run_id",
     "name",
-    "baseline",
+    "baseline_artifact",
+    "outcomes",
     "selected_control",
     "mutant",
     "native_effect",
@@ -77,93 +73,6 @@ _OBSERVATION_FIELDS = {
     "worker_pid",
     "worker_platform",
 }
-
-
-def _source_inputs(inputs: PDFSourceInputs) -> list[dict[str, str]]:
-    return [
-        {"role": role, "path": path, "sha256": hashlib.sha256(content).hexdigest()}
-        for role, values in (
-            ("manuscript", inputs.sources),
-            ("config", (inputs.config,)),
-            ("preamble", (inputs.preamble,) if inputs.preamble else ()),
-            ("bibliography", inputs.bibliographies),
-            ("auxiliary", inputs.auxiliary),
-        )
-        for path, content in values
-    ]
-
-
-def _replay_source(
-    root: Path,
-    scope: str,
-    source: dict[str, Any],
-    inputs: PDFSourceInputs,
-    reader: SnapshotReader,
-    authority: dict[str, Any],
-    *,
-    run_id: str,
-    env: dict[str, str],
-    deadline: float,
-) -> bytes:
-    """Authenticate the actual original parser and independently run current Source."""
-    if (
-        set(source) != _SOURCE_FIELDS
-        or source["schema_version"] != "template-native-pdf-source-only-v1"
-        or source["source_inputs"] != _source_inputs(inputs)
-        or source["blockers"] != list(inputs.blockers)
-        or source["citation_engine"] != "natbib/plainnat (original AST has no citeproc)"
-        or _file(source["markdown"], reader).content != inputs.content
-    ):
-        raise ValueError("whole PDF control Source input census differs from genuine complete current Source")
-    original_root = Path(authority["source"]["current_mirror"]["root"])
-    original_parser = _tool(
-        source["parser_artifact"],
-        reader,
-        run_id,
-        "pandoc",
-        "pdf-source-original-ast",
-        [
-            str(original_root / source["markdown"]["path"]),
-            "--from=markdown+tex_math_dollars+raw_tex+header_attributes",
-            "--to=json",
-        ],
-    )
-    with current_pandoc_reader(root, reader, env=env, deadline=deadline, purpose="whole-pdf-control-ast") as current:
-        frozen = current.runtime.freeze("source.md", inputs.content)
-        parsed = current.tool(
-            "pandoc",
-            [str(frozen), "--from=markdown+tex_math_dollars+raw_tex+header_attributes", "--to=json"],
-            "whole-control-current-source-ast",
-        )
-        stdout = parsed["stdout"]
-        if not isinstance(stdout, str):
-            raise ValueError("whole PDF current Source parser stdout is not text")
-        ast = stdout.encode()
-    if (
-        original_parser["stdout"].encode() != ast
-        or _file(source["ast"], reader).content != ast
-        or any(original_parser[key] != parsed[key] for key in ("executable", "executable_sha256"))
-        or source["contract"] != semantic_content_contract_from_ast("manuscript:pdf", inputs.sources, ast).to_dict()
-    ):
-        raise ValueError("whole PDF actual original parser differs from independently nominated current Source parse")
-    return ast
-
-
-def _parity(
-    snapshot: ArtifactSnapshot,
-    pixels: tuple[bytes, ...],
-    reference: dict[str, Any],
-    reader: SnapshotReader,
-    *,
-    deadline: float,
-) -> dict[str, Any]:
-    return inspect_pdf_reference_parity(
-        snapshot.content,
-        _file(reference["pdf"], reader).content,
-        pixels,
-        tuple(_file(row, reader).content for row in reference["rasters"]),
-        deadline=deadline,
-    )
 
 
 def _predicates(
@@ -178,6 +87,7 @@ def _predicates(
     *,
     deadline: float,
 ) -> dict[str, Any]:
+    native = reference["references"]["uninstrumented"]
     return observe_whole_pdf_source_predicates(
         root,
         scope,
@@ -187,8 +97,9 @@ def _predicates(
         snapshot.content,
         pixels,
         reader,
-        reference_pdf=_file(reference["pdf"], reader).content,
-        reference_rasters=tuple(_file(row, reader).content for row in reference["rasters"]),
+        reference_pdf=_file(native["pdf"], reader).content,
+        reference_rasters=tuple(_file(row, reader).content for row in native["rasters"]),
+        whole_reference=reference,
         deadline=deadline,
     )
 
@@ -220,12 +131,25 @@ def _native_raster(
     return raster_bytes(raster, reader)
 
 
+@dataclass(frozen=True)
+class _Baseline:
+    binding: dict[str, str]
+    inputs: PDFSourceInputs
+    ast: bytes
+    original_pdf: ArtifactSnapshot
+    pixels: tuple[bytes, ...]
+    original_reference: dict[str, Any]
+    current_reference: dict[str, Any]
+    predicates: dict[str, Any]
+
+
 def _baseline(
     root: Path,
     scope: str,
     formats: tuple[str, ...],
     artifact: NativeArtifact,
-    baseline: dict[str, Any],
+    binding: dict[str, str],
+    original_directory: Path,
     reader: SnapshotReader,
     authority: dict[str, Any],
     current_directory: Path,
@@ -233,12 +157,18 @@ def _baseline(
     hydration: dict[str, Any],
     pdf_body: bytes,
     *,
+    cohort: WholePDFReference,
     run_id: str,
     env: dict[str, str],
     deadline: float,
-) -> tuple[PDFSourceInputs, bytes, ArtifactSnapshot, tuple[bytes, ...], dict[str, Any], dict[str, Any]]:
+) -> _Baseline:
+    frozen = _file(binding, reader)
+    baseline = frozen.json_object()
     if (
-        set(baseline) != _BASELINE_FIELDS
+        frozen.path != original_directory / "baseline.json"
+        or set(baseline) != _BASELINE_FIELDS
+        or baseline["scope"] != scope
+        or baseline["run_id"] != run_id
         or baseline["artifact"] != {"id": artifact.id, "format": artifact.format, "path": artifact.path}
         or baseline["declared_formats"] != list(formats)
         or baseline["ordered_pdf_contract"] != contract
@@ -248,36 +178,37 @@ def _baseline(
     original_pdf = reader.read(artifact.path)
     if baseline["pdf"] != {"path": original_pdf.relative, "sha256": original_pdf.sha256}:
         raise ValueError("whole PDF original child baseline consumed another pipeline PDF")
-    original_directory = reader.root / authority["specification"]["directory"]
-    if (
-        _file(baseline["reference"], reader).path != original_directory / "baseline/reference/reference.json"
-        or _file(baseline["source"]["markdown"], reader).path != original_directory / "baseline/source/source-only.md"
-        or _file(baseline["source"]["ast"], reader).path != original_directory / "baseline/source/source-only.ast.json"
-    ):
-        raise ValueError("whole PDF original child baseline grafted another child's Source/reference graph")
-    inputs = pdf_source_inputs(root, current_directory / "source", scope, artifact, reader)
+    inputs = pdf_source_inputs(root, current_directory / "source", scope, artifact, reader, deadline=deadline)
     if inputs.content != pdf_body:
         raise ValueError("whole PDF controls lack independent complete current PDF recomposition")
-    ast = _replay_source(
-        root, scope, baseline["source"], inputs, reader, authority, run_id=run_id, env=env, deadline=deadline
-    )
-    replayed = replay_whole_pdf_reference(
+    ast = replay_manuscript_pdf_source(
         root,
-        current_directory / "reference",
+        original_directory / "baseline/source",
+        baseline["source"],
+        inputs,
+        reader,
+        authority,
+        control=True,
+        run_id=run_id,
+        env=env,
+        deadline=deadline,
+    )
+    expected_reference, original_reference, current_reference = cohort.consume(
+        original_directory / "baseline",
         scope,
-        baseline["reference"],
+        formats,
+        artifact,
         inputs,
         ast,
+        hydration,
         reader,
         run_id=run_id,
         env=env,
         deadline=deadline,
     )
-    original_reference = _file(baseline["reference"], reader).json_object()
-    current_reference = replayed["current_reference"]
-    if any(ref.get("component_status") != "pass" for ref in (original_reference, current_reference)):
-        raise ValueError("whole PDF controls require actual complete noninterfering original/current references")
-    old, fresh = (ref["references"]["uninstrumented"] for ref in (original_reference, current_reference))
+    if baseline["reference"] != expected_reference or current_reference is None:
+        raise ValueError("whole PDF controls require the exact independently reproduced cohort reference")
+    old = original_reference["references"]["uninstrumented"]
     pixels = _native_raster(
         baseline["native_raster"],
         original_pdf,
@@ -287,21 +218,23 @@ def _baseline(
         authority,
         run_id=run_id,
     )
-    parity = _parity(original_pdf, pixels, old, reader, deadline=deadline)
-    predicates = _predicates(root, scope, inputs, ast, original_pdf, pixels, old, reader, deadline=deadline)
-    current_parity = _parity(original_pdf, pixels, fresh, reader, deadline=deadline)
-    current_predicates = _predicates(root, scope, inputs, ast, original_pdf, pixels, fresh, reader, deadline=deadline)
+    predicates = _predicates(
+        root, scope, inputs, ast, original_pdf, pixels, original_reference, reader, deadline=deadline
+    )
+    current_predicates = _predicates(
+        root, scope, inputs, ast, original_pdf, pixels, current_reference, reader, deadline=deadline
+    )
+    parity = predicates["witness"]["whole_page_parity"]
     if (
         baseline["every_page_parity"] != parity
-        or baseline["source_predicates"] != predicates
-        or current_parity != parity
-        or current_predicates != predicates
+        or canonical_digest(baseline["source_predicates"]) != canonical_digest(predicates)
+        or projection_digest(predicates, original_reference) != projection_digest(current_predicates, current_reference)
         or parity["status"] != "pass"
         or parity["findings"]
         or predicates["findings"]
     ):
         raise ValueError("whole PDF actual positive baseline lacks exact independent full Source/page reproduction")
-    return inputs, ast, original_pdf, pixels, old, fresh
+    return _Baseline(binding, inputs, ast, original_pdf, pixels, original_reference, current_reference, predicates)
 
 
 def _child(
@@ -312,16 +245,13 @@ def _child(
     item: dict[str, Any],
     reader: SnapshotReader,
     context: WholePDFControlReaderOperation,
-    directory: Path,
-    contract: list[dict[str, str]],
-    hydration: dict[str, Any],
-    pdf_body: bytes,
+    baseline: _Baseline,
+    batch: dict[str, Any],
     suite: dict[str, Any],
     suite_authority: dict[str, Any],
     *,
-    env: dict[str, str],
     deadline: float,
-) -> tuple[dict[str, Any], dict[str, Any]]:
+) -> dict[str, Any]:
     authority = context.child(item, reader)
     spec = authority["specification"]
     raw = authority["event"].json_object()
@@ -347,34 +277,20 @@ def _child(
         or spec["pipeline_run_id"] != suite["pipeline_run_id"]
         or spec["plan_digest"] != suite["plan_digest"]
         or spec["expected_exit"] != expected_exit
+        or spec["baseline_artifact"] != baseline.binding
+        or raw["baseline_artifact"] != baseline.binding
     ):
         raise ValueError("whole PDF original child changed its exact Source/role/OS outcome")
-    inputs, ast, original_pdf, old_pixels, old_reference, fresh_reference = _baseline(
-        root,
-        scope,
-        formats,
-        artifact,
-        raw["baseline"],
-        reader,
-        authority,
-        directory,
-        contract,
-        hydration,
-        pdf_body,
-        run_id=run_id,
-        env=env,
-        deadline=deadline,
-    )
-    requirements = raw["baseline"]["source_predicates"]["control_requirements"]
-    controls = [row for row in requirements["controls"] if row["identity"] == name]
+    requirements = baseline.predicates["control_requirements"]
+    members = batch_members(requirements, batch)
     if (
-        len(controls) != 1
-        or controls[0]["unsupported"] is not None
-        or raw["selected_control"] != controls[0]
+        batch["identity"] != name
+        or raw["selected_control"] != batch
         or spec["requirements_digest"] != requirements["content_digest"]
     ):
-        raise ValueError("whole PDF original child is not the complete Source-selected native control")
-    selected = controls[0]
+        raise ValueError("whole PDF original child is not the complete Source-selected batch")
+    original_pdf = baseline.original_pdf
+    old_reference = baseline.original_reference["references"]["uninstrumented"]
     changed = mutate_whole_pdf_native(original_pdf.content, requirements, name, deadline=deadline)
     mutant = raw["mutant"]
     if set(mutant) != {"pdf", "native_raster"}:
@@ -393,23 +309,43 @@ def _child(
         run_id=run_id,
     )
     effect = inspect_whole_pdf_native_effect(
-        original_pdf.content, snapshot.content, old_pixels, pixels, selected, deadline=deadline
+        original_pdf.content, snapshot.content, baseline.pixels, pixels, batch, members=members, deadline=deadline
     )
-    parity = _parity(snapshot, pixels, old_reference, reader, deadline=deadline)
-    predicates = _predicates(root, scope, inputs, ast, snapshot, pixels, old_reference, reader, deadline=deadline)
-    current_parity = _parity(snapshot, pixels, fresh_reference, reader, deadline=deadline)
+    predicates = _predicates(
+        root,
+        scope,
+        baseline.inputs,
+        baseline.ast,
+        snapshot,
+        pixels,
+        baseline.original_reference,
+        reader,
+        deadline=deadline,
+    )
     current_predicates = _predicates(
-        root, scope, inputs, ast, snapshot, pixels, fresh_reference, reader, deadline=deadline
+        root,
+        scope,
+        baseline.inputs,
+        baseline.ast,
+        snapshot,
+        pixels,
+        baseline.current_reference,
+        reader,
+        deadline=deadline,
     )
-    intended = selected["intended_diagnostic"]
+    parity = predicates["witness"]["whole_page_parity"]
+    current_parity = current_predicates["witness"]["whole_page_parity"]
+    intended = batch["intended_diagnostic"]
+    outcomes = batch_outcomes(members, effect, parity)
     codes = {row["code"] for row in [*parity["findings"], *predicates["findings"]]}
-    expected_remaining = [*raw["baseline"]["source_predicates"]["blockers"], *predicates["blockers"]]
+    expected_remaining = [*baseline.predicates["blockers"], *predicates["blockers"]]
     if (
         raw["native_effect"] != effect
         or raw["every_page_parity"] != parity
-        or raw["source_predicates"] != predicates
-        or current_parity != parity
-        or current_predicates != predicates
+        or raw["outcomes"] != outcomes
+        or canonical_digest(raw["source_predicates"]) != canonical_digest(predicates)
+        or projection_digest(predicates, baseline.original_reference)
+        != projection_digest(current_predicates, baseline.current_reference)
         or raw["intended_diagnostic"] != intended
         or raw["remaining"] != expected_remaining
         or (intended is None and (codes or expected_exit != 0))
@@ -419,10 +355,11 @@ def _child(
             "whole PDF original control did not reach its independently current intended native diagnostic"
         )
     context.verify(reader)
-    return requirements, {
+    return {
         "name": name,
         "original_exit_code": expected_exit,
-        "selected_control": selected,
+        "selected_control": batch,
+        "outcomes": outcomes,
         "native_effect": effect,
         "every_page_parity": parity,
         "current_every_page_parity": current_parity,
@@ -439,10 +376,13 @@ def replay_whole_pdf_source_controls(
     binding: dict[str, str],
     reader: SnapshotReader,
     *,
+    cohort: WholePDFReference,
     env: dict[str, str],
     deadline: float,
 ) -> dict[str, Any]:
     """Reproduce every actual supported original child; preserve all unresolved rows."""
+    if type(cohort) is not WholePDFReference:
+        raise ValueError("whole PDF control replay requires a live cohort")
     operation = require_native_operation(reader)
     original = operation.originals.get(scope)
     owner = current_native_producer_operation()
@@ -474,7 +414,11 @@ def replay_whole_pdf_source_controls(
         raise ValueError("whole PDF control replay requires the complete nonempty Source PDF contract")
     contract = [{"id": row.id, "format": row.format, "path": row.path} for row in artifacts]
     native_execution = reader.read(original.native_execution_relative)
-    if native_execution.sha256 != original.native_execution_sha256:
+    if (
+        native_execution.sha256 != original.native_execution_sha256
+        or native_execution.json_object()["whole_pdf_source_controls"] != binding
+        or authority["event"].path != native_execution.path.parent / "whole-pdf-source-controls/control-suite.json"
+    ):
         raise ValueError("whole PDF control suite enclosing execution changed from externally held original")
     hydration, pdf_body = replay_native_pdf_recomposition(scope, native_execution, reader)
     if (
@@ -489,6 +433,7 @@ def replay_whole_pdf_source_controls(
             "ordered_pdf_contract",
             "artifacts",
             "remaining",
+            "status",
         }
         or raw["schema_version"] != SUITE_SCHEMA
         or raw["scope"] != scope
@@ -497,9 +442,10 @@ def replay_whole_pdf_source_controls(
         or raw["pipeline_run_id"] != hydration["pipeline_run_id"]
         or raw["plan_digest"] != hydration["plan_digest"]
         or raw["ordered_pdf_contract"] != contract
-        or raw["remaining"] != list(SUITE_REMAINING)
+        or raw["remaining"] != []
         or not isinstance(raw["artifacts"], list)
         or len(raw["artifacts"]) != len(artifacts)
+        or raw["status"] != pdf_status(raw["artifacts"], [])
     ):
         raise ValueError("whole PDF control suite omitted or reordered complete Source/artifact/hydration obligations")
     current_directory = (
@@ -512,20 +458,16 @@ def replay_whole_pdf_source_controls(
         remaining(deadline)
         if (
             not isinstance(row, dict)
-            or set(row) != {"id", "format", "path", "role", "requirements", "children", "unsupported"}
+            or set(row)
+            != {"id", "format", "path", "role", "requirements", "children", "unsupported", "baseline_artifact"}
             or {key: row[key] for key in ("id", "format", "path")} != contract[ordinal]
         ):
             raise ValueError("whole PDF control artifact differs from complete current Source contract")
         if artifact.id != "manuscript:pdf":
-            unsupported = [artifact.id + ": complete original/current Source-writer reference is unimplemented"]
-            if (
-                row["role"] != "unsupported-writer"
-                or row["requirements"] is not None
-                or row["children"] != []
-                or row["unsupported"] != unsupported
-            ):
-                raise ValueError("whole PDF suite concealed an explicitly unsupported Source writer")
-            results.append({"id": artifact.id, "role": row["role"], "children": [], "unsupported": unsupported})
+            expected_row = writer_controls(scope, contract[ordinal])
+            if row != expected_row:
+                raise ValueError("whole PDF suite changed a Source writer obligation")
+            results.append(expected_row)
             continue
         if (
             row["role"] != "whole-manuscript-source-controls"
@@ -545,59 +487,70 @@ def replay_whole_pdf_source_controls(
         control_reader = SnapshotReader(
             root, hosted_origin=reader.hosted_origin, native_operation=operation, native_control_operation=context
         )
-        reproduced = []
-        requirements = None
-        for index, item in enumerate(row["children"]):
-            leaf = current_directory / f"artifact-{ordinal:04d}" / f"control-{index:06d}"
-            create_private_native_directory(root, leaf)
-            actual_requirements, result = _child(
-                root,
-                scope,
-                formats,
-                artifact,
-                item,
-                control_reader,
-                context,
-                leaf,
-                contract,
-                hydration,
-                pdf_body,
-                raw,
-                authority,
-                env=env,
-                deadline=deadline,
-            )
-            child_path = _file(item["specification_artifact"], control_reader).relative
-            if child_path in seen_children or requirements is not None and actual_requirements != requirements:
-                raise ValueError("whole PDF control child was duplicated or changed the complete Source requirements")
-            seen_children.add(child_path)
-            requirements = actual_requirements
-            reproduced.append(result)
-        if requirements is None:
-            raise ValueError("whole PDF complete Source control requirements are absent")
-        names = [control["identity"] for control in requirements["controls"] if control["unsupported"] is None]
+        leaf = current_directory / f"artifact-{ordinal:04d}"
+        create_private_native_directory(root, leaf)
+        baseline = _baseline(
+            root,
+            scope,
+            formats,
+            artifact,
+            row["baseline_artifact"],
+            authority["event"].path.parent / leaf.name,
+            reader,
+            authority,
+            leaf,
+            contract,
+            hydration,
+            pdf_body,
+            cohort=cohort,
+            run_id=original.run_id,
+            env=env,
+            deadline=deadline,
+        )
+        requirements = baseline.predicates["control_requirements"]
         unsupported = [control for control in requirements["controls"] if control["unsupported"] is not None]
         if (
             row["requirements"] != requirements
             or row["unsupported"] != unsupported
-            or [result["name"] for result in reproduced] != names
-            or not control_reader.unchanged()
+            or len(row["children"]) != len(requirements["batches"])
         ):
             raise ValueError("whole PDF suite omitted, added, reordered or changed Source/page controls")
+        reproduced = []
+        for batch, item in zip(requirements["batches"], row["children"], strict=True):
+            child_path = _file(item["specification_artifact"], control_reader).relative
+            if child_path in seen_children:
+                raise ValueError("whole PDF control child was duplicated")
+            seen_children.add(child_path)
+            reproduced.append(
+                _child(
+                    root,
+                    scope,
+                    formats,
+                    artifact,
+                    item,
+                    control_reader,
+                    context,
+                    baseline,
+                    batch,
+                    raw,
+                    authority,
+                    deadline=deadline,
+                )
+            )
         context.verify(control_reader)
-        results.append({"id": artifact.id, "role": row["role"], "children": reproduced, "unsupported": unsupported})
+        reader.retain_child_snapshots(control_reader)
+        results.append({**row, "children": reproduced})
     owner.verify(reader, run_id=owner.run_id, deadline=deadline)
     operation.verify(reader)
-    if not reader.unchanged():
-        raise ValueError("whole PDF suite Source/native/original custody changed during independent replay")
+    cohort.close(reader, deadline=deadline)
     remaining(deadline)
     return {
-        "schema_version": "template-source-owned-whole-pdf-control-suite-current-v1",
+        "schema_version": "template-source-owned-whole-pdf-control-suite-current-v2",
         "scope": scope,
         "original_run_id": original.run_id,
         "current_run_id": owner.run_id,
         "ordered_pdf_contract": contract,
         "artifacts": results,
-        "remaining": list(SUITE_REMAINING),
-        "status": "blocked",
+        "remaining": [],
+        "status": pdf_status(results, []),
     }

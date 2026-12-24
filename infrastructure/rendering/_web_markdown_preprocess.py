@@ -51,9 +51,10 @@ _THEOREM_ENVS = {
     "proposition": "Proposition",
     "corollary": "Corollary",
     "definition": "Definition",
+    "hypothesis": "Hypothesis",
 }
 _THEOREM_BLOCK_RE = re.compile(
-    r"\\begin\{(theorem|lemma|proposition|corollary|definition)\}"
+    r"\\begin\{(theorem|lemma|proposition|corollary|definition|hypothesis)\}"
     r"(?:\[([^\]]*)\])?"
     r"(?:[ \t]*\\label\{([^}]*)\})?[ \t]*\n(.*?)\n\\end\{\1\}",
     re.DOTALL,
@@ -62,9 +63,37 @@ _THEOREM_BLOCK_RE = re.compile(
 # reader treats ``\texttt{...}`` as raw inline LaTeX (dropped by the HTML
 # writer) and does not enable ``tex_math_single_backslash``, so ``\(...\)``
 # math degrades to bare parens. Applied ONLY inside theorem bodies.
-_THEOREM_TEXTTT_RE = re.compile(r"\\texttt\{([^{}]*)\}")
-_THEOREM_INLINE_MATH_RE = re.compile(r"\\\((.+?)\\\)", re.DOTALL)
-_THEOREM_DISPLAY_MATH_RE = re.compile(r"\\\[(.+?)\\\]", re.DOTALL)
+_THEOREM_INLINE = re.compile(
+    r"\\\((?P<inline>.+?)\\\)|\\\[(?P<display>.+?)\\\]"
+    r"|(?P<dollars>\$\$.+?\$\$|\$[^$\n]+\$)"
+    r"|\\texttt\{(?P<code>[^{}\n]+)\}|\\emph\{(?P<emphasis>[^{}\n]+)\}",
+    re.DOTALL,
+)
+_PRINT_HEADER = re.compile(
+    r"^`{3}\{=latex\}\n(?:"
+    r"\\section\*\{(?P<transmission>BEGINNING OF TRANSMISSION|END OF TRANSMISSION)\}"
+    r"\\label\{(?P<label>beginning-of-transmission|end-of-transmission)\}"
+    r"|\\subsubsection\*\{(?P<detail>Release metadata|How to verify)\}"
+    r"|\\phantomsection\n\\addcontentsline\{toc\}\{section\}"
+    r"\{(?P<section>Introduction|Methods|Results|Discussion|Appendix)\}\n\\section\*\{(?P=section)\}"
+    r")\n`{3}$",
+    re.MULTILINE,
+)
+_PRINT_SPACING = re.compile(
+    r"\A(?P<prefix>`{3}\{=html\}\n<!--template-web-source-[0-9a-f]{64}-0-start-->\n`{3}\n\n)?"
+    r"---\nheader-includes:\n  - \|\n    `{3}\{=latex\}\n    \\usepackage\{setspace\}\n    `{3}\n---\n"
+)
+
+
+def _web_print_header(match: re.Match[str]) -> str:
+    """Keep generated print headings visible without shifting section numbers."""
+    if title := match["transmission"]:
+        if match["label"] != title.lower().replace(" ", "-"):
+            return match[0]
+        return f"# {title} {{#{match['label']} .unnumbered .unlisted}}"
+    if detail := match["detail"]:
+        return f"### {detail} {{.unnumbered .unlisted}}"
+    return f"# {match['section']} {{.unnumbered}}"
 
 
 def html_safe_markdown(
@@ -121,7 +150,10 @@ def html_safe_markdown(
     # Rewrite raw-LaTeX theorem blocks into numbered Divs BEFORE the inline
     # raw-span pass strips them; the Div body then flows through citation /
     # ref handling like any other prose.
-    content = html_theorem_blocks(content)
+    # Only the complete, standalone TeX spacing header on the opening page
+    # is print-only. Retain every other metadata declaration for Pandoc.
+    content = _PRINT_SPACING.sub(r"\g<prefix>", content)
+    content = html_theorem_blocks(_PRINT_HEADER.sub(_web_print_header, content))
     if render_citations:
         content = render_pandoc_citations(content, preserve_crossrefs=preserve_crossrefs)
     return _RAW_LATEX_INLINE_RE.sub(_replace_raw_span, content)
@@ -148,9 +180,7 @@ def html_theorem_blocks(content: str) -> str:
     ``$$...$$`` so the HTML+MathJax path renders them. ``\\label{eq:...}``
     lines and ``\\ref{...}`` are left to the existing downstream passes.
 
-    Known limitation (web-only, cosmetic): other raw-LaTeX macros inside
-    theorem bodies (e.g. ``\\emph{...}``, custom preamble macros) still pass
-    through pandoc's raw-inline-LaTeX drop; the PDF surface is unaffected.
+    Custom preamble macros remain outside this conversion.
     """
     counter = {"n": 0}
 
@@ -189,19 +219,20 @@ def clean_theorem_body(body: str) -> str:
     ``\\label{...}`` / ``\\ref{...}`` are deliberately untouched — the
     existing raw-span and crossref passes own those.
     """
-    body = _THEOREM_TEXTTT_RE.sub(
-        lambda m: "`" + m.group(1).replace(r"\_", "_") + "`",
-        body,
-    )
-    body = _THEOREM_DISPLAY_MATH_RE.sub(
-        lambda m: f"$${m.group(1).strip()}$$",
-        body,
-    )
-    body = _THEOREM_INLINE_MATH_RE.sub(
-        lambda m: f"${m.group(1).strip()}$",
-        body,
-    )
-    return body
+
+    def replace(match: re.Match[str]) -> str:
+        # A code command inside a formula belongs to the TeX expression.
+        if match["inline"]:
+            return f"${match['inline'].strip()}$"
+        if match["display"]:
+            return f"$${match['display'].strip()}$$"
+        if match["code"]:
+            return "`" + match["code"].replace(r"\_", "_") + "`"
+        if match["emphasis"]:
+            return f"*{match['emphasis']}*"
+        return match[0]
+
+    return _THEOREM_INLINE.sub(replace, body)
 
 
 def render_pandoc_citations(content: str, *, preserve_crossrefs: bool = True) -> str:

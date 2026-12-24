@@ -282,6 +282,8 @@ class DevTools:
                 }
                 url = paused["request"]["url"]
                 if url in self.cdn_responses:
+                    if paused["request"]["method"] != "GET":
+                        raise ValueError("offline CDN only admits exact resource requests")
                     content = self.cdn_responses[url]
                     mime = (
                         "font/woff2"
@@ -313,6 +315,115 @@ class DevTools:
                 raise ValueError("DevTools event budget exceeded")
 
 
+def _source_module(path: Path, source: bytes) -> dict[str, Any]:
+    """Run the exact SDK bytes in a fresh namespace for every viewport.
+
+    An importer can read or create a sibling pyc, even across observations
+    within the same process. Direct compilation also lets the child audit
+    bind the executed code to the source without relying on that cache.
+    """
+    namespace: dict[str, Any] = {"__name__": path.stem, "__file__": str(path)}
+    code = compile(source, str(path), "exec", dont_inherit=True)
+    exec(code, namespace)  # nosec B102 - exact admitted source-owned bytes
+    if path.read_bytes() != source:
+        raise ValueError("native browser SDK bytes changed during source loading")
+    return namespace
+
+
+def _offline_file(parent: int, name: str) -> bytes:
+    """Read a single fixed name through a held directory, never a URL path."""
+    with os.fdopen(os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=parent), "rb") as stream:
+        before = os.fstat(stream.fileno())
+        if not stat.S_ISREG(before.st_mode) or before.st_size > 8 * 1024 * 1024:
+            raise ValueError("offline CDN file is not a bounded regular response")
+        body = stream.read(before.st_size + 1)
+        after = os.fstat(stream.fileno())
+        named = os.stat(name, dir_fd=parent, follow_symlinks=False)
+        if (
+            len(body) != before.st_size
+            or not os.path.samestat(before, named)
+            or before.st_ctime_ns != after.st_ctime_ns
+            or before.st_mtime_ns != after.st_mtime_ns
+        ):
+            raise ValueError("offline CDN bytes changed while being consumed")
+        return body
+
+
+def _offline_responses(
+    directory: Path, cdn_map: Path, cdn_root: Path, admitted: dict[str, str], *, deadline: float
+) -> dict[str, bytes]:
+    """Load only the original parent's exact map and complete physical response set."""
+    if (
+        cdn_map != directory / "cdn-map.json"
+        or str(cdn_root) != admitted["root"]
+        or cdn_root.parts[-4:] != ("output", "readiness", "native-dependencies", "native-cdn")
+        or not directory.is_relative_to(cdn_root.parents[1])
+        or cdn_map != cdn_map.resolve(strict=True)
+        or cdn_root != cdn_root.resolve(strict=True)
+    ):
+        raise ValueError("offline CDN map or shared response directory escaped its admitted root")
+    flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+    parent = os.open(directory, flags)
+    try:
+        encoded = _offline_file(parent, cdn_map.name)
+    finally:
+        os.close(parent)
+    if hashlib.sha256(encoded).hexdigest() != admitted["map_sha256"]:
+        raise ValueError("offline CDN URL mapping changed after admission")
+    mapping = json.loads(encoded)
+    if (
+        not isinstance(mapping, dict)
+        or not 0 < len(mapping) <= 3000
+        or json.dumps(mapping, sort_keys=True).encode() != encoded
+    ):
+        raise ValueError("offline CDN response closure is not a bounded canonical mapping")
+    prefixes = (
+        "https://cdn.jsdelivr.net/npm/mathjax@4.0.0/",
+        "https://cdn.jsdelivr.net/npm/@mathjax/mathjax-newcm-font@4.0.0/",
+    )
+    responses: dict[str, bytes] = {}
+    total = 0
+    shared = os.open(cdn_root, flags)
+    try:
+        before = os.fstat(shared)
+        with os.scandir(shared) as entries:
+            expected = {f"{i:04d}" for i in range(len(mapping))}
+            for entry in entries:
+                if entry.name not in expected or not entry.is_file(follow_symlinks=False):
+                    raise ValueError("offline CDN directory contains an unexpected response")
+                expected.remove(entry.name)
+            if expected:
+                raise ValueError("offline CDN directory omitted a response")
+        for ordinal, (url, binding) in enumerate(mapping.items()):
+            if time.monotonic() >= deadline:
+                raise TimeoutError("offline CDN admission exhausted the original browser deadline")
+            name = f"{ordinal:04d}"
+            member = next((url[len(prefix) :] for prefix in prefixes if url.startswith(prefix)), None)
+            if (
+                not member
+                or any(part in {"", ".", ".."} for part in member.split("/"))
+                or any(char in member for char in "?#%\\\0")
+                or not isinstance(binding, dict)
+                or set(binding) != {"path", "sha256"}
+                or binding["path"] != f"output/readiness/native-dependencies/native-cdn/{name}"
+            ):
+                raise ValueError("offline CDN mapping escapes its exact URL or response slot")
+            content = _offline_file(shared, name)
+            total += len(content)
+            if total > 96 * 1024 * 1024 or hashlib.sha256(content).hexdigest() != binding["sha256"]:
+                raise ValueError("offline CDN response bytes differ from the admitted mapping")
+            responses[url] = content
+        if (
+            cdn_root != cdn_root.resolve(strict=True)
+            or not os.path.samestat(before, cdn_root.lstat())
+            or os.fstat(shared).st_ctime_ns != before.st_ctime_ns
+        ):
+            raise ValueError("offline CDN response directory changed during admission")
+    finally:
+        os.close(shared)
+    return responses
+
+
 def observe(
     chrome: Path,
     source: Path,
@@ -324,34 +435,34 @@ def observe(
     observer_script: Path,
     asset_root: Path,
     cdn_map: Path | None = None,
+    cdn_root: Path | None = None,
     platform_font_observer: Path | None = None,
 ) -> dict[str, Any]:
     """Observe source bytes through a fresh actual browser, including full pixels."""
-    if profile.exists() or source.is_symlink() or output.exists():
+    if profile.exists() or profile.is_symlink() or source.is_symlink() or output.exists():
         raise ValueError("browser driver requires fresh confined artifacts")
+    admitted = _HTML_CHILD_PLAN.get("offline_cdn") if _HTML_CHILD_PLAN is not None else None
+    responses: dict[str, bytes] = {}
+    if cdn_map is not None or cdn_root is not None or admitted is not None:
+        if cdn_map is None or cdn_root is None or not isinstance(admitted, dict):
+            raise ValueError("browser driver needs the actual parent's complete offline CDN admission")
+        responses = _offline_responses(Path(__file__).parent, cdn_map, cdn_root, admitted, deadline=deadline)
     runtime_path = Path(__file__).with_name("native_format_browser_runtime.py")
     runtime_source = runtime_path.read_bytes()
-    namespace: dict[str, Any] = {"__name__": "native_browser_runtime"}
-    exec(compile(runtime_source, str(runtime_path), "exec"), namespace)  # nosec B102 - exact admitted source-owned bytes
+    namespace = _source_module(runtime_path, runtime_source)
     observe_runtime = namespace["observe_runtime"]
     collect_fonts = None
     font_source = b""
     if platform_font_observer is not None:
-        if platform_font_observer.parent != Path(__file__).parent or platform_font_observer.is_symlink():
+        if (
+            platform_font_observer != Path(__file__).with_name("native_format_html_platform_font_dom.py")
+            or platform_font_observer.is_symlink()
+        ):
             raise ValueError("native platform font observer must be the exact copied SDK sibling")
         font_source = platform_font_observer.read_bytes()
         if len(font_source) > 1024 * 1024:
             raise ValueError("native platform font observer exceeds its finite SDK byte bound")
-        import importlib.util
-
-        spec = importlib.util.spec_from_file_location("native_platform_font_observer", platform_font_observer)
-        if spec is None or spec.loader is None or (spec.cached is not None and Path(spec.cached).exists()):
-            raise ValueError("native platform font observer requires exact fresh source without reused bytecode")
-        font_module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(font_module)
-        if platform_font_observer.read_bytes() != font_source:
-            raise ValueError("native platform font observer SDK bytes changed during standard source loading")
-        collect_fonts = font_module.collect_platform_font_usage
+        collect_fonts = _source_module(platform_font_observer, font_source)["collect_platform_font_usage"]
     runtime_before = observe_runtime(chrome, deadline=deadline)
     executable_sha256 = hashlib.sha256(chrome.read_bytes()).hexdigest()
     command = [
@@ -384,6 +495,10 @@ def observe(
         def log_message(self, format: str, *args: Any) -> None:
             return
 
+    profile.mkdir(mode=0o700)
+    created = profile.lstat()
+    if not stat.S_ISDIR(created.st_mode):
+        raise ValueError("browser profile is not a fresh physical directory")
     server = ThreadingHTTPServer(("127.0.0.1", 0), Assets)
     server.daemon_threads = True
     serving = threading.Thread(target=server.serve_forever, daemon=True)
@@ -402,18 +517,7 @@ def observe(
             port, route = _browser_endpoint(endpoint, browser, deadline, stderr_fd=err.fileno())
             client = DevTools(port, route, deadline)
             client.allowed_origin = origin
-            if cdn_map is not None:
-                mapping = json.loads(cdn_map.read_bytes())
-                if not isinstance(mapping, dict) or len(mapping) > 3000:
-                    raise ValueError("CDN response closure is unbounded")
-                for url, binding in mapping.items():
-                    candidate = (asset_root / binding["path"]).resolve()
-                    if candidate not in admitted_files or not url.startswith("https://cdn.jsdelivr.net/npm/"):
-                        raise ValueError("CDN mapping escapes admitted response bytes")
-                    content = candidate.read_bytes()
-                    if hashlib.sha256(content).hexdigest() != binding["sha256"]:
-                        raise ValueError("CDN response bytes changed after admission")
-                    client.cdn_responses[url] = content
+            client.cdn_responses = responses
             browser_version = client.call("Browser.getVersion")
             target = client.call("Target.createTarget", {"url": "about:blank"})["targetId"]
             session = client.call("Target.attachToTarget", {"targetId": target, "flatten": True})["sessionId"]
@@ -439,6 +543,9 @@ def observe(
                 },
                 session=session,
             )
+            # Full-page captures paint without scrollbar gutters. Reserve the
+            # same content width during layout, including on long Linux pages.
+            client.call("Emulation.setScrollbarsHidden", {"hidden": True}, session=session)
             script = observer_script.read_text()
             client.call(
                 "Page.addScriptToEvaluateOnNewDocument",
@@ -469,6 +576,13 @@ def observe(
                     time.sleep(0.02)
             if collect_fonts is not None:
                 collect_fonts(client, session, dom, deadline=deadline)
+
+            def paint_images(connection: DevTools, pid: int) -> dict[str, Any]:
+                processes = connection.call("SystemInfo.getProcessInfo")["processInfo"]
+                return dict(namespace["observe_paint_images"](pid, processes, runtime_before, deadline))
+
+            images = {"before": paint_images(client, browser.pid)}
+            layout_before = client.call("Page.getLayoutMetrics", session=session)
             total_height = max(900, int(dom["height"]))
             if total_height > 250000:
                 raise ValueError("full-page screenshot exceeds finite height budget")
@@ -523,11 +637,15 @@ def observe(
                 pixels = out_buf.getvalue()
             if len(pixels) > 64 * 1024 * 1024:
                 raise ValueError("native screenshot byte budget exceeded")
+            layout_after = client.call("Page.getLayoutMetrics", session=session)
+            images["after"] = paint_images(client, browser.pid)
+            dom["paint_runtime"] = namespace["checked_paint_images"](images, runtime_before, executable_sha256)
+            layout = {"before": layout_before, "after": layout_after}
+            namespace["validate_capture_layout"](layout, width, total_height)
             output.with_suffix(".png").write_bytes(pixels)
             runtime_after = observe_runtime(chrome, deadline=deadline)
             if runtime_after != runtime_before:
                 raise ValueError("browser complete application runtime changed during execution")
-            events = client.events.copy()
             client.call("Browser.close")
             closed = True
             exit_code = browser.wait(timeout=max(0.001, deadline - time.monotonic()))
@@ -535,6 +653,8 @@ def observe(
                 raise ValueError("native browser did not preserve original exit0 and executable custody")
             if platform_font_observer is not None and platform_font_observer.read_bytes() != font_source:
                 raise ValueError("native platform font observer SDK bytes changed during browser execution")
+            if not os.path.samestat(created, profile.lstat()):
+                raise ValueError("native browser profile changed before close")
             return {
                 "dom": dom,
                 **(
@@ -542,7 +662,10 @@ def observe(
                     if platform_font_observer is not None
                     else {}
                 ),
-                "events": events,
+                "events": client.events.copy(),
+                "profile_identity": [created.st_dev, created.st_ino],
+                "capture_layout": layout,
+                "paint_images": images,
                 "browser_command": command,
                 "runtime_observer_sha256": hashlib.sha256(runtime_source).hexdigest(),
                 "runtime_observation_before": runtime_before,
@@ -597,6 +720,7 @@ def main() -> int:
     parser.add_argument("--observer-script", type=Path, required=True)
     parser.add_argument("--asset-root", type=Path, required=True)
     parser.add_argument("--cdn-map", type=Path)
+    parser.add_argument("--cdn-root", type=Path)
     parser.add_argument("--platform-font-observer", type=Path)
     args = parser.parse_args()
     if _HTML_CHILD_PLAN is None or _HTML_CHILD_START is None:
@@ -616,6 +740,7 @@ def main() -> int:
         observer_script=args.observer_script,
         asset_root=args.asset_root,
         cdn_map=args.cdn_map,
+        cdn_root=args.cdn_root,
         platform_font_observer=args.platform_font_observer,
     )
     observation["python_source_request_sha256"] = _HTML_CHILD_START["plan_sha256"]

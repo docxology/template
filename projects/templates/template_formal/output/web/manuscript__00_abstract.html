@@ -384,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -437,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -464,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -535,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -570,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -612,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -627,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -647,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -657,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -679,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -758,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -781,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -825,81 +844,12 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="1" id="sec:abstract"><span
-class="header-section-number">1</span> Abstract</h1>
-<p>This paper presents a strongly-typed, decentralized multiagent
-simulation — an ant-robot colony — as the computational exemplar of the
-<a href="https://github.com/docxology/template">Research Project
-Template</a>. Each colony member is an <code>Agent</code> that owns
-exactly one real, on-disk SQLite database and one in-process,
-fault-injectable protocol endpoint; no agent ever touches another
-agent’s storage or network state. The implementation lives under
-<code>projects/templates/template_formal/src/template_formal/</code>;
-the demo pipeline is orchestrated by
-<code>scripts/02_run_analysis.py</code>.</p>
-<p>The paper’s central claim is methodological, not a typing-features
-showcase: static typing’s honest value in Python is edit-time/CI-time
-error prevention on structurally representable invariants, and nothing
-more. Nominal identifiers (<code>AgentId</code>, <code>MessageId</code>,
-<code>TxnId</code> as distinct <code>NewType</code> wrappers), a
-tagged-union <code>Result[T, E]</code> ADT with
-<code>match</code>-exhaustiveness, and a session-typed protocol state
-machine (<code>IdleSession</code> → <code>HandshakingSession</code> →
-<code>EstablishedSession</code> → <code>ClosedSession</code>) each make
-an illegal program a <strong>type error</strong>, verified by a real
-<code>mypy --strict</code> subprocess run against six known-bad
-negative-control fixtures plus three known-good positive-control
-fixtures (<code>tests/mypy_fixtures/</code>). Where the type system
-cannot help — reusing a consumed transaction handle, reusing a consumed
-protocol-phase instance, or receiving malformed bytes off an untyped
-network boundary — the implementation runtime-guards instead, and the
-manuscript says so explicitly rather than eliding the distinction.</p>
-<p>We also frame, without over-claiming, two additional lenses: the
-per-agent storage schema as a functor <span
-class="math inline">\(\mathrm{Schema} \to \mathbf{Set}\)</span> in the
-sense of <span class="citation" data-cites="fong2018seven">Fong and
-Spivak (<a href="index.html#ref-fong2018seven"
-role="doc-biblioref">2018</a>)</span>, and each agent’s per-tick
-decision as an approximate minimizer of a closed-form
-expected-free-energy quantity in the spirit of <span class="citation"
-data-cites="friston2005theory">Friston (<a href="index.html#ref-friston2005theory"
-role="doc-biblioref">2005</a>)</span>, bridged to collective
-organization via the Memory Evolutive Systems framework of <span
-class="citation" data-cites="ehresmann2007memory">(<a
-href="index.html#ref-ehresmann2007memory" role="doc-biblioref">Ehresmann and
-Vanbremeersch 2007</a>)</span>. Both framings are declared as design
-lenses, not machine-checked mathematical results — the paper is explicit
-about which of its claims are proofs and which are analogies.</p>
-<p><strong>Contributions</strong> are architectural, epistemic, and
-empirical. Architecturally: a zero-mock test suite (<code>tests/</code>)
-covering ADT exhaustiveness, affine-handle reuse, session-type phase
-transitions, seeded fault injection over a real in-process bus, and a
-three-agent colony integration test exhibiting a real stigmergic
-positive-feedback mechanism (deliberately not overclaimed as “emergence”
-— see sec. <a href="manuscript__05_results_discussion.html#sec:results-discussion">6</a>). Epistemically: an
-explicit “What mypy –strict proves vs. what is a runtime discipline”
-section (sec. <a href="manuscript__02_type_architecture.html#sec:honesty-line">3.6</a>) that pins every
-strong claim to the ISC (Ideal-State Criterion) number of its paired
-negative-control test, so the claim-to-evidence mapping is auditable
-rather than asserted. Empirically: eleven pre-registered analyses
-grouped across three experiment families, falsifiable experiments
-(sec. <a href="manuscript__05_results_discussion.html#sec:results-discussion">6</a>) — a decay-rate sweep
-revealing a real, non-monotonic threshold effect (near-zero convergence
-below decay <span class="math inline">\(\approx 0.35\)</span>, a <span
-class="math inline">\(100\%\)</span> plateau at moderate decay, and a
-measurable decline at total evaporation); a random-choice null-model
-comparison showing the real mechanism’s Wilson-bounded convergence rate
-(<span class="math inline">\(93.3\%\)</span>) does not overlap a chance
-baseline’s (<span class="math inline">\(0.67\%\)</span>); and a
-heterogeneity-magnitude sweep showing convergence rate decreases
-strictly monotonically as agent preferences spread wider — each stated
-with its falsification criterion before its real, seeded result, using
-genuinely new stdlib-only infrastructure
-(<code>colony/nullmodel.py</code>, <code>colony/sweep.py</code>) rather
-than one-off scripts.</p>
-<p><strong>Keywords:</strong> strongly typed programming, session types,
-algebraic data types, category theory, Active Inference, multiagent
-systems, affine types, illegal state unrepresentable.</p>
+<h1 data-number="1" id="sec:abstract"><span class="header-section-number">1</span> Abstract</h1>
+<p>This paper presents a strongly-typed, decentralized multiagent simulation — an ant-robot colony — as the computational exemplar of the <a href="https://github.com/docxology/template">Research Project Template</a>. Each colony member is an <code>Agent</code> that owns exactly one real, on-disk SQLite database and one in-process, fault-injectable protocol endpoint; no agent ever touches another agent’s storage or network state. The implementation lives under <code>projects/templates/template_formal/src/template_formal/</code>; the demo pipeline is orchestrated by <code>scripts/02_run_analysis.py</code>.</p>
+<p>The paper’s central claim is methodological, not a typing-features showcase: static typing’s honest value in Python is edit-time/CI-time error prevention on structurally representable invariants, and nothing more. Nominal identifiers (<code>AgentId</code>, <code>MessageId</code>, <code>TxnId</code> as distinct <code>NewType</code> wrappers), a tagged-union <code>Result[T, E]</code> ADT with <code>match</code>-exhaustiveness, and a session-typed protocol state machine (<code>IdleSession</code> → <code>HandshakingSession</code> → <code>EstablishedSession</code> → <code>ClosedSession</code>) each make an illegal program a <strong>type error</strong>, verified by a real <code>mypy --strict</code> subprocess run against six known-bad negative-control fixtures plus three known-good positive-control fixtures (<code>tests/mypy_fixtures/</code>). Where the type system cannot help — reusing a consumed transaction handle, reusing a consumed protocol-phase instance, or receiving malformed bytes off an untyped network boundary — the implementation runtime-guards instead, and the manuscript says so explicitly rather than eliding the distinction.</p>
+<p>We also frame, without over-claiming, two additional lenses: the per-agent storage schema as a functor <span class="math inline">\(\mathrm{Schema} \to \mathbf{Set}\)</span> in the sense of <span class="citation" data-cites="fong2018seven">Fong and Spivak (<a href="index.html#ref-fong2018seven" role="doc-biblioref">2018</a>)</span>, and each agent’s per-tick decision as an approximate minimizer of a closed-form expected-free-energy quantity in the spirit of <span class="citation" data-cites="friston2005theory">Friston (<a href="index.html#ref-friston2005theory" role="doc-biblioref">2005</a>)</span>, bridged to collective organization via the Memory Evolutive Systems framework of <span class="citation" data-cites="ehresmann2007memory">(<a href="index.html#ref-ehresmann2007memory" role="doc-biblioref">Ehresmann and Vanbremeersch 2007</a>)</span>. Both framings are declared as design lenses, not machine-checked mathematical results — the paper is explicit about which of its claims are proofs and which are analogies.</p>
+<p><strong>Contributions</strong> are architectural, epistemic, and empirical. Architecturally: a zero-mock test suite (<code>tests/</code>) covering ADT exhaustiveness, affine-handle reuse, session-type phase transitions, seeded fault injection over a real in-process bus, and a three-agent colony integration test exhibiting a real stigmergic positive-feedback mechanism (deliberately not overclaimed as “emergence” — see sec. <a href="manuscript__05_results_discussion.html#sec:results-discussion">6</a>). Epistemically: an explicit “What mypy –strict proves vs. what is a runtime discipline” section (sec. <a href="manuscript__02_type_architecture.html#sec:honesty-line">3.6</a>) that pins every strong claim to the ISC (Ideal-State Criterion) number of its paired negative-control test, so the claim-to-evidence mapping is auditable rather than asserted. Empirically: eleven pre-registered analyses grouped across three experiment families, falsifiable experiments (sec. <a href="manuscript__05_results_discussion.html#sec:results-discussion">6</a>) — a decay-rate sweep revealing a real, non-monotonic threshold effect (near-zero convergence below decay <span class="math inline">\(\approx 0.35\)</span>, a <span class="math inline">\(100\%\)</span> plateau at moderate decay, and a measurable decline at total evaporation); a random-choice null-model comparison showing the real mechanism’s Wilson-bounded convergence rate (<span class="math inline">\(93.3\%\)</span>) does not overlap a chance baseline’s (<span class="math inline">\(0.67\%\)</span>); and a heterogeneity-magnitude sweep showing convergence rate decreases strictly monotonically as agent preferences spread wider — each stated with its falsification criterion before its real, seeded result, using genuinely new stdlib-only infrastructure (<code>colony/nullmodel.py</code>, <code>colony/sweep.py</code>) rather than one-off scripts.</p>
+<p><strong>Keywords:</strong> strongly typed programming, session types, algebraic data types, category theory, Active Inference, multiagent systems, affine types, illegal state unrepresentable.</p>
 </main>
 </body>
 </html>

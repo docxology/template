@@ -223,3 +223,189 @@ def test_historical_office_cli_keeps_current_api_profile_explicitly_unsupported(
             _reject_current_cli_api_profile(version)
     else:
         assert _reject_current_cli_api_profile(version) is None
+
+
+def test_pinned_native_production_reconstructs_the_standalone_source_table() -> None:
+    from infrastructure.reporting.native_mermaid_production_roles import _declared_diagrams
+
+    script = REPO / "projects/templates/template_pitch_deck/scripts/15_generate_diagrams.py"
+    source = script.read_bytes()
+    diagrams = _declared_diagrams(source)
+    assert list(diagrams) == ["two_layer_architecture.png", "pipeline_stages.png", "integrity_stack.png"]
+    for body in diagrams.values():
+        assert body.startswith(b"flowchart TB\n") and not body.endswith(b"\n")
+        assert body + b'\n"""' in source
+    for old, new in (
+        (b"pipeline_stages.png", b"../pipeline_stages.png"),
+        (b"pipeline_stages.png", b"integrity_stack.png"),
+        (b'.rstrip("\\n")', b".strip()"),
+        (b"PIPELINE_STAGES_MERMAID.rstrip", b"UNBOUND.rstrip"),
+        (b"DIAGRAMS: dict", b"OTHER: dict"),
+    ):
+        with pytest.raises(ValueError, match="standalone Mermaid"):
+            _declared_diagrams(source.replace(old, new))
+    assert _declared_diagrams(b"print('another source leaf')") == {}
+
+
+def test_consumer_argument_must_agree_with_the_source_caller() -> None:
+    from infrastructure.reporting.native_mermaid_production_output import production_consumer
+
+    for name in ("web", "pdf", "portable", "standalone"):
+        expected = "standalone" if name == "standalone" else "inline"
+        argv = ["node", "render.mjs", "request.json", _mermaid_v122.PRODUCTION_PNG + "=" + name]
+        assert production_consumer({"command": argv, "role": expected}) == name
+        wrong = "inline" if expected == "standalone" else "standalone"
+        for role, args in ((wrong, argv), (expected, argv[:-1]), (expected, [*argv, "other"])):
+            with pytest.raises(ValueError, match="consumer"):
+                production_consumer({"command": args, "role": role})
+
+
+def test_native_production_requires_the_complete_ordered_source_cohort(tmp_path: Path) -> None:
+    import time
+
+    from infrastructure.reporting.native_mermaid_production_roles import _declared_diagrams, replay_stage_productions
+    from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
+
+    scope = "templates/template_pitch_deck"
+    script = (REPO / "projects" / scope / "scripts/15_generate_diagrams.py").read_bytes()
+    project = tmp_path / "projects" / scope
+    figures = project / "output/figures"
+    figures.mkdir(parents=True)
+    diagrams = _declared_diagrams(script)
+    # Reuse real renderings solely as negative controls. No producer is invented.
+    commands = []
+    for name in diagrams:
+        (figures / name).write_bytes((REPO / "projects" / scope / "output/figures" / name).read_bytes())
+        commands.append(
+            {
+                "scope": scope,
+                "role": "standalone",
+                "command": ["node", "render.mjs", "request.json", _mermaid_v122.PRODUCTION_PNG + "=standalone"],
+                "output_label": str(figures / name),
+            }
+        )
+    for records in (commands[:-1], [*commands, commands[-1]], commands[::-1]):
+        with pytest.raises(ValueError, match="omitted or repeated|corresponding Source occurrence"):
+            replay_stage_productions(
+                records,
+                SnapshotReader(tmp_path),
+                scope=scope,
+                original_project=project,
+                hydration={},
+                analysis_script=script,
+                render_stage=False,
+                web_parsers=None,
+                web_projection=None,
+                deadline=time.monotonic() + 30,
+            )
+
+
+def test_native_production_refuses_output_without_ordered_live_reports() -> None:
+    from infrastructure.reporting.native_mermaid_production_output import _production_record
+
+    # Structural rejection only. A packet never authenticates a real tool.
+    for stdout in ("", "{}", "{}\n{}\n", "{}\n{}\n{}\n", "{}\n{}\n{}\n{}\n"):
+        with pytest.raises(ValueError, match="observation"):
+            _production_record({"stdout": stdout})
+
+
+def test_repeated_inline_source_retains_each_hydrated_occurrence() -> None:
+    import time
+
+    from infrastructure.rendering._pdf_mermaid import _MERMAID_BLOCK_RE
+    from infrastructure.reporting.native_mermaid_production_roles import _inline_outputs
+    from infrastructure.reporting.native_selected_manuscript_transforms import reconstruct_inline_mermaid_source
+    from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
+
+    scope = "templates/template_textbook"
+    project = REPO / "projects" / scope
+    text = (project / "manuscript/part_0/orientation.md").read_text()
+    fence = _MERMAID_BLOCK_RE.search(text)
+    assert fence is not None
+    source = (fence.group() + "\n\n") * 3
+    reader = SnapshotReader(REPO)
+    _, rows, _ = reconstruct_inline_mermaid_source(source.encode(), scope, reader, deadline=time.monotonic() + 10)
+    raw = hashlib.sha256(fence.group("source").encode()).hexdigest()
+    assert len(rows) == 3
+    # Join independently read original, unstripped Source bytes.
+    rows = [{**row, "raw_fence_body_sha256": raw} for row in rows]
+    figures = project / "output/figures"
+    for consumer in ("pdf", "portable"):
+        occurrences = _inline_outputs(rows, consumer, figures, reader, scope)
+        assert all(item.raw_sha256 == raw and item.consumer == consumer for item in occurrences)
+        assert len({item.output for item in occurrences}) == 3
+        assert len({item.normalized_sha256 for item in occurrences}) == 1
+    for changes in ({"ordinal": 4}, {"png": rows[0]["png"]}, {"raw_fence_body_sha256": ""}):
+        with pytest.raises(ValueError, match="exact hydrated"):
+            _inline_outputs([*rows[:-1], {**rows[-1], **changes}], "pdf", figures, reader, scope)
+
+
+def test_office_visibility_requires_positive_source_ink_and_both_bound_pixels() -> None:
+    import time
+    from io import BytesIO
+
+    from PIL import Image
+
+    from infrastructure.reporting.native_format_pdf_source_decode_bounds import SourceImageDecodeBudget
+    from infrastructure.reporting.native_mermaid_office_obligations import _visible_ink
+    from infrastructure.reporting.native_office_diagram_visibility import inspect_diagram_visible_pixels
+
+    root = REPO / "projects/templates/template_textbook/output/figures/mermaid_inline"
+    data = (root / "inline_mermaid_0001_cfd4b27bda2f.png").read_bytes()
+    digest = hashlib.sha256(data).hexdigest()
+    with Image.open(BytesIO(data)) as image:
+        crop = (0, 0, *image.size)
+    evidence = inspect_diagram_visible_pixels(
+        data, data, crop, budget=SourceImageDecodeBudget(2), deadline=time.monotonic() + 10
+    )
+    assert _visible_ink(evidence, digest, digest)
+    assert not _visible_ink(evidence, digest, "other-page")
+    assert not _visible_ink(evidence, "other-stencil", digest)
+    for changes in ({"source_ink_pixels": 0}, {"changed_source_pixels": 1}):
+        assert not _visible_ink({**evidence, **changes}, digest, digest)
+
+
+def test_office_source_reference_cannot_grant_its_own_enclosing_evidence() -> None:
+    from infrastructure.reporting.native_mermaid_office_obligations import office_mermaid_obligations
+    from infrastructure.reporting.native_mermaid_source_reference import REMAINING_ADMISSION, SCHEMA
+
+    reference = {"schema_version": SCHEMA, "remaining_admission": list(REMAINING_ADMISSION)}
+    source = {"mermaid": {"reference": reference}}
+    observer = {"office_complete_source": {"reference": {"source": source}}}
+    assert office_mermaid_obligations(observer) == REMAINING_ADMISSION
+    for changed in ([], list(REMAINING_ADMISSION[:-1]), list(reversed(REMAINING_ADMISSION))):
+        reference["remaining_admission"] = changed
+        with pytest.raises(ValueError, match="explicit residual roster"):
+            office_mermaid_obligations(observer)
+
+
+def test_mermaid_ink_uses_observed_glyph_baselines_and_every_clip_edge() -> None:
+    from infrastructure.reporting.native_mermaid_glyph_enclosures import _baseline, _contains
+
+    svg = {
+        "kind": "svg-character-positions",
+        "screen": [2, 0, 0, 3, 7, 1],
+        "includes_descendant_svg_text": False,
+        "characters": [{"ordinal": 0, "start": [12, 3], "rotation": 0}],
+    }
+    assert _baseline(svg, 0) == (31, 10)
+    for matrix in (None, [1, 0, 1, 1, 0, 0], [0, 0, 0, 1, 0, 0], [1, 0, 0, 1, float("nan"), 0]):
+        with pytest.raises(ValueError, match="Source"):
+            _baseline({**svg, "screen": matrix}, 0)
+    html = {
+        "kind": "html-original-text-ranges",
+        "text": "AB",
+        "screen": [1, 0, 0, 1, 0, 0],
+        "baseline": 22,
+        "characters": [
+            {"ordinal": 0, "character": "A", "boxes": [{"x": 10, "y": 12, "height": 12}]},
+            {"ordinal": 1, "character": "B", "boxes": [{"x": 25, "y": 26, "height": 12}]},
+        ],
+    }
+    assert _baseline(html, 1) == (25, 36)
+    with pytest.raises(ValueError, match="Source"):
+        _baseline({**html, "baseline": None}, 0)
+    root = {"x": 2, "y": 3, "width": 12, "height": 7}
+    assert _contains(root, [2, 3, 14, 10])
+    for bounds in ([1, 3, 14, 10], [2, 2, 14, 10], [2, 3, 15, 10], [2, 3, 14, 11]):
+        assert not _contains(root, [float(n) for n in bounds])

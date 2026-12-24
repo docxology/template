@@ -3,6 +3,7 @@
 import json
 import os
 import subprocess
+import sys
 from pathlib import Path
 
 import yaml
@@ -17,6 +18,15 @@ from infrastructure.core.testing.ci_infra import (
 )
 
 ROOT = Path(__file__).resolve().parents[3]
+
+
+def test_barcode_strip_changes_cover_the_pipeline_and_native_reader() -> None:
+    files = infrastructure_files(ROOT, ("infrastructure/transmission/transmission_barcode_strip.py",))
+    assert {
+        "tests/infra_tests/publishing/test_transmission_bookends.py",
+        "tests/infra_tests/steganography/test_barcodes.py",
+        "tests/infra_tests/reporting/test_native_execution_lineage.py",
+    } <= set(files)
 
 
 def test_deep_owner_files_are_complementary_without_removing_baseline_smoke() -> None:
@@ -39,6 +49,7 @@ def test_actual_deep_owner_cannot_be_moved_back_into_smoke_or_omitted() -> None:
         "tests/infra_tests/project/test_public_reference.py",
         "tests/infra_tests/project/test_root_wheel_typing.py",
         "tests/infra_tests/project/test_scientific_reference_replay.py",
+        "tests/infra_tests/reporting/test_native_whole_pdf_crossref.py",
         "tests/infra_tests/publishing/test_standalone_install_projection.py",
         "tests/infra_tests/reporting/test_native_browser_oracles.py",
         "tests/infra_tests/reporting/test_native_browser_scientific_structure.py",
@@ -52,15 +63,16 @@ def test_actual_deep_owner_cannot_be_moved_back_into_smoke_or_omitted() -> None:
     ):
         changed = (module,)
         assert module not in infrastructure_files(ROOT)
+        shards = infrastructure_shards(ROOT, changed)
         plan = {
             "changed_paths": changed,
-            "infra_shards": infrastructure_shards(ROOT, changed),
+            "infra_shards": shards,
             "contract_modules": list(changed),
         }
         validate_plan(ROOT, plan)
         assert not any(module in shard for shard in plan["infra_shards"])
         plan["contract_modules"] = []
-        plan["infra_shards"][0].append(changed[0])
+        shards[0].append(changed[0])
         with pytest.raises(ValueError, match="deep contract selection"):
             validate_plan(ROOT, plan)
 
@@ -69,29 +81,35 @@ _PAPER_NATIVE = (
     "tests/infra_tests/rendering/test_paper_frontmatter_native.py",
     "tests/infra_tests/reporting/test_paper_frontmatter_reconstruction_native.py",
 )
+_COMPILER_NATIVE = (
+    *_PAPER_NATIVE,
+    "tests/infra_tests/reporting/test_native_math_interpreter.py",
+    "tests/infra_tests/reporting/test_native_math_trace.py",
+)
 _PAPER_PURE = (
     "tests/infra_tests/rendering/test_paper_frontmatter.py",
     "tests/infra_tests/reporting/test_paper_frontmatter_reconstruction.py",
 )
+_COMPILER_PURE = (*_PAPER_PURE, "tests/infra_tests/reporting/test_native_math_ink.py")
 
 
 def test_paper_compilers_are_required_and_pure_cases_remain_in_smoke() -> None:
     from infrastructure.core.testing.ci_selection import _contract_matrix, infrastructure_selection
 
-    changed = (*_PAPER_PURE, *_PAPER_NATIVE)
+    changed = (*_COMPILER_PURE, *_COMPILER_NATIVE)
     plan = infrastructure_selection(ROOT, {"changed_paths": changed})
     validate_plan(ROOT, plan)
     smoke = {module for shard in plan["infra_shards"] for module in shard}
-    assert set(_PAPER_PURE) <= smoke
-    assert set(_PAPER_NATIVE).isdisjoint(smoke)
-    assert set(plan["contract_modules"]) == set(_PAPER_NATIVE)
+    assert set(_COMPILER_PURE) <= smoke
+    assert set(_COMPILER_NATIVE).isdisjoint(smoke)
+    assert set(plan["contract_modules"]) == set(_COMPILER_NATIVE)
     matrix = _contract_matrix(plan["infra_shards"], plan["contract_modules"])["include"]
-    assert {row["module"] for row in matrix} == set(_PAPER_NATIVE)
+    assert {row["module"] for row in matrix} == set(_COMPILER_NATIVE)
     for row in matrix:
         assert row["documents"] == "converter"
         assert row["tex"] is True and row["browser"] is False
-    # A plan that silently omits either compiler module cannot pass CI admission.
-    for missing in _PAPER_NATIVE:
+    # A plan that silently omits any compiler module cannot pass CI admission.
+    for missing in _COMPILER_NATIVE:
         incomplete = {**plan, "contract_modules": [m for m in plan["contract_modules"] if m != missing]}
         with pytest.raises(ValueError, match="deep contract selection"):
             validate_plan(ROOT, incomplete)
@@ -211,6 +229,110 @@ def test_native_union_gate_names_an_undeclared_cell(tmp_path: Path) -> None:
 
 READINESS_ACTION = ROOT / ".github/actions/setup-native-installed-readiness/action.yml"
 ACCEPTANCE_WORKFLOW = ROOT / ".github/workflows/platform-required-acceptance.yml"
+
+
+def test_root_diagnostics_reject_incomplete_or_duplicate_reports(tmp_path: Path) -> None:
+    from infrastructure.core.testing.root_regressions import passed_cases
+
+    report = tmp_path / "result.xml"
+    expected = frozenset({("template.test", "regression")})
+    case = '<testcase classname="template.test" name="regression">{}</testcase>'
+    report.write_text("<testsuite>" + case.format("") + "</testsuite>")
+    assert passed_cases(report, expected) == (("template.test", "regression"),)
+    for body in (
+        "",
+        case.format("") * 2,
+        case.format("<skipped/>"),
+        case.format("<error/>"),
+        case.format("<failure/>"),
+    ):
+        report.write_text("<testsuite>" + body + "</testsuite>")
+        with pytest.raises(ValueError):
+            passed_cases(report, expected)
+
+
+@pytest.mark.timeout(60)
+def test_root_regressions_reject_consistent_partial_selection(tmp_path: Path) -> None:
+    from infrastructure.core.testing.root_regressions import MODULES, expected_cases, passed_cases
+    from infrastructure.project.public_root_case_admission import load_policy
+    from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
+
+    module = "publishing/test_standalone_export.py"
+    policy, _, _, _ = load_policy(SnapshotReader(ROOT))
+    assert "project/test_root_portable.py" in MODULES
+    assert all(expected_cases(policy, name) for name in MODULES)
+    expected = expected_cases(policy, module)
+    classname = "tests.infra_tests.publishing.test_standalone_export"
+    kept = "test_actual_stale_adjacent_exporter_cache_cannot_execute_in_canonical_child"
+    omitted = "test_actual_selected_prefix_exporter_cache_is_refused_before_payload"
+    assert {(classname, kept), (classname, omitted)} <= expected
+    for attempt in (1, 2):
+        report = tmp_path / f"result-{attempt}.xml"
+        report.write_text(f'<testsuite><testcase classname="{classname}" name="{kept}"/></testsuite>')
+        with pytest.raises(ValueError, match=omitted):
+            passed_cases(report, expected)
+
+    # Exercise an actual collection filter without running the heavy export bodies.
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-B",
+            "-m",
+            "pytest",
+            "-p",
+            "infrastructure.core.testing.root_regressions",
+            "-p",
+            "no:cacheprovider",
+            "-o",
+            "addopts=",
+            "--collect-only",
+            "-k",
+            kept,
+            f"tests/infra_tests/{module}",
+        ],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        timeout=40,
+        check=False,
+    )
+    assert result.returncode == pytest.ExitCode.USAGE_ERROR, result.stdout + result.stderr
+    assert "Root regression modules forbid deselection" in result.stderr
+
+
+def test_root_regressions_cannot_upload_as_an_original() -> None:
+    jobs = yaml.safe_load(ACCEPTANCE_WORKFLOW.read_bytes())["jobs"]
+    root = jobs["root-original"]["steps"]
+    for step in root:
+        if step.get("id") in ("root_artifact", "root_observation"):
+            assert "inputs.diagnostic != 'root-regressions'" in step["if"]
+    regression = next(step for step in root if "testing.root_regressions" in step.get("run", ""))
+    assert regression["if"] == "inputs.diagnostic == 'root-regressions'"
+    assert not regression.get("continue-on-error")
+    assert "inputs.diagnostic == ''" in jobs["complete"]["if"]
+    assert "native-original-cell" not in jobs["root-readback"]["needs"]
+    outcome = next(step for step in root if "reporting.root_job_outcome" in step.get("run", ""))
+    assert outcome["if"] == "always() && inputs.diagnostic != 'root-regressions'"
+    assert not outcome.get("continue-on-error")
+    assert outcome["env"]["ORIGINAL_EXIT"] == "${{ steps.root_observation.outputs.exit_code }}"
+    assert outcome["env"]["ARTIFACT_OUTCOME"] == "${{ steps.root_artifact.outcome }}"
+    assert root.index(outcome) > next(i for i, step in enumerate(root) if step.get("id") == "root_artifact")
+    for job in ("root-readback", "complete"):
+        gate = next(step for step in jobs[job]["steps"] if "ROOT_JOB_RESULT" in step.get("env", {}))
+        assert gate["env"]["ROOT_JOB_RESULT"] == "${{ needs.root-original.result }}"
+        assert not gate.get("continue-on-error")
+        assert "$ROOT_JOB_RESULT" in gate["run"]
+    assert jobs["browser-diagnostic"]["if"] == "inputs.profile == 'full' && inputs.diagnostic == 'browser'"
+    assert jobs["office-diagnostic"]["if"] == "inputs.profile == 'full' && inputs.diagnostic == 'office'"
+    for name in ("native-plan", "native-linux-documents"):
+        assert "inputs.diagnostic != 'browser'" in jobs[name]["if"]
+        assert "inputs.diagnostic != 'office'" in jobs[name]["if"]
+    assert jobs["native-linux-documents"]["if"] == (
+        "inputs.profile == 'sdk-v1' || (inputs.diagnostic != 'browser' && inputs.diagnostic != 'office' && "
+        "(inputs.diagnostic != '' || vars.NATIVE_SHARDING_CELLS == 'true'))"
+    )
+    assert "browser-diagnostic" not in jobs["complete"]["needs"]
+    assert "office-diagnostic" not in jobs["complete"]["needs"]
 
 
 def test_readiness_action_creates_its_interpreter_before_deriving_cache_scopes() -> None:

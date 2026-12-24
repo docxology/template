@@ -6,8 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
   <meta name="description" content="Readability, structural, and citation-density gating for research manuscripts" />
-  <title>Editorial Quality at Scale: A Reproducible Prose-Review
-Pipeline</title>
+  <title>Editorial Quality at Scale: A Reproducible Prose-Review Pipeline</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -385,8 +384,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -438,7 +436,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -465,7 +464,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -536,7 +535,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -571,12 +570,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -613,6 +618,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -628,7 +639,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -648,7 +663,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -658,7 +673,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -680,8 +699,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -759,8 +778,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -782,7 +800,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -826,50 +844,21 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="5" id="sec:conclusion"><span
-class="header-section-number">5</span> Conclusion</h1>
-<p><code>template_prose_project</code> packages a complete,
-configurable, reproducible editorial-review workflow into the Research
-Project Template’s two-layer architecture. By keeping prose analysis,
-structural validation, and bibliography cross-checking in two orthogonal
-infrastructure modules — <code>infrastructure/prose/</code> and
-<code>infrastructure/reference/</code> — the project demonstrates that
-<em>editorial discipline</em> is expressible as a configurable,
-deterministic pipeline.</p>
+<h1 data-number="5" id="sec:conclusion"><span class="header-section-number">5</span> Conclusion</h1>
+<p><code>template_prose_project</code> packages a complete, configurable, reproducible editorial-review workflow into the Research Project Template’s two-layer architecture. By keeping prose analysis, structural validation, and bibliography cross-checking in two orthogonal infrastructure modules — <code>infrastructure/prose/</code> and <code>infrastructure/reference/</code> — the project demonstrates that <em>editorial discipline</em> is expressible as a configurable, deterministic pipeline.</p>
 <p>This exemplar follows a single house style:</p>
 <ul>
-<li><code>manuscript/config.yaml</code> is the only place run policy
-lives.</li>
-<li><code>src/</code> is deliberately <code>infrastructure</code>-free:
-the report Protocols and the
-<code>parse_bib_keys</code>/<code>render_outline</code> helpers in
-<code>src/pipeline/prose_facade.py</code> are the decoupling seam.</li>
-<li>Scripts in <code>scripts/</code> do only filesystem I/O, CLI
-argument handling, and the <code>infrastructure/</code> calls
-(e.g. <code>infrastructure.prose.analyze_manuscript</code>) on
-<code>src/</code>’s behalf.</li>
-<li>Every artefact in <code>output/</code> is regeneratable;
-<code>manuscript/references.bib</code> is curated and validated
-read-only by this project.</li>
+<li><code>manuscript/config.yaml</code> is the only place run policy lives.</li>
+<li><code>src/</code> is deliberately <code>infrastructure</code>-free: the report Protocols and the <code>parse_bib_keys</code>/<code>render_outline</code> helpers in <code>src/pipeline/prose_facade.py</code> are the decoupling seam.</li>
+<li>Scripts in <code>scripts/</code> do only filesystem I/O, CLI argument handling, and the <code>infrastructure/</code> calls (e.g. <code>infrastructure.prose.analyze_manuscript</code>) on <code>src/</code>’s behalf.</li>
+<li>Every artefact in <code>output/</code> is regeneratable; <code>manuscript/references.bib</code> is curated and validated read-only by this project.</li>
 </ul>
-<p>The contribution of this exemplar is architectural: a <em>generic,
-reusable</em> prose-quality module that any project in the template can
-opt into, and a <em>minimal, configurable</em> exemplar wiring it to the
-bibliography and the manuscript pipeline.</p>
+<p>The contribution of this exemplar is architectural: a <em>generic, reusable</em> prose-quality module that any project in the template can opt into, and a <em>minimal, configurable</em> exemplar wiring it to the bibliography and the manuscript pipeline.</p>
 <p>Three concrete extensions follow naturally:</p>
 <ol type="1">
-<li><strong>Style-guide enforcement</strong> — extend
-<code>analyze_quality</code> with project-specific style rules
-(e.g. forbidden phrases, required terminology) read from
-<code>config.yaml</code>.</li>
-<li><strong>Diff-aware review</strong> — restrict the report to files
-modified since a given git ref so editorial review can run on every
-PR.</li>
-<li><strong>LLM-assisted rewriting</strong> — pipe long sentences and
-passive candidates into <code>infrastructure.llm</code> for suggested
-rewrites, using the same <code>seed=42, temperature=0.0</code>
-reproducibility contract as optional LLM stages in the template
-pipeline.</li>
+<li><strong>Style-guide enforcement</strong> — extend <code>analyze_quality</code> with project-specific style rules (e.g. forbidden phrases, required terminology) read from <code>config.yaml</code>.</li>
+<li><strong>Diff-aware review</strong> — restrict the report to files modified since a given git ref so editorial review can run on every PR.</li>
+<li><strong>LLM-assisted rewriting</strong> — pipe long sentences and passive candidates into <code>infrastructure.llm</code> for suggested rewrites, using the same <code>seed=42, temperature=0.0</code> reproducibility contract as optional LLM stages in the template pipeline.</li>
 </ol>
 </main>
 </body>

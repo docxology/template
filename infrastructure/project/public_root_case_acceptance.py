@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
+import os
+import re
 import sys
 import uuid
 from pathlib import Path
@@ -12,14 +16,15 @@ from infrastructure.project.public_acceptance_evidence import evidence_directory
 from infrastructure.project.public_acceptance_scope import RuntimeScope
 from infrastructure.project.public_capabilities import CANONICAL_CI_PYTHON_VERSIONS
 from infrastructure.project.public_root_case_admission import load_policy
-from infrastructure.project.public_root_case_contract import _root_identity
-from infrastructure.project.public_root_case_units import declared_units, optional_external_records
+from infrastructure.project.public_root_case_contract import ROOT_MAX_BUDGET_SECONDS, _artifact, _root_identity
+from infrastructure.project.public_root_case_units import ROOT_SHARED_OWNER, declared_units, optional_external_records
 from infrastructure.project.public_root_runtime_producer import produce_runtime_cohort, read_selected_runtime
 from infrastructure.project.public_scope import PUBLIC_PROJECT_NAMES
 from infrastructure.reporting.readiness_receipts import SCHEMA_VERSION
 from infrastructure.reporting.release_readiness_profile import Requirement, required_profile
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
-from infrastructure.reporting.release_readiness_validators import validate_acceptance
+from infrastructure.reporting.release_readiness_root_cases import _check_root_case_data
+from infrastructure.reporting.release_readiness_validators import _checked_gate_details
 
 
 def _details(
@@ -74,6 +79,69 @@ def _entry(
         raise RuntimeError("original Root evidence write refused after run admission") from error
 
 
+_READBACK_ERRORS = (KeyboardInterrupt, OSError, ValueError, TypeError, KeyError, RuntimeError)
+
+
+def _verification_code(error: BaseException) -> int:
+    return 130 if isinstance(error, KeyboardInterrupt) else 124 if isinstance(error, TimeoutError) else 1
+
+
+def _failure(details: dict[str, Any], code: int) -> dict[str, Any]:
+    diagnostic = {
+        130: "original Root case readback interrupted",
+        124: "original Root case readback deadline exhausted",
+        1: "original Root case or coverage readback refused",
+    }[code]
+    return {**details, "execution_exit_code": code, "diagnostic": diagnostic}
+
+
+def _observation_digest(actual: dict[str, Any]) -> bytes:
+    """Bind all returned DATA, including the selected child's physical file observations."""
+    if re.fullmatch(r"[0-9a-f]{64}", actual["selected_snapshot_sha256"]) is None:
+        raise ValueError("Root selected reader did not bind its physical evidence")
+    return hashlib.sha256(json.dumps(actual, sort_keys=True, allow_nan=False).encode()).digest()
+
+
+class _SelectedOriginal:
+    """One producer-local interval, opened and closed by independent selected interpreters."""
+
+    def __init__(
+        self,
+        reader: SnapshotReader,
+        binding: dict[str, str],
+        probe: dict[str, Any],
+        *,
+        portable_artifact: dict[str, str],
+    ) -> None:
+        self.binding = dict(binding)
+        # The selected interpreter reads the bundle, not these separately
+        # produced files. Hold both across the two independent child reads.
+        self._probe = _artifact(reader, probe["binding"])
+        self._portable = _artifact(reader, portable_artifact)
+        if self._portable.path != _artifact(reader, self.binding).path.with_name("portable-observation.json"):
+            raise ValueError("Root portable observation is outside its selected cohort")
+        self.actual = read_selected_runtime(reader, self.binding)
+        self._digest = _observation_digest(self.actual)
+        self.passing: dict[str, dict[str, Any]] = {}
+
+    def close(self, root: Path, gates: dict[str, Any]) -> None:
+        # Pin each written gate across the final child. The child independently
+        # reopens the entire cohort, including files never read by this parent.
+        closing = SnapshotReader(root)
+        for key, details in self.passing.items():
+            gate = gates[key]
+            payload = _artifact(closing, {"path": gate["artifact"], "sha256": gate["artifact_sha256"]}).json_object()
+            if payload["gate"] != key or payload["status"] != "pass" or payload["details"] != details:
+                raise ValueError("Root projected gate changed before original readback")
+            if _artifact(closing, details["runtime_artifact"]) != self._probe:
+                raise ValueError("Root selected runtime probe changed across its gate writes")
+            if _artifact(closing, details["portable_root_artifact"]) != self._portable:
+                raise ValueError("Root portable observation changed across its gate writes")
+        fresh = read_selected_runtime(closing, self.binding)
+        if self._digest != _observation_digest(fresh) or self._digest != _observation_digest(self.actual):
+            raise ValueError("Root original evidence changed across its gate writes")
+
+
 def _verified_gate(
     root: Path,
     directory: Path,
@@ -82,33 +150,85 @@ def _verified_gate(
     command: list[str],
     details: dict[str, Any],
     identity: tuple[int, int],
-) -> tuple[dict[str, Any], str, int]:
+    original: _SelectedOriginal,
+) -> tuple[dict[str, Any], int]:
     from infrastructure.project.public_acceptance_evidence import gate_payload
 
     try:
         reader = SnapshotReader(root)
-        validate_acceptance(requirement, gate_payload(requirement, fingerprint, "pass", details), reader)
+        payload = gate_payload(requirement, fingerprint, "pass", details)
+        checked = _checked_gate_details(requirement, payload, reader)
+        if checked.get("root_case_bundle_artifact") != original.binding:
+            raise ValueError("Root gate does not belong to the selected original")
+        _check_root_case_data(requirement, checked, reader, original.actual)
         if not reader.unchanged():
             raise ValueError("Root acceptance consumed source changed")
-        status, code = "pass", 0
-    except KeyboardInterrupt:
-        status, code = "fail", 130
-        details = {**details, "execution_exit_code": code, "diagnostic": "original Root case readback interrupted"}
-    except TimeoutError:
-        status, code = "fail", 124
-        details = {
-            **details,
-            "execution_exit_code": code,
-            "diagnostic": "original Root case readback deadline exhausted",
-        }
-    except (OSError, ValueError, TypeError, KeyError, RuntimeError):
-        status, code = "fail", 1
-        details = {
-            **details,
-            "execution_exit_code": code,
-            "diagnostic": "original Root case or coverage readback refused",
-        }
-    return _entry(root, directory, requirement, fingerprint, status, command, details, identity=identity), status, code
+    except _READBACK_ERRORS as error:
+        code = _verification_code(error)
+        entry = _entry(
+            root, directory, requirement, fingerprint, "fail", command, _failure(details, code), identity=identity
+        )
+        return entry, code
+    entry = _entry(root, directory, requirement, fingerprint, "pass", command, details, identity=identity)
+    original.passing[requirement.id] = details
+    return entry, 0
+
+
+def _close_originals(
+    root: Path,
+    originals: dict[str, _SelectedOriginal],
+    gates: dict[str, Any],
+    lookup: dict[str, Requirement],
+    fingerprint: str,
+    identity: tuple[int, int],
+    child_codes: list[int],
+) -> bool:
+    """No provisional passing gate may survive a refused or interrupted close."""
+    complete = True
+    for original in originals.values():
+        code = 130 if 130 in child_codes else 124 if 124 in child_codes else 0
+        if not code:
+            try:
+                original.close(root, gates)
+            except _READBACK_ERRORS as error:
+                code = _verification_code(error)
+        if code:
+            complete = False
+            child_codes.append(code)
+            for key, details in original.passing.items():
+                gate = gates[key]
+                gates[key] = _entry(
+                    root,
+                    (root / gate["artifact"]).parent,
+                    lookup[key],
+                    fingerprint,
+                    "fail",
+                    gate["command"],
+                    _failure(details, code),
+                    identity=identity,
+                )
+    return complete
+
+
+def _owns_shared_gates(
+    root: Path, directory: Path, interpreters: Mapping[str, Path], mode: str, *, hosted: bool
+) -> bool:
+    """Only the explicit hosted invocation can assign shared checks to another job."""
+    if hosted is False:
+        return True
+    host, minor = sys.platform, f"{sys.version_info.major}.{sys.version_info.minor}"
+    if (
+        hosted is not True
+        or mode != "live"
+        or host not in {"linux", "darwin"}
+        or set(interpreters) != {minor}
+        or os.environ.get("GITHUB_ACTIONS") != "true"
+        or os.environ.get("GITHUB_JOB") != "root-original"
+        or (os.environ.get("HOST"), os.environ.get("MINOR")) != (host, minor)
+        or directory != root / "output/readiness" / f"root-{host}-{minor}"
+    ):
+        raise ValueError("Hosted Root requires its single original live matrix job and matching host and interpreter")
+    return (host, minor) == ROOT_SHARED_OWNER
 
 
 def run_root_case_acceptance(
@@ -117,6 +237,7 @@ def run_root_case_acceptance(
     *,
     evidence_dir: Path | None = None,
     mode: str = "core",
+    hosted: bool = False,
     timeout_seconds: int = 7200,
     test_timeout_seconds: int = 120,
 ) -> dict[str, Any]:
@@ -128,7 +249,10 @@ def run_root_case_acceptance(
     """
     if mode not in {"core", "live"} or set(interpreters) - set(CANONICAL_CI_PYTHON_VERSIONS):
         raise ValueError("Root v2 requires explicit core/live mode and only supported prepared interpreters")
-    if any(type(value) is not int or not 1 <= value <= 14400 for value in (timeout_seconds, test_timeout_seconds)):
+    if any(
+        type(value) is not int or not 1 <= value <= ROOT_MAX_BUDGET_SECONDS
+        for value in (timeout_seconds, test_timeout_seconds)
+    ):
         raise ValueError("Root runtime/case deadlines must be finite positive integers")
     if timeout_seconds <= 660:
         raise ValueError("Root runtime whole budget must exceed its canonical 660-second collection allowance")
@@ -138,6 +262,7 @@ def run_root_case_acceptance(
     identity = (admitted_root[0], admitted_root[1])
     run_id = uuid.uuid4().hex
     directory = evidence_directory(root, evidence_dir or root / "output/readiness" / f"root-v2-{run_id}", fresh=True)
+    shared = _owns_shared_gates(root, directory, interpreters, mode, hosted=hosted)
     reader = SnapshotReader(root)
     policy, _, _, prerequisites = load_policy(reader)
     units = declared_units(policy, prerequisites)
@@ -150,7 +275,7 @@ def run_root_case_acceptance(
     cells = [item for item in requirements if item.kind == "root-case"]
     policy_requirement, coverage_requirement = lookup["root:case-policy"], lookup["root:coverage"]
     gates: dict[str, Any] = {}
-    summaries: list[dict[str, Any]] = []
+    originals: dict[str, _SelectedOriginal] = {}
     child_codes: list[int] = []
     policy_proof: tuple[dict[str, Any], list[str]] | None = None
     coverage_proof: tuple[dict[str, Any], list[str]] | None = None
@@ -188,17 +313,16 @@ def run_root_case_acceptance(
                 command = native["command"]
                 status = "pass" if original_code == 0 else "blocked" if original_code == 75 else "fail"
                 if status == "pass":
-                    observation = read_selected_runtime(reader, bundle_artifact)
-            except KeyboardInterrupt:
-                status, original_code = "fail", 130
+                    originals[minor] = _SelectedOriginal(
+                        reader, bundle_artifact, probe, portable_artifact=produced["portable_artifact"]
+                    )
+                    observation = originals[minor].actual
+            except _READBACK_ERRORS as error:
+                status, original_code = "fail", _verification_code(error)
                 child_codes.append(original_code)
-            except TimeoutError:
-                status, original_code = "fail", 124
-                child_codes.append(original_code)
-            except (OSError, ValueError, TypeError, KeyError, RuntimeError):
-                status, original_code = "fail", 1
-                child_codes.append(original_code)
-        if observation is not None and bundle_artifact is not None:
+        # Every original still measures and independently reconstructs coverage.
+        # Only the designated hosted job projects the shared threshold and policy.
+        if shared and observation is not None and bundle_artifact is not None:
             details = _details(
                 probe, bundle_artifact, observation, policy.sha256, portable_artifact=produced["portable_artifact"]
             )
@@ -236,7 +360,6 @@ def run_root_case_acceptance(
                     [{"tool": requirement.case_unit, "reason": why}],
                     identity=identity,
                 )
-                observed_state = "blocked"
             elif status != "pass" or observation is None or bundle_artifact is None:
                 gates[requirement.id] = _entry(
                     root,
@@ -254,7 +377,6 @@ def run_root_case_acceptance(
                     },
                     identity=identity,
                 )
-                observed_state = "fail"
             else:
                 details = {
                     **_details(
@@ -272,14 +394,13 @@ def run_root_case_acceptance(
                     "deselected": 0,
                     "test_files": list(requirement.test_files),
                 }
-                gates[requirement.id], observed_state, verification_code = _verified_gate(
-                    root, gate_directory, requirement, fingerprint, command, details, identity
+                gates[requirement.id], verification_code = _verified_gate(
+                    root, gate_directory, requirement, fingerprint, command, details, identity, originals[minor]
                 )
                 child_codes.append(verification_code)
                 if verification_code in {124, 130}:
                     original_code = verification_code if original_code != 130 else 130
                     status = "fail"
-            summaries.append({"gate": requirement.id, "status": observed_state})
         if original_code in {124, 130}:
             break
     # A stopped runtime never erases remaining supported targets or opt-in obligations.
@@ -296,29 +417,45 @@ def run_root_case_acceptance(
                 [{"tool": requirement.id, "reason": "required cell remains unobserved"}],
                 identity=identity,
             )
-            summaries.append({"gate": requirement.id, "status": "blocked"})
     for requirement, proof in ((policy_requirement, policy_proof), (coverage_requirement, coverage_proof)):
         if proof is None or any(code in {124, 130} for code in child_codes):
+            reason = (
+                "no successful original required Root cohort"
+                if shared
+                else f"shared Root gate assigned to {ROOT_SHARED_OWNER[0]} Python {ROOT_SHARED_OWNER[1]}"
+            )
             gates[requirement.id] = _entry(
                 root,
                 directory / requirement.kind,
                 requirement,
                 fingerprint,
                 "blocked",
-                ["unavailable-complete-root-cohort"],
+                ["unavailable-complete-root-cohort" if shared else "assigned-to-other-root-job"],
                 {},
-                [{"tool": requirement.id, "reason": "no successful original required Root cohort"}],
+                [{"tool": requirement.id, "reason": reason}],
                 identity=identity,
             )
-            state = "blocked"
         else:
             details, command = proof
-            gates[requirement.id], state, verification_code = _verified_gate(
-                root, directory / requirement.kind, requirement, fingerprint, command, details, identity
+            gates[requirement.id], verification_code = _verified_gate(
+                root,
+                directory / requirement.kind,
+                requirement,
+                fingerprint,
+                command,
+                details,
+                identity,
+                originals[details["python_version"]],
             )
             child_codes.append(verification_code)
-        summaries.append({"gate": requirement.id, "status": state})
-    current = reader.unchanged() and resolved.source_identity() == fingerprint and _root_identity(root) == admitted_root
+    closed = _close_originals(root, originals, gates, lookup, fingerprint, identity, child_codes)
+    current = (
+        reader.unchanged()
+        and resolved.source_identity() == fingerprint
+        and _root_identity(root) == admitted_root
+        and closed
+    )
+    summaries = [{"gate": key, "status": gate["status"]} for key, gate in gates.items()]
     counts = {
         state: sum(item["status"] == state for item in summaries) for state in ("pass", "fail", "blocked", "unknown")
     }

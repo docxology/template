@@ -22,6 +22,25 @@ const svg=document.querySelector('svg');
 const elements=[svg,...svg.querySelectorAll('*')];
 if(elements.length>20000)throw Error('Source label element budget');
 const box=r=>({x:r.x,y:r.y,width:r.width,height:r.height});
+const screen=e=>{const m=e?.getScreenCTM();return m?[m.a,m.b,m.c,m.d,m.e,m.f]:null;};
+// A zero-sized baseline marker must not change even one text fragment.
+// Measure only simple text owners, and restore the original DOM before paint.
+const baseline=(element,node)=>{
+ const range=document.createRange();range.selectNodeContents(node);
+ const fragments=()=>JSON.stringify(Array.from(range.getClientRects(),box));
+ const before=fragments();
+ const marker=document.createElement('i');
+ marker.style.cssText='all:initial;display:inline-block;width:0;height:0;vertical-align:baseline';
+ try{
+  element.insertBefore(marker,node);
+  const actual=marker.getBoundingClientRect();
+  if(actual.width||actual.height||before!==fragments())return null;
+  return actual.y;
+ }finally{
+  marker.remove();
+  if(before!==fragments())throw Error('Source baseline measurement changed text geometry');
+ }
+};
 const owners=[];let characters=0;let positions=0;
 for(let index=0;index<elements.length;index++){
  const element=elements[index];
@@ -37,8 +56,10 @@ for(let index=0;index<elements.length;index++){
   style:Object.fromEntries(['fontFamily','fontSize','fontWeight','fontStyle','fontStretch',
    'fontKerning','fontVariantLigatures','fontFeatureSettings','fontVariationSettings',
    'letterSpacing','wordSpacing','lineHeight','whiteSpace','textTransform','direction',
-   'writingMode','textAnchor','dominantBaseline','display','visibility','opacity'].map(k=>[k,style[k]]))};
+   'writingMode','textAnchor','dominantBaseline','display','visibility','opacity',
+   'textShadow','textDecorationLine','webkitTextStrokeWidth'].map(k=>[k,style[k]]))};
  if(element instanceof SVGTextContentElement){
+  row.screen=screen(element);
   const count=element.getNumberOfChars();
   if(!Number.isInteger(count)||count<0||count>200000||positions+count>200000)
    throw Error('Source aggregate actual label position budget');
@@ -56,6 +77,8 @@ for(let index=0;index<elements.length;index++){
   }
  }else{
   row.kind='html-original-text-ranges';row.characters=[];
+  row.screen=screen(element.closest('foreignObject'));
+  row.baseline=nodes.length===1&&element.childNodes.length===1?baseline(element,nodes[0]):null;
   let offset=0;
   for(const node of nodes){
    let local=0;
@@ -77,7 +100,7 @@ for(let index=0;index<elements.length;index++){
  }
  owners.push(row);
 }
-return {owners,utf16_source_character_count:characters,actual_source_position_count:positions,
+return {owners,screen:screen(svg),utf16_source_character_count:characters,actual_source_position_count:positions,
  source_root_box:box(svg.getBoundingClientRect()),fonts_status:document.fonts.status};
 })()"""
 
@@ -135,3 +158,20 @@ def observe_source_glyph_layout(
         ],
     }
     return {**body, "content_digest": canonical_digest(body)}
+
+
+def comparable_source_glyphs(paint: dict[str, Any]) -> tuple[Any, ...]:
+    """Compare independently shaped bodies without comparing runtime addresses or host paths."""
+    return (
+        paint["font_body_glyphs"],
+        paint["source_glyph_layout"],
+        paint["source_ink"],
+        [
+            (
+                owner["owner_index"],
+                owner["original_text"],
+                [face["reference"] for face in owner["declared_face_shaping"]],
+            )
+            for owner in paint["font_shaped_bodies"]
+        ],
+    )

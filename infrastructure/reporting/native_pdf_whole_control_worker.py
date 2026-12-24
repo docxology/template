@@ -8,14 +8,20 @@ import os
 import platform
 import sys
 from pathlib import Path
+from typing import Any
+
+from infrastructure.core.pipeline.fingerprints import canonical_digest
 
 from infrastructure.project.public_acceptance_evidence import write_json
 from infrastructure.project.public_scope import PUBLIC_PROJECT_NAMES
-from infrastructure.reporting.native_format_acceptance_contracts import native_deadline_guard, native_environment
-from infrastructure.reporting.native_pdf_whole_control_run import (
-    observe_whole_pdf_control_baseline,
-    run_whole_pdf_native_control,
+from infrastructure.reporting.native_format_acceptance_contracts import (
+    native_artifact_contract,
+    native_deadline_guard,
+    native_environment,
 )
+from infrastructure.reporting.native_format_acceptance_evidence import _file
+from infrastructure.reporting.native_pdf_whole_batches import whole_pdf_batches
+from infrastructure.reporting.native_pdf_whole_control_run import run_whole_pdf_native_control
 from infrastructure.reporting.native_print_child_custody import WHOLE_PDF_CHILD_SCHEMA
 from infrastructure.reporting.native_source_external_admission import admit_explicitly_bound_native_source
 from infrastructure.reporting.native_tool_producer import native_producer_operation
@@ -41,8 +47,48 @@ SPEC_FIELDS = frozenset(
         "pipeline_run_id",
         "plan_digest",
         "requirements_digest",
+        "baseline_artifact",
     }
 )
+
+
+def _checked_baseline(spec: dict[str, Any], leaf: Path, reader: SnapshotReader, *, deadline: float) -> dict[str, Any]:
+    """Rebind the signed parent baseline to the actual pipeline, Source and artifact."""
+    frozen = _file(spec["baseline_artifact"], reader)
+    baseline = frozen.json_object()
+    contract = [
+        {"id": row.id, "format": row.format, "path": row.path}
+        for row in native_artifact_contract(reader.root, spec["scope"], tuple(spec["declared_formats"]), reader)
+        if row.format == "pdf"
+    ]
+    selected = [row for row in contract if row["id"] == spec["artifact_id"]]
+    predicates = baseline["source_predicates"]
+    requirements = predicates["control_requirements"]
+    source = predicates["source_plan"]
+    hydration = baseline["hydration_reconstruction"]
+    body = {k: v for k, v in requirements.items() if k != "content_digest"}
+    if (
+        frozen.path != leaf.parent / "baseline.json"
+        or baseline["run_id"] != spec["run_id"]
+        or baseline["scope"] != spec["scope"]
+        or baseline["declared_formats"] != spec["declared_formats"]
+        or baseline["ordered_pdf_contract"] != contract
+        or selected != [baseline["artifact"]]
+        or hydration["pipeline_run_id"] != spec["pipeline_run_id"]
+        or hydration["plan_digest"] != spec["plan_digest"]
+        or source["artifact_id"] != spec["artifact_id"]
+        or _file(baseline["source"]["ast"], reader).sha256 != source["source_ast_sha256"]
+        or _file(baseline["pdf"], reader) != reader.read(selected[0]["path"])
+        or baseline["pdf"]["sha256"] != requirements["pdf_sha256"]
+        or baseline["every_page_parity"]["status"] != "pass"
+        or baseline["every_page_parity"]["findings"]
+        or predicates["findings"]
+        or requirements["source_plan_digest"] != canonical_digest(source)
+        or requirements["content_digest"] != canonical_digest(body)
+        or requirements["batches"] != whole_pdf_batches(requirements["controls"], deadline=deadline)
+    ):
+        raise ValueError("whole PDF worker baseline diverged from its signed Source, pipeline or native inputs")
+    return baseline
 
 
 def main() -> int:
@@ -112,25 +158,12 @@ def main() -> int:
         with native_producer_operation(source, run_id=args.run_id, deadline=args.deadline) as owner:
             reader = SnapshotReader(root, native_producer_operation=owner)
             env = native_environment(root, Path(sys.executable), leaf)
-            baseline = observe_whole_pdf_control_baseline(
-                root,
-                leaf / "baseline",
-                spec["scope"],
-                tuple(spec["declared_formats"]),
-                artifact_id=spec["artifact_id"],
-                pipeline_run_id=spec["pipeline_run_id"],
-                plan_digest=spec["plan_digest"],
-                reader=reader,
-                env=env,
-                deadline=args.deadline,
-                run_id=args.run_id,
-            )
+            baseline = _checked_baseline(spec, leaf, reader, deadline=args.deadline)
             requirements = baseline["source_predicates"]["control_requirements"]
-            controls = [row for row in requirements["controls"] if row["identity"] == spec["name"]]
+            controls = [row for row in requirements["batches"] if row["identity"] == spec["name"]]
             if (
                 requirements["content_digest"] != spec["requirements_digest"]
                 or len(controls) != 1
-                or controls[0]["unsupported"] is not None
                 or spec["expected_exit"] != int(controls[0]["intended_diagnostic"] is not None)
             ):
                 raise ValueError(
@@ -141,6 +174,7 @@ def main() -> int:
                 leaf / "mutant",
                 spec["scope"],
                 baseline,
+                spec["baseline_artifact"],
                 spec["name"],
                 reader,
                 env=env,

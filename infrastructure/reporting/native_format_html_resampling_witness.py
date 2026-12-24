@@ -10,7 +10,9 @@ from urllib.parse import unquote, urlsplit
 
 from infrastructure.core.pipeline.fingerprints import canonical_digest
 from infrastructure.reporting.native_format_html_admitted_source import AdmittedHTMLSource
+from infrastructure.reporting.native_format_html_image_order import ordered_source_images
 from infrastructure.reporting.native_format_html_integer_resampling import inspect_integer_resampling
+from infrastructure.reporting.native_format_html_responsive import require_same_source_pixels
 from infrastructure.reporting.native_format_html_source_metadata import remaining_seconds
 from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot, SnapshotReader
 
@@ -23,8 +25,9 @@ def inspect_admitted_resampling(
     reader: SnapshotReader,
     *,
     deadline: float,
+    responsive: dict[int, dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """Only explicit original width/height/pixelated/solid-background is modeled.
+    """Check independent responsive paint or the explicit integer kernel.
 
     All other occurrences remain in the ledger with their exact source ID and
     blocker. Source background and geometry never come from observed pixels.
@@ -34,17 +37,28 @@ def inspect_admitted_resampling(
     rows: list[dict[str, Any]] = []
     findings: list[dict[str, Any]] = []
     blockers: list[str] = []
-    used: set[int] = set()
-    for source in admitted.fidelity["image_alt"]["images"]:
+    ordered = ordered_source_images(
+        admitted.fidelity["image_alt"]["images"], dom["images"], findings, missing="html.figure.resampling-source"
+    )
+    if responsive and (findings or not set(responsive).issubset(range(len(ordered)))):
+        raise ValueError("Responsive paint does not belong to the ordered native image census")
+    for index, (source, native) in enumerate(ordered):
         remaining_seconds(deadline)
         identity = source["source_id"]
-        index = next(
-            (i for i, row in enumerate(dom["images"]) if i not in used and row["src"] == source["native_target"]), None
-        )
-        if index is None:
-            findings.append({"code": "html.figure.resampling-source", "source_id": identity})
+        if native is None:
             continue
-        used.add(index)
+        calibrated = (responsive or {}).get(index)
+        if calibrated is not None:
+            if (
+                calibrated["source_id"] != identity
+                or calibrated["image_index"] != index
+                or calibrated["box"] != native["box"]
+            ):
+                raise ValueError("Responsive figure belongs to a different Source occurrence")
+            rows.append(calibrated)
+            findings.extend(calibrated["kernel"]["findings"])
+            blockers.extend(calibrated["kernel"]["blockers"])
+            continue
         attr = source["attributes"]
         declarations: dict[str, str] = {}
         reasons = []
@@ -82,17 +96,16 @@ def inspect_admitted_resampling(
             blockers.extend(identity + ": " + reason for reason in reasons)
             rows.append({"source_id": identity, "image_index": index, "kernel": None, "blockers": reasons})
             continue
-        native = dom["images"][index]
         expected_size = [int(value.removesuffix("px")) for value in dimensions]
         if native["box"][2:] != expected_size:
             findings.append({"code": "html.figure.resampling-source-geometry", "source_id": identity})
         path = Path(os.path.normpath(str(artifact.path.parent / unquote(parsed.path))))
         relative = path.relative_to(reader.root).as_posix()
         actual = reader.read(relative)
-        original = admitted.reference.read(relative)
-        if actual.content != original:
-            raise ValueError("figure kernel source differs from factory-admitted immutable original bytes")
-        kernel = inspect_integer_resampling(original, identity, native, pixels, (255, 255, 255, 255), deadline=deadline)
+        require_same_source_pixels(actual.content, admitted.reference.read(relative), relative=relative)
+        kernel = inspect_integer_resampling(
+            actual.content, identity, native, pixels, (255, 255, 255, 255), deadline=deadline
+        )
         findings.extend(kernel["findings"])
         blockers.extend(kernel["blockers"])
         rows.append(

@@ -92,7 +92,8 @@ from textbook import models
 dose = np.array([0.0, 1.0, 2.0])
 response = np.array([2.20, 3.50, 4.95])   # condition means
 fit = models.linear_fit(dose, response)
-# fit.slope ≈ 1.375, fit.intercept ≈ 2.175, fit.r_squared ≈ 0.999
+# Rounded to three decimals
+# fit.slope = 1.375, fit.intercept = 2.175, fit.r_squared = 0.999
 ```
 
 The fitted relationship in [@eq:part_III_case_studies_fit] is
@@ -132,7 +133,7 @@ graph LR
 
 ## Summary
 
-A case study moves from raw [**observable**](#gl:observable)s to a summary, a
+A case study moves from raw [**observables**](#gl:observable) to a summary, a
 fitted trend, and — crucially — an honest boundary around what the trend can
 claim. Here, averaging and a `linear_fit` recovered a clean dose–response slope of
 about $1.4$ units per step with an intercept that matched the control, but the

@@ -219,6 +219,11 @@ def compile_publishing_status(
     merged_published: dict[str, str] = {}
     if isinstance(config_published, Mapping):
         merged_published.update({str(k): str(v) for k, v in config_published.items() if v})
+    alphaxiv_state = publication.get("alphaxiv")
+    if isinstance(alphaxiv_state, Mapping):
+        alphaxiv_url = alphaxiv_state.get("paper_url")
+        if isinstance(alphaxiv_url, str) and alphaxiv_url.strip():
+            merged_published.setdefault("alphaxiv", alphaxiv_url.strip())
     merged_published.update(dict(published or {}))
     published = merged_published
 

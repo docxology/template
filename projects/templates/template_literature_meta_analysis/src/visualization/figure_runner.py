@@ -261,7 +261,8 @@ def generate_all_figures(args: argparse.Namespace) -> list[str]:
 
             graph_path = input_dir / "citation_graph.gml"
             if graph_path.exists():
-                graph = nx.read_gml(graph_path)
+                with graph_path.open("rb") as graph_stream:
+                    graph = nx.read_gml(graph_stream)
             else:
                 graph = nx.DiGraph()
                 for node_id in list(network_data.get("top_pagerank", {}).keys()):

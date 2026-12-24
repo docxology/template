@@ -115,6 +115,7 @@ def build_office_source_reference(
     )
     admitted_frozen_mermaid: list[str] = []
     figures: list[dict[str, Any]] = []
+    frozen_figures: dict[str, Path] = {}
     pending = [document["blocks"]]
     total = len(ast)
     while pending:
@@ -158,8 +159,14 @@ def build_office_source_reference(
                 total += len(snapshot.content)
                 if total > MAX_REFERENCE_INPUT_BYTES:
                     raise ValueError("Office source reference exceeds finite input-byte budget")
-                frozen = directory / f"source-figure-{len(figures)}{original.suffix}"
-                atomic_write_bytes_confined(root, frozen, snapshot.content, mode=0o600)
+                # Reusing the same frozen source path preserves Pandoc's DOCX
+                # media de-duplication when one production figure is referenced
+                # more than once (for example, both transmission bookends).
+                frozen = frozen_figures.get(snapshot.relative)
+                if frozen is None:
+                    frozen = directory / f"source-figure-{len(frozen_figures)}{original.suffix}"
+                    atomic_write_bytes_confined(root, frozen, snapshot.content, mode=0o600)
+                    frozen_figures[snapshot.relative] = frozen
                 if target in admitted_mermaid_targets:
                     admitted_frozen_mermaid.append(str(frozen))
                 image[2][0] = str(frozen)

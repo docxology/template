@@ -1,4 +1,4 @@
-# The chain of custody: slide → QR → GitHub
+# Trace a slide to GitHub with its QR code
 
 *Slide 29 of 38 — template_template pitch, medium deck — kind: `content`*
 

@@ -6,8 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
   <meta name="description" content="A public exemplar for source-owned lexical composition" />
-  <title>Template Madlib: Deterministic Token Injection for Conditional
-IMRAD Manuscripts</title>
+  <title>Template Madlib: Deterministic Token Injection for Conditional IMRAD Manuscripts</title>
   <style>
     /* Default styles provided by pandoc.
     ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -320,8 +319,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -373,7 +371,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -400,7 +399,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -471,7 +470,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -506,12 +505,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -548,6 +553,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -563,7 +574,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -583,7 +598,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -593,7 +608,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -615,8 +634,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -694,8 +713,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -717,7 +735,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -761,32 +779,11 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="11"
-id="authoring-contract-human-review-and-forking-obligations"><span
-class="header-section-number">11</span> Authoring Contract: Human Review
-and Forking Obligations</h1>
-<p>The authoring contract is configured to state human responsibilities,
-name fork obligations, connect review to generated evidence, require
-domain validators before domain claims, and document fork migration
-notes. It addresses pipeline maintainers directly because the generator
-can preserve structure, provenance, and reviewability, but it cannot
-decide what a field should claim. Human authors remain responsible for
-theory, interpretation, citations, and the choice to publish.</p>
-<p>The declared obligations are Review generated claims, Review config
-diffs, Extend claim evidence, Add domain validators, Rerun the full
-project path, Review method invariants, Assemble reviewer packet, Write
-fork migration notes. They convert responsible use into a checklist:
-review generated claims in the hydrated manuscript, inspect the
-generated evidence tables, extend the claim ledger when new claims
-appear, and add domain-specific validators before the template is used
-for a real empirical or theoretical manuscript.</p>
-<p>The quality standard is claim humility. A fork that only changes
-words has not preserved the exemplar. A responsible fork changes the
-config, adjusts source-owned composition where necessary, regenerates
-artifacts, and reruns the same tests and validation gates before
-treating the output as reader-ready.</p>
-<h2 data-number="11.1" id="authoring-obligations"><span
-class="header-section-number">11.1</span> Authoring Obligations</h2>
+<h1 data-number="11" id="authoring-contract-human-review-and-forking-obligations"><span class="header-section-number">11</span> Authoring Contract: Human Review and Forking Obligations</h1>
+<p>The authoring contract is configured to state human responsibilities, name fork obligations, connect review to generated evidence, require domain validators before domain claims, and document fork migration notes. It addresses pipeline maintainers directly because the generator can preserve structure, provenance, and reviewability, but it cannot decide what a field should claim. Human authors remain responsible for theory, interpretation, citations, and the choice to publish.</p>
+<p>The declared obligations are Review generated claims, Review config diffs, Extend claim evidence, Add domain validators, Rerun the full project path, Review method invariants, Assemble reviewer packet, Write fork migration notes. They convert responsible use into a checklist: review generated claims in the hydrated manuscript, inspect the generated evidence tables, extend the claim ledger when new claims appear, and add domain-specific validators before the template is used for a real empirical or theoretical manuscript.</p>
+<p>The quality standard is claim humility. A fork that only changes words has not preserved the exemplar. A responsible fork changes the config, adjusts source-owned composition where necessary, regenerates artifacts, and reruns the same tests and validation gates before treating the output as reader-ready.</p>
+<h2 data-number="11.1" id="authoring-obligations"><span class="header-section-number">11.1</span> Authoring Obligations</h2>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable data table"><table data-responsive-table="true">
 <colgroup>
 <col style="width: 33%" />
@@ -803,50 +800,42 @@ class="header-section-number">11.1</span> Authoring Obligations</h2>
 <tbody>
 <tr>
 <td>Review generated claims</td>
-<td>Inspect hydrated manuscript bodies before copied outputs are treated
-as reader-ready.</td>
+<td>Inspect hydrated manuscript bodies before copied outputs are treated as reader-ready.</td>
 <td><code>output/manuscript and output/web</code></td>
 </tr>
 <tr>
 <td>Review config diffs</td>
-<td>Treat lexicon, slot, title, move, and section-switch edits as
-source-data changes.</td>
+<td>Treat lexicon, slot, title, move, and section-switch edits as source-data changes.</td>
 <td><code>manuscript/config.yaml</code></td>
 </tr>
 <tr>
 <td>Extend claim evidence</td>
-<td>Update the claim ledger when generated prose adds a new claim
-boundary.</td>
+<td>Update the claim ledger when generated prose adds a new claim boundary.</td>
 <td><code>data/claim_ledger.yaml</code></td>
 </tr>
 <tr>
 <td>Add domain validators</td>
-<td>Add tests and validation artifacts before using the template for
-domain-specific claims.</td>
+<td>Add tests and validation artifacts before using the template for domain-specific claims.</td>
 <td><code>tests and output/reports</code></td>
 </tr>
 <tr>
 <td>Rerun the full project path</td>
-<td>Regenerate analysis artifacts, render outputs, validate outputs, and
-copy deliverables.</td>
+<td>Regenerate analysis artifacts, render outputs, validate outputs, and copy deliverables.</td>
 <td><code>pipeline command logs</code></td>
 </tr>
 <tr>
 <td>Review method invariants</td>
-<td>Confirm changed tokens are explained only by seed, slot, category,
-ordinal, or category inventory changes.</td>
+<td>Confirm changed tokens are explained only by seed, slot, category, ordinal, or category inventory changes.</td>
 <td><code>src/template_madlib/tokens.py, token_inventory.json, and output/manuscript/02_methodology.md</code></td>
 </tr>
 <tr>
 <td>Assemble reviewer packet</td>
-<td>Provide hydrated manuscript, rendered outputs, figures, data,
-reports, validation report, and output statistics together.</td>
+<td>Provide hydrated manuscript, rendered outputs, figures, data, reports, validation report, and output statistics together.</td>
 <td><code>output/templates/template_madlib</code></td>
 </tr>
 <tr>
 <td>Write fork migration notes</td>
-<td>Document config, source, test, validator, and claim-ledger changes
-required by a domain fork.</td>
+<td>Document config, source, test, validator, and claim-ledger changes required by a domain fork.</td>
 <td><code>README.md, STANDALONE.md, and data/claim_ledger.yaml</code></td>
 </tr>
 </tbody>

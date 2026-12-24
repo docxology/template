@@ -13,6 +13,7 @@ import hashlib
 import json
 import math
 import os
+import shutil
 import stat
 import sys
 import tempfile
@@ -23,7 +24,9 @@ from pathlib import Path
 from typing import Any, Iterator
 
 from infrastructure.core import bytecode_audit
-from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
+from infrastructure.core.files.secure_write import hold_confined_directory
+from infrastructure.reporting.native_format_browser_cdn import CDN_DIRECTORY
+from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot, SnapshotReader
 
 PLAN_PATH_ENV = "TEMPLATE_HTML_CHILD_PLAN_PATH"
 PLAN_HASH_ENV = "TEMPLATE_HTML_CHILD_PLAN_SHA256"
@@ -260,6 +263,7 @@ class HTMLChildCustodian:
         child_root: Path,
         deadline: float,
         artifact_root: Path,
+        cdn_map: ArtifactSnapshot | None = None,
     ) -> None:
         if token is not _TOKEN:
             raise ValueError("HTML child custodian must originate in its actual Source parent factory")
@@ -267,6 +271,7 @@ class HTMLChildCustodian:
         self.sdk, self.hook, self.sources = _live_sdk(deadline)
         self.directory, self.child_root = directory.absolute(), child_root.absolute()
         self.artifact_root = artifact_root.absolute()
+        self.cdn_map = cdn_map
         if (
             self.artifact_root != self.artifact_root.resolve(strict=True)
             or not self.directory.is_relative_to(self.artifact_root)
@@ -307,6 +312,21 @@ class HTMLChildCustodian:
             if font != driver.with_name("native_format_html_platform_font_dom.py"):
                 raise ValueError("HTML child replaced its actual Source-owned font sibling")
             programs[font.name] = self.sources[font.name]
+        offline = None
+        if self.cdn_map is not None:
+            path = self.child_root / "cdn-map.json"
+            shared = self.artifact_root / CDN_DIRECTORY
+            if (
+                self.cdn_map.path != path
+                or command[-4:] != ["--cdn-map", str(path), "--cdn-root", str(shared)]
+                or command.count("--cdn-map") != 1
+                or command.count("--cdn-root") != 1
+                or _file(path, deadline, 8 * 1024 * 1024)[0] != self.cdn_map.content
+            ):
+                raise ValueError("HTML child changed its admitted offline CDN map or response root")
+            offline = {"root": str(shared), "map_sha256": self.cdn_map.sha256}
+        elif "--cdn-map" in command or "--cdn-root" in command:
+            raise ValueError("HTML child has no admitted offline CDN map")
         for name, expected in programs.items():
             if _file(driver.with_name(name), deadline)[1]["sha256"] != expected:
                 raise ValueError("HTML parent copied a different selected SDK Source program")
@@ -323,6 +343,7 @@ class HTMLChildCustodian:
             "driver_path": str(driver),
             "programs": programs,
             "child_root": str(self.child_root),
+            **({"offline_cdn": offline} if offline is not None else {}),
             "deadline_monotonic": deadline,
             "cache_prefix": str(cache),
             "closure_path": str(closure),
@@ -357,6 +378,51 @@ class HTMLChildCustodian:
         if len(self.prepared) != len(self.observed):
             raise ValueError("HTML original child execution has not been authenticated by its genuine parent")
 
+    def retire_profile(self, result: dict[str, Any]) -> None:
+        """Discard only the authenticated producer's fresh Chrome directory after exit."""
+        from infrastructure.reporting.native_tool_producer import current_native_producer_operation
+
+        producer = current_native_producer_operation()
+        if producer is None:
+            return  # Standalone callers own their temporary trees.
+        _clock(self.deadline)
+        if (
+            self.owner_pid != os.getpid()
+            or producer.source.bindings.current_root != self.artifact_root
+            or len(self.prepared) != 1
+            or not self.child_root.is_relative_to(self.artifact_root / "output/readiness")
+        ):
+            raise ValueError("browser profile has no single authenticated producer")
+        child = self.prepared[0]
+        profile = Path(child.command[child.command.index("--profile") + 1])
+        if (
+            self.observed[str(child.plan)]["actual_signed_os_exit"] != 0
+            or result.get("python_source_request_sha256") != child.plan_hash
+            or result.get("browser_original_exit") != 0
+            or profile.parent != self.child_root
+            or profile.name not in {"profile", "profile-390", "profile-1280"}
+            or f"--user-data-dir={profile}" not in result["browser_command"]
+            or not shutil.rmtree.avoids_symlink_attacks
+        ):
+            raise ValueError("browser profile lacks a successful matching original close")
+        root = self.artifact_root
+        with hold_confined_directory(
+            root,
+            profile.parent.relative_to(root),
+            expected_root_identity=producer.source.bindings.current_root_identity,
+        ) as parent:
+            named = os.stat(profile.name, dir_fd=parent.descriptor, follow_symlinks=False)
+            if (
+                not stat.S_ISDIR(named.st_mode)
+                or result.get("profile_identity") != [named.st_dev, named.st_ino]
+                or not parent.matches_path()
+            ):
+                raise ValueError("browser profile changed before retirement")
+            shutil.rmtree(profile.name, dir_fd=parent.descriptor)
+            if not parent.matches_path() or os.path.lexists(profile):
+                raise ValueError("browser profile retirement did not close")
+        _clock(self.deadline)
+
 
 @contextlib.contextmanager
 def html_child_custodian(
@@ -365,10 +431,11 @@ def html_child_custodian(
     *,
     deadline: float,
     artifact_root: Path | None = None,
+    cdn_map: ArtifactSnapshot | None = None,
 ) -> Iterator[HTMLChildCustodian]:
     if _CURRENT.get() is not None:
         raise ValueError("HTML actual child custodian cannot replace another live operation")
-    owner = HTMLChildCustodian(_TOKEN, directory, child_root, deadline, artifact_root or directory)
+    owner = HTMLChildCustodian(_TOKEN, directory, child_root, deadline, artifact_root or directory, cdn_map)
     token = _CURRENT.set(owner)
     original: BaseException | None = None
     try:
@@ -453,6 +520,19 @@ def validate_retained_html_child(
         if graph_row["path"] == (expected_paths[1].relative_to(original_root).as_posix()):
             if held.sha256 != proof["plan_sha256"]:
                 raise ValueError("original HTML child retained plan differs from its actual executed request")
+            plan = held.json_object()
+            command = tool["command"]
+            if "--cdn-map" in command:
+                path = Path(command[1]).with_name("cdn-map.json")
+                shared = original_root / CDN_DIRECTORY
+                mapping = reader.read(path.relative_to(original_root).as_posix(), max_bytes=8 * 1024 * 1024)
+                if command[-4:] != ["--cdn-map", str(path), "--cdn-root", str(shared)] or plan.get("offline_cdn") != {
+                    "root": str(shared),
+                    "map_sha256": mapping.sha256,
+                }:
+                    raise ValueError("original HTML child plan changed its exact offline CDN bindings")
+            elif "offline_cdn" in plan or "--cdn-root" in command:
+                raise ValueError("original HTML child has an undeclared CDN binding")
     closure_path = Path(observation["closure"]["path"])
     if not closure_path.is_relative_to(original_root):
         raise ValueError("HTML original child closure escapes its original evidence role")

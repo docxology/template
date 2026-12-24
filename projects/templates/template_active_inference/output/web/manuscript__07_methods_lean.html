@@ -2,7 +2,7 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="generator" content="pandoc 3.11" />
+  <meta name="generator" content="pandoc 3.15" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
   <meta name="description" content="Sheaf-Composed Manuscript with pymdp Sophisticated Inference" />
@@ -13,7 +13,10 @@
     */
     html {
       color: #1a1a1a;
+      color: light-dark(#1a1a1a, #fdfdfd);
       background-color: #fdfdfd;
+      background-color: light-dark(#fdfdfd, #1a1a1a);
+      color-scheme: light dark;
     }
     body {
       margin: 0 auto;
@@ -36,30 +39,11 @@
         font-size: 1.8em;
       }
     }
-    @media print {
-      html {
-        background-color: white;
-      }
-      body {
-        background-color: transparent;
-        color: black;
-      }
-      p, h2, h3 {
-        orphans: 3;
-        widows: 3;
-      }
-      h2, h3, h4 {
-        page-break-after: avoid;
-      }
-    }
     p {
       margin: 1em 0;
     }
-    a {
-      color: #1a1a1a;
-    }
-    a:visited {
-      color: #1a1a1a;
+    a, a:visited {
+      color: inherit;
     }
     img {
       max-width: 100%;
@@ -88,8 +72,11 @@
     blockquote {
       margin: 1em 0 1em 1.7em;
       padding-left: 1em;
-      border-left: 2px solid #e6e6e6;
+      border-left: 2px solid;
+      border-color: #e6e6e6;
+      border-color: light-dark(#e6e6e6, #4c4c4c);
       color: #606060;
+      color: light-dark(#606060, #b6b6b6);
     }
     code {
       white-space: pre-wrap;
@@ -113,7 +100,7 @@
     }
     hr {
       border: none;
-      border-top: 1px solid #1a1a1a;
+      border-top: 1px solid currentColor;
       height: 1px;
       margin: 1em 0;
     }
@@ -130,11 +117,11 @@
     }
     tbody {
       margin-top: 0.5em;
-      border-top: 1px solid #1a1a1a;
-      border-bottom: 1px solid #1a1a1a;
+      border-top: 1px solid currentColor;
+      border-bottom: 1px solid currentColor;
     }
     th {
-      border-top: 1px solid #1a1a1a;
+      border-top: 1px solid currentColor;
       padding: 0.25em 0.5em 0.25em 0.5em;
     }
     td {
@@ -156,7 +143,34 @@
     #TOC a:not(:hover) {
       text-decoration: none;
     }
+    @media print {
+      html {
+        color-scheme: light only;
+      }
+      html, body, pre, code {
+        background-color: transparent;
+      }
+      body, a, a:visited, blockquote {
+        color: black;
+      }
+      pre, code {
+        padding: 0;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
     span.smallcaps{font-variant: small-caps;}
+    em, em em em, em em em em em {
+      font-style: italic;
+    }
+    em em, em em em em {
+      font-style: normal;
+    }
     div.columns{display: flex; gap: 1.5em;}
     div.column{flex: auto;}
     @media screen {
@@ -204,7 +218,7 @@
         color: #aaaaaa;
       }
     pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
-    div.sourceCode
+    div.sourceCode, :not(pre) > code.sourceCode
       {   }
     @media screen {
     pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
@@ -384,8 +398,7 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
   }
 });
 </script>
-<script defer=""
-  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
+<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>
 
 <link data-template-favicon rel="icon" href="favicon.ico">
 
@@ -437,7 +450,8 @@ pre code { overflow-wrap: inherit; white-space: inherit; word-break: inherit; }
 div.sourceCode { max-width: 100%; overflow: visible; }
 pre.sourceCode { background: #2c3e50; color: #ecf0f1; }
 pre.sourceCode code,
-pre.sourceCode code span { color: inherit; }
+pre.sourceCode code span { color: inherit; font-style: inherit; font-weight: inherit; }
+blockquote { color: inherit; }
 pre > code.sourceCode { white-space: pre-wrap; }
 pre > code.sourceCode > span {
   display: block;
@@ -464,7 +478,7 @@ mjx-container[display="true"] { max-width: 100%; overflow-x: auto; }
   outline: 3px solid var(--brand-1);
   outline-offset: 3px;
 }
-.table-scroll > table { margin-block: 0; display: table; min-width: 100%; width: 100%; }
+.table-scroll > table { margin-block: 0; display: table; min-width: 0; width: 100%; }
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -535,7 +549,7 @@ figcaption {
 
   th, td {
     padding: 4px 5px;
-    font-size: 0.85em;
+    font-size: max(12px, 0.85em);
     overflow-wrap: anywhere;
     word-break: break-word;
   }
@@ -570,12 +584,18 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 code {
+  /* Nested code inherits Pandoc's reduced mobile and table text sizes. */
+  font-size: max(12px, 0.85em);
   background-color: #ecf0f1;
   padding: 2px 4px;
   border-radius: 3px;
   font-family: 'Liberation Mono', 'Courier New', monospace;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+small, sub, sup {
+  font-size: max(12px, 0.75em);
 }
 
 pre {
@@ -612,6 +632,12 @@ pre.sourceCode {
 pre.sourceCode code,
 pre.sourceCode code span {
   color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+}
+
+blockquote {
+  color: inherit;
 }
 
 pre > code.sourceCode {
@@ -627,7 +653,11 @@ pre > code.sourceCode > span {
 }
 
 table {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  min-width: 0;
+  max-width: none;
   width: 100%;
   margin: 20px 0;
 }
@@ -647,7 +677,7 @@ table {
 .table-scroll > table {
   margin-block: 0;
   display: table;
-  min-width: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -657,7 +687,11 @@ figure {
 }
 
 th, td {
-  border: 1px solid #bdc3c7;
+  min-width: 0;
+  max-width: none;
+  border: 0;
+  box-shadow: inset 0 0 0 1px #bdc3c7;
+  overflow-wrap: anywhere;
   padding: 8px;
   text-align: left;
 }
@@ -679,8 +713,8 @@ th code {
 img {
   max-width: 100%;
   height: auto;
-  border: 1px solid #bdc3c7;
-  border-radius: 5px;
+  border: 0;
+  outline: 1px solid #bdc3c7;
   margin: 20px 0;
   display: block;
   margin-left: auto;
@@ -758,8 +792,7 @@ mjx-container[display="true"] {
 .figure img {
   max-width: 100%;
   height: auto;
-  border: 2px solid #3498db;
-  border-radius: 8px;
+  outline: 2px solid #3498db;
   box-shadow: 0 4px 8px rgba(0,0,0,0.1);
 }
 
@@ -781,7 +814,7 @@ mjx-container[display="true"] {
 .figure-full-size-label {
   color: #1f6f8b;
   display: inline-block;
-  font-family: sans-serif;
+  font-family: 'Liberation Sans', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.25rem;
@@ -825,77 +858,26 @@ mjx-container[display="true"] {
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
-<h1 data-number="7" id="sec:methods_lean"><span
-class="header-section-number">7</span> Lean formalization boundary</h1>
+<h1 data-number="7" id="sec:methods_lean"><span class="header-section-number">7</span> Lean formalization boundary</h1>
 <!-- sheaf-track:prose -->
-<p>The Lean method is a boundary witness track, not a broad
-formalization of active inference. <code>lake build</code> checks
-declarations under <code>lean/TemplateActiveInference/</code>; fig. <a
-href="#fig:lean_boundary_status">6</a> renders the proved/deferred
-surface, while generated inventories carry theorem names,
-constructive-token status, and axiom checks.</p>
-<p>The theorem set links back to the finite analytical and pymdp toys.
-Horizon witnesses constrain the planning-depth examples, and
-<code>efe_additive_identity_from_relations</code> proves
-<code>(risk + ambiguity) + (pragmatic + epistemic) = 0</code> from the
-definitional relations using core integer arithmetic
-(<code>omega</code>). These rows join 17 linked theorem-traceability
-entries with all-linked flag <code>true</code>; no prose claim is
-promoted unless the generated theorem, witness, and evidence-field rows
-agree.</p>
+<p>The Lean method is a boundary witness track, not a broad formalization of active inference. <code>lake build</code> checks declarations under <code>lean/TemplateActiveInference/</code>; fig. <a href="#fig:lean_boundary_status">6</a> renders the proved/deferred surface, while generated inventories carry theorem names, constructive-token status, and axiom checks.</p>
+<p>The theorem set links back to the finite analytical and pymdp toys. Horizon witnesses constrain the planning-depth examples, and <code>efe_additive_identity_from_relations</code> proves <code>(risk + ambiguity) + (pragmatic + epistemic) = 0</code> from the definitional relations using core integer arithmetic (<code>omega</code>). These rows join 17 linked theorem-traceability entries with all-linked flag <code>true</code>; no prose claim is promoted unless the generated theorem, witness, and evidence-field rows agree.</p>
 <!-- sheaf-track:visualization -->
 <figure id="fig:lean_boundary_status">
-<a class="figure-full-size-link" href="../figures/lean_boundary_status.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 6, Lean formalization boundary: module witnesses checked by lake build."><img src="../figures/lean_boundary_status.png" style="width:90.0%"
-data-fig-alt="Table figure listing Lean modules, declaration kinds, names, and proved versus sorry status under lean/TemplateActiveInference/."
-alt="Table figure listing Lean modules, declaration kinds, names, and proved versus sorry status under lean/TemplateActiveInference/." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
-<figcaption>Figure 6: Lean formalization boundary:
-module witnesses checked by lake build.</figcaption>
+<a class="figure-full-size-link" href="../figures/lean_boundary_status.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 6, Lean formalization boundary: module witnesses checked by lake build."><img src="../figures/lean_boundary_status.png" style="width:90.0%" data-fig-alt="Table figure listing Lean modules, declaration kinds, names, and proved versus sorry status under lean/TemplateActiveInference/." alt="Table figure listing Lean modules, declaration kinds, names, and proved versus sorry status under lean/TemplateActiveInference/." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
+<figcaption>Figure 6: Lean formalization boundary: module witnesses checked by lake build.</figcaption>
 </figure>
 <!-- sheaf-track:lean -->
-<p>Lean module
-<code>TemplateActiveInference.SophisticatedInference</code> declares the
-planning-horizon parameter <code>defaultPolicyLen</code> and finite
-T-maze boundary witnesses:
-<code>sophisticated_requires_horizon : defaultPolicyLen &gt; 1</code>,
-<code>tmaze_two_forward_steps_reach_goal</code>, and
-<code>tmaze_goal_absorbing</code>. It also contains constructive finite
-witnesses for graph-world reachability, finite policy enumeration,
-two-state belief weights, and two-policy posterior weights. These
-theorems formalize small finite boundaries shared with generated
-artifacts; they do <em>not</em> prove that the toy policy posterior is a
-general model of sophisticated inference. Axioms are audited with
-<code>#print axioms</code> (the gate whitelists only
-<code>propext</code>, <code>Classical.choice</code>,
-<code>Quot.sound</code>); see the Lean track gate.</p>
+<p>Lean module <code>TemplateActiveInference.SophisticatedInference</code> declares the planning-horizon parameter <code>defaultPolicyLen</code> and finite T-maze boundary witnesses: <code>sophisticated_requires_horizon : defaultPolicyLen &gt; 1</code>, <code>tmaze_two_forward_steps_reach_goal</code>, and <code>tmaze_goal_absorbing</code>. It also contains constructive finite witnesses for graph-world reachability, finite policy enumeration, two-state belief weights, and two-policy posterior weights. These theorems formalize small finite boundaries shared with generated artifacts; they do <em>not</em> prove that the toy policy posterior is a general model of sophisticated inference. Axioms are audited with <code>#print axioms</code> (the gate whitelists only <code>propext</code>, <code>Classical.choice</code>, <code>Quot.sound</code>); see the Lean track gate.</p>
 <p>Build via <code>lake build</code> under <code>lean/</code>.</p>
 <!-- sheaf-track:model_checking -->
-<p>The <code>model_checking</code> fragment complements Lean with finite
-exhaustive witnesses.
-<code>output/reports/model_checking_witnesses.json</code> records 12
-toy-state witnesses and reports <code>true</code> only when no
-counterexample is found in the enumerated state/action space.</p>
-<p>This is deliberately narrower than a semantic proof of all Active
-Inference programs. It checks the finite T-maze and graph-world boundary
-objects used by this manuscript and exposes the witness inventory to the
-same artifact and claim gates as the Lean theorem inventory. The Lean
-graph-world inventory witnesses 4 generated toy topology ids, with
-all-topologies-witnessed flag <code>true</code>; theorem traceability
-contributes 17 linked rows.</p>
+<p>The <code>model_checking</code> fragment complements Lean with finite exhaustive witnesses. <code>output/reports/model_checking_witnesses.json</code> records 12 toy-state witnesses and reports <code>true</code> only when no counterexample is found in the enumerated state/action space.</p>
+<p>This is deliberately narrower than a semantic proof of all Active Inference programs. It checks the finite T-maze and graph-world boundary objects used by this manuscript and exposes the witness inventory to the same artifact and claim gates as the Lean theorem inventory. The Lean graph-world inventory witnesses 4 generated toy topology ids, with all-topologies-witnessed flag <code>true</code>; theorem traceability contributes 17 linked rows.</p>
 <!-- sheaf-track:theorem_traceability -->
-<p>The <code>theorem_traceability</code> fragment binds Lean theorem
-inventory rows to finite model-checking witnesses, manuscript claims,
-and evidence fields.
-<code>output/data/theorem_traceability_matrix.json</code> records 17
-traceability rows and passes only when every theorem row is linked
-(<code>true</code>).</p>
+<p>The <code>theorem_traceability</code> fragment binds Lean theorem inventory rows to finite model-checking witnesses, manuscript claims, and evidence fields. <code>output/data/theorem_traceability_matrix.json</code> records 17 traceability rows and passes only when every theorem row is linked (<code>true</code>).</p>
 <!-- sheaf-track:proof_extraction -->
-<h3 data-number="7.0.1" id="proof-extraction-track"><span
-class="header-section-number">7.0.1</span> Proof extraction track</h3>
-<p>The <code>proof_extraction</code> track extracts Lean theorem
-statements and proof-source metadata into
-<code>output/data/proof_extraction_index.json</code>. The index
-currently contains 12 extracted theorem rows, with constructive-token
-status <code>true</code>.</p>
+<h3 data-number="7.0.1" id="proof-extraction-track"><span class="header-section-number">7.0.1</span> Proof extraction track</h3>
+<p>The <code>proof_extraction</code> track extracts Lean theorem statements and proof-source metadata into <code>output/data/proof_extraction_index.json</code>. The index currently contains 12 extracted theorem rows, with constructive-token status <code>true</code>.</p>
 </main>
 </body>
 </html>

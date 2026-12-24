@@ -5,18 +5,28 @@ from __future__ import annotations
 import hashlib
 import math
 import time
+import unicodedata
 from io import BytesIO
 from typing import Any
 
 from infrastructure.reporting.native_format_content_contracts import text_tokens
 from infrastructure.reporting.native_format_pdf_reference_parity import inspect_pdf_reference_parity
 from infrastructure.reporting.native_pdf_stream_bounds import preflight_pdf_streams
+from infrastructure.reporting.native_slide_links import bind_slide_destinations
+from infrastructure.reporting.native_slide_paint_probe import SlidePaintProbe
 from infrastructure.reporting.native_slide_source import SlideSourceContract
 
 
 def _subsequence(wanted: tuple[str, ...], actual: tuple[str, ...]) -> bool:
+    from infrastructure.rendering._slides_beamer import _SLIDES_GLYPH_REMAP
+
     index = 0
     for token in actual:
+        # XeTeX emits the math-italic codepoint for SDK-remapped Greek prose.
+        if len(token) == 1 and unicodedata.name(token, "").startswith("MATHEMATICAL ITALIC "):
+            plain = unicodedata.normalize("NFKC", token)
+            if plain in _SLIDES_GLYPH_REMAP:
+                token = plain
         if index < len(wanted) and wanted[index] == token:
             index += 1
     return index == len(wanted)
@@ -30,6 +40,8 @@ def inspect_slide_source_paint(
     *,
     deadline: float,
     source_images: dict[str, bytes] | None = None,
+    probe: SlidePaintProbe | None = None,
+    apply_probe: bool = False,
 ) -> dict[str, Any]:
     """Every marker needs exact source text or native shape/image paint and ink.
 
@@ -89,7 +101,12 @@ def inspect_slide_source_paint(
                     object_count += len(objects)
                     if object_count > 4_000_000:
                         raise ValueError("slide source paint exceeded its original native object bound")
-                    for obj in objects:
+                    markers = (
+                        probe.markers(ordinal, kind, objects, apply=apply_probe)
+                        if probe is not None
+                        else tuple(obj.get("mcid") for obj in objects)
+                    )
+                    for obj, mcid in zip(objects, markers, strict=True):
                         box = tuple(float(obj[k]) for k in ("x0", "top", "x1", "bottom"))
                         if not all(math.isfinite(v) for v in box):
                             raise ValueError("native projected object has nonfinite geometry")
@@ -102,12 +119,15 @@ def inspect_slide_source_paint(
                             findings.append(
                                 {"code": "slides.layout.crop", "page": ordinal, "kind": kind, "box_pt": list(box)}
                             )
-                        mcid = obj.get("mcid")
                         if mcid is None:
                             # All native glyphs still undergo clipping, even
                             # page-number/navigation/theme-generated content.
                             continue
-                        if type(mcid) is not int or mcid not in by_mcid or obj.get("tag") != "Span":
+                        if (
+                            type(mcid) is not int
+                            or mcid not in by_mcid
+                            or (not apply_probe and obj.get("tag") != "Span")
+                        ):
                             raise ValueError("native slide source contains undeclared or non-source marker paint")
                         group = local.setdefault(mcid, {"glyph": [], "vector": [], "image": []})
                         group[kind].append(obj)
@@ -118,7 +138,14 @@ def inspect_slide_source_paint(
                     aggregate = totals.setdefault(
                         mcid, {"tokens": [], "glyphs": 0, "vectors": 0, "images": 0, "pages": []}
                     )
-                    aggregate["tokens"].extend(text_tokens("".join(str(g.get("text", "")) for g in group["glyph"])))
+                    glyph_text = "".join(str(g.get("text", "")) for g in group["glyph"])
+                    if occurrence.kind == "code" and any(char.isspace() for char in occurrence.source):
+                        # XeTeX emits interword glue as a glyph advance. Preserve
+                        # word boundaries in multiword code from its native gaps.
+                        glyph_text = pdfplumber.utils.extract_text(
+                            group["glyph"], x_tolerance_ratio=0.20, use_text_flow=True
+                        )
+                    aggregate["tokens"].extend(text_tokens(glyph_text))
                     for kind, plural in (("glyph", "glyphs"), ("vector", "vectors"), ("image", "images")):
                         aggregate[plural] += len(group[kind])
                     aggregate["pages"].append(ordinal)
@@ -249,18 +276,62 @@ def inspect_manuscript_slide_reference(
     """Conjunctive complete source paint, instrumentation and candidate acceptance."""
     from infrastructure.reporting.native_office_reference_visual import inspect_office_reference_projection
 
+    if len(marked_pdf) + len(reference_pdf) > 128 * 1024 * 1024:
+        raise ValueError("slide source and probe PDFs exceed their finite budget")
+    if sum(map(len, (*marked_rasters, *reference_rasters))) > 256 * 1024 * 1024:
+        raise ValueError("slide source and probe rasters exceed their finite budget")
+    probe = SlidePaintProbe() if contract.profile == "archive" else None
     source = inspect_slide_source_paint(
-        marked_pdf, marked_rasters, contract, bindings, deadline=deadline, source_images=source_images
+        marked_pdf, marked_rasters, contract, bindings, deadline=deadline, source_images=source_images, probe=probe
     )
-    # MCID tags have no rendered identity. The independent parity oracle keeps
-    # every glyph/vector and actual page pixels to prove zero-glyph marks did
-    # not change the source reference projection.
-    noninterference = inspect_pdf_reference_parity(
-        marked_pdf, reference_pdf, marked_rasters, reference_rasters, deadline=deadline
-    )
+    if probe is None:
+        noninterference = inspect_pdf_reference_parity(
+            marked_pdf, reference_pdf, marked_rasters, reference_rasters, deadline=deadline
+        )
+    else:
+        from infrastructure.core.pipeline.fingerprints import canonical_digest
+
+        # Independently re-check every glyph, asset and ink region at its
+        # actual unmarked coordinates. Only the MCID ordinals cross this join.
+        noninterference = {
+            "schema_version": "template-native-slide-paint-probe-v1",
+            "status": source["status"],
+            "findings": source["findings"],
+            "pages": source["pages"],
+        }
+        source = inspect_slide_source_paint(
+            reference_pdf,
+            reference_rasters,
+            contract,
+            bindings,
+            deadline=deadline,
+            source_images=source_images,
+            probe=probe,
+            apply_probe=True,
+        )
+        if probe.rows or any(
+            row["source_paint"] != actual["source_paint"] or row["size_pt"] != actual["size_pt"]
+            for row, actual in zip(noninterference["pages"], source["pages"], strict=True)
+        ):
+            raise ValueError("slide source probe failed to cover every original native page")
+        # The full ordered occurrence ledger is already retained under source
+        # paint. Record its binding and both raster identities once per page.
+        noninterference["pages"] = [
+            {
+                "page": row["page"],
+                "size_pt": row["size_pt"],
+                "probe_raster_sha256": row["raster_sha256"],
+                "source_raster_sha256": actual["raster_sha256"],
+                "paint_sha256": canonical_digest(row["source_paint"]),
+            }
+            for row, actual in zip(noninterference["pages"], source["pages"], strict=True)
+        ]
+    # This exact comparison keeps physical positions, every decoded image,
+    # every link and every page pixel. Probe drift never reaches the candidate.
     native = inspect_office_reference_projection(
         reference_pdf, reference_rasters, candidate_pdf, candidate_rasters, deadline=deadline
     )
+    bind_slide_destinations(native, reference_pdf, candidate_pdf, deadline=deadline)
     findings = [*source["findings"], *noninterference["findings"], *native["findings"]]
     blockers = list(source["blockers"])
     return {

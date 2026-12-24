@@ -19,7 +19,9 @@ artifacts; do not reintroduce parallel versioned producer scripts for the same
 track families. `z_generate_manuscript_variables.py` is the canonical hydration
 entrypoint.
 
-`generate_figures.py` owns registered image bytes only. The final
+`generate_figures.py` rebuilds its chart inputs with the canonical sheaf
+builders before rendering registered images. The later sheaf audit measures
+the rendered figures and settles the final data and reports. The final
 `z_generate_manuscript_variables.py` step is the sole owner of the persisted
 `output/figures/figure_registry.json`: it binds `figures.yaml` alt/caption
 templates to the final canonical manuscript-variable snapshot after fixed-point

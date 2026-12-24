@@ -37,12 +37,19 @@ def crossref_pair_ceiling_seconds(purpose: str, output_format: str) -> float:
     """Select the finite Linux paired execution budget for this Source role."""
     from infrastructure.reporting.native_pdf_citation_runtime import NATIVE_OBSERVATION_CEILING_SECONDS
 
-    if purpose == "source-renderer" and output_format in {"latex", PANDOC_HTML_WRITER}:
-        return _COMBINED_RENDER_PAIR_CEILING_SECONDS
-    if purpose in {"semantic-pandoc", "semantic-config-metadata-pandoc"} and output_format == "json":
-        # Every semantic observation pair runs the same two-leg Pandoc
-        # machinery as the source-renderer pair; the measured two-leg cost
-        # exceeds the single-leg observation ceiling on the hosted runners.
+    # Both Pandoc invocations and their independent filter observations
+    # share a single deadline. In run 50647276255 the baseline projection
+    # alone used 385 seconds, leaving only 141 for the observed invocation.
+    if (purpose, output_format) in {
+        ("source-renderer", "latex"),
+        ("source-renderer", PANDOC_HTML_WRITER),
+        ("source-only-pdf-projection", "latex"),
+        ("semantic-pandoc", "json"),
+        ("semantic-config-metadata-pandoc", "json"),
+        ("current-html-projected-ast", "json"),
+        ("current-html-metadata-ast", "json"),
+        ("source-html-hydration-ordinal-ast", "json"),
+    }:
         return _COMBINED_RENDER_PAIR_CEILING_SECONDS
     return NATIVE_OBSERVATION_CEILING_SECONDS
 
@@ -99,6 +106,25 @@ def pair_launcher(root: Path, declaration: dict[str, Any], python: str, output_f
         "if time.monotonic()>=deadline: raise TimeoutError('paired filter admission exhausted original clock')\n"
         "exec(compile(body,path,'exec'),{'__name__':'__main__','__file__':path})\n",
     )
+
+
+def _provider_slot_identity(directory: Path, binding: dict[str, str], reader: SnapshotReader) -> str:
+    """Compare the two fresh copies without interpreting producer paths on this host."""
+    from infrastructure.core.pipeline.fingerprints import canonical_digest
+    from infrastructure.reporting.native_format_acceptance_evidence import _file
+
+    admission = _file(binding, reader)
+    if admission.relative != (directory / "archive-admission.json").as_posix():
+        raise ValueError("paired filter provider receipt belongs to another slot")
+    record = dict(admission.json_object())
+    copies = record.pop("bindings")
+    if set(copies) != {"pin_source", "archive"} or any(
+        copies[name]["path"] != (directory / f"{name}.bin").as_posix() for name in copies
+    ):
+        raise ValueError("paired filter retained a provider copy from another slot")
+    # Each leg independently authenticates the physical files. Require all
+    # observations, including executable and archive identity, to agree here.
+    return canonical_digest([record, {name: item["sha256"] for name, item in copies.items()}])
 
 
 def validate_pair_leg(
@@ -168,6 +194,7 @@ def validate_pair_leg(
         or declaration.relative != (directory / "invocations.json").as_posix()
     ):
         raise ValueError("paired filter declaration escapes its original private directory")
+    provider = None
     for index, item in enumerate(pair["slots"]):
         if not isinstance(item, dict) or set(item) != {"specification", "launcher"}:
             raise ValueError("paired filter slot lacks its exact Source members")
@@ -194,6 +221,14 @@ def validate_pair_leg(
             )
         ):
             raise ValueError("paired filter changed the complete two-slot Source selection")
+        archive = nominated_spec["provider_archive"]
+        if (archive is None) != (spec["provider_archive"] is None):
+            raise ValueError("paired filter provider selection differs across slots")
+        if archive is not None:
+            identity = _provider_slot_identity(leaf / "provider-archive", archive, reader)
+            if index and provider != identity:
+                raise ValueError("paired filter provider observations differ across slots")
+            provider = identity
     implementation = _file(spec["implementation"], reader).json_object()
     python = implementation["runtime_environment"]["python_launcher"]
     original_root = Path(spec["source"]["current_mirror"]["root"])
@@ -409,7 +444,7 @@ def prepare_source_crossref_pair(
     create_private_native_directory(root, directory)
     preobserved_archives: list[dict[str, str] | None] = [None, None]
     if platform.system() == "Linux":
-        from infrastructure.reporting.native_crossref_archive import observe_crossref_provider_archive
+        from infrastructure.reporting.native_crossref_archive import _observe_crossref_provider_archives
         from infrastructure.reporting.native_document_provider_contracts import PIN_SOURCE, select_document_tool
 
         selected = shutil.which("pandoc-crossref", path=env.get("PATH"))
@@ -425,18 +460,18 @@ def prepare_source_crossref_pair(
                 "Source native Linux filter lacks the actual prepared provider archive directory nomination"
             )
         archive_path = Path(archive_root) / "template-acceptance-document-archives" / pin["asset"]
-        for index in range(2):
-            slot_dir = directory / ("slot-" + str(index))
-            create_private_native_directory(root, slot_dir)
-            preobserved_archives[index] = observe_crossref_provider_archive(
-                owner.source,
-                slot_dir / "provider-archive",
-                archive_path,
-                Path(crossref["path"]),
-                reader,
-                deadline=owner.deadline,
-                phase_deadline=phase,
-            )
+        slots = (directory / "slot-0", directory / "slot-1")
+        for slot_directory in slots:
+            create_private_native_directory(root, slot_directory)
+        preobserved_archives[:] = _observe_crossref_provider_archives(
+            owner.source,
+            tuple(slot / "provider-archive" for slot in slots),
+            archive_path,
+            Path(crossref["path"]),
+            reader,
+            deadline=owner.deadline,
+            phase_deadline=phase,
+        )
     # Start one shared clock after static archive admission. It covers both
     # actual Pandoc/Crossref legs and the closing custody checks.
     observation_ceiling = crossref_pair_ceiling_seconds(purpose, output_format)

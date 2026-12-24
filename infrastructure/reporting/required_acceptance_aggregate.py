@@ -5,7 +5,6 @@ from __future__ import annotations
 import argparse
 import hashlib
 import re
-import subprocess
 import time
 from pathlib import Path
 from typing import Any, Sequence
@@ -13,15 +12,22 @@ from typing import Any, Sequence
 from infrastructure.project.public_acceptance_evidence import write_json
 from infrastructure.core.files.secure_write import atomic_write_bytes_confined
 from infrastructure.project.public_capabilities import CANONICAL_CI_PYTHON_VERSIONS
+from infrastructure.project.public_root_case_units import ROOT_SHARED_GATES, ROOT_SHARED_OWNER
 from infrastructure.project.public_scope import PUBLIC_PROJECT_NAMES
 from infrastructure.project.public_hosted_origin import HostedReadbackContext
-from infrastructure.publishing.release_acceptance import RECEIPT_PATH, _checkout_revision
+from infrastructure.publishing.release_acceptance import RECEIPT_PATH
 from infrastructure.reporting.readiness_artifact_graph import artifact_graph_paths
 from infrastructure.reporting.readiness_receipts import SCHEMA_VERSION, source_fingerprint
 from infrastructure.reporting.original_job_outcome import validate_auxiliary_receipt_closure
+from infrastructure.reporting.root_job_outcome import require_foreign_blocked, validate_root_closure
 from infrastructure.reporting.release_readiness_profile import collect_profile, required_profile
 from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot, SnapshotReader
 from infrastructure.reporting.native_cell_selection import union_selection
+from infrastructure.reporting.native_hosted_publication import (
+    exact_aggregate_source,
+    exact_source as _exact_source,
+    publication_root,
+)
 from infrastructure.reporting.native_format_joint_source import NativeReaderOperation
 from infrastructure.reporting.required_candidate_transport import (
     RequiredCandidatePackingInputs,
@@ -41,20 +47,29 @@ def root_owned_projection(
     hosts. Policy and combined branch coverage have one fixed Linux 3.14 owner.
     Independent gate validators still require actual original native evidence.
     """
+    return _root_projections(values, requirements, hosted=False)
+
+
+def _root_projections(
+    values: dict[tuple[str, str], dict[str, Any]], requirements: Sequence[Any], *, hosted: bool
+) -> list[dict[str, Any]]:
     targets = {(host, minor) for host in ("darwin", "linux") for minor in CANONICAL_CI_PYTHON_VERSIONS}
     if set(values) != targets:
         raise ValueError("Root aggregate requires all exact supported host/runtime targets")
     root_requirements = [item for item in requirements if item.kind == "root-case"]
-    full = {item.id for item in root_requirements} | {"root:case-policy", "root:coverage"}
+    full = {item.id for item in root_requirements} | ROOT_SHARED_GATES
     projections = []
     observed: set[str] = set()
     for target in sorted(targets):
         value = values[target]
-        if not isinstance(value.get("gates"), dict) or set(value["gates"]) != full:
+        validate_root_closure(value)
+        if set(value["gates"]) != full:
             raise ValueError("Root original receipt omitted or invented required cells")
         owned = {item.id for item in root_requirements if (item.case_platform, item.python_version) == target}
-        if target == ("linux", "3.14"):
-            owned |= {"root:case-policy", "root:coverage"}
+        if target == ROOT_SHARED_OWNER:
+            owned.update(ROOT_SHARED_GATES)
+        if hosted:
+            require_foreign_blocked(value["gates"], owned)
         if observed.intersection(owned):
             raise ValueError("Root owned cells overlap")
         observed |= owned
@@ -62,6 +77,13 @@ def root_owned_projection(
     if observed != full:
         raise ValueError("Root owned cells are incomplete")
     return projections
+
+
+def hosted_root_projection(
+    values: dict[tuple[str, str], dict[str, Any]], requirements: Sequence[Any]
+) -> list[dict[str, Any]]:
+    """Enforce hosted job boundaries while retaining every owned diagnostic outcome."""
+    return _root_projections(values, requirements, hosted=True)
 
 
 def auxiliary_owned_projection(values: dict[str, dict[str, Any]], requirements: Sequence[Any]) -> list[dict[str, Any]]:
@@ -181,40 +203,6 @@ def _stage_passed_bundle_from_reader(
     return {"directory": BUNDLE_PATH, "receipt_sha256": receipt.sha256, "files": sorted(content)}
 
 
-def _exact_source(root: Path, revision: str) -> bool:
-    observed = subprocess.run(
-        [
-            "git",
-            "--no-replace-objects",
-            "-c",
-            "core.fsmonitor=false",
-            "-c",
-            "core.untrackedCache=false",
-            "-c",
-            "core.hooksPath=/dev/null",
-            "-C",
-            str(root),
-            "status",
-            "--porcelain",
-            "--untracked-files=all",
-        ],
-        capture_output=True,
-        text=True,
-        timeout=10,
-        check=False,
-        env={
-            "PATH": "/usr/bin:/bin",
-            "LC_ALL": "C",
-            "GIT_OPTIONAL_LOCKS": "0",
-            "GIT_CONFIG_NOSYSTEM": "1",
-            "GIT_CONFIG_GLOBAL": "/dev/null",
-            "GIT_NO_LAZY_FETCH": "1",
-            "GIT_TERMINAL_PROMPT": "0",
-        },
-    )
-    return observed.returncode == 0 and not observed.stdout.strip() and _checkout_revision(root) == revision
-
-
 def _require_cell_union(operation: NativeReaderOperation) -> None:
     """Refuse a join whose collected native census is not the complete roster once.
 
@@ -298,7 +286,7 @@ def produce_aggregate(
     process/runtime/artifact custody; this function never manufactures gate proof.
     """
     root = root.resolve(strict=True)
-    if not _exact_source(root, revision):
+    if not exact_aggregate_source(root, revision, native_operation):
         raise ValueError("aggregate requires clean exact-revision source bytes")
     if type(stage_bundle) is not bool or (
         candidate_packing is not None
@@ -319,7 +307,8 @@ def produce_aggregate(
     if len(set(paths)) != len(paths) or not paths:
         raise ValueError("aggregate needs unique original receipt paths")
     reader = SnapshotReader(root, hosted_origin=hosted_origin, native_operation=native_operation)
-    fingerprint = source_fingerprint(root)
+    published = publication_root(reader)
+    fingerprint = source_fingerprint(published)
     requirements, faults = required_profile(root, reader, fingerprint)
     if not requirements:
         raise ValueError("source-owned required profile is unavailable")
@@ -335,7 +324,8 @@ def produce_aggregate(
             raise ValueError("Root aggregate requires original public readiness receipt paths")
         original_roots[target] = reader.read(relative).json_object()
     if original_roots:
-        values.extend(root_owned_projection(original_roots, requirements))
+        project_roots = hosted_root_projection if hosted_origin is not None else root_owned_projection
+        values.extend(project_roots(original_roots, requirements))
     original_auxiliary: dict[str, dict[str, Any]] = {}
     for host, relative in auxiliary.items():
         if not Path(relative).is_relative_to("output/readiness") or relative in {AUDIT_PATH, RECEIPT_PATH}:
@@ -359,10 +349,16 @@ def produce_aggregate(
         if type(hosted_origin) is not AuxiliaryMatrixHostedContext:
             raise ValueError("hosted aggregate requires freshly authenticated auxiliary project originals")
         payload["auxiliary_matrix_artifact"] = dict(hosted_origin.matrix_original.binding)
+    if native_operation is not None and native_operation.reader_matrix is not None:
+        payload["native_reader_cells"] = native_operation.reader_matrix.bindings()
     payload["original_receipts"] = [
         {"path": relative, "sha256": reader.read(relative).sha256} for relative in sorted(paths)
     ]
-    if not reader.unchanged() or source_fingerprint(root) != fingerprint or not _exact_source(root, revision):
+    if (
+        not reader.unchanged()
+        or source_fingerprint(published) != fingerprint
+        or not exact_aggregate_source(root, revision, native_operation)
+    ):
         raise ValueError("aggregate source/input changed during admission")
     if (root / AUDIT_PATH).exists() or (root / RECEIPT_PATH).exists():
         raise ValueError("aggregate refuses to replace an earlier evidence observation")
@@ -370,7 +366,12 @@ def produce_aggregate(
     checked_reader = SnapshotReader(root, hosted_origin=hosted_origin, native_operation=native_operation)
     evidence = collect_profile(root, root / AUDIT_PATH, checked_reader)
     state = evidence.candidate_state
-    if faults or not reader.unchanged() or not checked_reader.unchanged() or source_fingerprint(root) != fingerprint:
+    if (
+        faults
+        or not reader.unchanged()
+        or not checked_reader.unchanged()
+        or source_fingerprint(published) != fingerprint
+    ):
         state = "fail"
     if candidate_packing is not None:
         # The join is the one path that may claim the roster, so the union
@@ -410,8 +411,8 @@ def produce_aggregate(
             not reader.unchanged()
             or not checked_reader.unchanged()
             or not independent.unchanged()
-            or source_fingerprint(root) != fingerprint
-            or not _exact_source(root, revision)
+            or source_fingerprint(published) != fingerprint
+            or not exact_aggregate_source(root, revision, native_operation)
         ):
             raise ValueError("canonical aggregate independent Source/evidence readback refused")
         if native_operation is not None:
@@ -432,8 +433,8 @@ def produce_aggregate(
         if (
             not reader.unchanged()
             or not checked_reader.unchanged()
-            or source_fingerprint(root) != fingerprint
-            or not _exact_source(root, revision)
+            or source_fingerprint(published) != fingerprint
+            or not exact_aggregate_source(root, revision, native_operation)
         ):
             raise ValueError("aggregate source or consumed evidence changed during immediate packing/staging")
         if native_operation is not None:

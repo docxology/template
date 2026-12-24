@@ -17,7 +17,7 @@ import os
 import secrets
 import time
 import copy
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
@@ -99,12 +99,14 @@ class NativeProducerOperation:
         self._closed = False
 
     def verify(self, reader: SnapshotReader, *, run_id: str, deadline: float) -> None:
-        with self._verification_guard(reader, run_id=run_id, deadline=deadline):
-            pass
+        """Observe the actual owner and Source anew at each separate tool boundary."""
+        check_owner = self._owner_check(reader, run_id=run_id, deadline=deadline)
+        check_owner()
+        self.source.verify_correspondence(self.source.reference, reader.root, reader, self.deadline)
+        check_owner()
 
-    @contextmanager
-    def _verification_guard(self, reader: SnapshotReader, *, run_id: str, deadline: float) -> Iterator[None]:
-        """Enclose fixed synchronous DATA comparisons in one fresh Source boundary."""
+    def _owner_check(self, reader: SnapshotReader, *, run_id: str, deadline: float) -> Callable[[], None]:
+        """Capture identities only. Every call checks the live process, directory and clocks."""
         from infrastructure.reporting.native_source_external_admission import _physical_directory
 
         source, owner_run, original_deadline = self.source, self.run_id, self.deadline
@@ -136,8 +138,14 @@ class NativeProducerOperation:
             if scope is not None and _physical_directory(scope[1]) != scope[2]:
                 raise ValueError("native producer nominated stage scope directory changed physical identity")
 
+        return check_owner
+
+    @contextmanager
+    def _verification_guard(self, reader: SnapshotReader, *, run_id: str, deadline: float) -> Iterator[None]:
+        """Enclose fixed synchronous DATA comparisons in one fresh Source boundary."""
+        check_owner = self._owner_check(reader, run_id=run_id, deadline=deadline)
         check_owner()
-        with source._correspondence_guard(source.reference, root, reader, original_deadline):
+        with self.source._correspondence_guard(self.source.reference, reader.root, reader, self.deadline):
             check_owner()
             try:
                 yield None
@@ -234,6 +242,44 @@ class NativeProducerOperation:
         from infrastructure.reporting.native_tool_replay import validate_native_tool_data
 
         validate_native_tool_data(raw, reader, original_deadline=self.deadline, original_completion=original.completion)
+
+    def validate_retained_tools(
+        self,
+        reader: SnapshotReader,
+        *,
+        run_id: str,
+        deadline: float,
+        bindings: tuple[dict[str, str], ...] | None = None,
+    ) -> tuple[dict[str, str], ...]:
+        """Check a fixed tool roster between fresh opening and closing Source checks.
+
+        No child runs and no caller callback is invoked here. Each event still
+        needs its own retained process, streams, launch, completion and exit.
+        Without a selection the entire ordered live registry is mandatory.
+        """
+        from infrastructure.reporting.native_format_acceptance_evidence import _file
+
+        registry = self._tools
+        originals = tuple(registry.items())
+        selected = (
+            tuple({"path": item.artifact_relative, "sha256": item.artifact_sha256} for _, item in originals)
+            if bindings is None
+            else tuple(dict(binding) for binding in bindings)
+        )
+        with self._verification_guard(reader, run_id=run_id, deadline=deadline):
+            seen: set[str] = set()
+            for binding in selected:
+                remaining(deadline)
+                event = _file(binding, reader).json_object()
+                if binding["path"] in seen:
+                    raise ValueError("native tool selection repeats an actual ToolAPI event")
+                seen.add(binding["path"])
+                self._validate_tool_data(binding, event, reader, run_id=run_id)
+        if self._tools is not registry or tuple(registry.items()) != originals:
+            raise ValueError("live native tool roster changed during validation")
+        if bindings is not None and selected != bindings:
+            raise ValueError("native tool selection changed during validation")
+        return selected
 
     @property
     def retained_tool_bindings(self) -> tuple[dict[str, str], ...]:
@@ -571,8 +617,23 @@ def native_producer_operation(
         _CURRENT.reset(token)
 
 
-def validate_live_native_tool(binding: object, raw: dict[str, Any], reader: SnapshotReader, *, run_id: str) -> None:
+def validate_live_native_tools(
+    events: tuple[tuple[object, dict[str, Any]], ...], reader: SnapshotReader, *, run_id: str
+) -> None:
+    """Join supplied records to the same live owner in one synchronous read."""
+    from infrastructure.reporting.native_tool_replay import check_tool_batch
+
+    check_tool_batch(events)
     operation = reader.native_producer_operation
     if not isinstance(operation, NativeProducerOperation):
         raise ValueError("native producer validation requires its actual live Source owner")
-    operation.validate_tool(binding, raw, reader, run_id=run_id)
+    with operation._verification_guard(reader, run_id=run_id, deadline=operation.deadline):
+        for binding, raw in events:
+            remaining(operation.deadline)
+            operation._validate_tool_data(binding, raw, reader, run_id=run_id)
+    if reader.native_producer_operation is not operation:
+        raise ValueError("native producer validation lost its actual live Source owner")
+
+
+def validate_live_native_tool(binding: object, raw: dict[str, Any], reader: SnapshotReader, *, run_id: str) -> None:
+    validate_live_native_tools(((binding, raw),), reader, run_id=run_id)

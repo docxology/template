@@ -1113,12 +1113,13 @@ Automated publishing to academic platforms.
 - `citations.py` - Citation helpers (BibTeX CLI target plus APA/MLA library helpers)
 - `metadata.py` - Publication metadata management
 - `platforms.py` - Platform-specific integration logic
-- `zenodo/`, `arxiv/`, `github/`, `huggingface/`, `osf/`, `pypi/`, `archival/`, `static_site/` - Per-platform subpackages
+- `zenodo/`, `arxiv/`, `alphaxiv/`, `github/`, `huggingface/`, `osf/`, `pypi/`, `archival/`, `static_site/` - Per-platform subpackages
 
 **Key Features:**
 
 - **Zenodo Integration**: Upload with DOI minting
 - **arXiv Preparation**: Submission package creation
+- **alphaXiv (AI Track)**: MCP publishing with explicit AI-use disclosure and versioned `new_version_of` releases
 - **GitHub Releases**: Automated release management
 - **Metrics Tracking**: Download and citation tracking
 - **Distribution Packages**: Publication bundles

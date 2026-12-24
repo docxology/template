@@ -142,6 +142,49 @@ def _raw_class(kind: str, source: str) -> str:
     return "unsupported-raw"
 
 
+def _archive_layout(blocks: list[Any]) -> set[str]:
+    """Recognize balanced writer wrappers only around their exact block roles."""
+    pairs = {
+        ("latex", r"\begin{samepage}"): (r"\end{samepage}", {"Para", "OrderedList", "BulletList"}),
+        ("tex", r"\begingroup\footnotesize"): (r"\endgroup", {"Table"}),
+    }
+    result: set[str] = set()
+    active: tuple[int, str, str, set[str]] | None = None
+    for index, node in enumerate(blocks):
+        kind = node.get("t") if isinstance(node, dict) else None
+        if kind != "RawBlock":
+            if active and kind not in active[3]:
+                active = None
+            continue
+        form, content = node["c"]
+        key = (form, content.strip())
+        if active:
+            start, expected_form, close, permitted = active
+            if key == (expected_form, close) and index > start + 1 and (permitted != {"Table"} or index == start + 2):
+                result.update((f"blocks/{start}", f"blocks/{index}"))
+            active = None
+        elif key in pairs:
+            active = (index, form, *pairs[key])
+        elif key == ("tex", r"\ifdefined\FloatBarrier\FloatBarrier\fi"):
+            result.add(f"blocks/{index}")
+    return result
+
+
+def _equation_labels(items: list[Any]) -> dict[int, int]:
+    """Pandoc-crossref consumes a display followed immediately by its literal anchor."""
+    result = {}
+    for i, node in enumerate(items):
+        if not isinstance(node, dict) or node.get("t") != "Math" or node["c"][0]["t"] != "DisplayMath":
+            continue
+        j = i + 1
+        if j < len(items) and items[j] == {"t": "Space"}:
+            j += 1
+        if j < len(items) and isinstance(items[j], dict) and items[j].get("t") == "Str":
+            if re.fullmatch(r"\{#eq:[A-Za-z0-9:_.-]+\}", items[j]["c"]):
+                result[i] = j
+    return result
+
+
 def compile_slide_source_contract(
     artifact_id: str,
     sources: tuple[tuple[str, bytes], ...],
@@ -169,10 +212,21 @@ def compile_slide_source_contract(
     inventory: dict[str, int] = {}
     occurrences: list[SlideOccurrence] = []
     blockers: list[str] = []
-    title_floor = float(title_font_pt) if profile == "accessible" else 14.0
+    layout = _archive_layout(ast["blocks"]) if profile == "archive" else set()
+    title_floor = float(title_font_pt) if profile == "accessible" else 9.0
     body_floor = float(body_font_pt) if profile == "accessible" else 10.0
     if not 0 < title_floor <= 96 or not 0 < body_floor <= 72:
         raise ValueError("slide source typography policy is invalid")
+
+    def floor(role: str) -> float:
+        # Archive's SDK Beamer header declares small normal text, footnotesize
+        # section headings/lists and tiny tables, captions and equations.
+        if profile == "archive":
+            if role in {"table-cell", "figure-caption", "display-math"}:
+                return 6.0
+            if role in {"list", "footnote"}:
+                return 9.0
+        return title_floor if role == "title" else body_floor
 
     def add(path: str, tag: str, role: str, source: str, tokens: tuple[str, ...] = (), target: str = "") -> None:
         occurrences.append(
@@ -184,7 +238,7 @@ def compile_slide_source_contract(
                 source,
                 tokens,
                 target,
-                title_floor if role == "title" else body_floor,
+                floor(role),
             )
         )
         if len(occurrences) > MAX_OCCURRENCES:
@@ -196,8 +250,9 @@ def compile_slide_source_contract(
         if nodes > MAX_NODES:
             raise ValueError("slide source exceeds its original node bound")
         if isinstance(value, list):
+            labels = set(_equation_labels(value).values()) if profile == "archive" else set()
             for i, child in enumerate(value):
-                visit(child, f"{path}/{i}", role, paint)
+                visit(child, f"{path}/{i}", "equation-label" if i in labels else role, paint)
             return
         if not isinstance(value, dict):
             return
@@ -211,12 +266,17 @@ def compile_slide_source_contract(
                 role = "title"
             elif tag == "Table":
                 role = "table-cell"
+            elif tag in {"BulletList", "OrderedList", "DefinitionList"} and profile == "archive":
+                role = "list"
             elif tag == "Note":
                 role = "footnote"
             elif tag == "Figure":
                 role = "figure-caption"
             elif tag == "Str" and paint:
-                add(path, "text", role, str(content), text_tokens(str(content)))
+                if role == "equation-label":
+                    add(path, "layout", role, str(content))
+                else:
+                    add(path, "text", role, str(content), text_tokens(str(content)))
             elif tag in {"Code", "CodeBlock"} and paint:
                 add(path, "code", role, str(content[1]), text_tokens(str(content[1])))
             elif tag == "Math" and paint:
@@ -224,6 +284,8 @@ def compile_slide_source_contract(
                     raise ValueError("slide source has an invalid mathematical occurrence")
                 if SOURCE_IO.search(str(content[1])) or "^^" in str(content[1]):
                     blockers.append(f"{path}: mathematical source expands outside its admitted lexical scope")
+                if profile == "archive" and content[0]["t"] == "DisplayMath":
+                    role = "display-math"
                 add(path, "math", role, str(content[1]))
             elif tag == "Image" and paint:
                 add(
@@ -266,7 +328,7 @@ def compile_slide_source_contract(
                 else:
                     add(path, "citation", role, encoded)
             elif tag in {"RawBlock", "RawInline"} and paint:
-                kind = _raw_class(str(content[0]), str(content[1]))
+                kind = "layout" if path in layout else _raw_class(str(content[0]), str(content[1]))
                 if SOURCE_IO.search(str(content[1])) or "^^" in str(content[1]):
                     blockers.append(f"{path}: raw source expands outside its admitted lexical scope")
                 if kind in {"raw-math", "raw-formalism", "raw-table"}:
@@ -284,7 +346,7 @@ def compile_slide_source_contract(
                                 segment.source,
                                 segment.tokens,
                                 segment.target,
-                                title_floor if role == "title" else body_floor,
+                                floor(role),
                                 segment.start,
                                 segment.end,
                             )
@@ -352,9 +414,15 @@ def instrument_slide_source(
     def walk(value: Any, path: str) -> Any:
         if isinstance(value, list):
             result: list[Any] = []
+            labels = _equation_labels(value) if target == "beamer" and contract.profile == "archive" else {}
+            ends = {}
             for i, child in enumerate(value):
                 changed = walk(child, f"{path}/{i}")
                 result.extend(changed if isinstance(changed, tuple) else [changed])
+                if i in labels and isinstance(changed, tuple):
+                    ends[labels[i]] = result.pop()
+                if i in ends:
+                    result.append(ends[i])
             return result
         if not isinstance(value, dict):
             return value
@@ -372,11 +440,13 @@ def instrument_slide_source(
                 inline = True
                 changes.extend(
                     [
-                        (child.source_start, marker(child, True, inline)["c"][1]),
-                        (child.source_end, marker(child, False, inline)["c"][1]),
+                        (child.source_start, True, marker(child, True, inline)["c"][1]),
+                        (child.source_end, False, marker(child, False, inline)["c"][1]),
                     ]
                 )
-            for offset, insertion in sorted(changes, reverse=True):
+            # At a shared byte boundary insert the open first so the later
+            # splice puts the previous close *before* the next open.
+            for offset, _, insertion in sorted(changes, reverse=True):
                 if offset is None:
                     raise ValueError("raw source marker has no original lexical offset")
                 raw = raw[:offset] + insertion + raw[offset:]
@@ -385,6 +455,10 @@ def instrument_slide_source(
         if row and row.kind in {"text", "code", "math", "image", "reference"}:
             inline = tag not in {"CodeBlock", "RawBlock"}
             rows.append({**asdict(row), "mcid": row.ordinal})
+            # RawInline siblings would suppress the SDK's images-only archive
+            # filter. Bind these exact ordered targets at the writer instead.
+            if row.kind == "image" and target == "beamer" and contract.profile == "archive":
+                return value
             return (marker(row, True, inline), value, marker(row, False, inline))
         return {key: walk(child, f"{path}/{key}") if key != "t" else child for key, child in value.items()}
 

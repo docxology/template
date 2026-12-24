@@ -64,7 +64,9 @@ Top-level `test_backup_restore_contract.py` executes the real
 `scripts/shell/backup-full.sh` and `restore-test.sh` pair against disposable
 local rsync storage. It covers the same single-writer layout and current
 snapshot-to-copy comparison used by the default SSH transport without replacing
-either script or rsync with a mock.
+either script or rsync with a mock. It also exercises the daily and weekly
+backup tiers' rsync failure reporting and remote-host validation with a
+disposable failing rsync executable.
 
 Top-level `test_stage_05_copy_formats.py` exercises the real Stage 5 copy
 orchestrator on disposable HTML-only projects, both with and without a stale
