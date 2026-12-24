@@ -27,6 +27,29 @@ def _git(root: Path, *args: str, env: dict[str, str] | None = None) -> None:
     )
 
 
+def _object_files(objects: Path) -> list[Path]:
+    """Return regular files written under a Git object directory."""
+    return [path for path in objects.rglob("*") if path.is_file()]
+
+
+def _assert_no_objects_written(objects: Path) -> None:
+    """Prove no object content was written (modern Git may create an empty pack/ dir)."""
+    assert _object_files(objects) == []
+
+
+def test_object_directory_assertion_detects_written_objects(tmp_path: Path) -> None:
+    """Positive control: an actual object file under the object directory is detected."""
+    objects = tmp_path / "objects"
+    (objects / "pack").mkdir(parents=True)
+    _assert_no_objects_written(objects)
+    written = objects / "ab" / "cdef0123456789abcdef0123456789abcdef01"
+    written.parent.mkdir()
+    written.write_bytes(b"blob")
+    assert _object_files(objects) == [written]
+    with pytest.raises(AssertionError):
+        _assert_no_objects_written(objects)
+
+
 def _parent_projection(tmp_path: Path) -> tuple[Path, Path, Path, dict[str, str]]:
     root = tmp_path / "parent"
     root.mkdir()
@@ -50,7 +73,7 @@ def _parent_projection(tmp_path: Path) -> tuple[Path, Path, Path, dict[str, str]
         "GIT_WORK_TREE": str(root),
     }
     _git(root, "update-index", "--info-only", "--add", "--", "infrastructure/new.py", env=env)
-    assert not tuple(objects.iterdir())
+    _assert_no_objects_written(objects)
     return root, index, new, env
 
 
@@ -91,7 +114,7 @@ def test_parent_projection_preserves_real_nested_cached_membership(
     assert (root / ".git" / "index").read_bytes() == parent_index
     assert (nested / ".git" / "index").read_bytes() == nested_index
     assert projection.read_bytes() == private_index
-    assert not tuple(Path(env["GIT_OBJECT_DIRECTORY"]).iterdir())
+    _assert_no_objects_written(Path(env["GIT_OBJECT_DIRECTORY"]))
 
 
 def test_projected_stage_fingerprint_equals_final_ordinary_staging(

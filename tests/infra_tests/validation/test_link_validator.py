@@ -5,8 +5,13 @@ This module tests the link validation utilities for documentation.
 All tests use real data and computations - no mocks allowed.
 """
 
+from __future__ import annotations
+
+from pathlib import Path
+
 import pytest
 
+from infrastructure.validation.cli.main import main as cli_main
 from infrastructure.validation.integrity.link_validator import LinkValidator, main
 
 
@@ -257,6 +262,72 @@ Another [valid link](another.md)
         results = validator.validate_file_links(fake_file)
 
         assert results == {"valid": [], "broken": []}
+
+    def test_relative_repo_root_resolves_and_validates(self, temp_repo, monkeypatch):
+        """A relative root is normalized before relative_to() is used."""
+        monkeypatch.chdir(temp_repo)
+        validator = LinkValidator(Path("."))
+
+        assert validator.repo_root == temp_repo.resolve()
+        assert validator.scan_root == temp_repo.resolve()
+        results = validator.validate_all_markdown_files()
+        assert "README.md" in results
+        assert "docs/guide.md" in results
+
+    def test_link_into_excluded_directory_is_unaudited(self, tmp_path):
+        """Links into existing excluded trees stay valid rather than false broken."""
+        excluded = tmp_path / ".agents"
+        excluded.mkdir()
+        (excluded / "guide.md").write_text("# Agent guide\n", encoding="utf-8")
+        readme = tmp_path / "README.md"
+        readme.write_text(
+            "[Agent guide](.agents/guide.md)\n"
+            "[Agent guide anchor](.agents/guide.md#agent-guide)\n"
+            "[Agent directory](.agents/)\n",
+            encoding="utf-8",
+        )
+
+        validator = LinkValidator(tmp_path)
+        results = validator.validate_file_links(readme)
+
+        assert results["broken"] == []
+        assert [link["type"] for link in results["valid"]] == ["excluded", "excluded", "excluded"]
+
+    def test_scan_subdirectory_resolves_links_against_repository(self, tmp_path, monkeypatch):
+        """A docs/ scan root still resolves links to repository-level files."""
+        (tmp_path / ".git").mkdir()
+        (tmp_path / "AGENTS.md").write_text("# Root agents\n", encoding="utf-8")
+        docs = tmp_path / "docs"
+        docs.mkdir()
+        (docs / "README.md").write_text("[Root agents](../AGENTS.md)\n", encoding="utf-8")
+        monkeypatch.chdir(tmp_path)
+
+        validator = LinkValidator(Path("docs/"))
+        results = validator.validate_all_markdown_files()
+
+        assert validator.repo_root == tmp_path.resolve()
+        assert validator.scan_root == docs.resolve()
+        assert list(results) == ["docs/README.md"]
+        assert results["docs/README.md"]["broken"] == []
+        assert len(results["docs/README.md"]["valid"]) == 1
+
+    @pytest.mark.parametrize("repo_root_arg", [".", "docs/"])
+    def test_documented_cli_links_invocations_exit_zero(self, tmp_path, monkeypatch, repo_root_arg):
+        """Both documented relative --repo-root invocations succeed cleanly."""
+        (tmp_path / ".git").mkdir()
+        (tmp_path / "AGENTS.md").write_text("# Root agents\n", encoding="utf-8")
+        docs = tmp_path / "docs"
+        docs.mkdir()
+        (docs / "README.md").write_text(
+            "# Docs\n\n[Root agents](../AGENTS.md)\n\nExample syntax `![caption](path)` is ignored.\n",
+            encoding="utf-8",
+        )
+        monkeypatch.chdir(tmp_path)
+
+        with pytest.raises(SystemExit) as exc_info:
+            cli_main(["links", "--repo-root", repo_root_arg])
+
+        assert exc_info.value.code == 0
 
     def test_validate_all_markdown_files(self, temp_repo):
         """Test validation of all markdown files."""
