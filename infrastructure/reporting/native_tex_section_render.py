@@ -60,7 +60,6 @@ def run_native_tex_section_pass(
     ):
         raise ValueError("native section compiler differs from exact Source section argv/cwd/output")
     reader = SnapshotReader(root, native_producer_operation=owner)
-    owner.verify(reader, run_id=owner.run_id, deadline=owner.deadline)
     source = resolve_source_manuscript_dir(project) / tex.relative_to(consumed)
     authored = reader.read(source.relative_to(root).as_posix())
     if authored.content != owner.source.reference.read(authored.relative):
@@ -112,6 +111,5 @@ def run_native_tex_section_pass(
     retain_native_stage_artifact(reader.read(packet["path"]), tool_artifacts=runtime.tools)
     if not reader.unchanged():
         raise ValueError("native actual section compiler input/output changed before stage retention")
-    owner.verify(reader, run_id=owner.run_id, deadline=owner.deadline)
     remaining(owner.deadline)
     return subprocess.CompletedProcess(command, actual["original_exit_code"], actual["stdout"], actual["stderr"])

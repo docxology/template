@@ -281,11 +281,17 @@ class NativeProducerOperation:
             raise ValueError("native tool selection changed during validation")
         return selected
 
+    def _retained_tool_bindings_data(self) -> tuple[dict[str, str], ...]:
+        """Read held retained-tool DATA inside a caller's fresh Source guard."""
+        if self._closed or self.owner_pid != os.getpid():
+            raise ValueError("native retained tool DATA requires the actual live Source owner")
+        return tuple({"path": tool.artifact_relative, "sha256": tool.artifact_sha256} for tool in self._tools.values())
+
     @property
     def retained_tool_bindings(self) -> tuple[dict[str, str], ...]:
         """Read copied DATA for actual ToolAPI events while this owner is live."""
         self.verify(SnapshotReader(self.source.bindings.current_root), run_id=self.run_id, deadline=self.deadline)
-        return tuple({"path": tool.artifact_relative, "sha256": tool.artifact_sha256} for tool in self._tools.values())
+        return self._retained_tool_bindings_data()
 
     @property
     def stage_children(self) -> tuple[dict[str, str], ...]:

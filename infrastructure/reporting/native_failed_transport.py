@@ -45,6 +45,21 @@ def _is_diagnostic_socket(path: Path) -> bool:
     return False
 
 
+def _diagnostic_excluded_alias(path: Path) -> str | None:
+    """Name non-regular transient members that must never be read or followed.
+
+    Chrome and other failed native processes may leave a dangling Unix socket
+    or SingletonLock symlink behind. Neither has original byte evidence; record
+    only their label digests so diagnostic transport cannot follow or read them.
+    """
+    mode = path.lstat().st_mode
+    if stat.S_ISSOCK(mode):
+        return "socket"
+    if stat.S_ISLNK(mode):
+        return "symlink"
+    return None
+
+
 def pack_failed_native_evidence(
     root: Path, mirror: Path, scratch: Path, *, repository: str, run_id: int, revision: str, kind: str = "failed-native"
 ) -> None:
@@ -69,6 +84,7 @@ def pack_failed_native_evidence(
     singles = (scratch / "installed/implementation-input.json", scratch / "failed-installed-launch.json")
     pending: list[tuple[str, Path, Path]] = []
     sockets: list[str] = []
+    symlinks: list[str] = []
     for lane, base in inputs:
         if not base.exists():
             continue
@@ -80,19 +96,26 @@ def pack_failed_native_evidence(
             for name in sorted(filenames):
                 path = Path(parent) / name
                 label = lane + "/" + path.relative_to(base).as_posix()
-                # Browser processes can leave a Unix socket after a failed
-                # launch. A socket has no file payload. Record the exclusion
-                # without reading it or treating it as original evidence.
-                if _is_diagnostic_socket(path):
-                    sockets.append(hashlib.sha256(os.fsencode(label)).hexdigest())
+                # Failed browser/tool processes may leave a Unix socket or a
+                # dangling lock symlink. Neither has original byte payload.
+                # Record only the label digest; never open or follow it.
+                excluded = _diagnostic_excluded_alias(path)
+                if excluded is not None:
+                    excluded_samples = sockets if excluded == "socket" else symlinks
+                    excluded_samples.append(hashlib.sha256(os.fsencode(label)).hexdigest())
                 else:
                     pending.append((label, path, base))
-                if len(pending) + len(sockets) > MAX_MEMBERS:
+                if len(pending) + len(sockets) + len(symlinks) > MAX_MEMBERS:
                     raise ValueError("failed diagnostics exceed the Source-owned finite file census")
     for single in singles:
-        if single.exists() or single.is_symlink():
-            pending.append((single.name, single, single.parent))
-    if len(pending) + len(sockets) > MAX_MEMBERS:
+        if os.path.lexists(single):
+            excluded = _diagnostic_excluded_alias(single)
+            if excluded is not None:
+                excluded_samples = sockets if excluded == "socket" else symlinks
+                excluded_samples.append(hashlib.sha256(os.fsencode(single.name)).hexdigest())
+            else:
+                pending.append((single.name, single, single.parent))
+    if len(pending) + len(sockets) + len(symlinks) > MAX_MEMBERS:
         raise ValueError("failed diagnostics exceed the Source-owned finite file census")
     if not pending:
         raise ValueError("failed launch produced no retained execution evidence")
@@ -176,6 +199,7 @@ def pack_failed_native_evidence(
         "files": files,
         "shards": shards,
         **({"excluded_unix_socket_path_sha256": sorted(sockets)} if sockets else {}),
+        **({"excluded_symlink_path_sha256": sorted(symlinks)} if symlinks else {}),
     }
     encoded = (json.dumps(index, sort_keys=True, separators=(",", ":"), allow_nan=False) + "\n").encode()
     if len(encoded) > MAX_ARCHIVE:

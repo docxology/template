@@ -66,6 +66,7 @@ def tree_records(
     control_output: bool = False,
     output_roots: tuple[Path, ...] = (),
     path_admission: Callable[[Path], None] | None = None,
+    file_digest: Callable[[Path, int, str, os.stat_result], str] | None = None,
 ) -> tuple[tuple[str, str, str], ...]:
     """Inventory regular content under held directories, including missing paths.
 
@@ -124,7 +125,12 @@ def tree_records(
         if stat.S_ISLNK(metadata.st_mode):
             raise ValueError(f"Content identity refuses symlink: {current}")
         if stat.S_ISREG(metadata.st_mode):
-            records.append((relative, "file", digest_file(current, parent, name, metadata)))
+            digest = (
+                digest_file(current, parent, name, metadata)
+                if file_digest is None
+                else file_digest(current, parent, name, metadata)
+            )
+            records.append((relative, "file", digest))
         elif stat.S_ISDIR(metadata.st_mode):
             first_record = len(records)
             records.append((relative, "directory", ""))
