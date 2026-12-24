@@ -456,11 +456,6 @@ figcaption {
     word-break: break-word;
   }
 
-  th code {
-    white-space: normal;
-    overflow-wrap: anywhere;
-    word-break: break-word;
-  }
 }
 
 @media (max-width: 800px) {
@@ -610,6 +605,16 @@ th code {
   white-space: nowrap;
   overflow-wrap: normal;
   word-break: normal;
+}
+
+@media (max-width: 600px) {
+  /* Keep inline-code headers inside the narrow mobile table instead of
+     forcing horizontal overflow past the reader viewport. */
+  th code {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
 }
 
 img {

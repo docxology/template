@@ -9,6 +9,7 @@ import pytest
 
 from infrastructure.reporting.native_format_html_source_styles import SOURCE_UA_CALIBRATION_BLOCKER
 from infrastructure.reporting.native_format_html_style_calibration import (
+    CALIBRATION_SCRIPT,
     PROBE_TEXT,
     _html_text,
     _key,
@@ -88,6 +89,24 @@ def test_non_string_observed_text_is_a_text_refusal_not_a_type_error() -> None:
     source, observed = _source_and_observed(None)
     with pytest.raises(ValueError, match="text or color differs"):
         apply_source_style_calibration(source, observed, deadline=time.monotonic() + 30)
+
+
+def test_calibration_script_uses_exact_computed_font_size_without_float_rounding() -> None:
+    assert "element.computedStyleMap().get('font-size')" in CALIBRATION_SCRIPT
+    assert "font_px:measured.value" in CALIBRATION_SCRIPT
+    assert "parseFloat(style.fontSize)" not in CALIBRATION_SCRIPT
+
+
+def test_exact_computed_font_size_precision_is_preserved() -> None:
+    source, observed = _source_and_observed(PROBE_TEXT)
+    # Chromium's Typed OM exposes the exact float32 value produced by an em
+    # cascade; parseFloat("21.6px") loses the distinction at layout boundaries.
+    exact = 21.599998474121094
+    observed["text"][0]["font_px"] = exact
+    calibrated = apply_source_style_calibration(source, observed, deadline=time.monotonic() + 30)
+    key = _key(source["characters"]["runs"][0]["source_style"])
+    assert calibrated["independent_style_calibration"]["Source_role_font_px"] == {key: exact}
+    assert calibrated["characters"]["runs"][0]["source_style"]["independent_font_px"] == exact
 
 
 def test_html_text_collapses_only_html_collapsible_whitespace() -> None:

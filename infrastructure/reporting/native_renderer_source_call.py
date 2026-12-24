@@ -143,7 +143,6 @@ def run_source_native_pandoc(
         raise ValueError("native core rendering requires the actual fixed Source-admitted stage child")
     root = owner.source.bindings.current_root
     reader = SnapshotReader(root, native_producer_operation=owner)
-    owner.verify(reader, run_id=owner.run_id, deadline=owner.deadline)
     combined = combined.absolute()
     parts = combined.relative_to(root).parts
     if len(parts) < 5 or parts[0] != "projects":
@@ -377,6 +376,5 @@ def run_source_native_pandoc(
         value.update(schema_version=WEB_RENDERER_SCHEMA, web_source=canonical_binding)
     packet = write_json(root, leaf / "renderer.json", value)
     retain_native_stage_artifact(reader.read(packet["path"]), tool_artifacts=tools)
-    owner.verify(reader, run_id=owner.run_id, deadline=owner.deadline)
     remaining(owner.deadline)
     return True

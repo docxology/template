@@ -60,27 +60,46 @@ class _StageScope:
     directory: Path
     artifacts: dict[str, str] = field(default_factory=dict)
 
+    def _check_scope(
+        self,
+        *,
+        owner: NativeProducerOperation,
+        source: NativeSourceContext,
+        specification: ArtifactSnapshot,
+        directory: Path,
+        artifacts: dict[str, str],
+        held_artifacts: dict[str, str],
+        current_scope: _StageScope | None,
+    ) -> None:
+        if (
+            self.owner is not owner
+            or self.source is not source
+            or self.specification is not specification
+            or self.directory is not directory
+            or self.artifacts is not artifacts
+            or artifacts != held_artifacts
+            or _CURRENT.get() is not current_scope
+            or current_native_producer_operation() is not owner
+            or owner.source is not source
+            or owner.owner_pid != os.getpid()
+        ):
+            raise ValueError("native stage DATA scope differs from its actual live independently admitted child owner")
+
     def verify(self) -> SnapshotReader:
         owner, source, specification, directory = self.owner, self.source, self.specification, self.directory
         artifacts, current_scope = self.artifacts, _CURRENT.get()
         held_artifacts = dict(artifacts)
 
         def check_scope() -> None:
-            if (
-                self.owner is not owner
-                or self.source is not source
-                or self.specification is not specification
-                or self.directory is not directory
-                or self.artifacts is not artifacts
-                or artifacts != held_artifacts
-                or _CURRENT.get() is not current_scope
-                or current_native_producer_operation() is not owner
-                or owner.source is not source
-                or owner.owner_pid != os.getpid()
-            ):
-                raise ValueError(
-                    "native stage DATA scope differs from its actual live independently admitted child owner"
-                )
+            self._check_scope(
+                owner=owner,
+                source=source,
+                specification=specification,
+                directory=directory,
+                artifacts=artifacts,
+                held_artifacts=held_artifacts,
+                current_scope=current_scope,
+            )
 
         check_scope()
         reader = SnapshotReader(source.bindings.current_root, native_producer_operation=owner)
@@ -95,6 +114,39 @@ class _StageScope:
         if not reader.unchanged():
             raise ValueError("native stage DATA scope changed during complete Source closure")
         return reader
+
+    def verify_data(self) -> SnapshotReader:
+        """Verify held scope DATA only; an enclosing Source check supplies custody."""
+        owner, source, specification, directory = self.owner, self.source, self.specification, self.directory
+        artifacts, current_scope = self.artifacts, _CURRENT.get()
+        self._check_scope(
+            owner=owner,
+            source=source,
+            specification=specification,
+            directory=directory,
+            artifacts=artifacts,
+            held_artifacts=dict(artifacts),
+            current_scope=current_scope,
+        )
+        reader = SnapshotReader(source.bindings.current_root, native_producer_operation=owner)
+        self._verify_data(reader, owner, source, specification, directory)
+        if not reader.unchanged():
+            raise ValueError("native stage DATA scope changed during its opening data check")
+        return reader
+
+    def _verify_data_only(self, reader: SnapshotReader) -> None:
+        """Check the live owner and held scope DATA inside an enclosing guard."""
+        owner, source, specification, directory = self.owner, self.source, self.specification, self.directory
+        self._check_scope(
+            owner=owner,
+            source=source,
+            specification=specification,
+            directory=directory,
+            artifacts=self.artifacts,
+            held_artifacts=dict(self.artifacts),
+            current_scope=_CURRENT.get(),
+        )
+        self._verify_data(reader, owner, source, specification, directory)
 
     def _verify_data(
         self,
@@ -162,7 +214,9 @@ def _actual_native_stage_scope(owner: NativeProducerOperation, specification: Ar
         specification,
         owner.source.bindings.current_root / spec["directory"],
     )
-    context.verify()
+    # The enclosing producer entry verification precedes this opening data
+    # check; the closing full Source guard still observes the complete stage.
+    context.verify_data()
     token = _CURRENT.set(context)
     try:
         yield
@@ -227,7 +281,7 @@ def current_native_stage_directory(
     context = _CURRENT.get()
     if context is None:
         return None
-    context.verify()
+    context.verify_data()
     _validate_stage_launch(
         context.specification.json_object(),
         require_render=require_render,
@@ -352,56 +406,61 @@ def retain_native_stage_artifact(
     context = _CURRENT.get()
     if context is None:
         raise ValueError("native stage renderer retention requires the actual admitted fixed child scope")
-    reader = context.verify()
-    actual = reader.read(snapshot.relative)
-    if (
-        actual.sha256 != snapshot.sha256
-        or actual.content != snapshot.content
-        or not actual.path.is_relative_to(context.directory)
-    ):
-        raise ValueError("native stage renderer packet is not the actual child-owned Source-written snapshot")
-    spec, value = context.specification.json_object(), actual.json_object()
-    standalone = (
-        value.get("schema_version") == "template-source-native-mermaid-production-command-v1"
-        and value.get("role") == "standalone"
-    )
-    if standalone:
-        if not _standalone_analysis_leaf(spec):
-            raise ValueError("standalone Mermaid retention requires the exact actual Source analysis leaf")
-    elif not _render_stage(spec):
-        raise ValueError("renderer retention requires the exact actual Source render stage")
-    validate_renderer_stage_artifact(
-        context.source,
-        value,
-        reader,
-        scope=spec["scope"],
-        run_id=context.owner.run_id,
-        owner_pid=context.owner.owner_pid,
-    )
-    if value["tool_artifacts"] != list(tool_artifacts):
-        raise ValueError("native stage renderer packet replaced its actual ToolAPI bindings")
-    seen: set[str] = set()
-    for selected in tool_artifacts:
-        tool = _file(selected, reader)
-        if tool.relative in seen:
-            raise ValueError("native stage renderer packet repeats a ToolAPI event")
-        seen.add(tool.relative)
-        context.owner.validate_tool(selected, tool.json_object(), reader, run_id=context.owner.run_id)
-    final_tool = _file(tool_artifacts[-1], reader).json_object()
-    if final_tool["command"] != value["command"] or final_tool["cwd"] != value["cwd"]:
-        raise ValueError("renderer packet command/cwd differs from its actual retained final ToolAPI")
-    if actual.relative in context.artifacts or not reader.unchanged():
-        raise ValueError("native stage renderer packet repeats or changed during genuine ToolAPI retention")
-    context.artifacts[actual.relative] = actual.sha256
-    context.verify()
+    owner, source = context.owner, context.source
+    reader = SnapshotReader(source.bindings.current_root, native_producer_operation=owner)
+    with owner._verification_guard(reader, run_id=owner.run_id, deadline=owner.deadline):
+        context._verify_data_only(reader)
+        actual = reader.read(snapshot.relative)
+        if (
+            actual.sha256 != snapshot.sha256
+            or actual.content != snapshot.content
+            or not actual.path.is_relative_to(context.directory)
+        ):
+            raise ValueError("native stage renderer packet is not the actual child-owned Source-written snapshot")
+        spec, value = context.specification.json_object(), actual.json_object()
+        standalone = (
+            value.get("schema_version") == "template-source-native-mermaid-production-command-v1"
+            and value.get("role") == "standalone"
+        )
+        if standalone:
+            if not _standalone_analysis_leaf(spec):
+                raise ValueError("standalone Mermaid retention requires the exact actual Source analysis leaf")
+        elif not _render_stage(spec):
+            raise ValueError("renderer retention requires the exact actual Source render stage")
+        validate_renderer_stage_artifact(
+            context.source,
+            value,
+            reader,
+            scope=spec["scope"],
+            run_id=owner.run_id,
+            owner_pid=owner.owner_pid,
+        )
+        if value["tool_artifacts"] != list(tool_artifacts):
+            raise ValueError("native stage renderer packet replaced its actual ToolAPI bindings")
+        seen: set[str] = set()
+        for selected in tool_artifacts:
+            tool = _file(selected, reader)
+            if tool.relative in seen:
+                raise ValueError("native stage renderer packet repeats a ToolAPI event")
+            seen.add(tool.relative)
+            owner._validate_tool_data(selected, tool.json_object(), reader, run_id=owner.run_id)
+        final_tool = _file(tool_artifacts[-1], reader).json_object()
+        if final_tool["command"] != value["command"] or final_tool["cwd"] != value["cwd"]:
+            raise ValueError("renderer packet command/cwd differs from its actual retained final ToolAPI")
+        if actual.relative in context.artifacts or not reader.unchanged():
+            raise ValueError("native stage renderer packet repeats or changed during genuine ToolAPI retention")
+        context.artifacts[actual.relative] = actual.sha256
+        context._verify_data_only(reader)
+        if not reader.unchanged():
+            raise ValueError("native stage renderer packet changed during genuine ToolAPI retention")
     return binding(actual)
 
 
-def _retained_native_stage_artifacts() -> list[dict[str, str]]:
+def _retained_native_stage_artifacts_data(reader: SnapshotReader) -> list[dict[str, str]]:
+    """Read retained renderer packet DATA inside a caller's fresh Source guard."""
     context = _CURRENT.get()
     if context is None:
         raise ValueError("native stage artifact accessor requires the actual child scope")
-    reader = context.verify()
     retained = []
     for relative, digest in context.artifacts.items():
         snapshot = reader.read(relative)
@@ -411,3 +470,10 @@ def _retained_native_stage_artifacts() -> list[dict[str, str]]:
     if not reader.unchanged():
         raise ValueError("native stage retained Source packets changed during accessor readback")
     return retained
+
+
+def _retained_native_stage_artifacts() -> list[dict[str, str]]:
+    context = _CURRENT.get()
+    if context is None:
+        raise ValueError("native stage artifact accessor requires the actual child scope")
+    return _retained_native_stage_artifacts_data(context.verify())

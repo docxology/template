@@ -291,7 +291,6 @@ def observe_native_artifact(
             metadata_source=admitted.metadata,
             admitted_source=admitted,
         )
-        admitted.close(root, reader, deadline=deadline)
         observed.update({"content_contract": content.to_dict(), "semantic_source": semantic, "observation": result})
     elif artifact.format in {"docx", "epub"}:
         from infrastructure.reporting.native_office_full_observer import observe_office_full_source

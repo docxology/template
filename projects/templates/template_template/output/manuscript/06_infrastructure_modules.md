@@ -1,6 +1,6 @@
 # Infrastructure Module Reference {#sec:packages}
 
-The inventory counts 1462 Python files under 31 immediate subdirectories of `infrastructure/`. Discovery skips names starting with a dot or underscore. The 28 directories with an `__init__.py` file form the package list below. Each count includes Python files in nested directories. The count measures the size of the source tree in files and gives no estimate of execution time.
+The inventory counts 1468 Python files under 31 immediate subdirectories of `infrastructure/`. Discovery skips names starting with a dot or underscore. The 28 directories with an `__init__.py` file form the package list below. Each count includes Python files in nested directories. The count measures the size of the source tree in files and gives no estimate of execution time.
 
 ## Planning and running a study
 
@@ -120,7 +120,7 @@ Produces optional watermarks and file digests.
 
 Creates and checks the pages that identify a rendered release.
 
-### `infrastructure.publishing` (92 files)
+### `infrastructure.publishing` (98 files)
 
 Formats citations, prepares release bundles and connects to archives.
 

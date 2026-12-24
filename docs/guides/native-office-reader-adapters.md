@@ -151,9 +151,9 @@ admission. PDF natbib labels are not Office citeproc labels. The scientific TeX
 math observer's exact font/geometry contract does not authorize substitutions
 for Office or Calibre math fonts; unproved substitutions remain blocked.
 
-Full-page comparison first admits indexed classic PDF streams under finite
-encoded, decoded, token, page-program and CID-width budgets. Unsupported
-compressed indexes, incremental/encrypted PDFs, executable Forms/Type3 programs,
-patterns and unproved CMap ranges are refused before native page parsing. These
+Full-page comparison first admits indexed classic PDF streams and finite indexed
+Type3 glyph programs under encoded, decoded, token, page-program and CID-width
+budgets. Unsupported compressed indexes, incremental/encrypted PDFs, executable
+Forms, patterns and unproved CMap ranges are refused before native page parsing. These
 refusals preserve missing coverage obligations; they cannot establish layout
 acceptance. Installed converter and original process custody remain mandatory.

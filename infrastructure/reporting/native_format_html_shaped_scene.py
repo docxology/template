@@ -42,6 +42,29 @@ def _advance_matches(observed: float, predicted: float, glyph_count: int) -> boo
     return abs(observed - predicted) <= units / 64
 
 
+def _source_text_flow(style: dict[str, Any], width: int) -> str:
+    """Match the candidate line's wrapping/shaping break opportunities.
+
+    Absolute reference lines never wrap (max-content width), but Chrome
+    segments shaping runs by white-space/break rules. Reproducing those rules
+    keeps individual glyph origins and advance boxes identical to the page.
+    """
+    ancestry = set(style["original_ancestry"])
+    code = "Code" in ancestry or "CodeBlock" in ancestry
+    table_head = "TableHead" in ancestry or "TableRowHead" in ancestry
+    if code and table_head:
+        if width <= 600:
+            flow = "white-space:normal;overflow-wrap:anywhere;word-break:break-word;"
+        else:
+            flow = "white-space:nowrap;overflow-wrap:normal;word-break:normal;"
+        return flow + "hyphens:manual;"
+    if code:
+        return "white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;hyphens:manual;"
+    if any(tag.startswith("Header:") for tag in ancestry) or "Link" in ancestry or "Table" in " ".join(ancestry):
+        return "white-space:normal;overflow-wrap:anywhere;word-break:normal;hyphens:auto;"
+    return "white-space:normal;overflow-wrap:break-word;word-break:normal;hyphens:auto;"
+
+
 def build_source_shaped_scene(
     source: dict[str, Any],
     dom: dict[str, Any],
@@ -65,6 +88,7 @@ def build_source_shaped_scene(
         raise ValueError("Source contextual scene exceeds the original finite viewport")
     glyphs = []
     lines: list[list[dict[str, Any]]] = []
+    line_order: list[tuple[int, int]] = []
     backgrounds = []
     previous: tuple[int, int, float, str] | None = None
     faces = []
@@ -147,6 +171,34 @@ def build_source_shaped_scene(
                 or any(not math.isfinite(value) for value in box)
             ):
                 raise ValueError("Source contextual line exceeds its original finite font/geometry bound")
+            if shaped.get("soft_wrap_context") and shaped.get("trailing_context"):
+                context = str(shaped["trailing_context"])
+                context_units = len(context.encode("utf-16-le")) // 2
+                total_units = len(shaped["text"].encode("utf-16-le")) // 2
+                visible_units = total_units - context_units
+                visible_glyphs = [glyph for glyph in shaped["glyphs"] if glyph["source_cluster"] < visible_units]
+                scale = px / float(shaped["units_per_em"])
+                predicted_with_context = sum(float(glyph["x_advance_units"]) for glyph in visible_glyphs) * scale
+                # Chrome sometimes applies the following space's kerning pair
+                # to a glyph at a soft wrap and sometimes lays the space out
+                # without that pair. The native character box decides which
+                # physical result the candidate actually received; never infer
+                # it from a platform name or font size.
+                if visible_glyphs and abs(box[2] - predicted_with_context) <= max(2, len(shaped["glyphs"])) / 64:
+                    shaped = {**shaped, "paint_context": True}
+                elif visible_glyphs:
+                    adjustment = round((box[2] - predicted_with_context) / scale)
+                    glyphs = [{**glyph} for glyph in visible_glyphs]
+                    glyphs[-1]["x_advance_units"] = glyphs[-1]["x_advance_units"] + adjustment
+                    shaped = {
+                        **{
+                            key: value
+                            for key, value in shaped.items()
+                            if key not in {"trailing_context", "soft_wrap_context"}
+                        },
+                        "text": shaped["text"][: -len(context)],
+                        "glyphs": glyphs,
+                    }
             background = _color(style["authored_background"])
             # Paint the shared paper once. Opaque boxes around each Text
             # node would clip adjacent subscript and superscript outlines.
@@ -156,7 +208,7 @@ def build_source_shaped_scene(
             css = (
                 f"font-family:{alias};font-size:{px}px;font-weight:{style['font_weight']};"
                 f"font-style:{style['font_style']};color:{_color(style['authored_color'])};"
-                f"background:{backing};{decoration}"
+                f"background:{backing};{decoration}{_source_text_flow(style, width)}"
             )
             if "Code" in style["original_ancestry"] and not padded:
                 # Inline code has a separate rounded paper edge. Recreate
@@ -165,6 +217,13 @@ def build_source_shaped_scene(
                 if code.get("padding") != "2px 4px" or code.get("border-radius") != "3px":
                     raise ValueError("Source inline code needs its exact padding and corner radius")
                 css += ";padding:2px 4px;border-radius:3px"
+                run_text = source_runs[shaped["source_run_id"]]["text"]
+                # CSS slices a wrapped inline box at line breaks: intermediate
+                # fragments have no padding or rounded corner on the break side.
+                if shaped["source_start"] > 0:
+                    css += ";padding-left:0;border-top-left-radius:0;border-bottom-left-radius:0"
+                if shaped["source_end"] < len(run_text):
+                    css += ";padding-right:0;border-top-right-radius:0;border-bottom-right-radius:0"
             # Chrome rounds at Text boundaries. Preserve the actual boundary
             # while deriving all words and styling from Source independently.
             first, last = rows[0], rows[-1]
@@ -172,24 +231,41 @@ def build_source_shaped_scene(
             line_target = None
             if (first["text_index"], first["character_index"], top, css) != previous:
                 lines.append([])
+                line_order.append((first["text_index"], first["character_index"]))
                 before = dom["text"][first["text_index"]]["characters"][: first["character_index"]]
                 if before and all(item["character"] == " " for item in before):
                     prefix_boxes = [item["boxes"] for item in before]
                     if all(len(boxes) == 1 for boxes in prefix_boxes):
                         line_prefix = " " * len(before)
-                        line_target = [prefix_boxes[0][0][0], box[1]]
+                        # Align the first visible Source character. A collapsed
+                        # leading space has zero width in the real page; it must
+                        # not shift the rendered word in the reference scene.
+                        line_target = [box[0], box[1]]
+            # Keep contiguous Source runs in the same Text node and style in
+            # one shaping run even when punctuation directly abuts the next
+            # run (for example quotation marks or a following period). Chrome
+            # shapes the whole Text node together; splitting here changes
+            # kerning and subpixel glyph origins for otherwise equal boxes.
+            context_units = len((shaped.get("trailing_context") or "").encode("utf-16-le")) // 2
             previous = (
-                (last["text_index"], last["character_index"] + 2, top, css)
-                if shaped.get("trailing_context") == " "
-                else None
+                last["text_index"],
+                last["character_index"] + 1 + context_units,
+                top,
+                css,
             )
             if padded:
                 # Both pre and th paint the padding beyond their Text
-                # ranges. Cover the three-pixel outline margin before any
-                # text is drawn, including the narrower mobile header.
+                # ranges. Cover every outline region's two-pixel margin with
+                # a device-pixel-aligned slab so glyph antialiasing never
+                # blends against the page background at fractional bounds.
+                slab_left = math.floor(left - 6)
+                slab_top = math.floor(top - 6)
+                slab_right = math.ceil(left + box[2] + 6)
+                slab_bottom = math.ceil(top + box[3] + 6)
                 backgrounds.append(
-                    f'<div style="position:absolute;left:{left - 3}px;top:{top - 3}px;'
-                    f'width:{box[2] + 6}px;height:{box[3] + 6}px;background:{background}"></div>'
+                    f'<div style="position:absolute;left:{slab_left}px;top:{slab_top}px;'
+                    f"width:{slab_right - slab_left}px;height:{slab_bottom - slab_top}px;"
+                    f'background:{background}"></div>'
                 )
             entry = {
                 "source_id": shaped["source_id"],
@@ -214,6 +290,16 @@ def build_source_shaped_scene(
     head, equations, plan, missing = equation_scene(source, dom, deadline=deadline)
     tasks = mapping.get("tasks", [])
     blockers.extend(missing)
+    # Paint in document order, not font-group order: adjacent runs of different
+    # faces overlap their padding/background and antialias fringes exactly as
+    # their Text nodes appear in the candidate document.
+    ordered_indices = sorted(range(len(lines)), key=lambda index: line_order[index])
+    lines = [lines[index] for index in ordered_indices]
+    glyphs = []
+    for line_number, line in enumerate(lines):
+        for entry in line:
+            entry["reference_line"] = line_number
+            glyphs.append(entry)
     markup = "".join(
         line_markup(
             line,
@@ -226,7 +312,7 @@ def build_source_shaped_scene(
         f'<!doctype html><html><head><meta charset="utf-8"><style>'
         f"html,body{{margin:0;padding:0;width:{width}px;height:{height}px;background:{body_color};overflow:visible;"
         "text-rendering:optimizeLegibility}"
-        "[data-source-line]{position:absolute;left:0;top:0;white-space:pre;font-kerning:normal;"
+        "[data-source-line]{position:absolute;left:0;top:0;width:max-content;white-space:normal;font-kerning:normal;"
         "font-variant-ligatures:normal;font-synthesis:none;letter-spacing:normal;word-spacing:0px;"
         "text-transform:none;text-shadow:none;text-rendering:optimizeLegibility;direction:ltr;"
         "writing-mode:horizontal-tb;line-height:normal}"
@@ -288,6 +374,16 @@ def inspect_source_shaped_ink(
         raise ValueError("Source contextual raster exceeds its original finite byte bound")
     findings = list(scene["findings"])
     blockers = list(scene["blockers"])
+    line_members: dict[int, list[str]] = {}
+    for entry in scene["glyphs"]:
+        line = entry.get("reference_line")
+        if type(line) is int:
+            line_members.setdefault(line, []).append(entry["source_id"])
+    # A non-final run in a line is shaped together with the following run's
+    # adjacent glyph. Its HarfBuzz probe has no trailing context for a
+    # non-space neighbour, so browser Range width can legitimately include a
+    # kerning pair across that boundary that the isolated probe cannot see.
+    nonfinal_without_context = {source_id for source_ids in line_members.values() for source_id in source_ids[:-1]}
     if not scene.get("paint_runtime") or reference_dom.get("paint_runtime") != scene["paint_runtime"]:
         blockers.append("Source glyph reference and calibrated browser have different loaded paint dependencies")
     observations = []
@@ -347,23 +443,27 @@ def inspect_source_shaped_ink(
             scale = source["font_px"] / shaped["units_per_em"]
             # The range ends before the shaping-only boundary space. Keep
             # that space in both HarfBuzz and Chrome, including the CDP count.
+            context = shaped.get("trailing_context") or ""
             visible = shaped["glyphs"]
-            if shaped.get("trailing_context") == " ":
-                if (
-                    not source["character"].endswith(" ")
-                    or not visible
-                    or visible[-1]["source_cluster"] != len(source["character"]) - 1
-                ):
+            if context:
+                character_units = len(source["character"].encode("utf-16-le")) // 2
+                context_units = len(context.encode("utf-16-le")) // 2
+                visible_units = character_units - context_units
+                if not source["character"].endswith(context) or not visible_units > 0:
                     raise ValueError("Source kerning context lost its final space cluster")
-                visible = visible[:-1]
+                expected_cluster = visible_units
+                visible = [g for g in visible if g["source_cluster"] < visible_units]
+                if not visible or not any(g["source_cluster"] >= expected_cluster for g in shaped["glyphs"]):
+                    raise ValueError("Source kerning context lost its final space cluster")
             predicted = sum(g["x_advance_units"] for g in visible) * scale
             # Per-character DOM boxes are snapped independently, while the
             # line Range accumulates subpixel origins across its glyphs.
             geometry_tolerance = max(2, expected_count) / 64
+            check_predicted = bool(context) or source["source_id"] not in nonfinal_without_context
             if (
                 any(not math.isfinite(v) for v in (*actual["box"], *actual["baseline"]))
                 or any(abs(a - b) > geometry_tolerance for a, b in zip(actual["box"], source["box"], strict=True))
-                or not _advance_matches(actual["box"][2], predicted, len(visible))
+                or (check_predicted and not _advance_matches(actual["box"][2], predicted, len(visible)))
             ):
                 findings.append(
                     {
@@ -377,7 +477,7 @@ def inspect_source_shaped_ink(
             outlines, outlines_digest = faces[source["postscript_name"]]
             pen_x = pen_y = 0
             regions = []
-            for glyph in shaped["glyphs"]:
+            for glyph in visible:
                 outline = outlines[glyph["glyph_id"]]
                 bounds = outline["bounds_units"]
                 if bounds:

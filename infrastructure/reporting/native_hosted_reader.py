@@ -101,7 +101,12 @@ def _main(argv: list[str] | None = None) -> int:
     parser.add_argument("--acceptance-artifact-id", type=int)
     parser.add_argument("--acceptance-receipt-sha256")
     args = parser.parse_args(argv)
-    if not 0 < args.timeout <= 14400 or not 0 < args.operation_started_monotonic < time.monotonic():
+    from infrastructure.reporting.native_preflight_budget import MAX_NATIVE_OPERATION_SECONDS
+
+    if (
+        not 0 < args.timeout <= MAX_NATIVE_OPERATION_SECONDS
+        or not 0 < args.operation_started_monotonic < time.monotonic()
+    ):
         parser.error("reader requires its actual already-started outer Source clock")
     if bool(args.epubcheck_jar) != bool(args.java_executable):
         parser.error("Current native observers require paired caller EPUBCheck/Java nominees")

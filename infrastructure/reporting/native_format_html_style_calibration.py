@@ -46,8 +46,10 @@ addEventListener('load',async()=>{
  for(const element of document.querySelectorAll('[data-source-style]')){
   const node=element.firstChild,range=document.createRange();range.selectNodeContents(node);
   const box=range.getBoundingClientRect(),style=getComputedStyle(element);
+  const measured=element.computedStyleMap().get('font-size');
+  if(!measured||measured.unit!=='px'||!Number.isFinite(measured.value))throw new Error('Source computed font-size is not an exact finite px measurement');
   nodes.push(node);rows.push({source_id:element.dataset.sourceStyle,text:node.textContent,
-   box:[box.x,box.y,box.width,box.height],font_px:parseFloat(style.fontSize),
+   box:[box.x,box.y,box.width,box.height],font_px:measured.value,
    font_weight:style.fontWeight,font_style:style.fontStyle,font_family:style.fontFamily,
    inline_roles:inlinePresentation(element),color:style.color,
    kerning:style.fontKerning,ligatures:style.fontVariantLigatures});
@@ -276,7 +278,6 @@ def observe_source_styles(
     run_id: str,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """The actual producer executes Source Pandoc and original audited browser."""
-    admitted.close(root, reader, deadline=deadline)
     create_private_native_directory(root, directory)
     markup = source_style_markup(admitted.fidelity, deadline=deadline)
     path = directory / "source-style.md"
@@ -306,7 +307,6 @@ def observe_source_styles(
         observer_script=CALIBRATION_SCRIPT,
     )
     calibrated = apply_source_style_calibration(admitted.fidelity, dom, deadline=deadline)
-    admitted.close(root, reader, deadline=deadline)
     return calibrated, {
         "markup": binding(held),
         "template_tool": tool,
@@ -334,7 +334,6 @@ def replay_source_styles(
     """Authenticate original Source-only native custody, then re-render freshly."""
     from infrastructure.reporting.native_format_acceptance_evidence import _file, _tool
 
-    admitted.close(root, reader, deadline=deadline)
     markup = source_style_markup(admitted.fidelity, deadline=deadline)
     held = _file(raw["markup"], reader)
     path = directory / "source-style.md"
@@ -382,5 +381,4 @@ def replay_source_styles(
         observer_script=CALIBRATION_SCRIPT,
     )
     calibrated = apply_source_style_calibration(admitted.fidelity, dom, deadline=deadline)
-    admitted.close(root, reader, deadline=deadline)
     return calibrated

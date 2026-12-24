@@ -59,12 +59,24 @@ def resolve_text_edition(raw: bytes, bodies: tuple[bytes, ...], section: int | N
     }
     active = None
     selected: list[dict[str, Any]] = []
+    document = json_object_from_bytes(raw)
+    headers = []
+    for block in document["blocks"]:
+        if block["t"] == "Header":
+            level = block.get("c", [None])[0]
+            if type(level) is not int or not 1 <= level <= 6:
+                raise ValueError("resolved Source heading level is invalid")
+            headers.append(level)
+    # Pandoc numbers sections relative to the shallowest heading level in the
+    # document. A manuscript whose first heading is level 2 ("## Abstract")
+    # therefore starts at 1 (not 0.1), matching its actual HTML writer output.
+    minimum_level = min(headers) if headers else 1
     numbers = [0] * 6
     headings = {}
     notes: list[int] = []
     count = 0
     has_notes = b'"Note"' in raw
-    for block in json_object_from_bytes(raw)["blocks"]:
+    for block in document["blocks"]:
         kind, content = block["t"], block.get("c")
         if kind == "RawBlock" and content[0] == "html" and content[1].strip() in boundaries:
             active = boundaries[content[1].strip()]
@@ -77,14 +89,12 @@ def resolve_text_edition(raw: bytes, bodies: tuple[bytes, ...], section: int | N
             count = following
         if kind == "Header":
             level, attributes, _ = content
-            if type(level) is not int or not 1 <= level <= 6:
-                raise ValueError("resolved Source heading level is invalid")
             classes = attributes[1]
             number = ""
             if "unnumbered" not in classes:
                 numbers[level - 1] += 1
                 numbers[level:] = [0] * (6 - level)
-                number = ".".join(map(str, numbers[:level]))
+                number = ".".join(map(str, numbers[minimum_level - 1 : level]))
             if include:
                 toc = section is None and level <= 3 and "unlisted" not in classes
                 headings[f"blocks/{len(selected)}"] = (number, toc)

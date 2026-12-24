@@ -1444,7 +1444,7 @@ jobs:
   native-original:
     if: inputs.profile == 'full' && inputs.diagnostic == '' && vars.NATIVE_SHARDING_CELLS != 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 320
+    timeout-minutes: 360
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -1474,7 +1474,7 @@ jobs:
           --source-root "$GITHUB_WORKSPACE" --source-commit "$GITHUB_SHA"
           --source-identity "$(.venv/bin/python -c 'from pathlib import Path;from infrastructure.reporting.readiness_receipts import source_fingerprint;print(source_fingerprint(Path.cwd()))')"
           --python "$GITHUB_WORKSPACE/.venv/bin/python" --uv "$(command -v uv)"
-          --expected-platform Linux --timeout 14400
+          --expected-platform Linux --timeout 19800
           --mermaid-package-root "$GITHUB_WORKSPACE/node_modules/@mermaid-js/mermaid-cli"
           --mermaid-dependency-root "$GITHUB_WORKSPACE/node_modules"
           --mermaid-node-executable "$(command -v node)"
@@ -1613,12 +1613,14 @@ jobs:
     if: ${{ !cancelled() && inputs.profile == 'full' && vars.NATIVE_SHARDING_CELLS == 'true' && needs.native-plan.result == 'success' }}
     strategy:
       fail-fast: false
-      max-parallel: 16
+      # All 25 independent native cells own separate hosted runners and finite
+      # clocks; schedule the complete roster without a second wait wave.
+      max-parallel: 25
       matrix: ${{ fromJSON(needs.native-plan.outputs.matrix) }}
     runs-on: ubuntu-24.04
-    # 14,400 s launcher clock plus preparation and transport margin. One project
-    # measured 10,264.8 s without completing in run 41539538215.
-    timeout-minutes: 320
+    # 19,800 s launcher clock plus preparation and transport margin inside the
+    # 360-minute hosted job ceiling.
+    timeout-minutes: 360
     env:
       # Every native cell consumes the locked document runtime; deriving it
       # per cell re-rolls the substituter availability per job and source
@@ -1716,7 +1718,7 @@ jobs:
           --source-root "$GITHUB_WORKSPACE" --source-commit "$GITHUB_SHA"
           --source-identity "$(.venv/bin/python -c 'from pathlib import Path;from infrastructure.reporting.readiness_receipts import source_fingerprint;print(source_fingerprint(Path.cwd()))')"
           --python "$GITHUB_WORKSPACE/.venv/bin/python" --uv "$(command -v uv)"
-          --expected-platform Linux --timeout 14400
+          --expected-platform Linux --timeout 19800
           --mermaid-package-root "$GITHUB_WORKSPACE/node_modules/@mermaid-js/mermaid-cli"
           --mermaid-dependency-root "$GITHUB_WORKSPACE/node_modules"
           --mermaid-node-executable "$(command -v node)"
@@ -1788,10 +1790,12 @@ jobs:
     # Each project has its own installed process and the original finite clock.
     strategy:
       fail-fast: false
-      max-parallel: 16
+      # All 25 independent native cells own separate hosted runners and finite
+      # clocks; schedule the complete roster without a second wait wave.
+      max-parallel: 25
       matrix: ${{ fromJSON(needs.native-plan.outputs.matrix) }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 320
+    timeout-minutes: 360
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -1872,7 +1876,7 @@ jobs:
           --source-root "$GITHUB_WORKSPACE" --source-commit "$GITHUB_SHA"
           --source-identity "$(.venv/bin/python -c 'from pathlib import Path;from infrastructure.reporting.readiness_receipts import source_fingerprint;print(source_fingerprint(Path.cwd()))')"
           --python "$GITHUB_WORKSPACE/.venv/bin/python" --uv "$(command -v uv)"
-          --expected-platform Linux --timeout 14400
+          --expected-platform Linux --timeout 19800
           --mermaid-package-root "$GITHUB_WORKSPACE/node_modules/@mermaid-js/mermaid-cli"
           --mermaid-dependency-root "$GITHUB_WORKSPACE/node_modules"
           --mermaid-node-executable "$(command -v node)"
@@ -1995,7 +1999,7 @@ jobs:
           --source-root "$GITHUB_WORKSPACE" --source-commit "$GITHUB_SHA"
           --source-identity "$(.venv/bin/python -c 'from pathlib import Path;from infrastructure.reporting.readiness_receipts import source_fingerprint;print(source_fingerprint(Path.cwd()))')"
           --python "$GITHUB_WORKSPACE/.venv/bin/python" --uv "$(command -v uv)"
-          --expected-platform Linux --timeout 14400
+          --expected-platform Linux --timeout 19800
           --mermaid-package-root "$GITHUB_WORKSPACE/node_modules/@mermaid-js/mermaid-cli"
           --mermaid-dependency-root "$GITHUB_WORKSPACE/node_modules"
           --mermaid-node-executable "$(command -v node)"

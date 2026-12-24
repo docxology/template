@@ -90,8 +90,8 @@ class SourceCrossrefFilter:
         owner = self.owner
         if owner is None:
             raise ValueError("filter preparation lost its genuine enclosing Source producer")
-        with owner._verification_guard(self.reader, run_id=owner.run_id, deadline=self.deadline):
-            self._verify_data()
+        owner.verify(self.reader, run_id=owner.run_id, deadline=self.deadline)
+        self._verify_data()
 
     def _verify_data(self) -> None:
         """Check fixed filter DATA inside the caller's fresh Source guard."""
@@ -224,7 +224,8 @@ class SourceCrossrefFilter:
                     )
                     self.verify()
                 raise
-        self.verify()
+        # Both source verification before launch and the enclosing ToolAPI
+        # post-return verification bracket this handshake; no extra census here.
 
     def _finish_data(self, parent_tool: dict[str, str]) -> dict[str, str]:
         """Close direct original facts inside an enclosing fresh Source guard."""
@@ -290,8 +291,8 @@ class SourceCrossrefFilter:
         owner = self.owner
         if owner is None:
             raise ValueError("filter preparation lost its genuine enclosing Source producer")
-        with owner._verification_guard(self.reader, run_id=owner.run_id, deadline=self.deadline):
-            return self._finish_data(parent_tool)
+        owner._require_live_owner(deadline=self.deadline)
+        return self._finish_data(parent_tool)
 
 
 @contextmanager

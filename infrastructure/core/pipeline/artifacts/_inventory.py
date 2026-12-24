@@ -282,6 +282,124 @@ def collect_stable_output_inventory(
     return StableOutputInventory(files=tuple(files), issues=tuple(dict.fromkeys(issues)), mode=inventory_mode)
 
 
+@dataclass(frozen=True)
+class _ShippableOutputScan:
+    output_dir: Path
+    project_dir: Path
+    snapshot_paths: tuple[Path, ...]
+    candidate_metadata: dict[Path, os.stat_result]
+    snapshot_symlinks: frozenset[Path]
+    candidates: tuple[Path, ...]
+    git_candidates: dict[Path, list[Path]]
+
+
+def _scan_shippable_output(output_dir: Path, original_deadline: float | None) -> _ShippableOutputScan:
+    """Discover one public output tree without running a per-project Git query."""
+    output_dir = output_dir.absolute()
+    _inventory_remaining(original_deadline)
+    if output_dir.is_symlink():
+        raise ValueError(f"refusing to collect through symlink output directory: {output_dir}")
+    project_dir = output_dir.parent
+    snapshot_paths: tuple[Path, ...] = ()
+    candidate_metadata: dict[Path, os.stat_result] = {}
+    snapshot_symlinks: set[Path] = set()
+    if output_dir.exists():
+        snapshot_paths = tuple(sorted(output_dir.rglob("*")))
+        for path in snapshot_paths:
+            _inventory_remaining(original_deadline)
+            try:
+                metadata = path.lstat()
+            except OSError:
+                continue
+            if stat.S_ISLNK(metadata.st_mode):
+                snapshot_symlinks.add(path)
+            elif stat.S_ISREG(metadata.st_mode):
+                candidate_metadata[path] = metadata
+    candidates = tuple(candidate_metadata)
+    git_candidates: dict[Path, list[Path]] = {}
+    for path in candidates:
+        _inventory_remaining(original_deadline)
+        git_candidates.setdefault(path, []).append(path)
+    return _ShippableOutputScan(
+        output_dir,
+        project_dir,
+        snapshot_paths,
+        candidate_metadata,
+        frozenset(snapshot_symlinks),
+        candidates,
+        git_candidates,
+    )
+
+
+def collect_stable_output_inventories(
+    output_dirs: Sequence[Path],
+    *,
+    git_root: Path,
+    original_deadline: float | None = None,
+) -> dict[Path, StableOutputInventory]:
+    """Batch public stable-output inventories behind one Git-ignore query.
+
+    Every directory uses the unchanged shippable publication semantics. Only
+    the per-project ``git check-ignore`` process is shared; each output still
+    performs its own symlink, identity and stable-path checks.
+    """
+    scans = {path.absolute(): _scan_shippable_output(path, original_deadline) for path in output_dirs}
+    all_candidates = tuple(sorted({git_path for scan in scans.values() for git_path in scan.git_candidates}, key=str))
+    evaluation = _git_ignore_matches(all_candidates, git_root.absolute(), original_deadline=original_deadline)
+    result: dict[Path, StableOutputInventory] = {}
+    for output_dir, scan in scans.items():
+        issues: list[str] = []
+        if not scan.output_dir.exists():
+            result[output_dir] = StableOutputInventory(files=(), issues=(), mode=STABLE_OUTPUT_INVENTORY_MODE)
+            continue
+        if not evaluation.ok and _git_worktree_marker(scan.project_dir) is not None:
+            issues.append(f"git ignore evaluation failed: {evaluation.error}")
+            result[output_dir] = StableOutputInventory(
+                files=(), issues=tuple(issues), mode=STABLE_OUTPUT_INVENTORY_MODE
+            )
+            continue
+        candidate_matches = {path: rule for path, rule in evaluation.matches.items() if path in scan.git_candidates}
+        ignored = {
+            destination for path, _rule in candidate_matches.items() for destination in scan.git_candidates[path]
+        }
+        if scan.output_dir.is_symlink():
+            raise ValueError(f"refusing to collect through symlink output directory: {scan.output_dir}")
+        symlinks = set(scan.snapshot_symlinks)
+        for path in scan.snapshot_paths:
+            _inventory_remaining(original_deadline)
+            symlink_component = _first_symlink_component(scan.output_dir, path)
+            if symlink_component is not None:
+                symlinks.add(symlink_component)
+        issues.extend(_symlink_issue(path, scan.output_dir) for path in sorted(symlinks))
+        files: list[Path] = []
+        for path in scan.candidates:
+            _inventory_remaining(original_deadline)
+            if _first_symlink_component(scan.output_dir, path) is not None:
+                continue
+            try:
+                current_metadata = path.lstat()
+            except OSError:
+                continue
+            initial_metadata = scan.candidate_metadata[path]
+            if (
+                not stat.S_ISREG(current_metadata.st_mode)
+                or current_metadata.st_dev != initial_metadata.st_dev
+                or current_metadata.st_ino != initial_metadata.st_ino
+                or current_metadata.st_size != initial_metadata.st_size
+                or current_metadata.st_mtime_ns != initial_metadata.st_mtime_ns
+                or current_metadata.st_ctime_ns != initial_metadata.st_ctime_ns
+            ):
+                continue
+            if _is_ignored_output(path, scan.output_dir) or path in ignored:
+                continue
+            files.append(path)
+        _inventory_remaining(original_deadline)
+        result[output_dir] = StableOutputInventory(
+            files=tuple(files), issues=tuple(dict.fromkeys(issues)), mode=STABLE_OUTPUT_INVENTORY_MODE
+        )
+    return result
+
+
 def _symlink_issue(path: Path, output_dir: Path) -> str:
     try:
         displayed = path.relative_to(output_dir).as_posix()

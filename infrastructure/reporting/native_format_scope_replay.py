@@ -481,11 +481,7 @@ def replay_native_scope_evidence(
             current_source.verify_correspondence(
                 current_source.reference, current_stage_reader.root, current_stage_reader, operation.deadline
             )
-            owner.verify(
-                SnapshotReader(current_source.bindings.current_root, native_producer_operation=owner),
-                run_id=owner.run_id,
-                deadline=operation.deadline,
-            )
+            closing_reader = SnapshotReader(current_source.bindings.current_root)
             closing = {
                 "scope": requirement.scope,
                 "current_run_id": owner.run_id,
@@ -493,8 +489,8 @@ def replay_native_scope_evidence(
                 "source_identity": current_source.reference.source_identity,
                 "current_root_identity": list(current_source.bindings.current_root_identity),
                 "deadline_monotonic": operation.deadline,
-                "stage_children": list(owner.stage_children),
-                "tool_artifacts": list(owner.retained_tool_bindings),
+                "stage_children": list(owner._stage_children_data(closing_reader)),
+                "tool_artifacts": list(owner._retained_tool_bindings_data()),
             }
         verify_office_font_nominations(font_pins, office_font_files, deadline=operation.deadline)
         operation.verify(reader)

@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import re
 import time
 from io import BytesIO
 from pathlib import Path
@@ -74,6 +75,8 @@ def native_page_projection(pdf: bytes, rasters: tuple[bytes, ...], *, deadline: 
                         for key, value in item.items()
                         if key not in {"object_type", "page_number", "name", "stream", "mcid", "tag"}
                     }
+                    if kind == "char" and isinstance(record.get("fontname"), str):
+                        record["fontname"] = re.sub(r"^[A-Z]{6}\+", "", record["fontname"])
                     if kind == "image":
                         stream = item.get("stream")
                         if stream is None:

@@ -12,8 +12,8 @@ from pathlib import Path
 from typing import Any
 
 from infrastructure.core.implementation_custody import capture_implementation_custody, verify_implementation_custody
-from infrastructure.core.pipeline.artifacts._inventory import collect_stable_output_inventory
-from infrastructure.core.pipeline.fingerprint_files import _relative_name
+from infrastructure.core.pipeline.artifacts._inventory import collect_stable_output_inventories
+from infrastructure.core.pipeline.fingerprint_files import _relative_name, digest_file
 from infrastructure.core.pipeline.fingerprints import canonical_digest
 from infrastructure.core.project_paths import resolve_source_manuscript_dir
 from infrastructure.project.public_reference_git import (
@@ -84,12 +84,39 @@ def _canonical_inventory(root: Path) -> tuple[tuple[str, str, str], ...]:
     return _observe_reference(root, fingerprint=False)[0]
 
 
-def _observe_reference(root: Path, *, fingerprint: bool) -> tuple[tuple[tuple[str, str, str], ...], str | None]:
+def _observe_reference(
+    root: Path,
+    *,
+    fingerprint: bool,
+    reader: SnapshotReader | None = None,
+    reuse_verified_snapshots: bool = False,
+) -> tuple[tuple[tuple[str, str, str], ...], str | None]:
     """Derive the roster and optional fingerprint from the same fresh Source census."""
-    reader = SnapshotReader(root)
+    reader = SnapshotReader(root) if reader is None else reader
+    held = reader.snapshots
+    metadata_digest = (
+        (lambda current, parent, name, metadata: digest_file(current, parent, name, metadata))
+        if not reuse_verified_snapshots
+        else None
+    )
+
+    def file_digest(current: Path, parent: int, name: str, metadata: os.stat_result) -> str:
+        if metadata_digest is None:
+            snapshot = held.get(current)
+            if snapshot is not None and snapshot.identity == (
+                metadata.st_ino,
+                metadata.st_size,
+                metadata.st_mtime_ns,
+                metadata.st_ctime_ns,
+            ):
+                return snapshot.sha256
+        return digest_file(current, parent, name, metadata)
+
     observed = []
     trees = []
-    for relative_root, tree in _public_source_trees(root, path_admission=_path_admission(reader)):
+    for relative_root, tree in _public_source_trees(
+        root, path_admission=_path_admission(reader), file_digest=file_digest
+    ):
         if fingerprint:
             trees.append((relative_root, tree))
         base = root / relative_root
@@ -99,10 +126,12 @@ def _observe_reference(root: Path, *, fingerprint: bool) -> tuple[tuple[tuple[st
             if len(observed) > MAX_FILES:
                 raise ValueError("canonical public source DATA exceeds its entry bound")
     deliverables = {}
-    for project in PUBLIC_PROJECT_NAMES:
-        output = root / "projects" / project / "output"
+    project_outputs = {root / "projects" / project / "output": project for project in PUBLIC_PROJECT_NAMES}
+    existing_outputs = [output for output in project_outputs if output.exists()]
+    inventories = collect_stable_output_inventories(existing_outputs, git_root=root) if existing_outputs else {}
+    for output, project in project_outputs.items():
         if output.exists():
-            stable = collect_stable_output_inventory(output)
+            stable = inventories[output]
             if stable.issues:
                 raise ValueError("public reference stable deliverable inventory is unavailable")
             for path in stable.files:
@@ -157,21 +186,32 @@ class PublicReference:
             raise ValueError("source DATA read is outside the complete admitted inventory")
         return self.reader.snapshots[path].content
 
-    def verify_unchanged(self, *, deadline: float) -> None:
-        """Refuse physical replacement, ABA source edits, inventory drift and SDK drift."""
+    def verify_unchanged(self, *, deadline: float, verify_implementation: bool = True) -> None:
+        """Refuse physical replacement, ABA source edits, inventory drift and SDK drift.
+
+        Callers that bracket this check with their own selected-SDK verification
+        may omit its duplicate SDK census; the enclosing source guard still
+        observes the same implementation before and after this reference check.
+        """
         remaining(deadline)
         if _identity(self.root)[:2] != self.root_identity or not self.reader.unchanged():
             raise ValueError("public source DATA changed after admission")
         for relative, expected in self.directories:
             if _identity(_directory(self.reader, relative)) != expected:
                 raise ValueError("public source DATA directory changed after admission")
-        records = _canonical_inventory(self.root)
+        records = _observe_reference(
+            self.root,
+            fingerprint=False,
+            reader=self.reader,
+            reuse_verified_snapshots=True,
+        )[0]
         if records != self.records:
             raise ValueError("complete public source DATA inventory changed after admission")
         if inventory(self.root, self.commit, deadline) != self.git:
             raise ValueError("native committed public source DATA custody changed")
         self.fixtures.verify(deadline)
-        verify_implementation_custody(self.implementation, fresh_pycache_prefix=self.fresh_pycache_prefix)
+        if verify_implementation:
+            verify_implementation_custody(self.implementation, fresh_pycache_prefix=self.fresh_pycache_prefix)
         if not self.reader.unchanged():
             raise ValueError("public source DATA changed during final custody verification")
         remaining(deadline)
@@ -184,6 +224,7 @@ def admit_public_reference(
     expected_source_identity: str,
     deadline: float,
     fresh_pycache_prefix: Path | None = None,
+    verify_final: bool = True,
 ) -> PublicReference:
     """Admit a complete real Git reference against external harness bindings.
 
@@ -266,7 +307,8 @@ def admit_public_reference(
         implementation,
         fresh_pycache_prefix,
     )
-    reference.verify_unchanged(deadline=deadline)
+    if verify_final:
+        reference.verify_unchanged(deadline=deadline)
     return reference
 
 

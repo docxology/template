@@ -102,7 +102,10 @@ def browser_source_child_main(*, semantic: bool) -> int:
             deadline=args.deadline,
             fresh_pycache_prefix=Path(sys.pycache_prefix) if sys.pycache_prefix else None,
         )
-        if source is None or json.loads(source.descriptor(spec["scope"], deadline=args.deadline)) != spec["source"]:
+        if (
+            source is None
+            or json.loads(source._descriptor_data(spec["scope"], deadline=args.deadline)) != spec["source"]
+        ):
             raise ValueError("browser child lacks genuine fresh Source/current selected SDK correspondence")
         directory = root / spec["directory"]
         if (

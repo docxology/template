@@ -702,6 +702,27 @@ def test_hosted_upload_checks_pristine_source_and_every_regenerated_output(
     refuse("exact published revision")
 
 
+def test_failed_diagnostic_upload_accepts_one_large_logical_file(tmp_path: Path) -> None:
+    root = tmp_path.resolve()
+    (root / "README.md").write_text("local producer\n")
+    diagnostic = "output/readiness/huge-diagnostic.json"
+    (root / diagnostic).parent.mkdir(parents=True)
+    (root / diagnostic).write_bytes(b'{"diagnostic":"' + b"x" * 64 + b'"}')
+    identity = source_fingerprint(root)
+    directory = _transport(root, "failed-native", "a" * 40, identity, [diagnostic])
+    plan = prepare_transport_upload(
+        root,
+        directory,
+        kind="failed-native",
+        repository="docxology/template",
+        run_id=17,
+        revision="a" * 40,
+        published_root=root,
+        large_failed_snapshot_threshold=16,
+    )
+    assert plan["shard_count"] == 1
+
+
 def test_failed_and_local_uploads_keep_their_own_fingerprint(tmp_path: Path) -> None:
     root = tmp_path.resolve()
     source = root / "README.md"

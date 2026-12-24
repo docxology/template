@@ -152,16 +152,17 @@ def observe_original_svg_batch_paint(
         observed_owner = live.pid
         if tuple(live.command) != (str(chrome), *arguments) or live.deadline > deadline:
             raise ValueError("actual supervised Source-only browser command/original clock differs")
+        clock = min(deadline, live.deadline)
         # The endpoint is created by this actual held browser; its process
         # capability remains live during each CDP request and original target.
         port, route = _live_endpoint(profile / "DevToolsActivePort", live)
-        client = DevTools(port, route, deadline)
+        client = DevTools(port, route, clock)
         client.allowed_origin = origin
         try:
             version = client.call("Browser.getVersion")
             for ordinal, (identity, svg) in enumerate(originals):
                 live.verify_live()
-                font_bodies.verify_live(deadline=deadline)
+                font_bodies.verify_live(deadline=clock)
                 client.events.clear()
                 target = client.call("Target.createTarget", {"url": "about:blank"})["targetId"]
                 session = client.call("Target.attachToTarget", {"targetId": target, "flatten": True})["sessionId"]
@@ -194,7 +195,7 @@ def observe_original_svg_batch_paint(
                         session=session,
                     )
                     url = origin + f"/source-{ordinal:04d}.html"
-                    source_font_profile = default_font_profile(deadline=deadline)
+                    source_font_profile = default_font_profile(deadline=clock)
                     expression = default_font_loader_expression(source_font_profile)
                     client.call(
                         "Page.addScriptToEvaluateOnNewDocument",
@@ -220,7 +221,7 @@ def observe_original_svg_batch_paint(
                         )
                         if readiness.get("result", {}).get("value") is True:
                             break
-                        remaining(deadline)
+                        remaining(clock)
                         time.sleep(0.02)
                     buffers_response = client.call(
                         "Runtime.evaluate",
@@ -234,7 +235,7 @@ def observe_original_svg_batch_paint(
                     if "exceptionDetails" in buffers_response:
                         raise ValueError("actual Source-before-layout font constructor refused")
                     source_buffers = buffers_response.get("result", {}).get("value")
-                    validate_default_font_buffers(source_buffers, deadline=deadline)
+                    validate_default_font_buffers(source_buffers, deadline=clock)
                     inserted = client.call(
                         "Runtime.evaluate",
                         {
@@ -270,10 +271,10 @@ def observe_original_svg_batch_paint(
                     )
                     painted_dom = _evaluate(client, session)
                     owners, usage = _platform_fonts(client, session)
-                    source_layout = observe_source_glyph_layout(client, session, owners, live=live, deadline=deadline)
+                    source_layout = observe_source_glyph_layout(client, session, owners, live=live, deadline=clock)
                     if _evaluate(client, session) != painted_dom:
                         raise ValueError("Source label observation changed actual native paint geometry")
-                    fonts = font_bodies.portable_default_fonts(usage, source_buffers, live=live, deadline=deadline)
+                    fonts = font_bodies.portable_default_fonts(usage, source_buffers, live=live, deadline=clock)
                     glyph_bodies = [
                         {
                             "owner_index": owner["owner_index"],
@@ -282,7 +283,7 @@ def observe_original_svg_batch_paint(
                                 font_bodies.unshaped_glyph_bodies(
                                     font["postScriptName"],
                                     owner["text"],
-                                    deadline=deadline,
+                                    deadline=clock,
                                 )
                                 for font in owner["platform_fonts"]
                             ],
@@ -295,7 +296,7 @@ def observe_original_svg_batch_paint(
                             "original_text": owner["text"],
                             "declared_face_shaping": [
                                 font_bodies.shaped_source_glyph_bodies(
-                                    shaper, font["postScriptName"], owner["text"], deadline=deadline
+                                    shaper, font["postScriptName"], owner["text"], deadline=clock
                                 )
                                 for font in owner["platform_fonts"]
                             ],
@@ -304,7 +305,7 @@ def observe_original_svg_batch_paint(
                     ]
                     decoded_pixel_budget.admit_header(clip["width"], clip["height"])
                     live.verify_live()
-                    pixels, images = _capture_with_images(client, session, clip, live.pid, before, deadline)
+                    pixels, images = _capture_with_images(client, session, clip, live.pid, before, clock)
                     live.verify_live()
                     observed_pixels = png_pixels(pixels, decoded_pixel_budget=decoded_pixel_budget)
                     if (observed_pixels["width"], observed_pixels["height"]) != (
@@ -323,7 +324,7 @@ def observe_original_svg_batch_paint(
                             raise ValueError("actual Source-only original SVG fetched an undeclared resource")
                         if event.get("method") == "Network.loadingFailed":
                             raise ValueError("actual Source-only SVG retains failed resource load")
-                    font_bodies.verify_live(deadline=deadline)
+                    font_bodies.verify_live(deadline=clock)
                     rows.append(
                         {
                             "ordinal": ordinal,

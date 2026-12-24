@@ -1,7 +1,7 @@
 {
   "all_attested": true,
-  "attestation_hash": "9a638786492990817a28f581826f89b58e731e6420b866534160a3e4685c97e5",
-  "bundle_hash": "8cccb7310399cd376c931c41f93e90d7d20c7829449ac13383483929001e8956",
+  "attestation_hash": "d8ffe1bb208688c0ad56d017632b28d8e1cc14b76dbd18d4c04873f546e91bcf",
+  "bundle_hash": "f8c4155477c7457107009e5d7974c642f20de8ba26d614f4be84e72aea3def83",
   "row_count": 8,
   "rows": [
     {
@@ -12,7 +12,7 @@
       "source": "output/reports/validation_report.json"
     },
     {
-      "bundle_hash": "8cccb7310399cd376c931c41f93e90d7d20c7829449ac13383483929001e8956",
+      "bundle_hash": "f8c4155477c7457107009e5d7974c642f20de8ba26d614f4be84e72aea3def83",
       "deferred_until_validation": false,
       "id": "release_bundle",
       "passed": true,

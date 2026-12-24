@@ -207,7 +207,9 @@ def test_union_members_refuse_unsafe_or_ambiguous_bindings(fault) -> None:
     elif fault == "bool-size":
         row["bytes"] = True
     elif fault == "oversize":
-        row["bytes"] = 64 * 1024 * 1024 + 1
+        from infrastructure.reporting.native_hosted_transport_archive import MAX_NATIVE_MEMBER
+
+        row["bytes"] = MAX_NATIVE_MEMBER + 1
     else:
         row["other"] = "ambiguous"
     with pytest.raises(ValueError):

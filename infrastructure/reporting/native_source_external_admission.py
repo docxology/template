@@ -203,7 +203,9 @@ def _verify_source_directory_identities(identities: DirectoryIdentities, deadlin
     remaining(deadline)
 
 
-def _pure_source_records(root: Path, reader: SnapshotReader, deadline: float) -> SourceRecords:
+def _pure_source_records(
+    root: Path, reader: SnapshotReader, deadline: float, *, verify_reader: bool = True
+) -> SourceRecords:
     """Reuse complete readiness source exclusions, preserving directories/names."""
     remaining(deadline)
     roots, excluded = _public_roots(root)
@@ -250,7 +252,7 @@ def _pure_source_records(root: Path, reader: SnapshotReader, deadline: float) ->
                 if snapshot.sha256 != digest or total_bytes > MAX_REFERENCE_BYTES:
                     raise ValueError("native mirror source changed or exceeds the existing held-byte bound")
     result = tuple(sorted(records))
-    if len({row[0] for row in result}) != len(result) or not reader.unchanged():
+    if len({row[0] for row in result}) != len(result) or (verify_reader and not reader.unchanged()):
         raise ValueError("native mirror repeats or changes an admitted source path")
     remaining(deadline)
     return result
@@ -296,7 +298,7 @@ class NativeSourceContext:
         """Exact current-only guard, used again after every closing custody call."""
         root = self.bindings.current_root
         _verify_source_directory_identities(self.current_source_directories, deadline)
-        records = _pure_source_records(root, self.current_source_reader, deadline)
+        records = _pure_source_records(root, self.current_source_reader, deadline, verify_reader=False)
         if records != self.source_records:
             raise ValueError("native current mirror directory/negative/file source inventory differs")
         fixtures = _verify_current_source_modes(root, self.current_source_reader, self.reference.git, records, deadline)
@@ -344,7 +346,7 @@ class NativeSourceContext:
         before_git = inventory(current_root, bindings.expected_commit, deadline)
         if before_git != reference.git:
             raise ValueError("native current mirror Root/index/pin membership differs from admitted original source")
-        reference.verify_unchanged(deadline=deadline)
+        reference.verify_unchanged(deadline=deadline, verify_implementation=False)
         _verify_selected_sdk(bindings, self.fresh_pycache_prefix)
         if inventory(current_root, bindings.expected_commit, deadline) != before_git:
             raise ValueError("native current mirror Git custody changed during closing source/SDK checks")
@@ -383,7 +385,7 @@ class NativeSourceContext:
         """
         bindings = self._check_coordinates(reference, current_root, current_reader, deadline)
         _verify_selected_sdk(bindings, self.fresh_pycache_prefix)
-        reference.verify_unchanged(deadline=deadline)
+        reference.verify_unchanged(deadline=deadline, verify_implementation=False)
         before_git = inventory(current_root, bindings.expected_commit, deadline)
         if before_git != reference.git:
             raise ValueError("native current mirror Root/index/pin membership differs from admitted original source")
@@ -395,7 +397,7 @@ class NativeSourceContext:
                 raise ValueError("native source correspondence binding changed inside its lexical checks")
             if inventory(current_root, bindings.expected_commit, deadline) != before_git:
                 raise ValueError("native current mirror Git custody changed during correspondence")
-            reference.verify_unchanged(deadline=deadline)
+            reference.verify_unchanged(deadline=deadline, verify_implementation=False)
             _verify_selected_sdk(bindings, self.fresh_pycache_prefix)
             if inventory(current_root, bindings.expected_commit, deadline) != before_git:
                 raise ValueError("native current mirror Git custody changed during closing source/SDK checks")
@@ -484,6 +486,7 @@ def admit_external_native_source(
         expected_source_identity=bindings.expected_source_identity,
         deadline=deadline,
         fresh_pycache_prefix=fresh_pycache_prefix,
+        verify_final=False,
     )
     source_records = tuple(row for row in reference.records if row[1] != "deliverable")
     source_directories = _observe_source_directory_identities(bindings.current_root, source_records, deadline)
@@ -495,10 +498,9 @@ def admit_external_native_source(
         source_directories,
         fresh_pycache_prefix,
     )
-    # Establish current file identities before the closing Git checks.
-    # Later point observations check those same held identities.
-    with context._correspondence_guard(reference, bindings.current_root, context.current_source_reader, deadline):
-        pass
+    # Establish complete original/current correspondence and held current bytes.
+    # The next guard/verify brackets all subsequent work against this observation.
+    context.verify_correspondence(reference, bindings.current_root, context.current_source_reader, deadline)
     return context
 
 

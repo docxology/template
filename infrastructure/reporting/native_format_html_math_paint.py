@@ -171,7 +171,14 @@ def compare_equations(
             findings.append({"code": "html.math.source-outlines", "source_id": identity})
             continue
         x, y, w, h = expected["box"]
-        bounds = math.floor(x), math.floor(y), math.ceil(x + w), math.ceil(y + h)
+        # Boundary pixels straddling the fractional formula box mix adjacent
+        # inline glyph ink into the candidate crop (for example `$n$.`). Only
+        # pixels fully inside the independently typeset formula box belong to
+        # this complete-formula comparison; the left/top/right/bottom slivers
+        # are shared with neighboring line content.
+        bounds = math.ceil(x), math.ceil(y), math.floor(x + w), math.floor(y + h)
+        if bounds[2] <= bounds[0] or bounds[3] <= bounds[1]:
+            bounds = math.floor(x), math.floor(y), math.ceil(x + w), math.ceil(y + h)
         if min(bounds[:2]) < 0 or bounds[2] > reference.width or bounds[3] > reference.height or w * h > 16000000:
             findings.append({"code": "html.math.source-crop", "source_id": identity})
             continue

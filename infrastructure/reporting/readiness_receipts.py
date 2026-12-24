@@ -233,7 +233,10 @@ def public_resource_source_paths(repo_root: Path, dependency: str) -> tuple[Path
 
 
 def _public_source_trees(
-    repo_root: Path, *, path_admission: Callable[[Path], None] | None = None
+    repo_root: Path,
+    *,
+    path_admission: Callable[[Path], None] | None = None,
+    file_digest: Callable[[Path, int, str, os.stat_result], str] | None = None,
 ) -> Iterator[tuple[str, tuple[tuple[str, str, str], ...]]]:
     """Observe each public root once in the established paths_digest ordering."""
     roots, excluded = _public_roots(repo_root)
@@ -246,6 +249,7 @@ def _public_source_trees(
                 excluded_roots=excluded,
                 excluded_names=_READINESS_SOURCE_METADATA_NAMES,
                 path_admission=path_admission,
+                file_digest=file_digest,
             ),
         )
 

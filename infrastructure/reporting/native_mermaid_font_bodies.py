@@ -77,6 +77,7 @@ class _OriginalFontBody:
     identity: tuple[int, int, int, int, int, int, int]
     sha256: str
     names: tuple[tuple[str, int], ...]
+    is_default: bool = False
 
 
 @dataclass(frozen=True)
@@ -114,6 +115,13 @@ class NativeMermaidFontBodies:
         """Actual held body and exact face index for an independent Source shaper."""
         self.verify_live(deadline=deadline)
         matches = [(row, index) for row in self.files for name, index in row.names if name == postscript_name]
+        if postscript_name in NAMES:
+            # The licensed default profile always loads these exact Source
+            # bodies before layout. A system font with the same PostScript
+            # name must not make the installed default face ambiguous.
+            default_matches = [(row, index) for row, index in matches if row.is_default]
+            if default_matches:
+                matches = default_matches
         if not matches or len({(row.sha256, index) for row, index in matches}) != 1:
             raise ValueError("Source declared physical face has missing/ambiguous body ownership: " + postscript_name)
         row, index = matches[0]
@@ -408,6 +416,7 @@ def admit_source_mermaid_font_bodies(
     if directory != source.bindings.selected_sdk_package_root / "rendering/assets/fonts/liberation":
         raise ValueError("Source default fonts are outside the actual selected SDK")
     fixed_paths = tuple(directory / FONT_BODIES[name]["filename"] for name in NAMES)
+    fixed_default_paths = {path.resolve(strict=True) for path in fixed_paths}
     for name, path in zip(NAMES, fixed_paths, strict=True):
         if path.is_symlink() or path.resolve(strict=True) != path:
             raise ValueError("Source default font package member is an unadmitted physical alias")
@@ -451,7 +460,16 @@ def admit_source_mermaid_font_bodies(
                 single.close()
         if _identity(path) != before:
             raise ValueError("Source nominated font body changed during independent face decoding")
-        originals.append(_OriginalFontBody(path, content, before, hashlib.sha256(content).hexdigest(), tuple(names)))
+        originals.append(
+            _OriginalFontBody(
+                path,
+                content,
+                before,
+                hashlib.sha256(content).hexdigest(),
+                tuple(names),
+                is_default=path in fixed_default_paths,
+            )
+        )
     admitted = NativeMermaidFontBodies(source, producer, deadline, tuple(originals), _SEAL)
     admitted.verify_terminal_bytes(deadline=deadline)
     return admitted

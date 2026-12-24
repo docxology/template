@@ -76,7 +76,6 @@ def _child(
     owner = current_native_producer_operation()
     if owner is None or owner.run_id != run_id or owner.deadline != deadline:
         raise ValueError("whole PDF original child requires actual enclosing Source/ToolAPI owner")
-    owner.verify(reader, run_id=run_id, deadline=deadline)
     source = owner.source
     child_deadline = control_phase_deadline(deadline, now=time.monotonic())
     create_private_native_directory(root, leaf)
@@ -92,7 +91,7 @@ def _child(
         "name": control["identity"],
         "run_id": run_id,
         "directory": leaf.relative_to(root).as_posix(),
-        "source": json.loads(source.descriptor(scope, deadline=child_deadline)),
+        "source": json.loads(source._descriptor_data(scope, deadline=child_deadline)),
         "implementation": {"path": implementation.relative, "sha256": implementation.sha256},
         "expected_exit": expected,
         "parent_pid": os.getpid(),
@@ -182,7 +181,6 @@ def _child(
         or actual["oracle_exit_code"] != expected
     ):
         raise ValueError("whole PDF original child changed the exact Source-selected control/outcome")
-    owner.verify(reader, run_id=run_id, deadline=deadline)
     return item
 
 

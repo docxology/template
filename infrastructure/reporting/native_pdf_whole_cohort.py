@@ -348,7 +348,7 @@ def observe_whole_pdf_cohort(
                     env=env,
                     deadline=deadline,
                     run_id=run_id,
-                    sdk_context=json.loads(owner.source.descriptor(scope, deadline=deadline)),
+                    sdk_context=json.loads(owner.source._descriptor_data(scope, deadline=deadline)),
                     source_scope=scope,
                 )
                 row["whole_reference"] = write_json(root, reference_directory / "reference.json", reference)
@@ -367,7 +367,7 @@ def observe_whole_pdf_cohort(
                         reader,
                         directory=candidate_directory,
                         run_id=run_id,
-                        custody=json.loads(owner.source.descriptor(scope, deadline=deadline))["current_mirror"],
+                        custody=json.loads(owner.source._descriptor_data(scope, deadline=deadline))["current_mirror"],
                     )
                     uninstrumented = reference["references"]["uninstrumented"]
                     predicates = observe_whole_pdf_source_predicates(

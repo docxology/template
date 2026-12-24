@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "png_sha256": "b394b596d08cd239224e24e63072195d2b8835b66e0ec607d2010383d56e945d",
+  "png_sha256": "fce30cf0dbd2b109fac5a6a9558c90a1eeaf9d149181beb1091810fe33734650",
   "width_px": 1700,
   "height_px": 1100,
   "dpi": 200,
@@ -161,7 +161,7 @@
       "minimum_label_px": 94.44444444444444
     },
     {
-      "text": "92",
+      "text": "98",
       "bbox_px": [
         1130.0,
         446.777778,

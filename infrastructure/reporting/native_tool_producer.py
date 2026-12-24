@@ -98,6 +98,31 @@ class NativeProducerOperation:
         self._stage_children: dict[str, dict[str, Any]] = {}
         self._closed = False
 
+    def _require_live_owner(self, *, deadline: float | None = None) -> None:
+        """Require this actual still-live process owner without a Source census.
+
+        Callers use this only after a real ToolAPI boundary has already verified
+        Source before and after the actual child. It still observes owner state,
+        the nominated stage directory's physical identity and the given clock.
+        """
+        from infrastructure.reporting.native_source_external_admission import _physical_directory
+
+        clock = self.deadline if deadline is None else deadline
+        if (
+            current_native_producer_operation() is not self
+            or self._closed
+            or self.owner_pid != os.getpid()
+            or self.run_id != self.source.bindings.run_id
+            or type(clock) not in (int, float)
+            or not math.isfinite(clock)
+            or not clock <= self.deadline
+        ):
+            raise ValueError("native producer operation is not this actual unchanged live process owner")
+        remaining(self.deadline)
+        remaining(clock)
+        if self._stage_scope is not None and _physical_directory(self._stage_scope[1]) != self._stage_scope[2]:
+            raise ValueError("native producer nominated stage scope directory changed physical identity")
+
     def verify(self, reader: SnapshotReader, *, run_id: str, deadline: float) -> None:
         """Observe the actual owner and Source anew at each separate tool boundary."""
         check_owner = self._owner_check(reader, run_id=run_id, deadline=deadline)
@@ -281,11 +306,17 @@ class NativeProducerOperation:
             raise ValueError("native tool selection changed during validation")
         return selected
 
+    def _retained_tool_bindings_data(self) -> tuple[dict[str, str], ...]:
+        """Read held retained-tool DATA inside a caller's fresh Source guard."""
+        if self._closed or self.owner_pid != os.getpid():
+            raise ValueError("native retained tool DATA requires the actual live Source owner")
+        return tuple({"path": tool.artifact_relative, "sha256": tool.artifact_sha256} for tool in self._tools.values())
+
     @property
     def retained_tool_bindings(self) -> tuple[dict[str, str], ...]:
         """Read copied DATA for actual ToolAPI events while this owner is live."""
         self.verify(SnapshotReader(self.source.bindings.current_root), run_id=self.run_id, deadline=self.deadline)
-        return tuple({"path": tool.artifact_relative, "sha256": tool.artifact_sha256} for tool in self._tools.values())
+        return self._retained_tool_bindings_data()
 
     @property
     def stage_children(self) -> tuple[dict[str, str], ...]:

@@ -19,7 +19,10 @@ from infrastructure.reporting.native_installed_launcher import (
     native_cell_scope,
     native_preparation_scopes,
 )
-from infrastructure.reporting.native_preflight_budget import PREFLIGHT_MAX_OPERATION_SECONDS
+from infrastructure.reporting.native_preflight_budget import (
+    MAX_NATIVE_OPERATION_SECONDS,
+    PREFLIGHT_MAX_OPERATION_SECONDS,
+)
 from infrastructure.reporting.native_revalidation_progress import RevalidationProgress
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -80,7 +83,12 @@ def _run(arguments: list[str]) -> subprocess.CompletedProcess[str]:
 
 @pytest.mark.parametrize(
     "mode,budget",
-    [("original", 0), ("original", -1), ("original", 14401), ("preflight", PREFLIGHT_MAX_OPERATION_SECONDS + 1)],
+    [
+        ("original", 0),
+        ("original", -1),
+        ("original", MAX_NATIVE_OPERATION_SECONDS + 1),
+        ("preflight", PREFLIGHT_MAX_OPERATION_SECONDS + 1),
+    ],
 )
 def test_real_launcher_refuses_invalid_original_budget_before_any_work(tmp_path: Path, mode: str, budget: int) -> None:
     result = _run(_arguments(tmp_path, mode, budget))
@@ -93,7 +101,9 @@ def test_real_launcher_refuses_invalid_original_budget_before_any_work(tmp_path:
     assert sorted(path.name for path in tmp_path.iterdir()) == ["source"]
 
 
-@pytest.mark.parametrize("mode,budget", [("preflight", PREFLIGHT_MAX_OPERATION_SECONDS), ("original", 14400)])
+@pytest.mark.parametrize(
+    "mode,budget", [("preflight", PREFLIGHT_MAX_OPERATION_SECONDS), ("original", MAX_NATIVE_OPERATION_SECONDS)]
+)
 @pytest.mark.parametrize("occupied", ["mirror", "scratch", "dangling-mirror"])
 def test_real_launcher_accepts_each_clock_bound_but_refuses_nonfresh_paths(
     tmp_path: Path, mode: str, budget: int, occupied: str

@@ -209,7 +209,7 @@ def observe_current_whole_pdf_predicates(
             env=env,
             deadline=deadline,
             run_id=owner.run_id,
-            sdk_context=json.loads(source.descriptor(scope, deadline=deadline)),
+            sdk_context=json.loads(source._descriptor_data(scope, deadline=deadline)),
             source_scope=scope,
         )
         blockers.extend(reference["blockers"])

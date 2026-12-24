@@ -544,8 +544,9 @@ decoding, with aggregate expansion and repeated page-program costs charged befor
 page traversal. CMap ranges include their implied mapping/output cost; incomplete
 sections, unmatched terminators and inherited maps refuse admission. Shared
 CMaps are charged for each declared font construction; uncached direct font
-resource dictionaries remain unsupported. Incremental,
-encrypted, hybrid, Form, Type3 and pattern programs remain unsupported and blocked.
+resource dictionaries remain unsupported. Finite indexed Type3 glyph programs are
+admitted under the same decoded/token budgets. Incremental, encrypted, hybrid,
+Form and pattern programs remain unsupported and blocked.
 These controls retain original PDF bytes and do not grant publication acceptance.
 
 A stage child seals a private `payload-stage.bin` beside its `receipt.json`.

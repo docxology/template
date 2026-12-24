@@ -180,9 +180,35 @@ def inspect_column_allocation(source: dict[str, Any], actual: dict[str, Any], *,
         if width <= 0 or len(columns) != (0 if source["implicit"] else len(source["fractions"])):
             findings.append({"code": "html.table.column-allocation-count", "source_id": identity})
         else:
+            explicit_widths: list[float] = []
+            if not source["implicit"]:
+                # Blink's fixed table layout first truncates each declared
+                # percentage of the table's LayoutUnit width, then distributes
+                # the remaining LayoutUnits proportionally to the declared
+                # percentages (truncating each share); the final column takes
+                # the exact remaining extent. Treating the normalized fraction
+                # as directly quantized drifts by one LayoutUnit per early
+                # rounded column and misplaces later columns.
+                declared_percent = [math.floor(spec["width"] * 100) for spec in source["original_column_specs"]]
+                total_percent = sum(declared_percent)
+                total_units = round(width * 64)
+                base_units = [math.floor(total_units * percent / 100 + 1e-9) for percent in declared_percent]
+                remaining_units = total_units - sum(base_units)
+                extra_units = [
+                    math.floor(remaining_units * percent / total_percent + 1e-9) for percent in declared_percent
+                ]
+                column_units = [base + extra for base, extra in zip(base_units, extra_units, strict=True)]
+                column_units[-1] = total_units - sum(column_units[:-1])
+                explicit_widths = [units / 64 for units in column_units]
             cursor = x
             for index, fraction in enumerate(source["fractions"]):
                 allocated = width * fraction
+                if index + 1 == len(source["fractions"]):
+                    quantized = x + width - cursor
+                elif explicit_widths:
+                    quantized = explicit_widths[index]
+                else:
+                    quantized = math.floor(allocated * 64 + 1e-9) / 64
                 # Browser layout quantization is the sole finite tolerance, not
                 # an image error mean or adjustable percentage acceptance band.
                 if not source["implicit"]:
@@ -190,14 +216,14 @@ def inspect_column_allocation(source: dict[str, Any], actual: dict[str, Any], *,
                     if columns[index].get("style_width") != f"{declared}%":
                         findings.append({"code": "html.table.column-width", "source_id": identity, "column": index})
                     left, _, measured, _ = _box(columns[index]["box"])
-                    if abs(left - cursor) > 1 / 64 or abs(measured - allocated) > 1 / 64:
+                    if abs(left - cursor) > 1 / 64 or abs(measured - quantized) > 1 / 64:
                         findings.append(
                             {"code": "html.table.column-allocation", "source_id": identity, "column": index}
                         )
                 expected.append(
-                    {"column": index, "left_px": cursor, "width_px": allocated, "source_fraction": fraction}
+                    {"column": index, "left_px": cursor, "width_px": quantized, "source_fraction": fraction}
                 )
-                cursor += allocated
+                cursor += quantized
             if not actual["rows"]:
                 findings.append({"code": "html.table.missing-rows", "source_id": identity})
             for row_index, row in enumerate(actual["rows"]):

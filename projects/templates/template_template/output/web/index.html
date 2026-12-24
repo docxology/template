@@ -540,11 +540,6 @@ figcaption {
     word-break: break-word;
   }
 
-  th code {
-    white-space: normal;
-    overflow-wrap: anywhere;
-    word-break: break-word;
-  }
 }
 
 @media (max-width: 800px) {
@@ -694,6 +689,16 @@ th code {
   white-space: nowrap;
   overflow-wrap: normal;
   word-break: normal;
+}
+
+@media (max-width: 600px) {
+  /* Keep inline-code headers inside the narrow mobile table instead of
+     forcing horizontal overflow past the reader viewport. */
+  th code {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
 }
 
 img {
@@ -919,7 +924,7 @@ mjx-container[display="true"] {
 <li><a href="#infrastructure.rendering-135-files" id="toc-infrastructure.rendering-135-files"><span class="toc-section-number">6.5.2</span> <code>infrastructure.rendering</code> (135 files)</a></li>
 <li><a href="#infrastructure.steganography-15-files" id="toc-infrastructure.steganography-15-files"><span class="toc-section-number">6.5.3</span> <code>infrastructure.steganography</code> (15 files)</a></li>
 <li><a href="#infrastructure.transmission-6-files" id="toc-infrastructure.transmission-6-files"><span class="toc-section-number">6.5.4</span> <code>infrastructure.transmission</code> (6 files)</a></li>
-<li><a href="#infrastructure.publishing-92-files" id="toc-infrastructure.publishing-92-files"><span class="toc-section-number">6.5.5</span> <code>infrastructure.publishing</code> (92 files)</a></li>
+<li><a href="#infrastructure.publishing-98-files" id="toc-infrastructure.publishing-98-files"><span class="toc-section-number">6.5.5</span> <code>infrastructure.publishing</code> (98 files)</a></li>
 </ul></li>
 <li><a href="#supporting-directories" id="toc-supporting-directories"><span class="toc-section-number">6.6</span> Supporting directories</a></li>
 </ul></li>
@@ -1106,7 +1111,7 @@ mjx-container[display="true"] {
 <hr />
 
 <h1 data-number="6" id="sec:packages"><span class="header-section-number">6</span> Infrastructure Module Reference</h1>
-<p>The inventory counts 1462 Python files under 31 immediate subdirectories of <code>infrastructure/</code>. Discovery skips names starting with a dot or underscore. The 28 directories with an <code>__init__.py</code> file form the package list below. Each count includes Python files in nested directories. The count measures the size of the source tree in files and gives no estimate of execution time.</p>
+<p>The inventory counts 1468 Python files under 31 immediate subdirectories of <code>infrastructure/</code>. Discovery skips names starting with a dot or underscore. The 28 directories with an <code>__init__.py</code> file form the package list below. Each count includes Python files in nested directories. The count measures the size of the source tree in files and gives no estimate of execution time.</p>
 <h2 data-number="6.1" id="planning-and-running-a-study"><span class="header-section-number">6.1</span> Planning and running a study</h2>
 <h3 data-number="6.1.1" id="infrastructure.project-129-files"><span class="header-section-number">6.1.1</span> <code>infrastructure.project</code> (129 files)</h3>
 <p>Discovers project workspaces and checks their layout.</p>
@@ -1166,7 +1171,7 @@ mjx-container[display="true"] {
 <p>Produces optional watermarks and file digests.</p>
 <h3 data-number="6.5.4" id="infrastructure.transmission-6-files"><span class="header-section-number">6.5.4</span> <code>infrastructure.transmission</code> (6 files)</h3>
 <p>Creates and checks the pages that identify a rendered release.</p>
-<h3 data-number="6.5.5" id="infrastructure.publishing-92-files"><span class="header-section-number">6.5.5</span> <code>infrastructure.publishing</code> (92 files)</h3>
+<h3 data-number="6.5.5" id="infrastructure.publishing-98-files"><span class="header-section-number">6.5.5</span> <code>infrastructure.publishing</code> (98 files)</h3>
 <p>Formats citations, prepares release bundles and connects to archives.</p>
 <h2 data-number="6.6" id="supporting-directories"><span class="header-section-number">6.6</span> Supporting directories</h2>
 <p>The inventory also includes <code>infrastructure/config</code> for shared settings, <code>infrastructure/docker</code> for container builds and <code>infrastructure/logrotate.d</code> for log rotation. These directories account for the difference between the two counts in the abstract.</p>

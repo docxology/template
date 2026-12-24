@@ -25,7 +25,7 @@ from infrastructure.reporting.native_stage_child_contracts import (
 from infrastructure.reporting.native_tool_producer import native_producer_operation
 from infrastructure.reporting.native_stage_child_scope import (
     _actual_native_stage_scope,
-    _retained_native_stage_artifacts,
+    _retained_native_stage_artifacts_data,
 )
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
 
@@ -71,7 +71,10 @@ def main() -> int:
             deadline=args.deadline,
             fresh_pycache_prefix=Path(sys.pycache_prefix) if sys.pycache_prefix else None,
         )
-        if source is None or json.loads(source.descriptor(spec["scope"], deadline=args.deadline)) != spec["source"]:
+        if (
+            source is None
+            or json.loads(source._descriptor_data(spec["scope"], deadline=args.deadline)) != spec["source"]
+        ):
             raise ValueError("native stage child lacks fresh independent full Source/SDK correspondence")
         leaf = root / spec["directory"]
         cache = stage_bytecode_prefix(root, leaf)
@@ -144,24 +147,25 @@ def main() -> int:
                     "stage_return_code": returned,
                     "stage_exception": error,
                     **optional,
-                    "nested_tool_artifacts": list(owner.retained_tool_bindings),
-                    "stage_children": list(owner.stage_children),
-                    "stage_artifacts": _retained_native_stage_artifacts(),
+                    "nested_tool_artifacts": list(owner._retained_tool_bindings_data()),
+                    "stage_children": list(owner._stage_children_data(active_reader)),
+                    "stage_artifacts": _retained_native_stage_artifacts_data(active_reader),
                     "script_intent_authority": "Source stage worker only; child signed OS belongs to parent ToolAPI",
                 }
                 verify_stage_observation(spec, observation, child_pid=os.getpid(), request=request)
                 observed = write_json(root, leaf / "observation.json", observation)
-                source.verify_correspondence(source.reference, root, active_reader, args.deadline)
-                if not reader.unchanged() or not active_reader.unchanged():
-                    raise ValueError(
-                        "native stage child Source/request/result changed before its original observation seal"
-                    )
-                sys.stdout.write(
-                    f"STAGE_CHILD_OBSERVATION_V1 {specification.sha256} {observed['sha256']} "
-                    f"{args.run_id} {spec['nonce']} {code}\n"
+            # Leaving the fixed scope runs one complete closing Source guard
+            # after all observation data and the observation record are written.
+            if not reader.unchanged() or not active_reader.unchanged():
+                raise ValueError(
+                    "native stage child Source/request/result changed before its original observation seal"
                 )
-                sys.stdout.flush()
-                return code
+            sys.stdout.write(
+                f"STAGE_CHILD_OBSERVATION_V1 {specification.sha256} {observed['sha256']} "
+                f"{args.run_id} {spec['nonce']} {code}\n"
+            )
+            sys.stdout.flush()
+            return code
 
 
 if __name__ == "__main__":

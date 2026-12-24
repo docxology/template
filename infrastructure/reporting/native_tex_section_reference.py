@@ -185,7 +185,7 @@ def observe_tex_section_reference(
         "artifact_id": artifact.id,
         "artifact_path": artifact.path,
         "run_id": owner.run_id,
-        "sdk_context": json.loads(owner.source.descriptor(scope, deadline=deadline)),
+        "sdk_context": json.loads(owner.source._descriptor_data(scope, deadline=deadline)),
         "compiler": inputs.compiler,
         "tex_input": _binding(reader.read(inputs.tex.relative_to(root).as_posix())),
         "inputs": inputs.manifest(),

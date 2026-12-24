@@ -9,7 +9,7 @@ from io import BytesIO
 
 import pytest
 from pypdf import PdfWriter
-from pypdf.generic import ArrayObject, DictionaryObject, EncodedStreamObject, NameObject, NumberObject
+from pypdf.generic import ArrayObject, DictionaryObject, EncodedStreamObject, FloatObject, NameObject, NumberObject
 
 from infrastructure.reporting.native_pdf_stream_bounds import preflight_pdf_streams
 
@@ -70,11 +70,61 @@ def test_cyclic_pages_refuse_before_native_page_traversal() -> None:
         preflight_pdf_streams(content, deadline=time.monotonic() + 5)
 
 
-@pytest.mark.parametrize("subtype", ["/Form", "/Type3", "/PS"])
+def _type3_pdf(*, charprocs: bool = True, matrix: bool = True) -> bytes:
+    writer = PdfWriter()
+    page = writer.add_blank_page(width=240, height=120)
+    glyph = EncodedStreamObject()
+    glyph._data = zlib.compress(b"250 0 50 -533 200 0 d1\n50 0 m 200 0 l 200 -533 l 50 -533 l h f\n")
+    glyph_ref = writer._add_object(glyph)
+    font = {
+        NameObject("/Type"): NameObject("/Font"),
+        NameObject("/Subtype"): NameObject("/Type3"),
+        NameObject("/FontBBox"): ArrayObject(
+            [NumberObject(0), NumberObject(0), NumberObject(1000), NumberObject(1000)]
+        ),
+        NameObject("/FirstChar"): NumberObject(0),
+        NameObject("/LastChar"): NumberObject(1),
+        NameObject("/Widths"): ArrayObject([NumberObject(500), NumberObject(500)]),
+    }
+    if charprocs:
+        font[NameObject("/CharProcs")] = DictionaryObject({NameObject("/g0"): glyph_ref})
+    if matrix:
+        font[NameObject("/FontMatrix")] = ArrayObject(
+            [FloatObject(0.001), NumberObject(0), NumberObject(0), FloatObject(0.001), NumberObject(0), NumberObject(0)]
+        )
+    font_ref = writer._add_object(DictionaryObject(font))
+    page[NameObject("/Resources")] = DictionaryObject(
+        {NameObject("/Font"): DictionaryObject({NameObject("/F1"): font_ref})}
+    )
+    content = EncodedStreamObject()
+    content._data = zlib.compress(b"BT /F1 12 Tf (AA) Tj ET")
+    page[NameObject("/Contents")] = writer._add_object(content)
+    target = BytesIO()
+    writer.write(target)
+    return target.getvalue()
+
+
+@pytest.mark.parametrize("subtype", ["/Form", "/PS"])
 def test_unsupported_executable_programs_refuse(subtype: str) -> None:
     content = encoded_pdf(b"q Q", attributes={NameObject("/Subtype"): NameObject(subtype)})
     with pytest.raises(ValueError, match="require bounded support"):
         preflight_pdf_streams(content, deadline=time.monotonic() + 5)
+
+
+def test_bounded_indexed_type3_glyph_program_is_admitted() -> None:
+    preflight_pdf_streams(_type3_pdf(), deadline=time.monotonic() + 5)
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "message"),
+    [
+        ({"charprocs": False}, "bounded indexed CharProcs"),
+        ({"matrix": False}, "finite six-element FontMatrix"),
+    ],
+)
+def test_type3_without_bounded_glyph_program_refuses(kwargs: dict, message: str) -> None:
+    with pytest.raises(ValueError, match=message):
+        preflight_pdf_streams(_type3_pdf(**kwargs), deadline=time.monotonic() + 5)
 
 
 def test_compressed_or_foreign_xref_pointer_cannot_use_scan_fallback() -> None:

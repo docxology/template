@@ -38,6 +38,7 @@ from infrastructure.reporting.native_format_pdf_oracles import (
     _font_floor_violates,
     _match_across_page_break,
     _match_joined_fragment,
+    _match_words,
     inspect_pdf_content,
     pdf_control_bytes,
     pdf_control_contract,
@@ -54,6 +55,46 @@ REPO = Path(__file__).resolve().parents[3]
 # signed fixture child. Checks before that point are asserted for their own
 # reason; shared checks after it are exercised as candidate DATA only.
 UNADMITTED = "externally admitted source and original launch custody"
+
+
+def test_hyphenated_word_with_leading_punctuation_matches_source_tokens() -> None:
+    tokens = ("Reproducible", "research", ".", "[", "Gandrud", ",", "2018", "]")
+    contract = NativeContentContract(
+        "invented:citation-wrap",
+        (("invented.md", "0" * 64),),
+        (ContentBlock("blocks/0/c/text/0", "body", 0, tokens),),
+        (),
+    )
+    words = []
+    for text, top in (
+        ("Reproducible", 0.0),
+        ("research", 0.0),
+        (".", 0.0),
+        ("[Gan-", 0.0),
+        ("drud,", 20.0),
+        ("2018", 20.0),
+        ("]", 20.0),
+    ):
+        words.append(
+            {
+                "text": text,
+                "tokens": text_tokens(text),
+                "page": 1,
+                "box": [10.0, top, 50.0, top + 10.0],
+            }
+        )
+    matches, findings, token_count, required, _, _ = _match_words(words, contract, None, time.monotonic() + 10)
+    assert findings == []
+    assert token_count == len(tokens)
+    assert required == set(range(len(words)))
+    assert matches == [
+        {
+            "block_id": "blocks/0/c/text/0",
+            "token_span": [0, len(tokens)],
+            "word_indices": [0, 1, 2, 3, 4, 5, 6],
+            "token_word_indices": [0, 1, 2, 3, 4, 4, 5, 6][: len(tokens)],
+        }
+    ]
 
 
 def _invented_pdf(pages: list[list[tuple[str, float]]]) -> bytes:

@@ -412,7 +412,7 @@ def test_native_duration_observes_the_original_step_without_replacing_its_exit(t
     start, native, summary = steps[position - 1 : position + 2]
     assert start["id"] == "native_clock" and summary["id"] == "native_duration"
     assert start["continue-on-error"] and summary["continue-on-error"] and not native.get("continue-on-error")
-    assert "--timeout 14400" in native["run"] and f"steps.native.outcome == '{result}'" in summary["if"]
+    assert "--timeout 19800" in native["run"] and f"steps.native.outcome == '{result}'" in summary["if"]
     assert summary["env"]["RESULT"] == "${{ steps.native.outcome }}"
     output, report = tmp_path / "output", tmp_path / "summary"
     environment = dict(os.environ, GITHUB_OUTPUT=str(output), GITHUB_STEP_SUMMARY=str(report))

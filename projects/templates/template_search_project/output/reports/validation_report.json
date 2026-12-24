@@ -295,7 +295,7 @@
         "valid": true,
         "warnings": []
       },
-      "total_size_mb": 7.852870941162109
+      "total_size_mb": 7.854602813720703
     },
     "figures": {
       "files": 21,
@@ -304,7 +304,7 @@
     "inventory_mode": "stable-shippable-output-v1",
     "pdf": {
       "files": 2,
-      "size_mb": 0.5114850997924805
+      "size_mb": 0.5114860534667969
     },
     "stable_inventory": {
       "categories": {
@@ -330,7 +330,7 @@
         },
         "pdf": {
           "files": 2,
-          "size_bytes": 536331
+          "size_bytes": 536332
         },
         "reports": {
           "files": 6,
@@ -354,12 +354,12 @@
         },
         "web": {
           "files": 15,
-          "size_bytes": 2370468
+          "size_bytes": 2372283
         }
       },
       "mode": "stable-shippable-output-v1",
       "total_files": 399,
-      "total_size_bytes": 8234332
+      "total_size_bytes": 8236148
     }
   },
   "recommendations": [],
@@ -370,11 +370,11 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2026-12-24T16:52:40Z",
+  "timestamp": "2026-12-24T22:51:50Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "f2e4c05c608ae3c9e788410873407319374bb675bbbf88c7a8f37e1f2f93e5b3",
+      "sha256": "a1b3bfacac0c76a821e2fcbf8cdcf7dd22328a2f17707d01f968f21bcd7270a6",
       "size_bytes": 143899
     },
     "combined_manuscript": {
@@ -456,7 +456,7 @@
       },
       "output": {
         "file_count": 399,
-        "sha256": "2ca927acc6a5a545d0ef8507501280b44f71341ab2e69125b09746f9df5783f3"
+        "sha256": "469d6904492bc2ef912548b2d9233c7b85ef2c70ddff15c3c15ceceb3e4aabba"
       },
       "source": {
         "file_count": 56,
@@ -464,7 +464,7 @@
       },
       "stage": {
         "file_count": 1865,
-        "sha256": "584f75e25d15c11897bc776a0bba83f72c29f830d0010f3f407ebf3149df91cd"
+        "sha256": "6f32e818fad48323b5e6e8b8558d6522723790d2f9511a5ead0e1afbaf1d3606"
       }
     },
     "project": "templates/template_search_project",

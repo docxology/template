@@ -475,11 +475,6 @@ figcaption {
     word-break: break-word;
   }
 
-  th code {
-    white-space: normal;
-    overflow-wrap: anywhere;
-    word-break: break-word;
-  }
 }
 
 @media (max-width: 800px) {
@@ -629,6 +624,16 @@ th code {
   white-space: nowrap;
   overflow-wrap: normal;
   word-break: normal;
+}
+
+@media (max-width: 600px) {
+  /* Keep inline-code headers inside the narrow mobile table instead of
+     forcing horizontal overflow past the reader viewport. */
+  th code {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
 }
 
 img {
@@ -785,7 +790,7 @@ mjx-container[display="true"] {
 <p>The copied root output is therefore a consequence of local source and config. Generated files remain disposable; the durable contract is the ability to regenerate them from the tracked project tree and to observe the same validation gates passing.</p>
 <ul>
 <li>Config hash: <code>23f8f648dc4e6c40</code></li>
-<li>Generated: <code>2026-12-21T01:03:42Z</code> (derived from <code>SOURCE_DATE_EPOCH</code>; an explicit <code>not-recorded</code> marker is emitted when the reproducible timestamp is not supplied)</li>
+<li>Generated: <code>2026-12-24T15:41:13Z</code> (derived from <code>SOURCE_DATE_EPOCH</code>; an explicit <code>not-recorded</code> marker is emitted when the reproducible timestamp is not supplied)</li>
 <li>Python: <code>3.14.10</code></li>
 <li>Platform: <code>Linux x86_64</code></li>
 </ul>

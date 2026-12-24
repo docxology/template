@@ -48,29 +48,54 @@ addEventListener('load',async()=>{
  /*MATH_REFERENCE*/
  const rows=[],nodes=[];
  for(const e of document.querySelectorAll('[data-source-glyph]')){
-  const n=e.firstChild,r=document.createRange();r.selectNodeContents(n);
-  const target=JSON.parse(e.getAttribute('data-target')),b=r.getBoundingClientRect();
+  const texts=[];
+  const walker=document.createTreeWalker(e,NodeFilter.SHOW_TEXT);
+  let current;while((current=walker.nextNode()))texts.push(current);
+  if(!texts.length)throw Error('Source glyph span omitted original text');
+  const data=texts.map(t=>t.data).join('');
+  const locate=(offset,isEnd)=>{
+   let at=0;
+   for(let i=0;i<texts.length;i++){
+    const t=texts[i],next=at+t.data.length;
+    if(offset<next)return [t,offset-at];
+    if(offset===next&&(i+1<texts.length&&!isEnd))return [texts[i+1],0];
+    if(offset===next&&i+1===texts.length)return [t,t.data.length];
+    at=next;
+   }
+   throw Error('Source text offset escaped complete span');
+  };
+  const range=(start,end)=>{
+   const r=document.createRange();
+   const [sn,so]=locate(start,false);const [en,eo]=locate(end,true);
+   r.setStart(sn,so);r.setEnd(en,eo);return r;
+  };
+  const target=JSON.parse(e.getAttribute('data-target'));
+  let linePrefix=0,r;
+  if(e.hasAttribute('data-source-line')){
+   linePrefix=Number(e.getAttribute('data-source-prefix')||0);
+   if(!Number.isInteger(linePrefix)||linePrefix<0||linePrefix>64)throw Error('Invalid Source leading context');
+   r=range(linePrefix,linePrefix+1);
+  }else r=range(0,data.length);
+  const b=r.getBoundingClientRect();
   e.style.left=(target[0]-b.x)+'px';e.style.top=(target[1]-b.y)+'px';
   const y=e.querySelector('i').getBoundingClientRect().y;
-  const measure=(source_id,text)=>{
-   const q=r.getBoundingClientRect();
+  const measure=(measureRange,source_id,text)=>{
+   const q=measureRange.getBoundingClientRect();
    return {source_id,text,box:[q.x,q.y,q.width,q.height],baseline:[q.x,y]};
   };
   if(e.hasAttribute('data-source-line')){
-   const prefix=Number(e.getAttribute('data-source-prefix')||0);
-   if(!Number.isInteger(prefix)||prefix<0||prefix>64)throw Error('Invalid Source leading context');
+   const prefix=linePrefix;
    const segments=[];
    let start=prefix;
-   for(const [id,size,space] of JSON.parse(e.getAttribute('data-source-line'))){
-    const end=start+size, text=n.data.slice(start,end);
-    if(space&&!text.endsWith(' '))throw Error('Missing Source kerning context');
-    r.setStart(n,start);r.setEnd(n,end-Number(space));
-    segments.push(measure(id,text));start=end;
+   for(const [id,size,context] of JSON.parse(e.getAttribute('data-source-line'))){
+    const end=start+size, text=data.slice(start,end);
+    if(typeof context!=='string'||context.length>2||(context&&!text.endsWith(context)))throw Error('Missing Source kerning context');
+    segments.push(measure(range(start,end-context.length),id,text));start=end;
    }
-   if(start!==n.length)throw Error('Incomplete Source line');
-   rows.push({text:n.data,segments,prefix});
-  }else rows.push(measure(e.getAttribute('data-source-glyph'),n.data));
-  nodes.push(n);
+   if(start!==data.length)throw Error('Incomplete Source line');
+   rows.push({text:data,segments,prefix});
+  }else rows.push(measure(r,e.getAttribute('data-source-glyph'),data));
+  nodes.push(e);
  }
  globalThis.__native_glyph_text_nodes=nodes;
  const responsive_images=[...document.querySelectorAll('img[data-native-figure]')].map(e=>{

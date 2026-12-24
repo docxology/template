@@ -272,7 +272,7 @@ def supervise_print_controls(
             "name": name,
             "run_id": run_id,
             "directory": leaf.relative_to(root).as_posix(),
-            "source": json.loads(source.descriptor(scope, deadline=child_deadline)),
+            "source": json.loads(source._descriptor_data(scope, deadline=child_deadline)),
             "implementation": {"path": implementation.relative, "sha256": implementation.sha256},
             "expected_exit": 0 if name == "baseline" else 1,
             "parent_pid": os.getpid(),
@@ -404,7 +404,7 @@ def main() -> int:
             deadline=args.deadline,
             fresh_pycache_prefix=Path(sys.pycache_prefix) if sys.pycache_prefix else None,
         )
-        if source is None or json.loads(source.descriptor(scope, deadline=args.deadline)) != spec["source"]:
+        if source is None or json.loads(source._descriptor_data(scope, deadline=args.deadline)) != spec["source"]:
             raise ValueError("configured print child lacks fresh genuine original/current Source correspondence")
         directory = root / spec["directory"]
         if (

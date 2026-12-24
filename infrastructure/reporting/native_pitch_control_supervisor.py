@@ -67,7 +67,7 @@ def supervise_pitch_controls(
             "name": name,
             "run_id": run_id,
             "directory": leaf.relative_to(root).as_posix(),
-            "source": json.loads(source.descriptor(SCOPE, deadline=deadline)),
+            "source": json.loads(source._descriptor_data(SCOPE, deadline=deadline)),
             "implementation": {"path": implementation.relative, "sha256": implementation.sha256},
             "expected_exit": expected,
             "parent_pid": os.getpid(),

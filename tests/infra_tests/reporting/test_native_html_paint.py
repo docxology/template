@@ -123,6 +123,115 @@ def test_character_offsets_are_exact_across_repeated_mixed_unicode_runs() -> Non
         map_source_character_runs(source, dom)
 
 
+def test_contextual_space_retains_collapsed_line_end_kerning_context() -> None:
+    from infrastructure.reporting.native_format_html_contextual_request import _inline_space
+
+    run = {"following_space": True, "text": "YAML"}
+    last = {
+        "source_character_offset": 3,
+        "text_index": 0,
+        "character_index": 3,
+        "boxes": [[10, 20, 44.75, 16]],
+    }
+    characters = [{"character": ch, "boxes": [[10, 20, 1, 16]]} for ch in "YAM"]
+    characters += [
+        {"character": "L", "boxes": [[43.75, 20, 9.1875, 16]]},
+        {"character": " ", "boxes": [[54.75, 20, 0, 16]]},
+    ]
+    dom = {"text": [{"characters": characters}]}
+    assert _inline_space(run, last, dom) == " "
+    characters[-1]["boxes"] = [[54.75, 20, 0, 16], [10, 44, 0, 16]]
+    assert not _inline_space(run, last, dom)
+    characters[-1]["boxes"] = [[54.75, 40, 0, 16]]
+    assert not _inline_space(run, last, dom)
+
+
+def test_contextual_character_context_keeps_cross_node_kerning_without_painting_it() -> None:
+    from infrastructure.reporting.native_format_html_contextual_request import _inline_space
+    from infrastructure.reporting.native_format_html_reference_lines import line_markup
+
+    style = {
+        "font_family": "Liberation Serif",
+        "font_size": "16px",
+        "font_weight": "400",
+        "font_style": "normal",
+    }
+    dom = {
+        "text": [
+            {
+                "characters": [{"character": "y", "boxes": [[369.5, 10, 6.5, 16]]}],
+                "glyph_style": style,
+            },
+            {
+                "characters": [{"character": ".", "boxes": [[376, 10, 4, 16]]}],
+                "glyph_style": {**style, "color": "rgb(0, 0, 0)"},
+            },
+        ]
+    }
+    run = {"text": "repository"}
+    last = {
+        "source_character_offset": len("repository") - 1,
+        "text_index": 0,
+        "character_index": len("repository") - 1,
+        "boxes": [[369.5, 10, 6.5, 16]],
+    }
+    assert _inline_space(run, last, dom) == "."
+    dom["text"][1]["glyph_style"] = {**style, "font_weight": "700"}
+    assert _inline_space(run, last, dom) == ""
+    dom["text"][1]["glyph_style"] = style
+    word = {
+        "source_id": "word",
+        "character": "repository.",
+        "reference_line": 0,
+        "reference_css": "font-size:16px",
+        "box": [369.5, 10, 64, 16],
+        "font_px": 16,
+        "shaped_run": {
+            "glyphs": [{"glyph_id": 1, "source_cluster": index, "x_advance_units": 1024} for index in range(10)]
+            + [{"glyph_id": 2, "source_cluster": 10, "x_advance_units": 512}],
+            "units_per_em": 2048,
+            "trailing_context": ".",
+        },
+    }
+    markup = line_markup([word], target=[369.5, 10])
+    assert "&quot;.&quot;" in markup
+    assert "<span>repository</span>" in markup
+    assert '<span style="color:transparent;text-decoration:none">.</span>' in markup
+    assert "clip-path:" not in markup
+    space_word = {
+        **word,
+        "character": "repository ",
+        "shaped_run": {**word["shaped_run"], "trailing_context": " "},
+    }
+    space_markup = line_markup([space_word], target=[369.5, 10])
+    assert '<span style="color:transparent;text-decoration:none"> </span>' in space_markup
+    assert "clip-path:" not in space_markup
+    painted = {
+        **word,
+        "reference_css": (
+            "font-size:16px;color:#b91c1c;background:#ecf0f1;text-decoration:underline;"
+            "padding:2px 4px;border-radius:3px;white-space:pre-wrap;width:max-content;"
+        ),
+    }
+    painted_markup = line_markup([painted], target=[369.5, 10])
+    outer = painted_markup.split(">", 1)[0]
+    inner = painted_markup.split('<span style="', 1)[1].split('"', 1)[0]
+    assert "font-size:16px;" in outer and "white-space:pre-wrap;" in outer and "width:max-content;" in outer
+    assert "background:" not in outer and "text-decoration:" not in outer and "padding:" not in outer
+    assert "background:#ecf0f1;" in inner
+    assert "text-decoration:underline;" in inner
+    assert "padding:2px 4px;" in inner and "border-radius:3px;" in inner
+
+
+def test_glyph_reference_script_positions_line_by_first_visible_character() -> None:
+    from infrastructure.reporting.native_format_html_glyph_reference import GLYPH_REFERENCE_SCRIPT
+
+    assert "r=range(linePrefix,linePrefix+1);" in GLYPH_REFERENCE_SCRIPT
+    assert "const b=r.getBoundingClientRect();" in GLYPH_REFERENCE_SCRIPT
+    assert "e.style.left=(target[0]-b.x)+'px'" in GLYPH_REFERENCE_SCRIPT
+    assert "nodes.push(e);" in GLYPH_REFERENCE_SCRIPT
+
+
 def test_line_markup_preserves_native_leading_space_context() -> None:
     from infrastructure.reporting.native_format_html_reference_lines import line_markup, observed_segments
 
@@ -137,7 +246,7 @@ def test_line_markup_preserves_native_leading_space_context() -> None:
     markup = line_markup([word], prefix=" ", target=[6, 5])
     assert 'data-source-prefix="1"' in markup
     assert 'data-target="[6, 5]"' in markup
-    assert "> Word<i></i></span>" in markup
+    assert "> <span>Word</span><i></i></span>" in markup
     row: dict[str, Any] = {
         "text": " Word",
         "platform_fonts": [{"postScriptName": "TestFace", "glyphCount": 5, "isCustomFont": True}],
@@ -255,6 +364,33 @@ def test_source_equation_requires_ordered_tex_matching_glyphs_and_visible_sign()
         compare_equations(plan, {**reference, "inputs": ["+"]}, minus, minus, deadline=deadline)
 
 
+def test_source_equation_comparison_ignores_adjacent_fractional_boundary_glyphs() -> None:
+    from PIL import ImageDraw
+
+    from infrastructure.reporting.native_format_html_math_paint import compare_equations
+
+    box = [0.25, 0.5, 19.5, 15.0]
+    reference = Image.new("RGB", (24, 20), "white")
+    ImageDraw.Draw(reference).rectangle((4, 6, 12, 8), fill="black")
+    candidate = reference.copy()
+    # Ink belonging to adjacent line text starts outside the formula box but
+    # touches the fractional boundary pixel row/column included by floor/ceil.
+    ImageDraw.Draw(candidate).rectangle((19, 0, 19, 19), fill="black")
+    ImageDraw.Draw(candidate).rectangle((0, 15, 23, 15), fill="black")
+    row = {"box": box, "display": False, "glyphs": [["mjx-c", "mjx-c2212", "−", box]]}
+    plan = [{"source_id": "ordinal-0", "tex": "-", "placement": row}]
+    observation = {"inputs": ["-"], "rows": [row], "errors": 0}
+    deadline = time.monotonic() + 5
+    good, failures = compare_equations(plan, observation, reference, candidate, deadline=deadline)
+    assert not failures
+    assert good[0]["box_px"] == [1, 1, 19, 15]
+    changed = reference.copy()
+    ImageDraw.Draw(changed).rectangle((6, 7, 8, 7), fill="white")
+    assert compare_equations(plan, observation, reference, changed, deadline=deadline)[1][0]["code"] == (
+        "html.math.source-ink"
+    )
+
+
 def test_responsive_source_pixels_allow_lossless_reencoding_only() -> None:
     from types import SimpleNamespace
 
@@ -330,6 +466,127 @@ def test_fixed_columns_replay_declarations_and_check_every_cell(implicit: bool) 
     assert inspect_column_allocation(plan, actual, deadline=deadline)["status"] == "fail"
     cell["padding"] = [0, 30, 0, 0]
     assert inspect_column_allocation(plan, actual, deadline=deadline)["blockers"]
+
+
+def test_fixed_columns_quantize_non_final_widths_to_layout_units() -> None:
+    count = 6
+    source = {
+        "source_id": "table1",
+        "column_specs": [{"width": None}] * count,
+        "rows": [{"cells": [{"row_span": 1, "col_span": 1}] * count}],
+    }
+    edges = {
+        "display": "table",
+        "min_width": "0px",
+        "max_width": "none",
+        "borders": [0] * 4,
+        "padding": [0] * 4,
+        "box_sizing": "border-box",
+        "direction": "ltr",
+        "writing_mode": "horizontal-tb",
+        "transform": "none",
+    }
+    cell = {**edges, "display": "table-cell", "padding": [8] * 4}
+    x = 16.0
+    widths = [57.15625] * 5 + [57.21875]
+    cursor = x
+    cells = []
+    for width in widths:
+        cells.append({"allocation": cell, "box": [cursor, 0, width, 30], "row_span": 1, "col_span": 1})
+        cursor += width
+    actual = {
+        "box": [x, 0, 343, 30],
+        "colgroup": [],
+        "rows": [{"cells": cells}],
+        "allocation": {**edges, "table_layout": "fixed", "border_collapse": "separate", "border_spacing": "0px"},
+    }
+    deadline = time.monotonic() + 5
+    plan = compile_column_allocation(source, source, deadline=deadline)
+    result = inspect_column_allocation(plan, actual, deadline=deadline)
+    assert result["status"] == "pass"
+    assert [row["width_px"] for row in result["expected_columns"]] == widths
+    cells[-1]["box"][2] = 57.171875
+    assert inspect_column_allocation(plan, actual, deadline=deadline)["status"] == "fail"
+
+
+def test_dropped_latex_width_figure_calibrates_with_auto_max_width() -> None:
+    from infrastructure.reporting.native_format_html_image_layout import responsive_layout
+
+    source = {
+        "attributes": ["", [], [["width", "0.78\\textwidth"]]],
+        "native_target": "../figures/plot.png",
+    }
+    presentation = {"object_fit": "fill"}
+    mobile = {
+        "box": [16, 11278.453125, 358, 160.15625],
+        "width": 1216,
+        "height": 544,
+        "layout": {
+            "parent_box": [16, 11278.453125, 358, 193.734375],
+            "style": None,
+            "dimension_attributes": False,
+            "max_height_attribute": None,
+            "max_height": "none",
+            "object_position": "50% 50%",
+            "figure": True,
+            "parent_link": True,
+        },
+        "presentation": presentation,
+    }
+    desktop = {
+        "box": [100, 8723.53125, 1079.984375, 483.15625],
+        "width": 1216,
+        "height": 544,
+        "layout": {
+            "parent_box": [100, 8723.53125, 1080, 518.734375],
+            "style": None,
+            "dimension_attributes": False,
+            "max_height_attribute": None,
+            "max_height": "none",
+            "object_position": "50% 50%",
+            "figure": True,
+            "parent_link": True,
+        },
+        "presentation": presentation,
+    }
+    assert responsive_layout(source, mobile, 390, web_comparison=True)["declared_percent"] is None
+    desktop_layout = responsive_layout(source, desktop, 1280, web_comparison=True)
+    assert desktop_layout["declared_percent"] is None
+    assert desktop_layout["auto_limit"] == 1080
+    source["attributes"][2] = [["width", "0.78in"]]
+    assert responsive_layout(source, mobile, 390, web_comparison=True) is None
+
+
+def test_browser_pixel_visibility_skips_whitespace_only_line_fragment() -> None:
+    from PIL import ImageDraw
+
+    from infrastructure.reporting.native_format_browser_oracles import inspect_browser_pixels
+
+    page = Image.new("L", (80, 40), 255)
+    ImageDraw.Draw(page).rectangle((4, 4, 8, 10), fill=0)
+    ImageDraw.Draw(page).rectangle((18, 4, 22, 10), fill=0)
+    stream = BytesIO()
+    page.save(stream, format="PNG")
+    row = {
+        "text": "ab ",
+        "boxes": [[2, 2, 28, 10], [30, 2, 8, 10]],
+        "characters": [
+            {"character": "a", "offset_utf16": 0, "boxes": [[2, 2, 14, 10]]},
+            {"character": "b", "offset_utf16": 1, "boxes": [[16, 2, 14, 10]]},
+            {"character": " ", "offset_utf16": 2, "boxes": [[30, 2, 8, 10]]},
+        ],
+        "math_owner": False,
+    }
+    dom = {"width": 80, "height": 40, "text": [row], "math": [], "math_leaf_census": []}
+    result = inspect_browser_pixels(dom, stream.getvalue(), [0])
+    assert not any(item["code"] == "html.visual.invisible" for item in result["findings"])
+    assert len(result["regions"]) == 1
+    blank = BytesIO()
+    Image.new("L", (80, 40), 255).save(blank, format="PNG")
+    invisible = inspect_browser_pixels(dom, blank.getvalue(), [0])
+    assert [item for item in invisible["findings"] if item["code"] == "html.visual.invisible"] == [
+        {"code": "html.visual.invisible", "text_index": 0}
+    ]
 
 
 def test_responsive_reference_requires_every_placement_and_detects_one_changed_sample() -> None:

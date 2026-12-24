@@ -75,13 +75,32 @@ runs:
         "$HOME/.elan/bin/elan" toolchain install "$pin"
         "$HOME/.elan/bin/elan" run "$pin" lean --version
     - name: Prepare the exact self-contained Java reader runtime
+      id: temurin-jre
       uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad
+      continue-on-error: true
       with:
         distribution: temurin
         java-version: '21.0.12.1+1'
         java-package: jre
         architecture: x64
         force-download: true
+    - name: Prepare exact pinned Temurin JRE from official release when API is unavailable
+      if: steps.temurin-jre.outcome == 'failure'
+      shell: bash
+      run: |
+        set -euo pipefail
+        destination="$RUNNER_TEMP/template-temurin-jre-21.0.12.1-1"
+        rm -rf "$destination"
+        mkdir -p "$destination"
+        archive="$RUNNER_TEMP/OpenJDK21U-jre_x64_linux_hotspot_21.0.12.1_1.tar.gz"
+        curl --proto '=https' --proto-redir '=https' --fail --silent --show-error --location \
+          --retry 3 --max-time 300 --output "$archive" \
+          'https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.12.1%2B1/OpenJDK21U-jre_x64_linux_hotspot_21.0.12.1_1.tar.gz'
+        printf '%s  %s\n' '2413149700df0f7d440500a84a8f764c535f21e5a5e87d38328b64eec2c5b500' "$archive" | sha256sum --check --status
+        tar -xzf "$archive" -C "$destination" --strip-components=1
+        echo "JAVA_HOME=$destination" >> "$GITHUB_ENV"
+        echo "$destination/bin" >> "$GITHUB_PATH"
+        "$destination/bin/java" -version
     - name: Prepare official native reader tools
       shell: bash
       env:

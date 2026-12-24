@@ -344,8 +344,8 @@ class SourceCrossrefPair:
         owner = self.owner
         if owner is None:
             raise ValueError("paired filter lost its genuine live Source owner")
-        with owner._verification_guard(self.reader, run_id=owner.run_id, deadline=self.deadline):
-            self._verify_data()
+        owner.verify(self.reader, run_id=owner.run_id, deadline=self.deadline)
+        self._verify_data()
 
     def _verify_data(self) -> None:
         """Verify the live loader selection or the authenticated closed parent."""
@@ -401,20 +401,20 @@ class SourceCrossrefPair:
         owner = self.owner
         if owner is None:
             raise ValueError("paired filter lost its genuine live Source owner")
-        with owner._verification_guard(self.reader, run_id=owner.run_id, deadline=self.deadline):
-            if slot != len(self.completed) or slot not in (0, 1):
-                raise ValueError("paired filter cannot repeat or substitute a completed actual parent")
-            if slot == 0:
-                self._verify_data()
-            else:
-                # ToolAPI has reaped the observed parent and released its loader
-                # descriptor. Admit the actual ToolAPI record before closing.
-                self._verify_source_data()
-            completed = self.filters[slot]._finish_data(parent_tool)
-            if slot == 1:
-                self._observed_parent_tool = dict(parent_tool)
-            self.completed.append(completed)
+        owner._require_live_owner(deadline=self.deadline)
+        if slot != len(self.completed) or slot not in (0, 1):
+            raise ValueError("paired filter cannot repeat or substitute a completed actual parent")
+        if slot == 0:
             self._verify_data()
+        else:
+            # ToolAPI has reaped the observed parent and released its loader
+            # descriptor. Admit the actual ToolAPI record before closing.
+            self._verify_source_data()
+        completed = self.filters[slot]._finish_data(parent_tool)
+        if slot == 1:
+            self._observed_parent_tool = dict(parent_tool)
+        self.completed.append(completed)
+        self._verify_data()
 
 
 @contextmanager
@@ -525,19 +525,19 @@ def prepare_source_crossref_pair(
         launcher = {"path": observed.relative, "sha256": observed.sha256}
         for slot, item in enumerate(filters):
             item.pair_invocation = {"declaration": declaration, "launcher": launcher, "slot": slot}
-        with owner._verification_guard(reader, run_id=owner.run_id, deadline=pair_deadline):
-            pair = SourceCrossrefPair(
-                (filters[0], filters[1]),
-                reader,
-                declaration,
-                launcher,
-                key=_KEY,
-                parent_loader=observer,
-                observation_ceiling_seconds=observation_ceiling,
-                _enclosing_guard=True,
-            )
+        owner.verify(reader, run_id=owner.run_id, deadline=pair_deadline)
+        pair = SourceCrossrefPair(
+            (filters[0], filters[1]),
+            reader,
+            declaration,
+            launcher,
+            key=_KEY,
+            parent_loader=observer,
+            observation_ceiling_seconds=observation_ceiling,
+            _enclosing_guard=True,
+        )
         yield pair
-        with owner._verification_guard(reader, run_id=owner.run_id, deadline=pair_deadline):
-            pair._verify_data()
+        owner.verify(reader, run_id=owner.run_id, deadline=pair_deadline)
+        pair._verify_data()
         if len(pair.completed) != 2:
             raise ValueError("Source paired filter did not complete exactly two genuine parent/child invocations")

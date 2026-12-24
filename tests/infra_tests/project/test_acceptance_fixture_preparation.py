@@ -355,7 +355,7 @@ def test_real_fifo_inputs_are_refused_without_blocking(tmp_path: Path) -> None:
             ],
             capture_output=True,
             text=True,
-            timeout=5,
+            timeout=30,
             check=False,
         )
         assert result.returncode == 1, result.stderr

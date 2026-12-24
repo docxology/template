@@ -9,10 +9,10 @@ from pathlib import Path
 
 from infrastructure.core.pipeline.artifacts import collect_stable_output_inventory
 from infrastructure.core.pipeline.fingerprints import canonical_digest
-from infrastructure.project.public_hosted_origin import MAX_ARCHIVE
 from infrastructure.project.public_reference_git import remaining
 from infrastructure.reporting.native_hosted_transport_archive import (
     MAX_MEMBERS,
+    MAX_NATIVE_MEMBER,
     MAX_TOTAL,
     _hash,
     _path,
@@ -125,7 +125,7 @@ def native_hosted_bindings(
         label = _path(label)
         if digest is not None:
             _hash(digest)
-        if size is not None and (type(size) is not int or not 0 <= size <= MAX_ARCHIVE):
+        if size is not None and (type(size) is not int or not 0 <= size <= MAX_NATIVE_MEMBER):
             raise ValueError("native retained binding exceeds the logical file limit")
         if label in bindings:
             expected, count = bindings[label]
