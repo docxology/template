@@ -336,6 +336,33 @@ def test_source_equation_requires_ordered_tex_matching_glyphs_and_visible_sign()
         compare_equations(plan, {**reference, "inputs": ["+"]}, minus, minus, deadline=deadline)
 
 
+def test_source_equation_comparison_ignores_adjacent_fractional_boundary_glyphs() -> None:
+    from PIL import ImageDraw
+
+    from infrastructure.reporting.native_format_html_math_paint import compare_equations
+
+    box = [0.25, 0.5, 19.5, 15.0]
+    reference = Image.new("RGB", (24, 20), "white")
+    ImageDraw.Draw(reference).rectangle((4, 6, 12, 8), fill="black")
+    candidate = reference.copy()
+    # Ink belonging to adjacent line text starts outside the formula box but
+    # touches the fractional boundary pixel row/column included by floor/ceil.
+    ImageDraw.Draw(candidate).rectangle((19, 0, 19, 19), fill="black")
+    ImageDraw.Draw(candidate).rectangle((0, 15, 23, 15), fill="black")
+    row = {"box": box, "display": False, "glyphs": [["mjx-c", "mjx-c2212", "−", box]]}
+    plan = [{"source_id": "ordinal-0", "tex": "-", "placement": row}]
+    observation = {"inputs": ["-"], "rows": [row], "errors": 0}
+    deadline = time.monotonic() + 5
+    good, failures = compare_equations(plan, observation, reference, candidate, deadline=deadline)
+    assert not failures
+    assert good[0]["box_px"] == [1, 1, 19, 15]
+    changed = reference.copy()
+    ImageDraw.Draw(changed).rectangle((6, 7, 8, 7), fill="white")
+    assert compare_equations(plan, observation, reference, changed, deadline=deadline)[1][0]["code"] == (
+        "html.math.source-ink"
+    )
+
+
 def test_responsive_source_pixels_allow_lossless_reencoding_only() -> None:
     from types import SimpleNamespace
 
