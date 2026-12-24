@@ -183,6 +183,14 @@ def inspect_column_allocation(source: dict[str, Any], actual: dict[str, Any], *,
             cursor = x
             for index, fraction in enumerate(source["fractions"]):
                 allocated = width * fraction
+                # Blink fixed table layout truncates every non-final column to
+                # its 1/64-px LayoutUnit and assigns the remaining extent to
+                # the final column. Accumulating the exact fractional width
+                # would drift from later columns by more than one LayoutUnit.
+                if index + 1 == len(source["fractions"]):
+                    quantized = x + width - cursor
+                else:
+                    quantized = math.floor(allocated * 64 + 1e-9) / 64
                 # Browser layout quantization is the sole finite tolerance, not
                 # an image error mean or adjustable percentage acceptance band.
                 if not source["implicit"]:
@@ -190,14 +198,14 @@ def inspect_column_allocation(source: dict[str, Any], actual: dict[str, Any], *,
                     if columns[index].get("style_width") != f"{declared}%":
                         findings.append({"code": "html.table.column-width", "source_id": identity, "column": index})
                     left, _, measured, _ = _box(columns[index]["box"])
-                    if abs(left - cursor) > 1 / 64 or abs(measured - allocated) > 1 / 64:
+                    if abs(left - cursor) > 1 / 64 or abs(measured - quantized) > 1 / 64:
                         findings.append(
                             {"code": "html.table.column-allocation", "source_id": identity, "column": index}
                         )
                 expected.append(
-                    {"column": index, "left_px": cursor, "width_px": allocated, "source_fraction": fraction}
+                    {"column": index, "left_px": cursor, "width_px": quantized, "source_fraction": fraction}
                 )
-                cursor += allocated
+                cursor += quantized
             if not actual["rows"]:
                 findings.append({"code": "html.table.missing-rows", "source_id": identity})
             for row_index, row in enumerate(actual["rows"]):

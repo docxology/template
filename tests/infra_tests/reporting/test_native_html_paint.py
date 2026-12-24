@@ -413,6 +413,47 @@ def test_fixed_columns_replay_declarations_and_check_every_cell(implicit: bool) 
     assert inspect_column_allocation(plan, actual, deadline=deadline)["blockers"]
 
 
+def test_fixed_columns_quantize_non_final_widths_to_layout_units() -> None:
+    count = 6
+    source = {
+        "source_id": "table1",
+        "column_specs": [{"width": None}] * count,
+        "rows": [{"cells": [{"row_span": 1, "col_span": 1}] * count}],
+    }
+    edges = {
+        "display": "table",
+        "min_width": "0px",
+        "max_width": "none",
+        "borders": [0] * 4,
+        "padding": [0] * 4,
+        "box_sizing": "border-box",
+        "direction": "ltr",
+        "writing_mode": "horizontal-tb",
+        "transform": "none",
+    }
+    cell = {**edges, "display": "table-cell", "padding": [8] * 4}
+    x = 16.0
+    widths = [57.15625] * 5 + [57.21875]
+    cursor = x
+    cells = []
+    for width in widths:
+        cells.append({"allocation": cell, "box": [cursor, 0, width, 30], "row_span": 1, "col_span": 1})
+        cursor += width
+    actual = {
+        "box": [x, 0, 343, 30],
+        "colgroup": [],
+        "rows": [{"cells": cells}],
+        "allocation": {**edges, "table_layout": "fixed", "border_collapse": "separate", "border_spacing": "0px"},
+    }
+    deadline = time.monotonic() + 5
+    plan = compile_column_allocation(source, source, deadline=deadline)
+    result = inspect_column_allocation(plan, actual, deadline=deadline)
+    assert result["status"] == "pass"
+    assert [row["width_px"] for row in result["expected_columns"]] == widths
+    cells[-1]["box"][2] = 57.171875
+    assert inspect_column_allocation(plan, actual, deadline=deadline)["status"] == "fail"
+
+
 def test_responsive_reference_requires_every_placement_and_detects_one_changed_sample() -> None:
     # Two occurrences of a single original file must each survive comparison.
     rows = [{"index": i, "box": [i * 12, 0, 12, 16], "natural": [24, 32], "complete": True} for i in range(2)]
