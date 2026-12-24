@@ -4,6 +4,7 @@ This module provides comprehensive validation of markdown links and file referen
 across the repository, ensuring all internal documentation links resolve correctly.
 """
 
+import os
 import re
 from pathlib import Path
 
@@ -18,6 +19,26 @@ from infrastructure.validation.paths import resolve_markdown_target
 logger = get_logger(__name__)
 
 _INDEX_FILES = ("AGENTS.md", "README.md", "GITHUB.md", "index.md")
+_EXCLUDE_PARTS = DEFAULT_EXCLUDE_PARTS | {".DS_Store"}
+_FENCE_RE = re.compile(r"^[ \t]*(?P<fence>`{3,}|~{3,}).*?\n.*?\n[ \t]*(?P=fence)", re.MULTILINE | re.DOTALL)
+_DOUBLE_BACKTICK_RE = re.compile(r"``[^`\n]+?``")
+_SINGLE_BACKTICK_RE = re.compile(r"`[^`\n]+?`")
+_LINK_PATTERN = re.compile(r"\[([^\]]+)\]\(([^)]+)\)")
+_LINK_DESTINATION_RE = re.compile(r'^(?P<destination>\S+)(?:\s+(?:"[^"]*"|\'[^\']*\'|\([^)]*\)))?$')
+
+
+def _blank_preserving_newlines(text: str) -> str:
+    """Replace code text with spaces so subsequent link matching ignores it."""
+    return "".join("\n" if character == "\n" else " " for character in text)
+
+
+def _normalize_link_destination(raw_target: str) -> str:
+    """Strip markdown optional title wrappers and angle brackets from a link target."""
+    target = raw_target.strip()
+    if target.startswith("<") and ">" in target:
+        return target[1 : target.index(">")]
+    match = _LINK_DESTINATION_RE.match(target)
+    return match.group("destination") if match else target
 
 
 def _directory_index_relative(dir_path: Path, repo_root: Path) -> Path | None:
@@ -38,19 +59,40 @@ def _directory_index_relative(dir_path: Path, repo_root: Path) -> Path | None:
     return None
 
 
+def _is_repository_root(path: Path) -> bool:
+    """True when *path* looks like the top of a checked-out repository."""
+    if (path / ".git").exists() or (path / ".gitmodules").is_file():
+        return True
+    return (path / "pyproject.toml").is_file() and (path / "infrastructure").is_dir()
+
+
 class LinkValidator:
     """Validates markdown links and file references."""
 
-    def __init__(self, repo_root: Path):
+    def __init__(self, repo_root: Path, *, scan_root: Path | None = None):
         """Initialize validator with repository root.
 
         Args:
-            repo_root: Root directory of the repository
+            repo_root: Root directory of the repository (or a scan subtree inside one)
+            scan_root: Optional subtree whose markdown files are validated; defaults
+                to the full repository. Links still resolve against the repository root.
         """
-        self.repo_root = repo_root
+        requested_root = Path(repo_root).resolve()
+        self.repo_root = requested_root
+        self.scan_root = Path(scan_root).resolve() if scan_root is not None else requested_root
+        if scan_root is None and not _is_repository_root(requested_root):
+            for candidate in requested_root.parents:
+                if _is_repository_root(candidate):
+                    self.repo_root = candidate
+                    self.scan_root = requested_root
+                    break
         self.all_files: set[Path] = set()
         self.all_dirs: set[Path] = set()
         self._scan_repository()
+
+    def _is_excluded_target(self, relative_path: Path) -> bool:
+        """True when an existing target was intentionally left outside the scan."""
+        return should_exclude_path(relative_path, _EXCLUDE_PARTS)
 
     def _scan_repository(self) -> None:
         """Scan repository for all files.
@@ -60,14 +102,22 @@ class LinkValidator:
                 Propagated to the constructor so callers know the scanner is not usable.
         """
         try:
-            for path in self.repo_root.rglob("*"):
-                if should_exclude_path(path, DEFAULT_EXCLUDE_PARTS | {".DS_Store"}):
-                    continue
-
-                if path.is_file():
-                    self.all_files.add(path.relative_to(self.repo_root))
-                elif path.is_dir():
-                    self.all_dirs.add(path.relative_to(self.repo_root))
+            for directory, dirnames, filenames in os.walk(self.repo_root):
+                base = Path(directory)
+                relative_base = base.relative_to(self.repo_root)
+                kept_dirs: list[str] = []
+                for name in dirnames:
+                    relative_dir = relative_base / name
+                    if should_exclude_path(relative_dir, _EXCLUDE_PARTS):
+                        continue
+                    kept_dirs.append(name)
+                    self.all_dirs.add(relative_dir)
+                dirnames[:] = kept_dirs
+                for name in filenames:
+                    relative_file = relative_base / name
+                    if should_exclude_path(relative_file, _EXCLUDE_PARTS):
+                        continue
+                    self.all_files.add(relative_file)
         except OSError as e:
             logger.error(f"Failed to scan repository at {self.repo_root}: {e}")
             raise
@@ -84,27 +134,26 @@ class LinkValidator:
         """
         links = []
 
-        # Pattern for [text](target) links
-        link_pattern = r"\[([^\]]+)\]\(([^)]+)\)"
-        lines = content.split("\n")
-
-        in_code_block = False
+        content_without_code = _FENCE_RE.sub(
+            lambda match: _blank_preserving_newlines(match.group(0)),
+            content,
+        )
+        content_without_code = _DOUBLE_BACKTICK_RE.sub(
+            lambda match: _blank_preserving_newlines(match.group(0)),
+            content_without_code,
+        )
+        content_without_code = _SINGLE_BACKTICK_RE.sub(
+            lambda match: _blank_preserving_newlines(match.group(0)),
+            content_without_code,
+        )
+        lines = content_without_code.split("\n")
 
         for line_num, line in enumerate(lines, 1):
-            # Track code block state (``` markers)
-            if line.strip().startswith("```"):
-                in_code_block = not in_code_block
-                continue
-
-            # Skip lines inside code blocks
-            if in_code_block:
-                continue
-
             # Find all links in this line
-            matches = re.findall(link_pattern, line)
+            matches = _LINK_PATTERN.findall(line)
             for match in matches:
-                link_text, link_target = match
-                links.append((link_text, link_target, line_num))
+                link_text, raw_target = match
+                links.append((link_text, _normalize_link_destination(raw_target), line_num))
 
         return links
 
@@ -207,6 +256,15 @@ class LinkValidator:
                             "type": "internal_anchor",
                         }
                     )
+                elif resolved_path and self._is_excluded_target(resolved_path):
+                    valid_links.append(
+                        {
+                            "text": link_text,
+                            "target": link_target,
+                            "line": str(line_num),
+                            "type": "excluded",
+                        }
+                    )
                 else:
                     broken_links.append(
                         {
@@ -241,6 +299,15 @@ class LinkValidator:
                                 "type": "directory",
                             }
                         )
+                    elif self._is_excluded_target(resolved_path):
+                        valid_links.append(
+                            {
+                                "text": link_text,
+                                "target": link_target,
+                                "line": str(line_num),
+                                "type": "excluded",
+                            }
+                        )
                     else:
                         broken_links.append(
                             {
@@ -258,6 +325,24 @@ class LinkValidator:
                             "target": str(resolved_path),
                             "line": str(line_num),
                             "type": "internal",
+                        }
+                    )
+                elif resolved_path in self.all_dirs:
+                    valid_links.append(
+                        {
+                            "text": link_text,
+                            "target": str(resolved_path),
+                            "line": str(line_num),
+                            "type": "directory",
+                        }
+                    )
+                elif self._is_excluded_target(resolved_path):
+                    valid_links.append(
+                        {
+                            "text": link_text,
+                            "target": link_target,
+                            "line": str(line_num),
+                            "type": "excluded",
                         }
                     )
                 else:
@@ -291,7 +376,7 @@ class LinkValidator:
         """
         results = {}
 
-        for md_file in iter_markdown_files([self.repo_root]):
+        for md_file in iter_markdown_files([self.scan_root], repo_root=self.repo_root):
             relative_path = md_file.relative_to(self.repo_root)
             logger.info(f"Validating links in {relative_path}")
             results[str(relative_path)] = self.validate_file_links(md_file)
