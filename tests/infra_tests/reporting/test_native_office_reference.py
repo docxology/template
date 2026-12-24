@@ -169,6 +169,59 @@ def test_actual_source_reference_links_numbered_equation(tmp_path: Path, kind: s
     assert "".join(link.itertext()).strip() == "1"
 
 
+def test_office_source_reference_reuses_frozen_figure_for_duplicate_target(tmp_path: Path) -> None:
+    if not shutil.which("pandoc") or not shutil.which("pandoc-crossref"):
+        pytest.skip("Pandoc and pandoc-crossref are required for native source references")
+    _admitted_project(tmp_path, cross_chapter_figure=True, duplicate_figure=True)
+    write_rendered_provenance_receipt(tmp_path, PROJECT)
+    directory = tmp_path / "output/readiness/duplicate-figure-reference"
+    directory.mkdir(parents=True)
+    reference = build_office_source_reference(
+        tmp_path,
+        directory,
+        PROJECT,
+        NativeArtifact("manuscript:docx", "docx", "missing-candidate.docx"),
+        SnapshotReader(tmp_path),
+        env=native_environment(tmp_path, Path(sys.executable), directory),
+        deadline=time.monotonic() + 60,
+        run_id="duplicate-figure-reference",
+    )
+    assert reference["writer"]["original_exit_code"] == 0
+    figures = reference["figures"]
+    assert len(figures) == 2
+    assert figures[0]["original_target"] == figures[1]["original_target"]
+    assert figures[0]["consumed"] == figures[1]["consumed"]
+    assert figures[0]["consumed"]["path"].endswith("/source-figure-0.png")
+    assert not (directory / "source-figure-1.png").exists()
+    readback_dir = directory / "readback"
+    readback_dir.mkdir()
+    readback = read_office_package_ast(
+        tmp_path,
+        readback_dir,
+        reference["package"],
+        "docx",
+        env=native_environment(tmp_path, Path(sys.executable), readback_dir),
+        deadline=time.monotonic() + 60,
+        run_id="duplicate-figure-reference",
+    )
+    assert readback["tool"]["original_exit_code"] == 0
+    document = json.loads((tmp_path / readback["ast"]["path"]).read_bytes())
+    targets = []
+
+    def collect_images(value) -> None:
+        if isinstance(value, dict):
+            if value.get("t") == "Image":
+                targets.append(value["c"][2][0])
+            for child in value.values():
+                collect_images(child)
+        elif isinstance(value, list):
+            for child in value:
+                collect_images(child)
+
+    collect_images(document["blocks"])
+    assert len(targets) == 2 and targets[0] == targets[1]
+
+
 def test_source_reference_epub_repairs_cross_chapter_figure_before_finalization(tmp_path: Path) -> None:
     if not shutil.which("pandoc"):
         pytest.skip("actual Pandoc unavailable")
