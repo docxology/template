@@ -176,7 +176,8 @@ def tiny_patch_attention_features(x_values: np.ndarray, spec: CandidateSpec) -> 
     scores = q_values @ np.swapaxes(k_values, 1, 2) / math.sqrt(spec.d_model)
     attention = softmax(scores)
     attended = attention @ v_values @ out_proj
-    return np.maximum(attended.mean(axis=1), 0.0)
+    output: np.ndarray = np.maximum(attended.mean(axis=1), 0.0)
+    return output
 
 
 def flatten_images(x_values: np.ndarray) -> np.ndarray:
