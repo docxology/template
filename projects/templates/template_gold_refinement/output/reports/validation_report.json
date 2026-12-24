@@ -243,16 +243,16 @@
         "valid": true,
         "warnings": []
       },
-      "total_size_mb": 14.149672508239746
+      "total_size_mb": 14.149433135986328
     },
     "figures": {
       "files": 27,
-      "size_mb": 6.491333961486816
+      "size_mb": 6.491137504577637
     },
     "inventory_mode": "stable-shippable-output-v1",
     "pdf": {
       "files": 1,
-      "size_mb": 4.875570297241211
+      "size_mb": 4.875527381896973
     },
     "stable_inventory": {
       "categories": {
@@ -262,7 +262,7 @@
         },
         "figures": {
           "files": 27,
-          "size_bytes": 6806657
+          "size_bytes": 6806451
         },
         "manuscript": {
           "files": 15,
@@ -270,7 +270,7 @@
         },
         "pdf": {
           "files": 1,
-          "size_bytes": 5112406
+          "size_bytes": 5112361
         },
         "release": {
           "files": 1,
@@ -291,7 +291,7 @@
       },
       "mode": "stable-shippable-output-v1",
       "total_files": 74,
-      "total_size_bytes": 14837007
+      "total_size_bytes": 14836756
     }
   },
   "recommendations": [],
@@ -302,21 +302,21 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2026-12-24T21:19:57Z",
+  "timestamp": "2026-12-24T22:04:19Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "bcd350185f662a1649ea852809a2499733f06446c767bd8b92cbff8c762c17b6",
+      "sha256": "f6efa7b62f16f721d8fa4e2a4999ac3a26e0b0518dc09baf9cfa5e4bee2a4da3",
       "size_bytes": 24134
     },
     "combined_manuscript": {
       "path": "output/web/_combined_manuscript.md",
-      "sha256": "2e498fa0fe174bf78e042f96052b488c3574fc77fae63f705c7b9c33ba049a82",
+      "sha256": "4df6ba82689d92e0c938afc715c4f3db72ec82eaf2ff2d9068cfb6b969e5706a",
       "size_bytes": 106867
     },
     "composition_manifest": {
       "path": "output/reports/manuscript_composition.json",
-      "sha256": "d7fc5be10069d70af8d6e75d786b60e66f12b25c78bdc8a42b351abf06b7c197",
+      "sha256": "3d9e216f03b083a76370fdb83097ee0ba3fbb590cbfe13abdffce208b279c648",
       "size_bytes": 2942
     },
     "consumed_manuscript": [
@@ -328,7 +328,7 @@
       },
       {
         "rendered_path": "output/manuscript/00_abstract.md",
-        "rendered_sha256": "5f8791789acf771455a34ceac08fbd399c359b5d92768d80606040b601a5c562",
+        "rendered_sha256": "b131ad6c71f17f97c2f8b9354a0fe705f8a794653be284ee4c2f305f742c4897",
         "source_path": "manuscript/00_abstract.md",
         "source_sha256": "8472d2ce899399e72a775e0bd0255086cedb53796446e280ca02a7e1cd9f50b1"
       },
@@ -346,7 +346,7 @@
       },
       {
         "rendered_path": "output/manuscript/03_results.md",
-        "rendered_sha256": "ab03fbc70d692352a1b00bb2251754f6fbd7f0eeacaad879777c365255073a34",
+        "rendered_sha256": "7aac2a35f94120f12e942223cbe426f6090168decbc47ece95952e3a58fb61e5",
         "source_path": "manuscript/03_results.md",
         "source_sha256": "cb63aef7a71d15a441d4ee65ecebe32a8fd61340fdd164714d38a7e936b1b40a"
       },
@@ -364,7 +364,7 @@
       },
       {
         "rendered_path": "output/manuscript/06_reproducibility.md",
-        "rendered_sha256": "31b7c54728461cd96da81abff382d60192c333624a548e566c7a5e08f05c2612",
+        "rendered_sha256": "9da46ac88b87ec60c8dd12f6e4374f44e178c09731cbd6e3ad3d7003dbedc944",
         "source_path": "manuscript/06_reproducibility.md",
         "source_sha256": "9160d7cf011ca7feb015ae49daa17536ef93d6bf359e887d27dc357499d4d0dc"
       },
@@ -400,7 +400,7 @@
       },
       "output": {
         "file_count": 74,
-        "sha256": "99aa815542b49abce3cbf1fcaced222d4e34c5703fd20d17f77f7c9e60902cc6"
+        "sha256": "66a9812dd47d5cd2cc9b679ff88daf2f394f31ac1873504d91e053da11cdbfe1"
       },
       "source": {
         "file_count": 46,
@@ -408,7 +408,7 @@
       },
       "stage": {
         "file_count": 1865,
-        "sha256": "ed231dec99d7007fedc98155dbb1180e851ce172269640c3820cafcb50a157ab"
+        "sha256": "87711eb537e05214438e906a892781cd2744104ba36e3ec9e1ff0ee3684dc1a1"
       }
     },
     "project": "templates/template_gold_refinement",
