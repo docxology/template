@@ -158,10 +158,18 @@ def reference_image(
             f"linear-gradient(to right,#fdfdfd {left}px,{color} {left}px,{color} {left + 800}px,#fdfdfd {left + 800}px)"
         )
     data = base64.b64encode(actual.content).decode("ascii")
+    # Paint the page surface behind the image as its own element. A CSS
+    # gradient on the <img> itself can force a composited raster path whose
+    # image filtering differs by a few subpixel levels from the real page.
+    backdrop = (
+        f'<div style="position:absolute;left:{x}px;top:{y}px;width:{width}px;'
+        f"height:{native['box'][3]}px;background:{background};"
+        f'border:none;padding:0;margin:0"></div>'
+    )
     tag = (
-        f'<img data-native-figure="{index}" alt="" src="data:{mime};base64,{data}" '
+        backdrop + f'<img data-native-figure="{index}" alt="" src="data:{mime};base64,{data}" '
         f'style="position:absolute;left:{x}px;top:{y}px;{sizing}height:auto;{containment}'
-        f'background:{background};border:none;padding:0;margin:0"/>'
+        f'background:transparent;border:none;padding:0;margin:0"/>'
     ).encode("ascii")
     return tag, {
         "source_id": source["source_id"],

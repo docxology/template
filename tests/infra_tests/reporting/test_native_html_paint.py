@@ -141,7 +141,7 @@ def test_contextual_space_retains_collapsed_line_end_kerning_context() -> None:
     dom = {"text": [{"characters": characters}]}
     assert _inline_space(run, last, dom) == " "
     characters[-1]["boxes"] = [[54.75, 20, 0, 16], [10, 44, 0, 16]]
-    assert _inline_space(run, last, dom) == " "
+    assert not _inline_space(run, last, dom)
     characters[-1]["boxes"] = [[54.75, 40, 0, 16]]
     assert not _inline_space(run, last, dom)
 
@@ -195,21 +195,41 @@ def test_contextual_character_context_keeps_cross_node_kerning_without_painting_
     }
     markup = line_markup([word], target=[369.5, 10])
     assert "&quot;.&quot;" in markup
-    assert "clip-path:inset(-4em 4.000000000px -4em -4em)" in markup
+    assert "<span>repository</span>" in markup
+    assert '<span style="color:transparent;text-decoration:none">.</span>' in markup
+    assert "clip-path:" not in markup
     space_word = {
         **word,
         "character": "repository ",
         "shaped_run": {**word["shaped_run"], "trailing_context": " "},
     }
-    assert "clip-path:" not in line_markup([space_word], target=[369.5, 10])
+    space_markup = line_markup([space_word], target=[369.5, 10])
+    assert '<span style="color:transparent;text-decoration:none"> </span>' in space_markup
+    assert "clip-path:" not in space_markup
+    painted = {
+        **word,
+        "reference_css": (
+            "font-size:16px;color:#b91c1c;background:#ecf0f1;text-decoration:underline;"
+            "padding:2px 4px;border-radius:3px;white-space:pre-wrap;width:max-content;"
+        ),
+    }
+    painted_markup = line_markup([painted], target=[369.5, 10])
+    outer = painted_markup.split(">", 1)[0]
+    inner = painted_markup.split('<span style="', 1)[1].split('"', 1)[0]
+    assert "font-size:16px;" in outer and "white-space:pre-wrap;" in outer and "width:max-content;" in outer
+    assert "background:" not in outer and "text-decoration:" not in outer and "padding:" not in outer
+    assert "background:#ecf0f1;" in inner
+    assert "text-decoration:underline;" in inner
+    assert "padding:2px 4px;" in inner and "border-radius:3px;" in inner
 
 
 def test_glyph_reference_script_positions_line_by_first_visible_character() -> None:
     from infrastructure.reporting.native_format_html_glyph_reference import GLYPH_REFERENCE_SCRIPT
 
-    assert "if(linePrefix>0){r.setStart(n,linePrefix);r.setEnd(n,linePrefix+1);}" in GLYPH_REFERENCE_SCRIPT
+    assert "r=range(linePrefix,linePrefix+1);" in GLYPH_REFERENCE_SCRIPT
     assert "const b=r.getBoundingClientRect();" in GLYPH_REFERENCE_SCRIPT
     assert "e.style.left=(target[0]-b.x)+'px'" in GLYPH_REFERENCE_SCRIPT
+    assert "nodes.push(e);" in GLYPH_REFERENCE_SCRIPT
 
 
 def test_line_markup_preserves_native_leading_space_context() -> None:
@@ -226,7 +246,7 @@ def test_line_markup_preserves_native_leading_space_context() -> None:
     markup = line_markup([word], prefix=" ", target=[6, 5])
     assert 'data-source-prefix="1"' in markup
     assert 'data-target="[6, 5]"' in markup
-    assert "> Word<i></i></span>" in markup
+    assert "> <span>Word</span><i></i></span>" in markup
     row: dict[str, Any] = {
         "text": " Word",
         "platform_fonts": [{"postScriptName": "TestFace", "glyphCount": 5, "isCustomFont": True}],

@@ -11,8 +11,35 @@ from typing import Any
 Row = dict[str, Any]
 
 
+_PAINT_PROPERTIES = (
+    "background",
+    "background-",
+    "text-decoration",
+    "padding",
+    "padding-",
+    "border-radius",
+    "border-top-left-radius",
+    "border-top-right-radius",
+    "border-bottom-left-radius",
+    "border-bottom-right-radius",
+)
+
+
+def _split_reference_css(css_text: str) -> tuple[str, str]:
+    """Separate line layout from visible-run paint so hidden context paints nothing."""
+    layout, paint = [], []
+    for declaration in css_text.split(";"):
+        declaration = declaration.strip()
+        if not declaration:
+            continue
+        property_name = declaration.split(":", 1)[0].strip().lower()
+        target = paint if property_name.startswith(_PAINT_PROPERTIES) else layout
+        target.append(declaration + ";")
+    return "".join(layout), "".join(paint)
+
+
 def line_markup(words: list[Row], *, prefix: str = "", target: list[float] | None = None) -> str:
-    """Use one Text node for each contiguous, same-face Source line fragment."""
+    """Keep shaping context in the line while painting only authored characters."""
     first = words[0]
     if prefix and set(prefix) != {" "}:
         raise ValueError("Source leading context must contain only authored line spaces")
@@ -31,31 +58,27 @@ def line_markup(words: list[Row], *, prefix: str = "", target: list[float] | Non
     ranges = html.escape(json.dumps(segments, separators=(",", ":")), quote=True)
     position = html.escape(json.dumps(target if target is not None else first["box"][:2]), quote=True)
     prefix_attr = f' data-source-prefix="{len(prefix)}"' if prefix else ""
-    text = html.escape(prefix + "".join(word["character"] for word in words))
-    css_text = first["reference_css"]
+    text = "".join(word["character"] for word in words)
     last_context = words[-1]["shaped_run"].get("trailing_context") or ""
-    # A retained separator space has no ink and participates in the real line
-    # layout. It only needs clipping when a decoration would paint through the
-    # extra context; a non-whitespace context glyph always needs hiding.
-    decorated_space = last_context.isspace() and "text-decoration" in css_text
-    if last_context and (not last_context.isspace() or decorated_space):
-        shaped = words[-1]["shaped_run"]
-        character_units = len(words[-1]["character"].encode("utf-16-le")) // 2
-        context_units = len(last_context.encode("utf-16-le")) // 2
-        visible_units = character_units - context_units
-        reserve = (
-            sum(glyph["x_advance_units"] for glyph in shaped["glyphs"] if glyph["source_cluster"] >= visible_units)
-            * float(words[-1]["font_px"])
-            / float(shaped["units_per_em"])
-        )
-        if reserve > 0:
-            # Keep the clip's left/top/bottom boundaries well outside the line
-            # so glyph ink overhang is never clipped with the context glyph.
-            css_text += f";clip-path:inset(-4em {reserve:.9f}px -4em -4em)"
-    css = html.escape(css_text, quote=True)
+    if last_context:
+        if not text.endswith(last_context):
+            raise ValueError("Source line lacks its retained trailing shaping context")
+        visible = text[: -len(last_context)]
+    else:
+        visible = text
+    layout_css, paint_css = _split_reference_css(first["reference_css"])
+    css = html.escape(layout_css, quote=True)
+    paint = f' style="{html.escape(paint_css, quote=True)}"' if paint_css else ""
+    prefix_text = html.escape(prefix)
+    visible_text = html.escape(visible)
+    context = (
+        f'<span style="color:transparent;text-decoration:none">{html.escape(last_context)}</span>'
+        if last_context
+        else ""
+    )
     return (
         f'<span data-source-glyph data-source-line="{ranges}"{prefix_attr} data-target="{position}" '
-        f'style="{css}">{text}<i></i></span>'
+        f'style="{css}">{prefix_text}<span{paint}>{visible_text}</span>{context}<i></i></span>'
     )
 
 

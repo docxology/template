@@ -42,6 +42,29 @@ def _advance_matches(observed: float, predicted: float, glyph_count: int) -> boo
     return abs(observed - predicted) <= units / 64
 
 
+def _source_text_flow(style: dict[str, Any], width: int) -> str:
+    """Match the candidate line's wrapping/shaping break opportunities.
+
+    Absolute reference lines never wrap (max-content width), but Chrome
+    segments shaping runs by white-space/break rules. Reproducing those rules
+    keeps individual glyph origins and advance boxes identical to the page.
+    """
+    ancestry = set(style["original_ancestry"])
+    code = "Code" in ancestry or "CodeBlock" in ancestry
+    table_head = "TableHead" in ancestry or "TableRowHead" in ancestry
+    if code and table_head:
+        if width <= 600:
+            flow = "white-space:normal;overflow-wrap:anywhere;word-break:break-word;"
+        else:
+            flow = "white-space:nowrap;overflow-wrap:normal;word-break:normal;"
+        return flow + "hyphens:manual;"
+    if code:
+        return "white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;hyphens:manual;"
+    if any(tag.startswith("Header:") for tag in ancestry) or "Link" in ancestry or "Table" in " ".join(ancestry):
+        return "white-space:normal;overflow-wrap:anywhere;word-break:normal;hyphens:auto;"
+    return "white-space:normal;overflow-wrap:break-word;word-break:normal;hyphens:auto;"
+
+
 def build_source_shaped_scene(
     source: dict[str, Any],
     dom: dict[str, Any],
@@ -157,7 +180,7 @@ def build_source_shaped_scene(
             css = (
                 f"font-family:{alias};font-size:{px}px;font-weight:{style['font_weight']};"
                 f"font-style:{style['font_style']};color:{_color(style['authored_color'])};"
-                f"background:{backing};{decoration}"
+                f"background:{backing};{decoration}{_source_text_flow(style, width)}"
             )
             if "Code" in style["original_ancestry"] and not padded:
                 # Inline code has a separate rounded paper edge. Recreate
@@ -204,11 +227,17 @@ def build_source_shaped_scene(
             )
             if padded:
                 # Both pre and th paint the padding beyond their Text
-                # ranges. Cover the three-pixel outline margin before any
-                # text is drawn, including the narrower mobile header.
+                # ranges. Cover every outline region's two-pixel margin with
+                # a device-pixel-aligned slab so glyph antialiasing never
+                # blends against the page background at fractional bounds.
+                slab_left = math.floor(left - 6)
+                slab_top = math.floor(top - 6)
+                slab_right = math.ceil(left + box[2] + 6)
+                slab_bottom = math.ceil(top + box[3] + 6)
                 backgrounds.append(
-                    f'<div style="position:absolute;left:{left - 3}px;top:{top - 3}px;'
-                    f'width:{box[2] + 6}px;height:{box[3] + 6}px;background:{background}"></div>'
+                    f'<div style="position:absolute;left:{slab_left}px;top:{slab_top}px;'
+                    f"width:{slab_right - slab_left}px;height:{slab_bottom - slab_top}px;"
+                    f'background:{background}"></div>'
                 )
             entry = {
                 "source_id": shaped["source_id"],
@@ -255,7 +284,7 @@ def build_source_shaped_scene(
         f'<!doctype html><html><head><meta charset="utf-8"><style>'
         f"html,body{{margin:0;padding:0;width:{width}px;height:{height}px;background:{body_color};overflow:visible;"
         "text-rendering:optimizeLegibility}"
-        "[data-source-line]{position:absolute;left:0;top:0;white-space:pre;font-kerning:normal;"
+        "[data-source-line]{position:absolute;left:0;top:0;width:max-content;white-space:normal;font-kerning:normal;"
         "font-variant-ligatures:normal;font-synthesis:none;letter-spacing:normal;word-spacing:0px;"
         "text-transform:none;text-shadow:none;text-rendering:optimizeLegibility;direction:ltr;"
         "writing-mode:horizontal-tb;line-height:normal}"

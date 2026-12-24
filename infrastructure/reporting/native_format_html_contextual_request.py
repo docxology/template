@@ -44,13 +44,13 @@ def _inline_space(run: dict[str, Any], last: dict[str, Any], dom: dict[str, Any]
         if not run.get("following_space") or native[position]["character"] not in {" ", "\n", "\t"}:
             return ""
         boxes = native[position]["boxes"]
-        # A space collapsed at a line end has zero width but still participates
-        # in Chrome's shaping/kerning of the preceding glyph (for example L +
-        # space or A + space). At a soft wrap Chrome may emit one zero-width
-        # box on this line and another on the next; keep the single box on the
-        # current baseline.
+        # A space collapsed at the end of a line still participates in
+        # Chrome's shaping/kerning of the preceding glyph (for example L +
+        # space or A + space). A soft-wrapped space emits zero-width boxes on
+        # both lines and is excluded from the preceding line's shaped run, so
+        # it must not remain as kerning context here.
         same_line = [box for box in boxes if len(box) == 4 and abs(box[1] - last_box[1]) <= 1 / 64 and box[2] >= 0]
-        if len(same_line) == 1:
+        if len(same_line) == 1 and (len(boxes) == 1 or same_line[0][2] > 0):
             return " "
         return ""
     # Chrome shapes adjacent inline formatting runs together when the font is
