@@ -14,7 +14,7 @@
   "output_statistics": {
     "data": {
       "files": 48,
-      "size_mb": 2.817352294921875
+      "size_mb": 2.817371368408203
     },
     "detailed_validation": {
       "directories": {
@@ -47,7 +47,7 @@
           "file_count": 27,
           "largest_file": "sheaf_layers_overview.png",
           "largest_file_path": "figures/sheaf_layers_overview.png",
-          "size_mb": "3.70"
+          "size_mb": "3.69"
         },
         "llm": {
           "exists": false,
@@ -71,7 +71,7 @@
           "file_count": 1,
           "largest_file": "template_active_inference_combined.pdf",
           "largest_file_path": "pdf/template_active_inference_combined.pdf",
-          "size_mb": "3.79"
+          "size_mb": "3.91"
         },
         "reports": {
           "exists": true,
@@ -95,7 +95,7 @@
           "file_count": 20,
           "largest_file": "source-web-fonts.js",
           "largest_file_path": "web/assets/source-web-fonts.js",
-          "size_mb": "2.79"
+          "size_mb": "2.78"
         }
       },
       "file_counts": {
@@ -127,7 +127,7 @@
           "combined_pdf": {
             "exists": true,
             "readable": true,
-            "size_mb": 3.79
+            "size_mb": 3.91
           },
           "data": {
             "exists": true,
@@ -157,7 +157,7 @@
             "optional": false,
             "readable": true,
             "required": true,
-            "size_mb": 3.7
+            "size_mb": 3.69
           },
           "llm": {
             "exists": false,
@@ -187,7 +187,7 @@
             "optional": false,
             "readable": true,
             "required": true,
-            "size_mb": 3.79
+            "size_mb": 3.91
           },
           "reports": {
             "exists": true,
@@ -217,7 +217,7 @@
             "optional": false,
             "readable": true,
             "required": true,
-            "size_mb": 2.79
+            "size_mb": 2.78
           }
         },
         "inventory_mode": "stable-shippable-output-v1",
@@ -227,16 +227,16 @@
         "valid": true,
         "warnings": []
       },
-      "total_size_mb": 17.591978073120117
+      "total_size_mb": 17.69444751739502
     },
     "figures": {
       "files": 27,
-      "size_mb": 3.6972312927246094
+      "size_mb": 3.6945419311523438
     },
     "inventory_mode": "stable-shippable-output-v1",
     "pdf": {
       "files": 1,
-      "size_mb": 3.7930727005004883
+      "size_mb": 3.906221389770508
     },
     "stable_inventory": {
       "categories": {
@@ -246,11 +246,11 @@
         },
         "data": {
           "files": 48,
-          "size_bytes": 2954208
+          "size_bytes": 2954228
         },
         "figures": {
           "files": 27,
-          "size_bytes": 3876828
+          "size_bytes": 3874008
         },
         "manuscript": {
           "files": 21,
@@ -258,20 +258,20 @@
         },
         "pdf": {
           "files": 1,
-          "size_bytes": 3977325
+          "size_bytes": 4095970
         },
         "reports": {
           "files": 33,
-          "size_bytes": 447805
+          "size_bytes": 447803
         },
         "web": {
           "files": 20,
-          "size_bytes": 2927163
+          "size_bytes": 2918767
         }
       },
       "mode": "stable-shippable-output-v1",
       "total_files": 178,
-      "total_size_bytes": 18446526
+      "total_size_bytes": 18553973
     }
   },
   "recommendations": [],
@@ -282,12 +282,12 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2026-12-24T13:37:06Z",
+  "timestamp": "2026-12-24T13:37:31Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "85dfd337362a4f9ea7a46242191a1be4d8952f03699cc3eeca4aea55136042a5",
-      "size_bytes": 54340
+      "sha256": "5c2d0987b30023e171cb3d43e78e686a5f0fe6711c625c69dd3e69297e8e21b8",
+      "size_bytes": 58789
     },
     "combined_manuscript": {
       "path": "output/web/_combined_manuscript.md",
@@ -416,7 +416,7 @@
       },
       "output": {
         "file_count": 178,
-        "sha256": "7a1e6a7ef5af332a4e4a5787139dc6a2f1ee32a2dc19336dc17310f2ebc21b46"
+        "sha256": "f7854a79a4702ddb718713c86d987de30a1746be75442628493e7e252eda95f5"
       },
       "source": {
         "file_count": 283,

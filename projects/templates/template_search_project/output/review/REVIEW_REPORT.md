@@ -1,18 +1,18 @@
 # TEMPLATE SEARCH PROJECT — DEEP REVIEW REPORT
-**Generated:** 2026-12-21T01:03:42+00:00
+**Generated:** 2026-12-24T13:37:31+00:00
 **Project root:** `projects/templates/template_search_project`
 **Repository root:** `.` (portable report label)
 **Review orchestrator:** `scripts/review`
 **Purpose:** informational current-source findings; this report is not run or release acceptance.
 **Operational completion:** run `scripts/review`; local receipts are separate from this report.
 **Configured local summary:** `output/.pipeline/review/summary.json` (not public acceptance)
-**Consumed own-source and presence snapshot SHA-256:** `005a66529535b69030dae157f0ab121d03cf360f75fb7bb2dfef5750c07136ac`
+**Consumed own-source and presence snapshot SHA-256:** `a94d1ba81309cccb5a3f0ed41d894bd6521003dd3f86bc017bd97bdc603810cf`
 ---------------------------------------------------------------------------
 ## 1.  PROJECT INVENTORY
   ▸ AGENTS.md  (12795 bytes)
   ▸ CITATION.cff  (638 bytes)
   ▸ LICENSE  (1076 bytes)
-  ▸ README.md  (23034 bytes)
+  ▸ README.md  (23122 bytes)
   ▸ STANDALONE.md  (4813 bytes)
   ▸ TODO.md  (11783 bytes)
   ▸ codemeta.json  (854 bytes)
@@ -27,7 +27,7 @@
   ▸ scripts/  (12 entries)
   ▸ src/  (5 entries)
   ▸ tests/  (7 entries)
-  ▸ uv.lock  (225665 bytes)
+  ▸ uv.lock  (225664 bytes)
 
 **src/ modules**  (5):  AGENTS.md, README.md, __init__.py, template_search_project, template_search_project.egg-info
 **tests/ modules** (7):  AGENTS.md, README.md, analysis, conftest.py, pipeline, publish, search
@@ -56,8 +56,8 @@
   • Optional hardening
 
 **Internal-anchor validation**
-  AGENTS.md anchors broken: 5  ['0f172a', '0f766e', '7c2d12', 'fff', '1e3a8a']
-  README.md  anchors broken: 7  ['review-phase', 'permanent-canonical-exemplars', '0f172a', '0f766e', '7c2d12', 'fff', '1e3a8a']
+  AGENTS.md anchors broken: 5  ['fff', '0f766e', '1e3a8a', '7c2d12', '0f172a']
+  README.md  anchors broken: 7  ['fff', '0f766e', 'review-phase', '1e3a8a', '7c2d12', '0f172a', 'permanent-canonical-exemplars']
 
 ## 3.  BIBLIOGRAPHY AUDIT
 **references.bib** entries: 6

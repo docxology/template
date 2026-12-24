@@ -28,7 +28,7 @@
     {
       "src": "../output/figures/architecture_infrastructure_panel_05.png",
       "alt": "Infrastructure panel 5 of 8, 5.3.0: provenance, publishing, reference, rendering. Complete counts. Badges A=AGENTS, R=README, S=SKILL, dot=absent.",
-      "sha256": "fa077239d467388bc631dcf3d2204eae55fe310e67d34868878327660b717599",
+      "sha256": "bdf1ce205b5436fb1d3f09cb4adacde7f118bb3b0ca613c0500ba0fbf4a6d64f",
       "minimum_label_px": 111.11111111111109
     },
     {

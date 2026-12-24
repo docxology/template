@@ -1,8 +1,8 @@
 {
   "algorithm": "shared-combined-markdown-v1",
-  "binding_sha256": "56560aa6cbe54ad59baabeecf166f3ed45613d9c17927765602a2da3f1110687",
+  "binding_sha256": "f730db42fea0b3cff5fd843a71c61b8acf1fd853ef93a2f220be1e13d77e7603",
   "combined_path": "output/web/_combined_manuscript.md",
-  "combined_sha256": "d7b19fee9948b21b7a4c1028f9c6a6a7c157a822489eb2a4b6ec191f41bf32cb",
+  "combined_sha256": "18ea60bcec05d7b28e26c74113a8244a2c091a5e7dcfe23dd0c27d88d5ebadf1",
   "combined_size_bytes": 46768,
   "input_root_kind": "hydrated",
   "ordered_inputs": [
@@ -45,7 +45,7 @@
     {
       "ordinal": 7,
       "path": "output/manuscript/05_experimental_setup.md",
-      "sha256": "24dc1204edf13f2741b202947e19e0fb81d1f4ca544d6e76c30f4c2f6d4e42cd",
+      "sha256": "78d6c46f8e4eeb0c99e5aabc8dcfc8fc17a8788890bd10e3e2bbbc675cf3300d",
       "size_bytes": 3633
     },
     {
@@ -73,7 +73,7 @@
       "size_bytes": 537
     }
   ],
-  "ordered_inputs_sha256": "fd68eaae141807e7f0309f14b3a080feac1f22416705f7d34c3cca2247358d13",
+  "ordered_inputs_sha256": "9da8e4a0ec6714b47ffa9dbcacb3085d6a4c5f28a607bfe9c9321329c5b5162a",
   "project": "templates/template_code_project",
   "schema_version": "template-manuscript-composition-v1"
 }

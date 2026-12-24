@@ -38,7 +38,7 @@
     },
     {
       "rendered_path": "output/manuscript/05_experimental_setup.md",
-      "rendered_sha256": "24dc1204edf13f2741b202947e19e0fb81d1f4ca544d6e76c30f4c2f6d4e42cd",
+      "rendered_sha256": "78d6c46f8e4eeb0c99e5aabc8dcfc8fc17a8788890bd10e3e2bbbc675cf3300d",
       "source_path": "manuscript/05_experimental_setup.md",
       "source_sha256": "0d31c135f41c4e31848bb0a740750ce771df7f75a921a382bd9645fad834e2bd"
     },
@@ -70,23 +70,23 @@
   "evidence_files": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "86e4f0a36aa3eee5ff8617d7967b77afe721ea3e6a0cbcc9bc918073a95b05f7",
-      "size_bytes": 24460
+      "sha256": "68f9b035b507e42fdf06b5cee105c249d8ef3528d9f56bb9a95fd7f4eb44754e",
+      "size_bytes": 26484
     },
     "combined_manuscript": {
       "path": "output/web/_combined_manuscript.md",
-      "sha256": "d7b19fee9948b21b7a4c1028f9c6a6a7c157a822489eb2a4b6ec191f41bf32cb",
+      "sha256": "18ea60bcec05d7b28e26c74113a8244a2c091a5e7dcfe23dd0c27d88d5ebadf1",
       "size_bytes": 46768
     },
     "composition_manifest": {
       "path": "output/reports/manuscript_composition.json",
-      "sha256": "228171dd92c586ab39b5a332216766af2bf893423bcc45c03d9168974e44dc4b",
+      "sha256": "35601f87dcc1fe289f46901ebfa6281d987d387df8f6e9850e2843e2a6bbc903",
       "size_bytes": 2753
     },
     "validation_report": {
       "path": "output/reports/validation_report.json",
-      "sha256": "344493a7d99f2203a44ec92b76a004a094fb0bcb0dacd907ff20fd817330c27a",
-      "size_bytes": 13879
+      "sha256": "b00402b2e305bca8a89c9564ae13f1bd509fad1b9b7c57b24d901861578ec9b4",
+      "size_bytes": 13880
     }
   },
   "evidence_mode": "validated-co-snapshot-fingerprint-bridge",
@@ -97,7 +97,7 @@
     },
     "output": {
       "file_count": 81,
-      "sha256": "88bd61fb0e0d2f5b4386373b8223b1372ba72851f619935db58a88a3e0ec9b0d"
+      "sha256": "53362aeed20a9a69473834acdd759e8dd90c8e3c2a051110650d97f7ee4fef0f"
     },
     "source": {
       "file_count": 55,
