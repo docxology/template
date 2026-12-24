@@ -306,7 +306,7 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2026-12-23T19:54:21Z",
+  "timestamp": "2026-12-24T01:40:59Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
@@ -370,7 +370,7 @@
     "fingerprints": {
       "config": {
         "file_count": 22,
-        "sha256": "21a6dbee5c28daea2a278e7fbdddc74666004cfe9941fad65558348fb9ce9857"
+        "sha256": "339a8412a8da5a9fac3797db9eaa0a677f676ab5445cbc73e5e657e3101e8775"
       },
       "output": {
         "file_count": 163,
@@ -381,8 +381,8 @@
         "sha256": "907067cf6f71c2e13d73d35c1363bfb0c357645af40109ee9f6234873c66394a"
       },
       "stage": {
-        "file_count": 1865,
-        "sha256": "71b15134e85961922ed0f5c3878c8a904878cf8e580ae3f55a0281c4db91b598"
+        "file_count": 1741,
+        "sha256": "d918137e8da75d6a8c3609e4e4896656e18ccd6c7689ee688ec059cfaffa78e4"
       }
     },
     "project": "templates/template_pitch_deck",

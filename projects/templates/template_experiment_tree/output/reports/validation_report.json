@@ -272,7 +272,7 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2026-12-23T19:54:21Z",
+  "timestamp": "2026-12-24T01:40:59Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
@@ -330,7 +330,7 @@
     "fingerprints": {
       "config": {
         "file_count": 14,
-        "sha256": "8311d3b2214d501664068aefdee5c967d1b45af73dee022a5bbbfd0065730b2f"
+        "sha256": "db062c97e11f3e5611dbad76bf18f116accfbc92baf7c946f652b8768ebe8a09"
       },
       "output": {
         "file_count": 30,
@@ -341,8 +341,8 @@
         "sha256": "53f03046dad181576e58d85e82f260ebb2dcfcd79fd6a2dfb3d4a03d233fa316"
       },
       "stage": {
-        "file_count": 1865,
-        "sha256": "71b15134e85961922ed0f5c3878c8a904878cf8e580ae3f55a0281c4db91b598"
+        "file_count": 1741,
+        "sha256": "d918137e8da75d6a8c3609e4e4896656e18ccd6c7689ee688ec059cfaffa78e4"
       }
     },
     "project": "templates/template_experiment_tree",
