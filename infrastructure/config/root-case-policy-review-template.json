@@ -31434,7 +31434,7 @@
     },
     {
       "path": "tests/infra_tests/reporting/test_native_office_reference.py",
-      "source_sha256": "c094a4cf7bcf8330843e5f1587f1458f02421379d252b08112f7aa02555ce54f",
+      "source_sha256": "41f21fbe4f252d98e91c6bfdd6e3a9996b25fb048cd01e13b2a8df0de90162d9",
       "families": [
         "tests/infra_tests/reporting/test_native_office_reference.py::test_actual_source_only_package_and_readback_preserve_unresolved_coverage",
         "tests/infra_tests/reporting/test_native_office_reference.py::test_actual_source_reference_links_numbered_equation",
@@ -31442,12 +31442,13 @@
         "tests/infra_tests/reporting/test_native_office_reference.py::test_compressed_native_image_rejects_before_unbounded_expansion",
         "tests/infra_tests/reporting/test_native_office_reference.py::test_office_alternatives_stay_with_their_authored_images",
         "tests/infra_tests/reporting/test_native_office_reference.py::test_office_semantics_preserves_admitted_mermaid_identity_across_frozen_assets",
+        "tests/infra_tests/reporting/test_native_office_reference.py::test_office_source_reference_reuses_frozen_figure_for_duplicate_target",
         "tests/infra_tests/reporting/test_native_office_reference.py::test_predictor_rejects_oversized_row_before_allocation",
         "tests/infra_tests/reporting/test_native_office_reference.py::test_raster_dimension_guard_precedes_pixel_decode",
         "tests/infra_tests/reporting/test_native_office_reference.py::test_real_full_native_page_reference_rejects_valid_mutants",
         "tests/infra_tests/reporting/test_native_office_reference.py::test_source_reference_epub_repairs_cross_chapter_figure_before_finalization"
       ],
-      "family_observations_sha256": "107f6b152c94b1d47a92bc24b0f33f51be1c8bb09c032d4558103103c81b08eb",
+      "family_observations_sha256": "fd3cbfb75b678b189c6b2668f009f7bd21306af1549d815b106e02144214cebf",
       "decision": {
         "lane": "core",
         "obligations": [
@@ -31506,7 +31507,7 @@
         {
           "line": 1,
           "path": "tests/infra_tests/reporting/test_native_office_reference.py",
-          "source_sha256": "c094a4cf7bcf8330843e5f1587f1458f02421379d252b08112f7aa02555ce54f"
+          "source_sha256": "41f21fbe4f252d98e91c6bfdd6e3a9996b25fb048cd01e13b2a8df0de90162d9"
         }
       ]
     },
@@ -31573,12 +31574,12 @@
     },
     {
       "path": "tests/infra_tests/reporting/test_native_office_semantic_source.py",
-      "source_sha256": "bc87408c8b07659b9602311fbca17277a675f7eb04aff694b08167ed1d8bece6",
+      "source_sha256": "eed0959d75ce62780e8ed0a90b38723a0265c9d0358b8060c3d1f92415db7ff1",
       "families": [
         "tests/infra_tests/reporting/test_native_office_semantic_source.py::test_actual_combined_source_parser_preserves_hydrated_occurrences",
         "tests/infra_tests/reporting/test_native_office_semantic_source.py::test_source_parser_rejects_stale_hydration_before_native_command"
       ],
-      "family_observations_sha256": "c101b29a84fc30aa7c72031b60e93a8f90c7129e963c8cb6c8ea945c031487e0",
+      "family_observations_sha256": "0e4cf9225f8b2b483a76257dd75f3b464359f5bf7bd8ebeaf04960b3865bc3d1",
       "decision": {
         "lane": "core",
         "obligations": [
@@ -31596,7 +31597,7 @@
         {
           "line": 1,
           "path": "tests/infra_tests/reporting/test_native_office_semantic_source.py",
-          "source_sha256": "bc87408c8b07659b9602311fbca17277a675f7eb04aff694b08167ed1d8bece6"
+          "source_sha256": "eed0959d75ce62780e8ed0a90b38723a0265c9d0358b8060c3d1f92415db7ff1"
         }
       ]
     },
