@@ -785,8 +785,8 @@
       "hash_authority": "this_record",
       "path": "output/reports/figure_hash_manifest.json",
       "producer": "generate_integration_audit.py",
-      "sha256": "fd7a5d02b0bee2bce6b8d5edcc4f741426a02528a38cec621e003b13e9bbedaf",
-      "size_bytes": 7811,
+      "sha256": "8b0ba5aac56e2c113070c7479e7ba11c31bdb3db265abe5a3526d08c089f30bd",
+      "size_bytes": 7812,
       "source_input_sha256": "5ac064f821c01aef64f701a79d25104fd1b5ae1566d247ba3ce317ae092e6882"
     },
     "output/reports/gnn_lint_report.json": {
@@ -905,7 +905,7 @@
       "hash_authority": "this_record",
       "path": "output/reports/release_attestation.json",
       "producer": "generate_sheaf_tracks.py",
-      "sha256": "8b26d3fc08ee16c486bb207a90f29b30ddc45640736dfe8f2db215e5159cc1e6",
+      "sha256": "254292198757d6ed3e680c775cf6fc9ce54f2df060500c38acaa57df5732d244",
       "size_bytes": 1985,
       "source_input_sha256": "5ac064f821c01aef64f701a79d25104fd1b5ae1566d247ba3ce317ae092e6882"
     },
@@ -917,7 +917,7 @@
       "hash_authority": "this_record",
       "path": "output/reports/release_bundle_manifest.json",
       "producer": "generate_sheaf_tracks.py",
-      "sha256": "7d7c902e29f8ef6078fac23daba738c66e0f7a639c8851ba80763f83f6ac7fa0",
+      "sha256": "a29feb4d9eec51579ffa28919bbd7d208b4b15ae99e71d968f2fe5fdc5bbfb80",
       "size_bytes": 31383,
       "source_input_sha256": "5ac064f821c01aef64f701a79d25104fd1b5ae1566d247ba3ce317ae092e6882"
     },
@@ -1037,8 +1037,8 @@
       "hash_authority": "this_record",
       "path": "output/reports/visualization_quality_audit.json",
       "producer": "generate_integration_audit.py",
-      "sha256": "a1050debae9d4bf1142d6bd72fa4fe7a9c19c543c8a0cd19c52ac0ca2c7c8150",
-      "size_bytes": 40024,
+      "sha256": "bff09eb744061bba995aa2bf5ba3160f5aa0ed1a295541d80342c3afb88f05eb",
+      "size_bytes": 40025,
       "source_input_sha256": "5ac064f821c01aef64f701a79d25104fd1b5ae1566d247ba3ce317ae092e6882"
     }
   },
@@ -1138,7 +1138,7 @@
           "exists": true,
           "hash_cycle_excluded": false,
           "producer": "generate_sheaf_tracks.py",
-          "sha256": "7d7c902e29f8ef6078fac23daba738c66e0f7a639c8851ba80763f83f6ac7fa0"
+          "sha256": "a29feb4d9eec51579ffa28919bbd7d208b4b15ae99e71d968f2fe5fdc5bbfb80"
         },
         {
           "artifact": "output/reports/artifact_diffoscope.json",
@@ -1187,10 +1187,10 @@
           "exists": true,
           "hash_cycle_excluded": false,
           "producer": "generate_sheaf_tracks.py",
-          "sha256": "8b26d3fc08ee16c486bb207a90f29b30ddc45640736dfe8f2db215e5159cc1e6"
+          "sha256": "254292198757d6ed3e680c775cf6fc9ce54f2df060500c38acaa57df5732d244"
         }
       ],
-      "bundle_hash": "531859c57b4d8c20538318bbbba994f0f919d6c83710f864d8b58ff4a939ed72",
+      "bundle_hash": "c39297eb145e1b9dd89b9beb36cd76a189cae2542fc82b14681c11fd37d9f8d7",
       "bundle_id": "semantic_audit",
       "complete": true,
       "missing": []
@@ -1347,7 +1347,7 @@
           "exists": true,
           "hash_cycle_excluded": false,
           "producer": "generate_integration_audit.py",
-          "sha256": "a1050debae9d4bf1142d6bd72fa4fe7a9c19c543c8a0cd19c52ac0ca2c7c8150"
+          "sha256": "bff09eb744061bba995aa2bf5ba3160f5aa0ed1a295541d80342c3afb88f05eb"
         },
         {
           "artifact": "output/data/statistical_visualization_bridge.json",
@@ -1375,10 +1375,10 @@
           "exists": true,
           "hash_cycle_excluded": false,
           "producer": "generate_integration_audit.py",
-          "sha256": "fd7a5d02b0bee2bce6b8d5edcc4f741426a02528a38cec621e003b13e9bbedaf"
+          "sha256": "8b0ba5aac56e2c113070c7479e7ba11c31bdb3db265abe5a3526d08c089f30bd"
         }
       ],
-      "bundle_hash": "5d60687918c77b4e772a5a5301635669e42f91bdc8fd4d7e23fdb026ca37c871",
+      "bundle_hash": "c4d6c9bd6e19ce022b7e26fd1306d5f2eed814066bcf67ed3cdc81693d1f91bd",
       "bundle_id": "rendered_outputs",
       "complete": true,
       "missing": []
@@ -2297,7 +2297,7 @@
     },
     {
       "artifact": "output/reports/figure_hash_manifest.json",
-      "artifact_hash": "fd7a5d02b0bee2bce6b8d5edcc4f741426a02528a38cec621e003b13e9bbedaf",
+      "artifact_hash": "8b0ba5aac56e2c113070c7479e7ba11c31bdb3db265abe5a3526d08c089f30bd",
       "complete": true,
       "config_digest": "0fa104216bbe75a9b1f6960bf1925f4407281e96507e00e6c24ed30a1b267b04",
       "input_artifact_lineage": [
@@ -2436,7 +2436,7 @@
     },
     {
       "artifact": "output/reports/release_attestation.json",
-      "artifact_hash": "8b26d3fc08ee16c486bb207a90f29b30ddc45640736dfe8f2db215e5159cc1e6",
+      "artifact_hash": "254292198757d6ed3e680c775cf6fc9ce54f2df060500c38acaa57df5732d244",
       "complete": true,
       "config_digest": "0fa104216bbe75a9b1f6960bf1925f4407281e96507e00e6c24ed30a1b267b04",
       "input_artifact_lineage": [
@@ -2450,7 +2450,7 @@
     },
     {
       "artifact": "output/reports/release_bundle_manifest.json",
-      "artifact_hash": "7d7c902e29f8ef6078fac23daba738c66e0f7a639c8851ba80763f83f6ac7fa0",
+      "artifact_hash": "a29feb4d9eec51579ffa28919bbd7d208b4b15ae99e71d968f2fe5fdc5bbfb80",
       "complete": true,
       "config_digest": "0fa104216bbe75a9b1f6960bf1925f4407281e96507e00e6c24ed30a1b267b04",
       "input_artifact_lineage": [
@@ -2587,7 +2587,7 @@
     },
     {
       "artifact": "output/reports/visualization_quality_audit.json",
-      "artifact_hash": "a1050debae9d4bf1142d6bd72fa4fe7a9c19c543c8a0cd19c52ac0ca2c7c8150",
+      "artifact_hash": "bff09eb744061bba995aa2bf5ba3160f5aa0ed1a295541d80342c3afb88f05eb",
       "complete": true,
       "config_digest": "0fa104216bbe75a9b1f6960bf1925f4407281e96507e00e6c24ed30a1b267b04",
       "input_artifact_lineage": [
@@ -4390,8 +4390,8 @@
       "path": "output/reports/figure_hash_manifest.json",
       "producer": "generate_integration_audit.py",
       "producer_configured": true,
-      "sha256": "fd7a5d02b0bee2bce6b8d5edcc4f741426a02528a38cec621e003b13e9bbedaf",
-      "size_bytes": 7811,
+      "sha256": "8b0ba5aac56e2c113070c7479e7ba11c31bdb3db265abe5a3526d08c089f30bd",
+      "size_bytes": 7812,
       "source_input_sha256": "5ac064f821c01aef64f701a79d25104fd1b5ae1566d247ba3ce317ae092e6882",
       "validation_gates": [
         "validate_outputs",
@@ -4660,7 +4660,7 @@
       "path": "output/reports/release_attestation.json",
       "producer": "generate_sheaf_tracks.py",
       "producer_configured": true,
-      "sha256": "8b26d3fc08ee16c486bb207a90f29b30ddc45640736dfe8f2db215e5159cc1e6",
+      "sha256": "254292198757d6ed3e680c775cf6fc9ce54f2df060500c38acaa57df5732d244",
       "size_bytes": 1985,
       "source_input_sha256": "5ac064f821c01aef64f701a79d25104fd1b5ae1566d247ba3ce317ae092e6882",
       "validation_gates": [
@@ -4688,7 +4688,7 @@
       "path": "output/reports/release_bundle_manifest.json",
       "producer": "generate_sheaf_tracks.py",
       "producer_configured": true,
-      "sha256": "7d7c902e29f8ef6078fac23daba738c66e0f7a639c8851ba80763f83f6ac7fa0",
+      "sha256": "a29feb4d9eec51579ffa28919bbd7d208b4b15ae99e71d968f2fe5fdc5bbfb80",
       "size_bytes": 31383,
       "source_input_sha256": "5ac064f821c01aef64f701a79d25104fd1b5ae1566d247ba3ce317ae092e6882",
       "validation_gates": [
@@ -4959,8 +4959,8 @@
       "path": "output/reports/visualization_quality_audit.json",
       "producer": "generate_integration_audit.py",
       "producer_configured": true,
-      "sha256": "a1050debae9d4bf1142d6bd72fa4fe7a9c19c543c8a0cd19c52ac0ca2c7c8150",
-      "size_bytes": 40024,
+      "sha256": "bff09eb744061bba995aa2bf5ba3160f5aa0ed1a295541d80342c3afb88f05eb",
+      "size_bytes": 40025,
       "source_input_sha256": "5ac064f821c01aef64f701a79d25104fd1b5ae1566d247ba3ce317ae092e6882",
       "validation_gates": [
         "validate_outputs",

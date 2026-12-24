@@ -2370,7 +2370,7 @@
       "sheaf_tracks": [],
       "source_exists": true,
       "source_hash_fresh": true,
-      "source_sha256": "fd7a5d02b0bee2bce6b8d5edcc4f741426a02528a38cec621e003b13e9bbedaf",
+      "source_sha256": "8b0ba5aac56e2c113070c7479e7ba11c31bdb3db265abe5a3526d08c089f30bd",
       "validation_gates": [
         "validate_manuscript",
         "validate_outputs"
@@ -2721,7 +2721,7 @@
       "sheaf_tracks": [],
       "source_exists": true,
       "source_hash_fresh": true,
-      "source_sha256": "8b26d3fc08ee16c486bb207a90f29b30ddc45640736dfe8f2db215e5159cc1e6",
+      "source_sha256": "254292198757d6ed3e680c775cf6fc9ce54f2df060500c38acaa57df5732d244",
       "validation_gates": [
         "validate_manuscript",
         "validate_outputs"
@@ -2760,7 +2760,7 @@
       ],
       "source_exists": true,
       "source_hash_fresh": true,
-      "source_sha256": "7d7c902e29f8ef6078fac23daba738c66e0f7a639c8851ba80763f83f6ac7fa0",
+      "source_sha256": "a29feb4d9eec51579ffa28919bbd7d208b4b15ae99e71d968f2fe5fdc5bbfb80",
       "validation_gates": [
         "validate_manuscript",
         "validate_outputs"
@@ -3112,7 +3112,7 @@
       ],
       "source_exists": true,
       "source_hash_fresh": true,
-      "source_sha256": "a1050debae9d4bf1142d6bd72fa4fe7a9c19c543c8a0cd19c52ac0ca2c7c8150",
+      "source_sha256": "bff09eb744061bba995aa2bf5ba3160f5aa0ed1a295541d80342c3afb88f05eb",
       "validation_gates": [
         "validate_manuscript",
         "validate_outputs"

@@ -112,8 +112,8 @@
   "evidence_files": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "cf6fe03ffb4ea31b9fd11e3a4d9878e84c76024002551d135a1c4b59e076904b",
-      "size_bytes": 58789
+      "sha256": "afc853dde9f7c379d1fa0a7d06465d5947ff2ed91bf705b08dc049cdb19a950f",
+      "size_bytes": 54340
     },
     "combined_manuscript": {
       "path": "output/web/_combined_manuscript.md",
@@ -122,24 +122,24 @@
     },
     "composition_manifest": {
       "path": "output/reports/manuscript_composition.json",
-      "sha256": "fab03e1bd2dc68e5d807770aaea32087dc80546b04707403c31c425e3ef33fd1",
-      "size_bytes": 4187
+      "sha256": "068ae6b072d95b0f137c9104b8957c48416a5b9f04c7f897e5976003c8b4d5b7",
+      "size_bytes": 4177
     },
     "validation_report": {
       "path": "output/reports/validation_report.json",
-      "sha256": "4333ed730358d980e182f54c765610804f48be7ca5683e475ef8eccaa8dda3b4",
-      "size_bytes": 14527
+      "sha256": "d22c13bbe3efef377dfbe4e5cbe9a6232f8548a59b740fa1430e29093d5417b0",
+      "size_bytes": 14518
     }
   },
   "evidence_mode": "validated-co-snapshot-fingerprint-bridge",
   "fingerprints": {
     "config": {
       "file_count": 27,
-      "sha256": "bd8635257c09249e964f140662f9246d8155f8c1bd1417c5691cd2ade47e45f5"
+      "sha256": "20adc98048c096ad8113aa8bba0b3a5901b696fa679a04e9f7b41c4226071933"
     },
     "output": {
       "file_count": 178,
-      "sha256": "26e2aaa169b8cc3d0a575449ce2b7a59c6245a00f9788aa960e91f4e834af49e"
+      "sha256": "1f6327370e584476356372ae57888acfbea6fa3cae0816688d98d2fe1cc7af3a"
     },
     "source": {
       "file_count": 283,
@@ -147,9 +147,9 @@
     },
     "stage": {
       "file_count": 1741,
-      "sha256": "b15f62f9a77c7fe9d2b79d4e132f9d342c7d94d2174b71ce12acbb4c8111077a"
+      "sha256": "505f3240cce9e03432482108390a2f156862da81f9189607bb2c4597652ff159"
     }
   },
-  "project": "templates/template_active_inference",
+  "project": "template_active_inference",
   "schema_version": "template-rendered-provenance-v2"
 }

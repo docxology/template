@@ -8,6 +8,7 @@ import stat
 import time
 import subprocess
 import shutil
+import tempfile
 from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -360,14 +361,22 @@ def _git_ignore_matches(
         environment["SystemRoot"] = os.environ["SystemRoot"]
     available = _inventory_remaining(original_deadline)
     try:
-        proc = subprocess.run(  # noqa: S603 - fixed argv, no shell
-            [*command, "-C", str(project_dir), "check-ignore", "-v", "-z", "--stdin"],
-            input=payload,
-            capture_output=True,
-            check=False,
-            env=environment,
-            timeout=30 if available is None else min(30.0, available),
-        )
+        # A regular-file stdin lets Git drain the complete candidate set while
+        # the parent reads large ignored-path output. Passing a pipe as both
+        # input and captured output can deadlock on macOS once either direction
+        # exceeds the pipe capacity.
+        with tempfile.TemporaryFile() as input_stream:
+            input_stream.write(payload)
+            input_stream.flush()
+            input_stream.seek(0)
+            proc = subprocess.run(  # noqa: S603 - fixed argv, no shell
+                [*command, "-C", str(project_dir), "check-ignore", "-v", "-z", "--stdin"],
+                stdin=input_stream,
+                capture_output=True,
+                check=False,
+                env=environment,
+                timeout=30 if available is None else min(30.0, available),
+            )
     except (OSError, subprocess.TimeoutExpired):
         _inventory_remaining(original_deadline)
         return _GitIgnoreEvaluation(matches={}, error="git check-ignore unavailable")

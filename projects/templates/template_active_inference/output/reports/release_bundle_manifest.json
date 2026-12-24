@@ -2,7 +2,7 @@
   "all_copied_outputs_match_or_deferred": true,
   "all_required_sources_present": true,
   "artifact_count": 36,
-  "bundle_hash": "af9cff89b2f5666130aef3638ec38a1dc0d4eddebb425f3ee54161ae5d65b038",
+  "bundle_hash": "8cccb7310399cd376c931c41f93e90d7d20c7829449ac13383483929001e8956",
   "copied_output_parity": {
     "all_copied_outputs_match": false,
     "all_copied_outputs_match_or_deferred": true,
@@ -744,7 +744,7 @@
       "hash_cycle_excluded": false,
       "required_deliverable": true,
       "source_exists": true,
-      "source_sha256": "a1050debae9d4bf1142d6bd72fa4fe7a9c19c543c8a0cd19c52ac0ca2c7c8150"
+      "source_sha256": "bff09eb744061bba995aa2bf5ba3160f5aa0ed1a295541d80342c3afb88f05eb"
     },
     {
       "artifact": "output/data/statistical_visualization_bridge.json",
