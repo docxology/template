@@ -1613,7 +1613,9 @@ jobs:
     if: ${{ !cancelled() && inputs.profile == 'full' && vars.NATIVE_SHARDING_CELLS == 'true' && needs.native-plan.result == 'success' }}
     strategy:
       fail-fast: false
-      max-parallel: 16
+      # All 25 independent native cells own separate hosted runners and finite
+      # clocks; schedule the complete roster without a second wait wave.
+      max-parallel: 25
       matrix: ${{ fromJSON(needs.native-plan.outputs.matrix) }}
     runs-on: ubuntu-24.04
     # 19,800 s launcher clock plus preparation and transport margin inside the
@@ -1788,7 +1790,9 @@ jobs:
     # Each project has its own installed process and the original finite clock.
     strategy:
       fail-fast: false
-      max-parallel: 16
+      # All 25 independent native cells own separate hosted runners and finite
+      # clocks; schedule the complete roster without a second wait wave.
+      max-parallel: 25
       matrix: ${{ fromJSON(needs.native-plan.outputs.matrix) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 360
