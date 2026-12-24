@@ -302,7 +302,7 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2026-12-24T11:51:16Z",
+  "timestamp": "2026-12-24T11:59:40Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
@@ -372,7 +372,7 @@
       },
       "stage": {
         "file_count": 1865,
-        "sha256": "47c05ff53efc25df01dbb6bc086d10c56b16c84c767d66a0c4e792892ea51315"
+        "sha256": "65299266b43d87d225365aabfcbe159cd72705e598184288f6a7fa75370064d3"
       }
     },
     "project": "templates/template_sia",
