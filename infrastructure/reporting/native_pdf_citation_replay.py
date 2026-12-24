@@ -455,15 +455,15 @@ def inspect_natbib_citations(
                     ):
                         findings.append({"code": "citation.layout.crop", "glyph_index": index})
                     else:
-                        pixels = [
-                            max(0, math.floor(x0 * 150 / 72)),
-                            max(0, math.floor(top * 150 / 72)),
-                            min(image.width, math.ceil(x1 * 150 / 72)),
-                            min(image.height, math.ceil(bottom * 150 / 72)),
-                        ]
+                        pixels: tuple[int, int, int, int] = (
+                            int(max(0, math.floor(x0 * 150 / 72))),
+                            int(max(0, math.floor(top * 150 / 72))),
+                            int(min(image.width, math.ceil(x1 * 150 / 72))),
+                            int(min(image.height, math.ceil(bottom * 150 / 72))),
+                        )
                         if pixels[0] >= pixels[2] or pixels[1] >= pixels[3]:
                             raise ValueError("actual citation glyph has no localized pixel region")
-                        region = gray.crop(tuple(pixels))
+                        region = gray.crop(pixels)
                         low, high = cast(tuple[int, int], region.getextrema())
                         ink = sum(region.histogram()[: max(0, high - PDF_POLICY["min_word_luminance_range"] + 1)]) / (
                             region.width * region.height
