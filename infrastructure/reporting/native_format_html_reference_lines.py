@@ -27,7 +27,8 @@ _PAINT_PROPERTIES = (
 
 def _split_reference_css(css_text: str) -> tuple[str, str]:
     """Separate line layout from visible-run paint so hidden context paints nothing."""
-    layout, paint = [], []
+    layout: list[str] = []
+    paint: list[str] = []
     for declaration in css_text.split(";"):
         declaration = declaration.strip()
         if not declaration:
