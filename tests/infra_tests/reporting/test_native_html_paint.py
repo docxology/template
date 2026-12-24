@@ -123,6 +123,38 @@ def test_character_offsets_are_exact_across_repeated_mixed_unicode_runs() -> Non
         map_source_character_runs(source, dom)
 
 
+def test_line_markup_preserves_native_leading_space_context() -> None:
+    from infrastructure.reporting.native_format_html_reference_lines import line_markup, observed_segments
+
+    word = {
+        "source_id": "word",
+        "character": "Word",
+        "reference_line": 0,
+        "reference_css": "font-size:16px",
+        "box": [10, 5, 40, 16],
+        "shaped_run": {"glyphs": [{"glyph_id": index} for index in range(1, 5)]},
+    }
+    markup = line_markup([word], prefix=" ", target=[6, 5])
+    assert 'data-source-prefix="1"' in markup
+    assert 'data-target="[6, 5]"' in markup
+    assert "> Word<i></i></span>" in markup
+    row: dict[str, Any] = {
+        "text": " Word",
+        "platform_fonts": [{"postScriptName": "TestFace", "glyphCount": 5, "isCustomFont": True}],
+        "segments": [{"source_id": "word", "text": "Word", "box": [10, 5, 40, 16], "baseline": [10, 20]}],
+        "prefix": 1,
+    }
+    observed = list(observed_segments([word], [row]))
+    assert len(observed) == 1
+    source, actual, fonts, count = observed[0]
+    assert source is word and actual is row["segments"][0] and fonts is row["platform_fonts"]
+    assert count == 5
+    with pytest.raises(ValueError, match="leading context"):
+        line_markup([word], prefix="x")
+    with pytest.raises(ValueError, match="lost a complete Source line"):
+        list(observed_segments([word], [{**row, "text": "Word"}]))
+
+
 def _png(rgb: tuple[int, int, int]) -> bytes:
     page = Image.new("RGB", (24, 16), "white")
     page.putpixel((7, 7), rgb)

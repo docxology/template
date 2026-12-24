@@ -46,14 +46,24 @@ def _raw_tex_ranges(tex: str, ast_bytes: bytes | None) -> tuple[tuple[int, int],
                 walk(child)
 
     walk(document.get("blocks"))
+    from infrastructure.rendering._pdf_combined_latex import postprocess_tex_body
+
     ranges: list[tuple[int, int]] = []
     cursor = 0
     for fragment in fragments:
-        start = tex.find(fragment, cursor)
-        if start >= 0:
-            end = start + len(fragment)
-            ranges.append((start, end))
-            cursor = end
+        # The source projection passes every raw TeX fragment through the same
+        # deterministic body rewrites as the whole writer output. Locate the
+        # projected span as well as the admitted literal so a transformed raw
+        # block cannot shadow ordinary Math nodes with identical mathematics.
+        projected = postprocess_tex_body(fragment, log=False)
+        candidates = (fragment,) if projected == fragment else (fragment, projected)
+        for candidate in candidates:
+            start = tex.find(candidate, cursor)
+            if start >= 0:
+                end = start + len(candidate)
+                ranges.append((start, end))
+                cursor = end
+                break
     return tuple(ranges)
 
 

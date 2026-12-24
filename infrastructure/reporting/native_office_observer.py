@@ -75,6 +75,10 @@ def convert_office(
         root, directory, "soffice", ["--version"], env=env, deadline=deadline, run_id=run_id, purpose="office-version"
     )
     filter_name = "writer_pdf_Export" if kind == "docx" else "impress_pdf_Export"
+    filter_options = (
+        '{"UseLosslessCompression":{"type":"boolean","value":"true"},'
+        '"ReduceImageResolution":{"type":"boolean","value":"false"}}'
+    )
     tool = native_tool_record(
         root,
         directory,
@@ -87,7 +91,7 @@ def convert_office(
             "--nolockcheck",
             "--nofirststartwizard",
             "--convert-to",
-            f"pdf:{filter_name}",
+            f"pdf:{filter_name}:{filter_options}",
             "--outdir",
             str(directory),
             str(source),
