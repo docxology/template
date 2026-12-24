@@ -1,5 +1,5 @@
 # TEMPLATE SEARCH PROJECT — DEEP REVIEW REPORT
-**Generated:** 2026-12-24T13:37:31+00:00
+**Generated:** 2026-12-24T15:41:13+00:00
 **Project root:** `projects/templates/template_search_project`
 **Repository root:** `.` (portable report label)
 **Review orchestrator:** `scripts/review`
@@ -56,8 +56,8 @@
   • Optional hardening
 
 **Internal-anchor validation**
-  AGENTS.md anchors broken: 5  ['fff', '0f766e', '1e3a8a', '7c2d12', '0f172a']
-  README.md  anchors broken: 7  ['fff', '0f766e', 'review-phase', '1e3a8a', '7c2d12', '0f172a', 'permanent-canonical-exemplars']
+  AGENTS.md anchors broken: 5  ['7c2d12', '1e3a8a', 'fff', '0f766e', '0f172a']
+  README.md  anchors broken: 7  ['7c2d12', 'review-phase', '1e3a8a', 'permanent-canonical-exemplars', 'fff', '0f766e', '0f172a']
 
 ## 3.  BIBLIOGRAPHY AUDIT
 **references.bib** entries: 6

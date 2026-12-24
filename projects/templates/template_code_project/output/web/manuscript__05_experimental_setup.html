@@ -540,11 +540,6 @@ figcaption {
     word-break: break-word;
   }
 
-  th code {
-    white-space: normal;
-    overflow-wrap: anywhere;
-    word-break: break-word;
-  }
 }
 
 @media (max-width: 800px) {
@@ -694,6 +689,16 @@ th code {
   white-space: nowrap;
   overflow-wrap: normal;
   word-break: normal;
+}
+
+@media (max-width: 600px) {
+  /* Keep inline-code headers inside the narrow mobile table instead of
+     forcing horizontal overflow past the reader viewport. */
+  th code {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
 }
 
 img {
@@ -870,7 +875,7 @@ f(x) = \frac{1}{2} x^T A x - b^T x
 <li><strong>Python</strong>: 3.14.10</li>
 <li><strong>NumPy</strong>: 2.5.5</li>
 <li><strong>Platform</strong>: Linux x86_64</li>
-<li><strong>Generated</strong>: 2026-12-24T13:37:31Z</li>
+<li><strong>Generated</strong>: 2026-12-24T15:41:13Z</li>
 </ul>
 <h2 data-number="6.6" id="pipeline-ordering"><span class="header-section-number">6.6</span> Pipeline ordering</h2>
 <p>Typical <code>template_code_project</code> analysis order (see <code>scripts/pipeline/stage_02_analysis.py</code> discovery) is:</p>

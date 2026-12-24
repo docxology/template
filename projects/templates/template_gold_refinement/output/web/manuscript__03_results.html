@@ -540,11 +540,6 @@ figcaption {
     word-break: break-word;
   }
 
-  th code {
-    white-space: normal;
-    overflow-wrap: anywhere;
-    word-break: break-word;
-  }
 }
 
 @media (max-width: 800px) {
@@ -694,6 +689,16 @@ th code {
   white-space: nowrap;
   overflow-wrap: normal;
   word-break: normal;
+}
+
+@media (max-width: 600px) {
+  /* Keep inline-code headers inside the narrow mobile table instead of
+     forcing horizontal overflow past the reader viewport. */
+  th code {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
 }
 
 img {
@@ -1260,7 +1265,7 @@ mjx-container[display="true"] {
 </figure>
 <h2 data-number="5.13" id="evidence-tier-ladder"><span class="header-section-number">5.13</span> Evidence-tier ladder</h2>
 <p>The evidence-tier ladder in fig. <a href="#fig:evidence_tier_ladder">12</a> summarizes the evidence surfaces available to the shared template evidence registry or, before that gate has run, the fallback source tiers from the integrity model. It gives a quick view of whether the manuscript is leaning on generated metrics, claim-ledger facts, bibliography records, source code, or disposable artifacts.</p>
-<p>The ladder complements the risk matrix by counting source tiers rather than plotting risks. When the shared evidence registry is available, the manuscript can report 952 source-tiered facts to the validation surface. When that registry is not available, the same figure falls back to the integrity model’s configured tiers. Either way, the reader sees the evidentiary mix instead of receiving an undifferentiated assurance that evidence exists.</p>
+<p>The ladder complements the risk matrix by counting source tiers rather than plotting risks. When the shared evidence registry is available, the manuscript can report 949 source-tiered facts to the validation surface. When that registry is not available, the same figure falls back to the integrity model’s configured tiers. Either way, the reader sees the evidentiary mix instead of receiving an undifferentiated assurance that evidence exists.</p>
 <p>This matters because evidence balance is itself an integrity signal. A manuscript that leans only on generated artifacts may be reproducible but weakly grounded in source rationale. A manuscript that leans only on bibliography may be well-cited but not locally executable. A manuscript that leans only on tests may catch regressions while still failing to explain claim boundaries to readers. The ladder gives a compact audit of that mix, while tbl. <a href="#tbl:evidence_tiers">4</a> keeps the counts visible in tabular form. Together they close the figure sequence by showing not only that the 12 public figures render, but also which source tiers make their claims inspectable.</p>
 <figure id="fig:evidence_tier_ladder">
 <a class="figure-full-size-link" href="../figures/evidence_tier_ladder.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 12, Evidence-tier ladder summarizing source tiers available to the shared template evidence…"><img src="../figures/evidence_tier_ladder.png" alt="Ordered horizontal bars form a ladder from weaker to stronger evidence-source tiers, with each bar annotated by its registry count and percentage." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
@@ -1278,7 +1283,7 @@ mjx-container[display="true"] {
 <tbody>
 <tr>
 <td>generated_metric</td>
-<td>716</td>
+<td>713</td>
 <td>Numbers regenerated from project analysis</td>
 </tr>
 <tr>
@@ -1443,7 +1448,7 @@ mjx-container[display="true"] {
 </table></div>
 <p>The project-local claim-support assay reports 9 supported claims out of 9 total claims, for 100.00% support. Unsupported claims: 0. The generated project report path is <code>output/reports/claim_support_registry.json</code>; the shared template evidence report remains <code>output/reports/evidence_registry.json</code>.</p>
 <h2 data-number="5.16" id="shared-evidence-registry-summary"><span class="header-section-number">5.16</span> Shared evidence registry summary</h2>
-<p>When the template evidence gate has run, the shared registry supplies source-tiered facts used by the evidence validator. Current fact count available to this variable pass: 952.</p>
+<p>When the template evidence gate has run, the shared registry supplies source-tiered facts used by the evidence validator. Current fact count available to this variable pass: 949.</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable table: Table 6: Shared evidence-registry fact kinds when available."><table id="tbl:shared_evidence_kinds" data-responsive-table="true">
 <caption>Table 6: Shared evidence-registry fact kinds when available.</caption>
 <thead>
@@ -1471,7 +1476,7 @@ mjx-container[display="true"] {
 </tr>
 <tr>
 <td>number</td>
-<td>779</td>
+<td>776</td>
 </tr>
 <tr>
 <td>section</td>
