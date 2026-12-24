@@ -49,6 +49,12 @@ def test_actual_source_only_package_and_readback_preserve_unresolved_coverage(tm
     )
     assert reference["writer"]["original_exit_code"] == 0
     assert reference["status"] == "blocked"
+    if kind == "epub":
+        from infrastructure.rendering._epub_reflow import _REFLOW_RULES
+
+        with ZipFile(tmp_path / reference["package"]["path"]) as package:
+            styles = [package.read(name) for name in package.namelist() if name.endswith(".css")]
+        assert styles and all(style.endswith(_REFLOW_RULES.encode()) for style in styles)
     assert reference["source"]["source_coverage"]["counts"]["Math"] == 1
     assert reference["source"]["source_coverage"]["counts"]["Table"] == 1
     readback_dir = directory / "readback"

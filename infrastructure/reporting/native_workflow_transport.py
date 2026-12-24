@@ -14,6 +14,7 @@ import time
 from pathlib import Path
 from typing import Any
 
+from infrastructure.core.files.secure_write import read_bytes_confined
 from infrastructure.project.public_hosted_origin import MAX_ARCHIVE, _context
 from infrastructure.project.public_reference_git import committed_blobs, inventory, remaining
 from infrastructure.project.public_scope import public_cell_scope
@@ -21,6 +22,8 @@ from infrastructure.reporting.native_cell_selection import cell_artifact_names
 from infrastructure.reporting.native_hosted_publication import _observed_outputs, exact_source
 from infrastructure.reporting.native_hosted_transport_archive import (
     MAX_CHUNK,
+    MAX_FAILED_CHUNKS,
+    MAX_FAILED_MEMBER,
     MAX_MEMBERS,
     MAX_SHARD,
     MAX_SHARDS,
@@ -40,6 +43,8 @@ from infrastructure.reporting.required_candidate_transport import (
     SHARD_PREFIX as CANDIDATE_PREFIX,
 )
 from infrastructure.reporting.native_failed_transport import SCHEMA as FAILED_SCHEMA
+
+LARGE_FAILED_SNAPSHOT_THRESHOLD = MAX_ARCHIVE
 
 
 def transport_artifact_names(kind: str, cell: str | None = None) -> tuple[str, str, str]:
@@ -193,6 +198,8 @@ def prepare_transport_upload(
             raise ValueError("transport shard changed during upload planning")
     verified: dict[str, tuple[str, int]] = {}
     used: set[str] = set()
+    member_bound = MAX_FAILED_MEMBER if failed else MAX_ARCHIVE
+    chunk_bound = MAX_FAILED_CHUNKS if failed else MAX_ARCHIVE // MAX_CHUNK
     for row in files:
         if not isinstance(row, dict) or set(row) != {"path", "sha256", "bytes", "chunks"}:
             raise ValueError("transport logical member fields differ")
@@ -200,12 +207,14 @@ def prepare_transport_upload(
         if (
             label in verified
             or type(row["bytes"]) is not int
-            or not 0 <= row["bytes"] <= MAX_ARCHIVE
+            or not 0 <= row["bytes"] <= member_bound
             or not isinstance(row["chunks"], list)
-            or len(row["chunks"]) > 8
+            or len(row["chunks"]) > chunk_bound
         ):
+            if failed:
+                raise ValueError("transport logical file census exceeds bounded failed-diagnostic member limits")
             raise ValueError("transport logical file census exceeds unchanged64MiB member bounds")
-        reader.public_path(label)
+        label_path = reader.public_path(label)
         if publication is not None and not is_transport_output(label):
             raise ValueError("transport cannot replace published Source")
         sizes = []
@@ -219,6 +228,25 @@ def prepare_transport_upload(
             raise ValueError("transport logical member decoded size differs")
         # Source producer already froze its logical bytes; uploader checks them
         # again without interpreting any native/publication acceptance status.
+        if failed and row["bytes"] > LARGE_FAILED_SNAPSHOT_THRESHOLD:
+            before = _file_identity(label_path)
+            content = read_bytes_confined(root, label_path, max_bytes=member_bound)
+            if _file_identity(label_path) != before:
+                raise ValueError("transport logical body changed during upload planning")
+            collected_digest = hashlib.sha256(content).hexdigest()
+            if collected_digest != digest or len(content) != row["bytes"]:
+                raise ValueError("transport logical body changed before upload")
+            if row["chunks"] != [
+                hashlib.sha256(content[offset : offset + MAX_CHUNK]).hexdigest()
+                for offset in range(0, len(content), MAX_CHUNK)
+            ]:
+                raise ValueError("transport ordered chunks differ from the exact logical bytes")
+            retained[label_path] = before
+            verified[label] = collected_digest, len(content)
+            logical_total += row["bytes"]
+            if logical_total > MAX_TOTAL:
+                raise ValueError("transport whole logical target exceeds its declared8GiB bound")
+            continue
         file_reader = SnapshotReader(root)
         held = file_reader.read(label, max_bytes=MAX_ARCHIVE)
         if held.sha256 != digest or len(held.content) != row["bytes"]:

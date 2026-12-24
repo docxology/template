@@ -27,6 +27,7 @@ from infrastructure.reporting.native_hosted_transport_archive import (
     encode_transport_zip,
 )
 from infrastructure.reporting.native_stage_payloads import StagePayloadWriter
+from infrastructure.reporting import native_workflow_transport as workflow_transport
 from infrastructure.reporting.native_workflow_transport import main, prepare_transport_upload, transport_artifact_names
 from infrastructure.reporting.readiness_artifact_graph import artifact_graph_paths
 from infrastructure.reporting.readiness_receipts import deliverable_identity, source_fingerprint
@@ -700,6 +701,31 @@ def test_hosted_upload_checks_pristine_source_and_every_regenerated_output(
     (root / authored).write_bytes((published / authored).read_bytes())
     (published / authored).write_bytes(b"changed publication")
     refuse("exact published revision")
+
+
+def test_failed_diagnostic_upload_accepts_one_large_logical_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = tmp_path.resolve()
+    (root / "README.md").write_text("local producer\n")
+    diagnostic = "output/readiness/huge-diagnostic.json"
+    (root / diagnostic).parent.mkdir(parents=True)
+    (root / diagnostic).write_bytes(b'{"diagnostic":"' + b"x" * 64 + b'"}')
+    identity = source_fingerprint(root)
+    directory = _transport(root, "failed-native", "a" * 40, identity, [diagnostic])
+    monkeypatch.setattr(workflow_transport, "LARGE_FAILED_SNAPSHOT_THRESHOLD", 16)
+    monkeypatch.setattr(workflow_transport, "MAX_FAILED_MEMBER", 1024)
+    monkeypatch.setattr(workflow_transport, "MAX_FAILED_CHUNKS", 8)
+    plan = prepare_transport_upload(
+        root,
+        directory,
+        kind="failed-native",
+        repository="docxology/template",
+        run_id=17,
+        revision="a" * 40,
+        published_root=root,
+    )
+    assert plan["shard_count"] == 1
 
 
 def test_failed_and_local_uploads_keep_their_own_fingerprint(tmp_path: Path) -> None:

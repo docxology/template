@@ -20,6 +20,10 @@ MAX_MEMBERS = 200_000
 MAX_TOTAL = 8 * 1024 * 1024 * 1024
 MAX_CHUNK = 8 * 1024 * 1024
 MAX_SHARD = 32 * 1024 * 1024
+# Failed diagnostics keep the same bounded chunks and shards but may contain
+# one huge original output (for example a failed native-execution JSON).
+MAX_FAILED_MEMBER = 512 * 1024 * 1024
+MAX_FAILED_CHUNKS = (MAX_FAILED_MEMBER + MAX_CHUNK - 1) // MAX_CHUNK
 
 
 def encode_transport_zip(members: Mapping[str, bytes]) -> bytes:

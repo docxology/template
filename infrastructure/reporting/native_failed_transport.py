@@ -20,6 +20,7 @@ from infrastructure.project.public_acceptance_evidence import evidence_directory
 from infrastructure.project.public_hosted_origin import MAX_ARCHIVE, _context
 from infrastructure.reporting.native_hosted_transport_archive import (
     MAX_CHUNK,
+    MAX_FAILED_MEMBER,
     MAX_MEMBERS,
     MAX_SHARD,
     MAX_SHARDS,
@@ -128,7 +129,12 @@ def pack_failed_native_evidence(
 
     for label, path, base in sorted(pending):
         identity = _file_identity(path)
-        body = read_bytes_confined(base, path, max_bytes=MAX_ARCHIVE)
+        if identity[3] > MAX_FAILED_MEMBER:
+            raise ValueError(
+                f"failed diagnostic file exceeds {MAX_FAILED_MEMBER // (1024 * 1024)} MiB bound: "
+                f"{label} ({identity[3]} bytes)"
+            )
+        body = read_bytes_confined(base, path, max_bytes=MAX_FAILED_MEMBER)
         if _file_identity(path) != identity:
             raise ValueError("failed original diagnostic changed while retained")
         identities[path] = identity

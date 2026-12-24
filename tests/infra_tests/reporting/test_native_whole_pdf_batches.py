@@ -20,7 +20,10 @@ from infrastructure.reporting.native_format_pdf_semantic_plan import PDFSemantic
 from infrastructure.reporting.native_format_pdf_source_layout import inspect_pdf_source_pagebreaks
 from infrastructure.reporting.native_pdf_stream_decode import _bounded_predictor
 from infrastructure.reporting.native_pdf_whole_batches import batch_members, batch_outcomes, whole_pdf_batches
-from infrastructure.reporting.native_pdf_whole_control_effect import inspect_whole_pdf_native_effect
+from infrastructure.reporting.native_pdf_whole_control_effect import (
+    _page_text_census_matches,
+    inspect_whole_pdf_native_effect,
+)
 from infrastructure.reporting.native_pdf_whole_controls import (
     compile_whole_pdf_control_requirements,
     mutate_whole_pdf_native,
@@ -93,6 +96,39 @@ def _requirements(pdf: bytes, deadline: float) -> dict:
             "tables": {"rows": []},
         },
         deadline=deadline,
+    )
+
+
+def test_rotation_allows_layout_regrouping_only_when_glyph_count_is_preserved() -> None:
+    original = {"char": 10, "textlinehorizontal": 3, "textboxhorizontal": 1}
+    regrouped = {"char": 10, "textlinehorizontal": 2, "textboxhorizontal": 1}
+    assert _page_text_census_matches(
+        rotation_target=True,
+        original_counts=original,
+        mutant_counts=regrouped,
+        original_census="a",
+        mutant_census="b",
+    )
+    assert not _page_text_census_matches(
+        rotation_target=True,
+        original_counts=original,
+        mutant_counts={**regrouped, "char": 9},
+        original_census="a",
+        mutant_census="b",
+    )
+    assert not _page_text_census_matches(
+        rotation_target=False,
+        original_counts=original,
+        mutant_counts=regrouped,
+        original_census="a",
+        mutant_census="b",
+    )
+    assert not _page_text_census_matches(
+        rotation_target=False,
+        original_counts=original,
+        mutant_counts=original,
+        original_census="a",
+        mutant_census="b",
     )
 
 

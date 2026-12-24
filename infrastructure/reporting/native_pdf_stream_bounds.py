@@ -2,8 +2,56 @@
 
 from __future__ import annotations
 
+import math
 import time
 from io import BytesIO
+from typing import Any
+
+
+def _finite_number(value: Any) -> bool:
+    return type(value) in (int, float) and math.isfinite(value)
+
+
+def _admit_type3_font(value: dict[str, Any], stream_ids: set[int]) -> set[int]:
+    """Admit only finite, indexed Type3 glyph programs; never execute or expand them."""
+    from pdfminer.pdftypes import PDFObjRef, resolve1
+    from pdfminer.psparser import PSLiteral
+
+    charprocs = resolve1(value.get("CharProcs"))
+    if not isinstance(charprocs, dict) or len(charprocs) > 65536:
+        raise ValueError("native PDF Type3 font requires bounded indexed CharProcs")
+    glyph_streams: set[int] = set()
+    for target in charprocs.values():
+        if not isinstance(target, PDFObjRef) or target.objid not in stream_ids:
+            raise ValueError("native PDF Type3 CharProcs require exact indexed glyph streams")
+        glyph_streams.add(target.objid)
+    matrix = resolve1(value.get("FontMatrix"))
+    if not isinstance(matrix, (list, tuple)) or len(matrix) != 6 or not all(_finite_number(item) for item in matrix):
+        raise ValueError("native PDF Type3 font requires a finite six-element FontMatrix")
+    if "FontBBox" in value:
+        box = resolve1(value["FontBBox"])
+        if not isinstance(box, (list, tuple)) or len(box) != 4 or not all(_finite_number(item) for item in box):
+            raise ValueError("native PDF Type3 font requires a finite FontBBox")
+    if "Widths" in value:
+        widths = resolve1(value["Widths"])
+        if (
+            not isinstance(widths, (list, tuple))
+            or len(widths) > 65536
+            or not all(_finite_number(item) for item in widths)
+        ):
+            raise ValueError("native PDF Type3 font requires bounded finite Widths")
+    encoding = resolve1(value.get("Encoding"))
+    if isinstance(encoding, dict) and "Differences" in encoding:
+        differences = resolve1(encoding["Differences"])
+        if (
+            not isinstance(differences, list)
+            or len(differences) > 65536
+            or any(
+                not isinstance(item, PSLiteral) and not (type(item) is int and 0 <= item <= 255) for item in differences
+            )
+        ):
+            raise ValueError("native PDF Type3 encoding requires bounded finite differences")
+    return glyph_streams
 
 
 def preflight_pdf_streams(
@@ -11,9 +59,10 @@ def preflight_pdf_streams(
 ) -> None:
     """Bound expansion and repeated page programs without changing input bytes.
 
-    Complete classic and compressed indexes and bounded object/CMap streams
-    are admitted. Incremental updates, encryption, Forms, Type3 fonts, patterns
-    and inherited CMaps remain unsupported. Every rejection precedes PDFminer page parsing.
+    Complete classic and compressed indexes, bounded object/CMap streams and
+    finite indexed Type3 glyph streams are admitted. Incremental updates,
+    encryption, Forms, patterns and inherited CMaps remain unsupported. Every
+    rejection precedes PDFminer page parsing.
     """
     from pdfminer.pdfparser import PDFParser
     from infrastructure.reporting.native_pdf_index_bounds import admit_pdf_index
@@ -25,6 +74,8 @@ def preflight_pdf_streams(
         raise ValueError("native PDF preparse exceeds its finite input budget")
     admission = admit_pdf_index(content, deadline=deadline, max_bytes=max_bytes, max_objects=max_objects)
     values, trailer, streams = admission.values, admission.trailer, admission.streams
+    stream_ids = {object_id for object_id, _, _ in streams}
+    type3_streams: set[int] = set()
     pending = list(values.values())
     font_files = set()
     cmap_files = set()
@@ -37,8 +88,10 @@ def preflight_pdf_streams(
             raise ValueError("native PDF preparse dictionary budget exhausted")
         if isinstance(value, dict):
             subtype = resolve1(value.get("Subtype"))
-            if isinstance(subtype, PSLiteral) and subtype.name in {"Type3", "Form", "PS"} or "PatternType" in value:
-                raise ValueError("native PDF executable glyph/Form/pattern programs require bounded support")
+            if "PatternType" in value or isinstance(subtype, PSLiteral) and subtype.name in {"Form", "PS"}:
+                raise ValueError("native PDF executable Form/pattern programs require bounded support")
+            if isinstance(subtype, PSLiteral) and subtype.name == "Type3":
+                type3_streams.update(_admit_type3_font(value, stream_ids))
             if "Font" in value:
                 fonts = resolve1(value["Font"])
                 if not isinstance(fonts, dict) or any(not isinstance(spec, PDFObjRef) for spec in fonts.values()):
@@ -93,6 +146,8 @@ def preflight_pdf_streams(
             pending.extend(value)
     if font_files & cmap_files:
         raise ValueError("native PDF font and CMap stream roles overlap")
+    if type3_streams & font_files:
+        raise ValueError("native PDF Type3 glyph and font stream roles overlap")
     estimates: dict[int, tuple[int, int]] = {}
     for object_id, attrs, tail in streams:
         kind = resolve1(attrs.get("Type"))
@@ -100,9 +155,12 @@ def preflight_pdf_streams(
             if object_id not in admission.decoded:
                 raise ValueError("native PDF index/object stream lacks exact bounded admission")
             continue
-        is_image_or_asset = object_id in font_files or any(
-            isinstance(resolve1(attrs.get(key)), PSLiteral) and resolve1(attrs[key]).name in {"Image", "Metadata"}
-            for key in ("Type", "Subtype")
+        is_image_or_asset = object_id not in type3_streams and (
+            object_id in font_files
+            or any(
+                isinstance(resolve1(attrs.get(key)), PSLiteral) and resolve1(attrs[key]).name in {"Image", "Metadata"}
+                for key in ("Type", "Subtype")
+            )
         )
         decoded = admission.stream_data(attrs, tail, image_or_asset=is_image_or_asset)
         if is_image_or_asset:

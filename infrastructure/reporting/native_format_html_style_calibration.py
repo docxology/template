@@ -46,8 +46,10 @@ addEventListener('load',async()=>{
  for(const element of document.querySelectorAll('[data-source-style]')){
   const node=element.firstChild,range=document.createRange();range.selectNodeContents(node);
   const box=range.getBoundingClientRect(),style=getComputedStyle(element);
+  const measured=element.computedStyleMap().get('font-size');
+  if(!measured||measured.unit!=='px'||!Number.isFinite(measured.value))throw new Error('Source computed font-size is not an exact finite px measurement');
   nodes.push(node);rows.push({source_id:element.dataset.sourceStyle,text:node.textContent,
-   box:[box.x,box.y,box.width,box.height],font_px:parseFloat(style.fontSize),
+   box:[box.x,box.y,box.width,box.height],font_px:measured.value,
    font_weight:style.fontWeight,font_style:style.fontStyle,font_family:style.fontFamily,
    inline_roles:inlinePresentation(element),color:style.color,
    kerning:style.fontKerning,ligatures:style.fontVariantLigatures});

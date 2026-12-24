@@ -70,9 +70,10 @@ page. Original parser, writer, bibliography, compiler, backend and raster
 processes exited zero. Earlier valid native table, footnote, raw-definition and
 display-value mutations failed every-page glyph/pixel parity.
 
-Preparse admission currently supports complete classic xrefs and finite indexed
-streams. Compressed xrefs/object streams, incremental updates, executable Forms,
-Type3 fonts, patterns and unproved CMap ranges remain unsupported. The source
+Preparse admission currently supports complete classic xrefs, finite indexed
+streams and finite indexed Type3 glyph programs. Compressed xrefs/object streams,
+incremental updates, executable Forms, patterns and unproved CMap ranges remain
+unsupported. The source
 component records a blocker before native page parsing or rasterization when
 those structures occur; its original compiler custody is retained. The earlier
 three-page witness predates this stricter parser admission and does not certify

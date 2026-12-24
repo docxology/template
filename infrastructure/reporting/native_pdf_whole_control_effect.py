@@ -145,6 +145,20 @@ def _control(control: dict[str, Any]) -> str:
     return mutation
 
 
+def _page_text_census_matches(
+    *,
+    rotation_target: bool,
+    original_counts: dict[str, int],
+    mutant_counts: dict[str, int],
+    original_census: str,
+    mutant_census: str,
+) -> bool:
+    """A rotated page must retain every glyph, even if layout re-groups lines."""
+    if rotation_target:
+        return original_counts.get("char") == mutant_counts.get("char")
+    return original_counts == mutant_counts and original_census == mutant_census
+
+
 def inspect_whole_pdf_native_effect(
     original_pdf: bytes,
     mutant_pdf: bytes,
@@ -340,7 +354,13 @@ def inspect_whole_pdf_native_effect(
             total_operations += original_program[1] + mutant_program[1]
             if max(total_objects, total_operations) > _MAX_OBJECTS:
                 raise ValueError("whole PDF native complete text census exceeds its aggregate finite bound")
-            if original_counts != mutant_counts or number not in selected_pages and original_census != mutant_census:
+            if not _page_text_census_matches(
+                rotation_target=number in selected_pages,
+                original_counts=original_counts,
+                mutant_counts=mutant_counts,
+                original_census=original_census,
+                mutant_census=mutant_census,
+            ):
                 raise ValueError("whole PDF native mutation removed or changed original glyph/text census or geometry")
             with (
                 Image.open(BytesIO(original_rasters[number - 1])) as original_image,
