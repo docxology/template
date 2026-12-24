@@ -195,9 +195,11 @@ function Pandoc(doc)
         compact = pandoc.List()
       elseif raw == '\\end{samepage}' or raw == '\\end{samepage}\n\\newpage' then
         if not compact then error('native Office samepage end has no beginning') end
+        -- Ordered key/value pairs keep the serialized attribute order
+        -- deterministic across Lua hash seeds, Pandoc runs and versions.
         local attr = pandoc.Attr('', {'template-transmission'}, {
-          ['custom-style']='TemplateTransmission',
-          ['style']='break-inside: avoid; page-break-inside: avoid; font-size: 70%; margin: 0;',
+          {'style', 'break-inside: avoid; page-break-inside: avoid; font-size: 70%; margin: 0;'},
+          {'custom-style', 'TemplateTransmission'},
         })
         result:insert(pandoc.Div(compact, attr))
         compact = nil

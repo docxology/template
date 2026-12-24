@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import math
+import re
 import time
 import unicodedata
 from importlib.metadata import version
@@ -552,7 +553,7 @@ def _match_words(
         if (
             len(wtxt) >= 3
             and wtxt.endswith("-")
-            and wtxt[:-1].isalpha()
+            and re.search(r"[^\W\d_]+-$", wtxt) is not None
             and word_index + 1 < len(words)
             # An alphabetic continuation covers uppercase abbreviations
             # hyphenated across a line end ("EQUA-"/"TOR"); a hyphen present in

@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from hashlib import sha1
 import shutil
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -429,6 +430,48 @@ def test_bounded_predictors_preserve_actual_pdf_decoder_bytes(predictor: int, en
     original = PDFStream(attrs, compressed).get_data()
     assert original == b"\x01\x02\x03\x02\x04\x06"
     assert _bounded_stream_data(PDFStream(attrs, compressed), 64) == original
+
+
+def test_office_semantics_transmission_attributes_are_deterministic(tmp_path: Path) -> None:
+    if not shutil.which("pandoc"):
+        pytest.skip("actual Pandoc unavailable")
+    from infrastructure.rendering.office_native_projection import office_semantics_filter_path
+
+    source = tmp_path / "transmission.md"
+    source.write_text(
+        "```{=latex}\n"
+        "\\thispagestyle{empty}\n"
+        "\\setlength{\\parskip}{0pt}\n"
+        "\\setlength{\\itemsep}{0pt}\n"
+        "\\begin{samepage}\n"
+        "\\scriptsize\n"
+        "```\n\nHello\n\n```{=latex}\n\\end{samepage}\n```\n",
+        encoding="utf-8",
+    )
+    expected = [
+        ["style", "break-inside: avoid; page-break-inside: avoid; font-size: 70%; margin: 0;"],
+        ["custom-style", "TemplateTransmission"],
+    ]
+    for _ in range(12):
+        result = subprocess.run(
+            [
+                shutil.which("pandoc"),
+                str(source),
+                "--from=markdown",
+                "--to=json",
+                "--metadata=office-native-target:epub",
+                "--lua-filter",
+                str(office_semantics_filter_path()),
+            ],
+            cwd=tmp_path,
+            check=True,
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+        document = json.loads(result.stdout)
+        div = next(block for block in document["blocks"] if block["t"] == "Div")
+        assert div["c"][0][2] == expected
 
 
 @pytest.mark.parametrize("kind", ("docx", "epub"))
