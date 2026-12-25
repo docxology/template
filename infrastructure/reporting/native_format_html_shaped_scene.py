@@ -256,17 +256,16 @@ def build_source_shaped_scene(
                     candidate_prefix_boxes = [item["boxes"] for item in before]
                     if all(len(boxes) == 1 for boxes in candidate_prefix_boxes):
                         line_prefix = " " * len(before)
-                        # Use the candidate row origin as the target. The first
-                        # DOM character is the visible prefix space when it lies
-                        # on this line with an advance, or the first mapped
-                        # character when leading whitespace collapsed/wrapped.
+                        # A leading prefix is never itself painted ink. Align
+                        # the reference's first visible character to the exact
+                        # native box: Range measurement of a leading space adds
+                        # a 1/64-px edge offset that shifts every following glyph
+                        # phase. Whether the prefix collapses still decides its
+                        # white-space handling and rendered glyph count.
                         prefix_on_line = all(abs(boxes[0][1] - top) <= 1 / 64 for boxes in candidate_prefix_boxes)
                         prefix_visible = prefix_on_line and all(boxes[0][2] > 0 for boxes in candidate_prefix_boxes)
                         line_prefix_collapsed = not prefix_visible
-                        if prefix_visible:
-                            line_target = [candidate_prefix_boxes[0][0][0], top]
-                        else:
-                            line_target = [box[0], box[1]]
+                        line_target = [box[0], box[1]]
                 lines.append([])
                 line_order.append((first["text_index"], first["character_index"]))
             # Keep contiguous Source runs in the same Text node and style in

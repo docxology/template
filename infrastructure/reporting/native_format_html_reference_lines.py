@@ -153,7 +153,12 @@ def observed_segments(glyphs: list[Row], rows: list[Row]) -> Iterator[tuple[Row,
                 raise ValueError("independent reference lost a complete Source line")
         else:
             segments = [observation]
-        count = sum(len(word["shaped_run"]["glyphs"]) for word in words) + prefix
+        # A leading space that the candidate collapsed at a line edge is kept
+        # in the DOM only for Range offsets. The reference renders it under
+        # collapsing white-space as well, so Chrome's native glyph count omits
+        # it; only a painted prefix contributes an extra rendered glyph.
+        rendered_prefix = 0 if words[0].get("line_prefix_collapsed") else prefix
+        count = sum(len(word["shaped_run"]["glyphs"]) for word in words) + rendered_prefix
         fonts = observation.get("platform_fonts", [])
         for word, segment in zip(words, segments, strict=True):
             yield word, segment, fonts, count
