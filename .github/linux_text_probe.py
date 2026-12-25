@@ -32,8 +32,9 @@ N = 500
 cand_css = f"""<style>
 @font-face{{font-family:Src;src:url(data:font/ttf;base64,{font}) format('truetype');font-weight:400}}
 html{{color:#1a1a1a;background-color:#fdfdfd}}
-body{{margin:0 auto;max-width:36em;padding:20px;hyphens:auto;overflow-wrap:break-word;text-rendering:optimizeLegibility;font-kerning:normal;font-family:'Src','Times New Roman',serif;line-height:1.6;width:min(100%,800px);background-color:#f8f8f8;color:#1a1a1a}}
-.c{{font-size:16px;line-height:25.6px;margin:0;padding:0}}
+body{{margin:0 auto;max-width:36em;padding-left:50px;padding-right:50px;padding-top:50px;padding-bottom:50px;hyphens:auto;overflow-wrap:break-word;text-rendering:optimizeLegibility;font-kerning:normal}}
+body{{font-family:'Src','Times New Roman',serif;line-height:1.6;width:min(100%,800px);max-width:800px;margin:0 auto;padding:20px;background-color:#f8f8f8;color:#1a1a1a;overflow-wrap:break-word}}
+.c{{font-size:16px;margin:0;padding:0}}
 </style>"""
 divs = "".join(f'<div class="c">{text}</div>' for _ in range(N))
 cand_js = """<script>
