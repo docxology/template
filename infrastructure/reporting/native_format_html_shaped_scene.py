@@ -248,26 +248,12 @@ def build_source_shaped_scene(
             # while deriving all words and styling from Source independently.
             first, last = rows[0], rows[-1]
             line_prefix = ""
-            line_prefix_collapsed = False
             line_target = None
             if (first["text_index"], first["character_index"], top, css) != previous:
-                before = dom["text"][first["text_index"]]["characters"][: first["character_index"]]
-                if before and all(item["character"] == " " for item in before):
-                    candidate_prefix_boxes = [item["boxes"] for item in before]
-                    if all(len(boxes) == 1 for boxes in candidate_prefix_boxes):
-                        line_prefix = " " * len(before)
-                        # A leading prefix is never itself painted ink. Align
-                        # the reference's first visible character to the exact
-                        # native box: Range measurement of a leading space adds
-                        # a 1/64-px edge offset that shifts every following glyph
-                        # phase. Whether the prefix collapses still decides its
-                        # white-space handling and rendered glyph count.
-                        prefix_on_line = all(abs(boxes[0][1] - top) <= 1 / 64 for boxes in candidate_prefix_boxes)
-                        prefix_visible = prefix_on_line and all(boxes[0][2] > 0 for boxes in candidate_prefix_boxes)
-                        line_prefix_collapsed = not prefix_visible
-                        line_target = [box[0], box[1]]
                 lines.append([])
                 line_order.append((first["text_index"], first["character_index"]))
+                before = dom["text"][first["text_index"]]["characters"][: first["character_index"]]
+                line_prefix, line_target = _leading_space_context(before)
             # Keep contiguous Source runs in the same Text node and style in
             # one shaping run even when punctuation directly abuts the next
             # run (for example quotation marks or a following period). Chrome
@@ -311,8 +297,6 @@ def build_source_shaped_scene(
             if line_prefix:
                 entry["line_prefix"] = line_prefix
                 entry["line_target"] = line_target
-                if line_prefix_collapsed:
-                    entry["line_prefix_collapsed"] = True
             glyphs.append(entry)
             glyphs[-1]["source_background"] = background
             lines[-1].append(glyphs[-1])
@@ -334,7 +318,6 @@ def build_source_shaped_scene(
             line,
             prefix=line[0].get("line_prefix", ""),
             target=line[0].get("line_target"),
-            prefix_collapsed=line[0].get("line_prefix_collapsed", False),
         )
         for line in lines
     )
