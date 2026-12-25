@@ -18,16 +18,7 @@ index = (web_dir / "index.html").read_text()
 
 variants = {}
 variants["control"] = (index, "")
-js_variants = {
-    "remove_display_math": "document.querySelectorAll('.math.display, mjx-container[display=\"true\"]').forEach(e=>e.remove());",
-    "remove_inline_math": "document.querySelectorAll('.math.inline').forEach(e=>e.remove());",
-    "remove_math": "document.querySelectorAll('mjx-container, .math').forEach(e=>e.remove());",
-    "remove_mjx_c": "document.querySelectorAll('mjx-c').forEach(e=>e.remove());",
-    "remove_math_children": "document.querySelectorAll('.math').forEach(e=>{e.replaceChildren();});",
-    "remove_all_math_after60k": "document.querySelectorAll('.math').forEach(e=>{if(e.getBoundingClientRect().top>60000)e.remove();});",
-}
-for name, js in js_variants.items():
-    variants[name] = (index, js)
+variants["remove_math"] = (index, "document.querySelectorAll('mjx-container, .math').forEach(e=>e.remove());")
 variant_paths = {}
 for name, (html, mutate) in variants.items():
     p = web_dir / f"__probe_{name}.html"
@@ -146,7 +137,10 @@ try:
                       const idx=t.data.indexOf('The selected');
                       const r=document.createRange();r.setStart(t,idx);r.setEnd(t,idx+1);
                       const b=r.getBoundingClientRect();
-                      return JSON.stringify({x:b.x,y:b.y,w:b.width,h:b.height});
+                      const p=t.parentElement.closest('p');const main=t.parentElement.closest('main');
+                      const pr=p?p.getBoundingClientRect():null;const mr=main?main.getBoundingClientRect():null;
+                      const cs=getComputedStyle(t.parentElement);
+                      return JSON.stringify({x:b.x,y:b.y,w:b.width,h:b.height,ptop:pr&&pr.y,mtop:mr&&mr.y,lh:cs.lineHeight,fs:cs.fontSize,bodyPad:getComputedStyle(document.body).paddingTop});
                     })()""",
                     "returnByValue": True,
                 },
@@ -202,14 +196,14 @@ try:
         actual = (top - fl) if top is not None else None
         print(
             name,
-            "y",
-            round(y, 4),
-            "frac",
-            round(B % 1, 4),
-            "offset",
-            actual,
-            "expected",
-            exp,
+            "y", round(y, 4),
+            "ptop", round(data.get("ptop", -1), 4),
+            "mtop", round(data.get("mtop", -1), 4),
+            "y-ptop", round(y - data.get("ptop", 0), 4),
+            "lh", data.get("lh"), "fs", data.get("fs"), "pad", data.get("bodyPad"),
+            "frac", round(B % 1, 4),
+            "offset", actual,
+            "expected", exp,
             "MATCH" if actual == exp else "SHIFT",
             flush=True,
         )
