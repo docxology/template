@@ -18,8 +18,8 @@ index = (web_dir / "index.html").read_text()
 
 variants = {}
 variants["control"] = (index, "")
-pre = "const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let t;while((t=w.nextNode())){if(t.data.includes('The selected evaluation gate terms'))break;}const p=t.parentElement.closest('p');"
-muts = {'move_p_body_abs': "const pr=p.getBoundingClientRect();p.remove();document.body.appendChild(p);p.style.position='absolute';p.style.left=pr.x+'px';p.style.top=pr.y+'px';p.style.width=pr.width+'px';p.style.margin='0';", 'move_p_body_abs_inside_wrapper': "const pr=p.getBoundingClientRect();const wrap=document.createElement('div');wrap.style.cssText='position:absolute;left:'+pr.x+'px;top:'+pr.y+'px;width:'+pr.width+'px;';p.remove();wrap.appendChild(p);document.body.appendChild(wrap);p.style.margin='0';p.style.width=pr.width+'px';", 'p_abs_move_to_main_start': "const pr=p.getBoundingClientRect();const m=p.parentElement;p.remove();m.insertBefore(p,m.firstChild);p.style.position='absolute';p.style.left=pr.x+'px';p.style.top=pr.y+'px';p.style.width=pr.width+'px';p.style.margin='0';"}
+pre = "const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let t;while((t=w.nextNode())){if(t.data.includes('The selected evaluation gate terms'))break;}const p=t.parentElement.closest('p');const mainEl=document.querySelector('main');"
+muts = {'main_display_contents': "mainEl.style.display='contents';", 'main_overflow_hidden': "mainEl.style.overflow='hidden';", 'main_overflow_clip': "mainEl.style.overflow='clip';", 'main_position_relative': "mainEl.style.position='relative';", 'main_contain_layout': "mainEl.style.contain='layout';", 'main_contain_content': "mainEl.style.contain='content';", 'main_remove': 'const par=mainEl.parentElement;while(mainEl.firstChild)par.insertBefore(mainEl.firstChild,mainEl);mainEl.remove();', 'main_remove_tabindex': "mainEl.removeAttribute('tabindex');"}
 for name, mj in muts.items():
     variants[name] = (index, "(()=>{" + pre + mj + "})()")
 variant_paths = {}
