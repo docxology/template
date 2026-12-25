@@ -144,7 +144,7 @@ try:
                 "Runtime.evaluate",
                 {
                     "expression": mutate
-                    + " window.scrollTo(0,0); new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))",
+                    + "; window.scrollTo(0,0); new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))",
                     "awaitPromise": True,
                 },
                 session=session,
