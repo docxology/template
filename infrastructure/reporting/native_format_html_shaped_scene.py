@@ -345,6 +345,7 @@ def build_source_shaped_scene(
     deadline: float,
     observer_script: str,
     scene_schema: str,
+    candidate_pixels: bytes | None = None,
 ) -> tuple[dict[str, Any], bytes]:
     """Reference words retain true ligatures/kerning/combining and exact bytes."""
     remaining_seconds(deadline)
@@ -354,6 +355,16 @@ def build_source_shaped_scene(
     mapped_by_run: dict[str, list[dict[str, Any]]] = {}
     for mapped in mapping["characters"]:
         mapped_by_run.setdefault(mapped["source_run_id"], []).append(mapped)
+    candidate_image = None
+    candidate_grayscale: dict[int, bool | None] = {}
+    if candidate_pixels is not None:
+        from io import BytesIO
+
+        from PIL import Image
+        from infrastructure.reporting.native_format_html_text_paint import candidate_text_grayscale
+
+        with Image.open(BytesIO(candidate_pixels)) as image:
+            candidate_image = image.convert("RGB")
     source_runs = {run["source_id"]: run for run in source["runs"]}
     width, height = dom["width"], max(900, dom["height"])
     if width not in {390, 1280} or type(height) is not int or not 0 < height <= 250000:
@@ -552,6 +563,12 @@ def build_source_shaped_scene(
                 "reference_font_family": alias,
             }
             layer = _composited_ancestor_box(candidate_style)
+            if layer is not None and candidate_image is not None:
+                text_index = rows[0]["text_index"]
+                if text_index not in candidate_grayscale:
+                    candidate_grayscale[text_index] = candidate_text_grayscale(candidate_image, dom["text"][text_index])
+                if candidate_grayscale[text_index] is False:
+                    layer = None
             if layer is not None:
                 entry["line_layer"] = layer
             if line_prefix:

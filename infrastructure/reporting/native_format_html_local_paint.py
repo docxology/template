@@ -178,6 +178,13 @@ def inspect_local_paint(dom: dict[str, Any], pixels: bytes, indices: list[int]) 
                 if leaf.get("hidden") or leaf.get("clipped"):
                     findings.append({"code": "html.math.leaf-hidden", **owner})
                 roi = _region(leaf.get("box"), page)
+                if (
+                    leaf["tag"] != "mjx-line"
+                    and (leaf["box"][2] <= 0 or leaf["box"][3] <= 0)
+                    and isinstance(leaf.get("text"), str)
+                    and all(unicodedata.category(char) in {"Cf", "Cc", "Zs", "Zl", "Zp"} for char in leaf["text"])
+                ):
+                    continue
                 if leaf["tag"] == "mjx-line" and 1 <= leaf["box"][3] < 2 and not _outside(leaf["box"], page):
                     rule = _fraction_rule(gray, leaf["box"])
                     if rule is None:

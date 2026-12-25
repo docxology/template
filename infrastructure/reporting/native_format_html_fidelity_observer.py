@@ -126,11 +126,15 @@ def observe_html_fidelity(
             root, directory, request, reader, provider=provider, env=env, deadline=deadline, run_id=run_id
         )
         font = derive_probed_font_contours(request, native, deadline=deadline)
-        components, page = inspect_html_fidelity_components(source, dom, font_witness=font, deadline=deadline)
+        components, page = inspect_html_fidelity_components(
+            source, dom, font_witness=font, deadline=deadline, candidate_pixels=pixels
+        )
         if page is not None and components["glyph_scene"]["glyphs"]:
             scene_directory = directory / "source-glyph-reference"
             create_private_native_directory(root, scene_directory)
-            page, placements = reference_page(page, admitted, artifact, reader, dom, deadline=deadline)
+            page, placements = reference_page(
+                page, admitted, artifact, reader, dom, deadline=deadline, candidate_pixels=pixels
+            )
             reference_dom, reference_pixels, reference = observe_glyph_reference(
                 root,
                 scene_directory,
@@ -238,13 +242,17 @@ def replay_html_fidelity(
         font = derive_probed_font_contours(request, native, deadline=deadline)
         if raw["font"] != font:
             raise ValueError("independent physical source font bytes/complete contours differ")
-        components, page = inspect_html_fidelity_components(source, dom, font_witness=font, deadline=deadline)
+        components, page = inspect_html_fidelity_components(
+            source, dom, font_witness=font, deadline=deadline, candidate_pixels=pixels
+        )
         if page is not None and components["glyph_scene"]["glyphs"]:
             if raw["reference"] is None or raw["reference"]["deadline_monotonic"] != original_deadline:
                 raise ValueError("HTML complete source glyphs omitted a genuine reference on the original caller clock")
             local_reference = work / "reference"
             local_reference.mkdir(mode=0o700)
-            page, placements = reference_page(page, admitted, artifact, reader, dom, deadline=deadline)
+            page, placements = reference_page(
+                page, admitted, artifact, reader, dom, deadline=deadline, candidate_pixels=pixels
+            )
             reference_dom, reference_pixels = replay_glyph_reference(
                 root,
                 directory / "source-glyph-reference",
