@@ -211,6 +211,7 @@ def _is_output_evidence_json(path: Path, output_dir: Path) -> bool:
     # support numeric claims only when a project explicitly registers them.
     return (
         relative != Path("manuscript_report.json")
+        and relative != Path("reports/manuscript_composition.json")
         and ".pipeline" not in relative.parts
         and path.name not in _CONTROL_REPORT_NAMES
     )
