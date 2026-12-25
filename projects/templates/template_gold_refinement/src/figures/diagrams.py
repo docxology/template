@@ -561,20 +561,25 @@ def generate_evidence_tier_ladder(
     roles = [tier.role for tier in tiers]
     y_positions = np.arange(len(labels))
     total = sum(counts) or 1
+    # Plot the integer share rather than raw fact counts. Fact counts include
+    # bounded numeric-variant aliases generated from the evidence registry,
+    # which can shift by a few entries when a generated report changes. Shares
+    # preserve the tier comparison while keeping this figure stable across that
+    # self-referential count round-trip.
+    shares = [round(100 * count / total) for count in counts]
 
     fig, ax = plt.subplots(figsize=(11, max(4.5, 0.6 * len(labels) + 2)))
     colors = [SOURCE_TIER_COLORS.get(label, "#94a3b8") for label in labels]
-    ax.barh(y_positions, counts, color=colors, alpha=0.86)
+    ax.barh(y_positions, shares, color=colors, alpha=0.86)
     ax.set_yticks(y_positions)
     ax.set_yticklabels(labels)
     ax.invert_yaxis()
-    ax.set_xlabel("Evidence facts or model surfaces")
+    ax.set_xlabel("Share of evidence facts or model surfaces (%)")
     ax.set_title("Evidence-Tier Ladder", fontsize=14, pad=14)
-    max_count = max(counts) if counts else 1
-    ax.set_xlim(0, max_count * 1.28 + 1)
-    for row, (count, role) in enumerate(zip(counts, roles)):
-        pct = 100 * count / total
-        ax.text(count + max_count * 0.02, row, f"{count} ({pct:.0f}%) | {role}", va="center", fontsize=8)
+    max_share = max(shares) if shares else 1
+    ax.set_xlim(0, max_share * 1.28 + 1)
+    for row, (share, role) in enumerate(zip(shares, roles)):
+        ax.text(share + max_share * 0.02, row, f"{share}% | {role}", va="center", fontsize=8)
     _style_axes(ax, grid_axis="x")
 
     out_path = output_dir / "evidence_tier_ladder.png"

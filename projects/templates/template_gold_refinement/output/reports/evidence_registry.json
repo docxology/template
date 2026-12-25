@@ -1,17 +1,17 @@
 {
   "claim_boundary": "Compact evidence summary for manuscript validation; full fact dumps are opt-in debug output.",
-  "fact_count": 954,
+  "fact_count": 953,
   "freshness_warnings": [],
   "kind_counts": {
     "artifact": 73,
     "citation": 47,
     "equation": 8,
     "figure": 28,
-    "number": 781,
+    "number": 780,
     "section": 10,
     "table": 7
   },
-  "omitted_fact_count": 754,
+  "omitted_fact_count": 753,
   "sample_facts": [
     {
       "active": true,
@@ -202,6 +202,19 @@
       "occurrences": [],
       "source": "output/reports/figure_quality_report.json:$.records[8].nonwhite_fraction (numeric variant)",
       "source_field": "$.records[8].nonwhite_fraction",
+      "source_path": "output/reports/figure_quality_report.json",
+      "source_tier": "generated_metric",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "0.12"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-12-25T10:41:32Z",
+      "kind": "number",
+      "occurrences": [],
+      "source": "output/reports/figure_quality_report.json:$.records[11].nonwhite_fraction (numeric variant)",
+      "source_field": "$.records[11].nonwhite_fraction",
       "source_path": "output/reports/figure_quality_report.json",
       "source_tier": "generated_metric",
       "stale": false,
@@ -2599,19 +2612,6 @@
       "stale": false,
       "tolerance": 0.0,
       "value": "0.02"
-    },
-    {
-      "active": true,
-      "checked_at": "2026-12-02T23:45:13Z",
-      "kind": "number",
-      "occurrences": [],
-      "source": "output/reports/token_plan.json:$.choices[19].ordinal (numeric variant)",
-      "source_field": "$.choices[19].ordinal",
-      "source_path": "output/reports/token_plan.json",
-      "source_tier": "generated_metric",
-      "stale": false,
-      "tolerance": 0.0,
-      "value": "0.02"
     }
   ],
   "schema": "template-evidence-registry-report-v1",
@@ -2620,6 +2620,6 @@
     "bibliography": 47,
     "claim_ledger": 17,
     "configuration": 55,
-    "generated_metric": 718
+    "generated_metric": 717
   }
 }

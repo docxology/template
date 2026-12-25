@@ -178,12 +178,12 @@
       "svg_path": "evidence_tier_ladder.svg",
       "png_exists": true,
       "svg_exists": true,
-      "png_bytes": 149699,
-      "svg_bytes": 52161,
-      "width_px": 3419,
+      "png_bytes": 121979,
+      "svg_bytes": 50838,
+      "width_px": 3301,
       "height_px": 1447,
-      "nonwhite_fraction": 0.113999,
-      "color_variance": 0.04049899,
+      "nonwhite_fraction": 0.117073,
+      "color_variance": 0.0413412,
       "passes_quality": true
     }
   ]
