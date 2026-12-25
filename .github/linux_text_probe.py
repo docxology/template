@@ -1,0 +1,161 @@
+import base64
+import collections
+import html as H
+import json
+import re
+import subprocess
+import tempfile
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+font = base64.b64encode(
+    Path("infrastructure/rendering/assets/fonts/liberation/LiberationSerif-Regular.ttf").read_bytes()
+).decode()
+chrome = None
+for c in [
+    "/usr/bin/google-chrome",
+    "/usr/bin/google-chrome-stable",
+    "/usr/bin/chromium",
+    "/usr/bin/chromium-browser",
+]:
+    if Path(c).exists():
+        chrome = c
+        break
+print("chrome", chrome)
+assert chrome
+
+work = Path(tempfile.mkdtemp())
+text = "The formal layer is generated from "
+N = 500
+cand_css = f"""<style>
+@font-face{{font-family:Src;src:url(data:font/ttf;base64,{font}) format('truetype');font-weight:400}}
+html{{color:#1a1a1a;background-color:#fdfdfd}}
+body{{margin:0 auto;max-width:36em;padding:20px;hyphens:auto;overflow-wrap:break-word;text-rendering:optimizeLegibility;font-kerning:normal;font-family:'Src','Times New Roman',serif;line-height:1.6;width:min(100%,800px);background-color:#f8f8f8;color:#1a1a1a}}
+.c{{font-size:16px;line-height:25.6px;margin:0;padding:0}}
+</style>"""
+divs = "".join(f'<div class="c">{text}</div>' for _ in range(N))
+cand_js = """<script>
+addEventListener('load', async()=>{
+ await document.fonts.ready;
+ const out=[];
+ for(const d of document.querySelectorAll('.c')){
+  const w=document.createTreeWalker(d,NodeFilter.SHOW_TEXT);const t=w.nextNode();
+  const r=document.createRange();r.setStart(t,0);r.setEnd(t,1);const b=r.getBoundingClientRect();
+  out.push([b.x,b.y,b.width,b.height]);
+ }
+ const pre=document.createElement('pre');pre.id='info';pre.textContent=JSON.stringify(out);document.body.append(pre);
+});
+</script>"""
+cand = f'<!doctype html><html><head><meta charset="utf-8">{cand_css}</head><body>{divs}{cand_js}</body></html>'
+(work / "cand.html").write_text(cand)
+
+
+def run(args):
+    return subprocess.run(
+        [
+            chrome,
+            "--headless=new",
+            "--disable-gpu",
+            "--no-first-run",
+            "--hide-scrollbars",
+            "--force-device-scale-factor=1",
+        ]
+        + args,
+        capture_output=True,
+        text=True,
+        timeout=180,
+    )
+
+
+r = run(
+    [
+        "--window-size=1280,14000",
+        "--virtual-time-budget=3000",
+        "--dump-dom",
+        (work / "cand.html").as_uri(),
+    ]
+)
+m = re.search(r'<pre id="info">(.*?)</pre>', r.stdout, re.S)
+print("dump rc", r.returncode, "pre", bool(m), "stderr", r.stderr[-200:])
+assert m
+rects = json.loads(H.unescape(m.group(1)))
+print("rects", len(rects), rects[:3], rects[-2:])
+page_h = int(rects[-1][1]) + 100
+r = run(
+    [
+        f"--window-size=1280,{page_h}",
+        "--virtual-time-budget=3000",
+        f"--screenshot={work / 'cand.png'}",
+        (work / "cand.html").as_uri(),
+    ]
+)
+print("cand shot", r.returncode, r.stderr[-150:])
+
+text_esc = H.escape(text)
+ref_css = """<style>
+html,body{margin:0;padding:0;width:1280px;height:__H__px;background:#f8f8f8;overflow:visible;text-rendering:optimizeLegibility}
+[data-source-glyph]{position:absolute;left:0;top:0;width:max-content;white-space:normal;font-kerning:normal;font-variant-ligatures:normal;font-synthesis:none;letter-spacing:normal;word-spacing:0px;text-transform:none;text-shadow:none;text-rendering:optimizeLegibility;direction:ltr;writing-mode:horizontal-tb;line-height:normal}
+i{display:inline-block;width:0;height:0;padding:0;margin:0;vertical-align:baseline}
+</style>"""
+ref_css = ref_css.replace("__H__", str(page_h))
+spans = []
+targets = [[r[0], r[1]] for r in rects]
+for rct, target in zip(rects, targets):
+    spans.append(
+        f"""<span data-source-glyph data-target="{json.dumps(target)}" style="font-family:Src;font-size:16.0px;font-weight:400;font-style:normal;color:#1a1a1a;white-space:normal;overflow-wrap:break-word;word-break:normal;hyphens:auto;line-height:25.6px;"><span style="background:transparent;">{text_esc}</span><span style="color:transparent;text-decoration:none;white-space:normal"> </span><i></i></span>"""
+    )
+ref_js = """<script>
+addEventListener('load', async()=>{
+ await document.fonts.ready;
+ for(const e of document.querySelectorAll('[data-source-glyph]')){
+  const t=JSON.parse(e.getAttribute('data-target'));
+  const w=document.createTreeWalker(e,NodeFilter.SHOW_TEXT);const first=w.nextNode();
+  const r=document.createRange();r.setStart(first,0);r.setEnd(first,1);const b=r.getBoundingClientRect();
+  e.style.left=(t[0]-b.x)+'px';e.style.top=(t[1]-b.y)+'px';
+ }
+});
+</script>"""
+ref = f'<!doctype html><html><head><meta charset="utf-8">{ref_css}<script>globalThis.__native_source_font_buffers=[];</script></head><body>{"".join(spans)}{ref_js}</body></html>'
+(work / "ref.html").write_text(ref)
+r = run(
+    [
+        f"--window-size=1280,{page_h}",
+        "--virtual-time-budget=3000",
+        f"--screenshot={work / 'ref.png'}",
+        (work / "ref.html").as_uri(),
+    ]
+)
+print("ref shot", r.returncode, r.stderr[-150:])
+C = np.array(Image.open(work / "cand.png").convert("RGB")).astype(int)
+R = np.array(Image.open(work / "ref.png").convert("RGB")).astype(int)
+print("shapes", C.shape, R.shape)
+stats = collections.defaultdict(collections.Counter)
+for (x, y, w, h), target in zip(rects, targets):
+    yy = int(y)
+    x0 = max(0, int(x) - 2)
+    x1 = min(C.shape[1], int(x + 150))
+    y0 = yy - 3
+    y1 = yy + 23
+    if y1 >= C.shape[0]:
+        continue
+    c = C[y0:y1, x0:x1]
+    rr = R[y0:y1, x0:x1]
+    if np.abs(rr - c).max() <= 2:
+        k = "same"
+    elif np.abs(rr[1:] - c[:-1]).max() <= 2:
+        k = "down1"
+    elif np.abs(rr[:-1] - c[1:]).max() <= 2:
+        k = "up1"
+    else:
+        k = "other"
+    stats[int(y // 2000) * 2000][k] += 1
+    if y < 3000:
+        stats[("frac", round(y % 1, 4))][k] += 1
+print("BY BAND")
+for b in sorted(k for k in stats if isinstance(k, int)):
+    print(b, dict(stats[b]))
+print("BY FRAC FIRST LINES")
+for k in sorted((k for k in stats if isinstance(k, tuple)), key=lambda t: t[1]):
+    print(k[1], dict(stats[k]))
