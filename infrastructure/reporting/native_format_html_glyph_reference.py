@@ -75,6 +75,9 @@ addEventListener('load',async()=>{
    linePrefix=Number(e.getAttribute('data-source-prefix')||0);
    if(!Number.isInteger(linePrefix)||linePrefix<0||linePrefix>64)throw Error('Invalid Source leading context');
    r=range(linePrefix,linePrefix+1);
+   // A present prefix node starts with the painted/collapsed prefix space;
+   // target its first DOM character, which is the line origin.
+   if(linePrefix)r=range(0,1);
   }else r=range(0,data.length);
   const b=r.getBoundingClientRect();
   e.style.left=(target[0]-b.x)+'px';e.style.top=(target[1]-b.y)+'px';
