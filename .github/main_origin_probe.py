@@ -105,8 +105,16 @@ try:
         session=session,
     )
     cdp.call("Emulation.setScrollbarsHidden", {"hidden": True}, session=session)
-    for mt in [0.0, 0.125, 0.25, 0.5, 0.59375, 0.75, 0.921875]:
-        html = f'<!doctype html><html><head><meta charset="utf-8">{cand_css}{cand_font}</head><body><main style="display:block;margin-top:{mt}px">{divs}</main>{cand_js}</body></html>'
+    body_variants = {
+        "plain": "",
+        "overflow_auto": '<div style="overflow-x:auto;width:100%;height:20px"></div>',
+        "overflow_hidden": '<div style="overflow:hidden;width:100%;height:20px"></div>',
+        "overflow_scroll": '<div style="overflow:scroll;width:100%;height:20px"></div>',
+        "transform": '<div style="transform:translateZ(0);height:20px"></div>',
+        "overflow_inline": '<div><span style="display:inline-block;overflow-x:auto;vertical-align:middle;height:26px;width:10px"></span></div>',
+    }
+    for mt, prefix in body_variants.items():
+        html = f'<!doctype html><html><head><meta charset="utf-8">{cand_css}{cand_font}</head><body><main style="display:block">{prefix}{divs}</main>{cand_js}</body></html>'
         cp = work / "cand.html"
         cp.write_text(html)
         cdp.call("Page.navigate", {"url": cp.as_uri()}, session=session)
@@ -192,7 +200,7 @@ addEventListener('load', async()=>{
             else:
                 k = "other"
             counts[k] += 1
-        print("mt", mt, dict(counts), flush=True)
+        print("variant", mt, dict(counts), flush=True)
 finally:
     if cdp is not None:
         try:
