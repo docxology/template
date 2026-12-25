@@ -18,16 +18,9 @@ index = (web_dir / "index.html").read_text()
 
 variants = {}
 variants["control"] = (index, "")
-muts = {
-  "remove_5_6": "document.querySelectorAll('.math')[5].remove();document.querySelectorAll('.math')[6].remove();",
-  "remove_display_first4": "(()=>{const m=[...document.querySelectorAll('.math.display')];m.slice(0,4).forEach(e=>e.remove());})()",
-  "remove_2_3_4_6": "(()=>{const m=document.querySelectorAll('.math');[2,3,4].forEach(i=>m[i].remove());})()",
-  "remove_display_first4_alt": "(()=>{const m=[...document.querySelectorAll('.math.display')];[m[0],m[1],m[2],m[4]].forEach(e=>e.remove());})()",
-  "empty_5_6_only": "(()=>{const m=document.querySelectorAll('.math');[5,6].forEach(i=>{m[i].replaceChildren();});})()",
-  "empty_display_all": "document.querySelectorAll('.math.display').forEach(e=>{e.replaceChildren();});",
-}
-for name, js in muts.items():
-    variants[name] = (index, js)
+for d in [0.0, 0.125, 0.1875, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875]:
+    js = f"(()=>{{const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let t;while((t=w.nextNode())){{if(t.data.includes('The selected evaluation gate terms'))break;}}const p=t.parentElement.closest('p');p.style.paddingTop='{d}px';document.body.style.paddingTop=(parseFloat(getComputedStyle(document.body).paddingTop)-{d})+'px';}})()"
+    variants[f"p_pad_{d}"] = (index, js)
 variant_paths = {}
 for name, (html, mutate) in variants.items():
     p = web_dir / f"__probe_{name}.html"
