@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import html
 import json
+import math
 from collections.abc import Iterator
 from itertools import groupby
 from typing import Any
@@ -57,6 +58,7 @@ def line_markup(
     prefix: str = "",
     target: list[float] | None = None,
     leading_context: list[str] | None = None,
+    layer: list[float] | None = None,
 ) -> str:
     """Keep shaping context in the line while painting only authored characters."""
     first = words[0]
@@ -133,10 +135,25 @@ def line_markup(
         if last_context and not paint_context
         else ""
     )
-    return (
+    markup = (
         f'<span data-source-glyph data-source-line="{ranges}"{prefix_attr}{leading_attr} data-target="{position}" '
         f'style="{css}">{leading_html}{prefix_text}<span{paint}>{visible_text}</span>{context}<i></i></span>'
     )
+    if layer is not None:
+        if (
+            not isinstance(layer, list)
+            or len(layer) != 4
+            or any(type(value) not in {int, float} or not math.isfinite(value) for value in layer)
+            or layer[2] <= 0
+            or layer[3] <= 0
+        ):
+            raise ValueError("Source composited line layer needs exact finite ancestor geometry")
+        markup = (
+            f'<div style="position:absolute;left:{layer[0]}px;top:{layer[1]}px;'
+            f'width:{layer[2]}px;height:{layer[3]}px;transform:translateZ(0);overflow:visible">'
+            f"{markup}</div>"
+        )
+    return markup
 
 
 def observed_segments(glyphs: list[Row], rows: list[Row]) -> Iterator[tuple[Row, Row, list[Row], int]]:

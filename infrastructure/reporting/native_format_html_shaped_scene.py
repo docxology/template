@@ -147,6 +147,36 @@ def _leading_line_context(
     return pieces, expected_right
 
 
+def _composited_ancestor_box(style: Any) -> list[float] | None:
+    """Return the nearest transformed native ancestor layer box, when present.
+
+    Chrome paints text inside a transformed ancestor in a composited layer
+    with grayscale antialiasing. Reproduce that bounded layer origin so the
+    independent Source screenshot uses the same paint path and subpixel phase.
+    """
+    if not isinstance(style, dict):
+        return None
+    effects = style.get("effects")
+    if not isinstance(effects, list):
+        return None
+    for effect in effects:
+        if not isinstance(effect, dict):
+            continue
+        transform = effect.get("transform")
+        if not isinstance(transform, str) or transform in {"", "none"}:
+            continue
+        box = effect.get("box")
+        if (
+            isinstance(box, list)
+            and len(box) == 4
+            and all(type(value) in {int, float} and math.isfinite(value) for value in box)
+            and box[2] > 0
+            and box[3] > 0
+        ):
+            return [float(value) for value in box]
+    return None
+
+
 def _table_cell_border(profile: dict[str, Any]) -> tuple[float, str] | None:
     """Read the finite inset table-cell border modelled by Source CSS."""
     css = profile.get("stylesheet_text")
@@ -521,6 +551,9 @@ def build_source_shaped_scene(
                 "source_style": style,
                 "reference_font_family": alias,
             }
+            layer = _composited_ancestor_box(candidate_style)
+            if layer is not None:
+                entry["line_layer"] = layer
             if line_prefix:
                 entry["line_prefix"] = line_prefix
             if line_target is not None:
@@ -551,6 +584,7 @@ def build_source_shaped_scene(
             prefix=line[0].get("line_prefix", ""),
             target=line[0].get("line_target"),
             leading_context=line[0].get("leading_context"),
+            layer=line[0].get("line_layer"),
         )
         for line in lines
     )

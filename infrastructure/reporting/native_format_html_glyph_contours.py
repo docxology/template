@@ -42,10 +42,11 @@ GLYPH_STYLE_SCRIPT = (
    font_features:s.fontFeatureSettings,font_variations:s.fontVariationSettings,font_synthesis:s.fontSynthesis,
    letter_spacing:s.letterSpacing,word_spacing:s.wordSpacing,text_transform:s.textTransform,text_shadow:s.textShadow,
    text_decoration:s.textDecorationLine,color:s.color,direction:s.direction,writing_mode:s.writingMode,
-   effects:ancestors.map(a=>{const z=getComputedStyle(a);
+   effects:ancestors.map(a=>{const z=getComputedStyle(a),r=a.getBoundingClientRect();
     return {opacity:z.opacity,filter:z.filter,transform:z.transform,
     mix_blend_mode:z.mixBlendMode,mask_image:z.maskImage,clip_path:z.clipPath,
-    background_image:z.backgroundImage,background_color:z.backgroundColor};})};
+    background_image:z.backgroundImage,background_color:z.backgroundColor,
+    box:[r.x,r.y,r.width,r.height]};})};
   const roles=inlinePresentation(p);
   if(Object.keys(roles).length)rows[i].glyph_style.inline_roles=roles;
   const title=p.closest('header#title-block-header .title'),
