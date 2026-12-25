@@ -42,20 +42,214 @@ def _advance_matches(observed: float, predicted: float, glyph_count: int) -> boo
     return abs(observed - predicted) <= units / 64
 
 
-def _leading_space_context(characters: list[dict[str, Any]]) -> tuple[str, list[float] | None]:
+def _leading_space_context(
+    characters: list[dict[str, Any]], *, line_top: float, line_left: float
+) -> tuple[str, list[float] | None]:
     """Return only leading spaces the candidate actually paints as a line prefix.
 
-    A collapsed leading space has zero width in the candidate and must not be
-    rendered in the reference scene; keeping it (even with pre white-space)
-    changes relative shaping phases. Painted prefixes align the reference text
-    origin to the candidate prefix so later glyph advances round identically.
+    A collapsed or wrapped leading space has zero extent on this visual line
+    and must not be rendered in the reference scene. Spaces hanging on the
+    previous visual line are not a prefix either. Painted prefixes align the
+    reference text origin to the candidate prefix so later glyph advances
+    round identically.
     """
     if not characters or not all(item["character"] == " " for item in characters):
         return "", None
     boxes = [item["boxes"] for item in characters]
-    if not all(len(box) == 1 and box[0][2] > 0 for box in boxes):
+    if not all(len(box) == 1 for box in boxes):
         return "", None
+    for box in boxes:
+        x, y, width, _height = box[0]
+        if (
+            not math.isfinite(x)
+            or not math.isfinite(y)
+            or not math.isfinite(width)
+            or width <= 0
+            or abs(y - line_top) > 1 / 64
+            or x + width > line_left + 1 / 8
+        ):
+            return "", None
     return " " * len(characters), [boxes[0][0][0], boxes[0][0][1]]
+
+
+def _same_shaped_style(first: Any, second: Any) -> bool:
+    if not isinstance(first, dict) or not isinstance(second, dict):
+        return False
+    keys = (set(first) | set(second)) - {"effects"}
+    return all(first.get(key) == second.get(key) for key in keys)
+
+
+def _leading_line_context(
+    dom: dict[str, Any],
+    first: dict[str, Any],
+    *,
+    line_top: float,
+    line_start: float,
+) -> tuple[list[str], float]:
+    """Recover preceding same-line DOM text that shapes this line's glyphs.
+
+    Chrome keeps shaping context across adjacent inline syntax spans of the
+    same computed style on one visual line. The reference paints one Source
+    segment per DOM text node, so earlier same-line siblings must be retained
+    as transparent leading context while positioning at the original line
+    origin. Only contiguous, same-line, same-style candidates are admitted.
+    """
+    rows = dom.get("text")
+    text_index = first.get("text_index")
+    if not isinstance(rows, list) or type(text_index) is not int or text_index <= 0:
+        return [], line_start
+    current = rows[text_index]
+    current_style = current.get("glyph_style")
+    expected_right = line_start
+    pieces: list[str] = []
+    total_units = 0
+    for previous_index in range(text_index - 1, -1, -1):
+        if previous_index >= len(rows):
+            break
+        previous = rows[previous_index]
+        if not isinstance(previous, dict) or not _same_shaped_style(current_style, previous.get("glyph_style")):
+            break
+        characters = previous.get("characters")
+        if not isinstance(characters, list) or not characters:
+            break
+        collected: list[tuple[float, str]] = []
+        right = expected_right
+        for character in reversed(characters):
+            boxes = character.get("boxes")
+            if not isinstance(boxes, list) or len(boxes) != 1 or len(boxes[0]) != 4:
+                break
+            x, y, width, _height = boxes[0]
+            if (
+                not math.isfinite(x)
+                or not math.isfinite(y)
+                or not math.isfinite(width)
+                or width < 0
+                or abs(y - line_top) > 1 / 64
+                or x + width > right + 1 / 8
+                or right - (x + width) > 1 / 8
+            ):
+                break
+            collected.append((x, str(character["character"])))
+            right = x
+        if not collected:
+            break
+        piece = "".join(value for _x, value in reversed(collected))
+        if any(value in {"\n", "\r"} for value in piece):
+            break
+        units = len(piece.encode("utf-16-le")) // 2
+        if total_units + units > 4096:
+            break
+        pieces.insert(0, piece)
+        total_units += units
+        expected_right = right
+    return pieces, expected_right
+
+
+def _table_cell_border(profile: dict[str, Any]) -> tuple[float, str] | None:
+    """Read the finite inset table-cell border modelled by Source CSS."""
+    css = profile.get("stylesheet_text")
+    if not isinstance(css, str):
+        return None
+    cleaned = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    modelled: tuple[float, str] | None = None
+    for match in re.finditer(r"(?:^|\})\s*th\s*,\s*td\s*\{([^{}]*)\}", cleaned):
+        for declaration in match[1].split(";"):
+            if ":" not in declaration:
+                continue
+            key, value = declaration.split(":", 1)
+            if key.strip().lower() != "box-shadow":
+                continue
+            shadow = re.fullmatch(
+                r"inset\s+0(?:px)?\s+0(?:px)?\s+0(?:px)?\s+([0-9]+(?:\.[0-9]+)?)px\s+(#[0-9a-fA-F]{6})",
+                value.strip(),
+            )
+            if shadow is None:
+                return None
+            width = float(shadow[1])
+            if not math.isfinite(width) or not 0 < width <= 4:
+                return None
+            candidate = (width, _color(shadow[2]))
+            if modelled is not None and modelled != candidate:
+                return None
+            modelled = candidate
+    return modelled
+
+
+def _table_cell_border_backgrounds(dom: dict[str, Any], profile: dict[str, Any], width: int, height: int) -> list[str]:
+    """Repaint Source-admitted table-cell inset borders from native geometry."""
+    border = _table_cell_border(profile)
+    if border is None:
+        return []
+    tables = dom.get("tables")
+    if not isinstance(tables, list) or len(tables) > 1024:
+        return []
+    border_width, color = border
+    pieces: list[str] = []
+    cells_seen = 0
+    for table in tables:
+        if not isinstance(table, dict):
+            continue
+        clip_left, clip_right = 0.0, float(width)
+        allocation = table.get("allocation")
+        if isinstance(allocation, dict):
+            container = allocation.get("container")
+            if isinstance(container, dict):
+                box = container.get("box")
+                if (
+                    isinstance(box, list)
+                    and len(box) == 4
+                    and all(type(value) in {int, float} and math.isfinite(value) for value in box)
+                    and box[2] > 0
+                ):
+                    clip_left = max(clip_left, float(box[0]))
+                    clip_right = min(clip_right, float(box[0] + box[2]))
+        if clip_right <= clip_left:
+            continue
+        rows = table.get("rows")
+        if not isinstance(rows, list) or len(rows) > 4096:
+            continue
+        for row in rows:
+            if not isinstance(row, dict):
+                continue
+            cells = row.get("cells")
+            if not isinstance(cells, list) or len(cells) > 256:
+                continue
+            for cell in cells:
+                if not isinstance(cell, dict) or cell.get("hidden"):
+                    continue
+                box = cell.get("box")
+                if not (
+                    isinstance(box, list)
+                    and len(box) == 4
+                    and all(type(value) in {int, float} and math.isfinite(value) for value in box)
+                    and box[2] > 0
+                    and box[3] > 0
+                ):
+                    continue
+                cells_seen += 1
+                if cells_seen > 10000:
+                    raise ValueError("table-cell border geometry exceeds its finite bound")
+                x, y, cell_width, cell_height = (float(value) for value in box)
+                if x + cell_width <= clip_left or x >= clip_right:
+                    continue
+                rectangles = (
+                    (x, y, x + cell_width, y + border_width),
+                    (x, y + cell_height - border_width, x + cell_width, y + cell_height),
+                    (x, y, x + border_width, y + cell_height),
+                    (x + cell_width - border_width, y, x + cell_width, y + cell_height),
+                )
+                for left, top, right, bottom in rectangles:
+                    left = max(left, clip_left, 0.0)
+                    right = min(right, clip_right, float(width))
+                    top = max(top, 0.0)
+                    bottom = min(bottom, float(height))
+                    if right <= left or bottom <= top:
+                        continue
+                    pieces.append(
+                        f'<div style="position:absolute;left:{left}px;top:{top}px;'
+                        f'width:{right - left}px;height:{bottom - top}px;background:{color}"></div>'
+                    )
+    return pieces
 
 
 def _adjust_soft_wrap_shaped_run(shaped: dict[str, Any], box: list[float], px: float) -> dict[str, Any]:
@@ -249,11 +443,27 @@ def build_source_shaped_scene(
             first, last = rows[0], rows[-1]
             line_prefix = ""
             line_target = None
+            line_leading_context: list[str] = []
+            line_leading_glyphs = 0
             if (first["text_index"], first["character_index"], top, css) != previous:
+                before = dom["text"][first["text_index"]]["characters"][: first["character_index"]]
+                line_prefix, line_target = _leading_space_context(before, line_top=top, line_left=box[0])
+                before_prefix = all(item["character"] == " " for item in before) and all(
+                    len(item["boxes"]) == 1 for item in before
+                )
+                if not before or before_prefix:
+                    line_content_start = line_target[0] if line_prefix and line_target is not None else box[0]
+                    line_leading_context, context_start = _leading_line_context(
+                        dom,
+                        first,
+                        line_top=top,
+                        line_start=line_content_start,
+                    )
+                    if line_leading_context:
+                        line_target = [context_start, top]
+                        line_leading_glyphs = sum(len(piece.encode("utf-16-le")) // 2 for piece in line_leading_context)
                 lines.append([])
                 line_order.append((first["text_index"], first["character_index"]))
-                before = dom["text"][first["text_index"]]["characters"][: first["character_index"]]
-                line_prefix, line_target = _leading_space_context(before)
             # Keep contiguous Source runs in the same Text node and style in
             # one shaping run even when punctuation directly abuts the next
             # run (for example quotation marks or a following period). Chrome
@@ -296,10 +506,15 @@ def build_source_shaped_scene(
             }
             if line_prefix:
                 entry["line_prefix"] = line_prefix
+            if line_target is not None:
                 entry["line_target"] = line_target
+            if line_leading_context:
+                entry["leading_context"] = line_leading_context
+                entry["leading_glyphs"] = line_leading_glyphs
             glyphs.append(entry)
             glyphs[-1]["source_background"] = background
             lines[-1].append(glyphs[-1])
+    backgrounds.extend(_table_cell_border_backgrounds(dom, profile, width, height))
     head, equations, plan, missing = equation_scene(source, dom, deadline=deadline)
     tasks = mapping.get("tasks", [])
     blockers.extend(missing)
@@ -318,6 +533,7 @@ def build_source_shaped_scene(
             line,
             prefix=line[0].get("line_prefix", ""),
             target=line[0].get("line_target"),
+            leading_context=line[0].get("leading_context"),
         )
         for line in lines
     )

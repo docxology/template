@@ -51,11 +51,31 @@ def _white_space(css_text: str) -> str | None:
     return value
 
 
-def line_markup(words: list[Row], *, prefix: str = "", target: list[float] | None = None) -> str:
+def line_markup(
+    words: list[Row],
+    *,
+    prefix: str = "",
+    target: list[float] | None = None,
+    leading_context: list[str] | None = None,
+) -> str:
     """Keep shaping context in the line while painting only authored characters."""
     first = words[0]
     if prefix and set(prefix) != {" "}:
         raise ValueError("Source leading context must contain only authored line spaces")
+    leading_pieces = list(leading_context or [])
+    if any(
+        not isinstance(piece, str) or not piece or any(value in {"\n", "\r"} for value in piece)
+        for piece in leading_pieces
+    ):
+        raise ValueError("Source leading shaping context must contain complete single-line text")
+    leading_units = sum(len(piece.encode("utf-16-le")) // 2 for piece in leading_pieces)
+    if leading_units > 4096:
+        raise ValueError("Source leading shaping context exceeds its finite bound")
+    leading_attr = f' data-source-leading="{leading_units}"' if leading_units else ""
+    leading_html = "".join(
+        '<span style="color:transparent;text-decoration:none;background:transparent">' + html.escape(piece) + "</span>"
+        for piece in leading_pieces
+    )
     # Native Range offsets are UTF-16 code units. Retain shaping-only spaces
     # in the font count while excluding them from the visible word boxes.
     segments = []
@@ -112,8 +132,8 @@ def line_markup(words: list[Row], *, prefix: str = "", target: list[float] | Non
         else ""
     )
     return (
-        f'<span data-source-glyph data-source-line="{ranges}"{prefix_attr} data-target="{position}" '
-        f'style="{css}">{prefix_text}<span{paint}>{visible_text}</span>{context}<i></i></span>'
+        f'<span data-source-glyph data-source-line="{ranges}"{prefix_attr}{leading_attr} data-target="{position}" '
+        f'style="{css}">{leading_html}{prefix_text}<span{paint}>{visible_text}</span>{context}<i></i></span>'
     )
 
 
@@ -137,7 +157,9 @@ def observed_segments(glyphs: list[Row], rows: list[Row]) -> Iterator[tuple[Row,
                 raise ValueError("independent reference lost a complete Source line")
         else:
             segments = [observation]
-        count = sum(len(word["shaped_run"]["glyphs"]) for word in words) + prefix
+        count = (
+            sum(len(word["shaped_run"]["glyphs"]) for word in words) + prefix + int(words[0].get("leading_glyphs", 0))
+        )
         fonts = observation.get("platform_fonts", [])
         for word, segment in zip(words, segments, strict=True):
             yield word, segment, fonts, count

@@ -73,11 +73,13 @@ addEventListener('load',async()=>{
   let linePrefix=0,r;
   if(e.hasAttribute('data-source-line')){
    linePrefix=Number(e.getAttribute('data-source-prefix')||0);
+   const leading=Number(e.getAttribute('data-source-leading')||0);
    if(!Number.isInteger(linePrefix)||linePrefix<0||linePrefix>64)throw Error('Invalid Source leading context');
+   if(!Number.isInteger(leading)||leading<0||leading>4096)throw Error('Invalid Source leading shaping context');
    r=range(linePrefix,linePrefix+1);
-   // A present prefix node starts with the painted/collapsed prefix space;
-   // target its first DOM character, which is the line origin.
-   if(linePrefix)r=range(0,1);
+   // A present leading or prefix node starts with the hidden/painted line
+   // origin; target its first DOM character.
+   if(linePrefix||leading)r=range(0,1);
   }else r=range(0,data.length);
   const b=r.getBoundingClientRect();
   e.style.left=(target[0]-b.x)+'px';e.style.top=(target[1]-b.y)+'px';
@@ -87,16 +89,16 @@ addEventListener('load',async()=>{
    return {source_id,text,box:[q.x,q.y,q.width,q.height],baseline:[q.x,y]};
   };
   if(e.hasAttribute('data-source-line')){
-   const prefix=linePrefix;
+   const prefix=linePrefix,leading=Number(e.getAttribute('data-source-leading')||0);
    const segments=[];
-   let start=prefix;
+   let start=leading+prefix;
    for(const [id,size,context] of JSON.parse(e.getAttribute('data-source-line'))){
     const end=start+size, text=data.slice(start,end);
     if(typeof context!=='string'||context.length>2||(context&&!text.endsWith(context)))throw Error('Missing Source kerning context');
     segments.push(measure(range(start,end-context.length),id,text));start=end;
    }
    if(start!==data.length)throw Error('Incomplete Source line');
-   rows.push({text:data,segments,prefix});
+   rows.push({text:data.slice(leading),segments,prefix});
   }else rows.push(measure(r,e.getAttribute('data-source-glyph'),data));
   nodes.push(e);
  }
