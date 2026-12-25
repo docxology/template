@@ -18,23 +18,16 @@ index = (web_dir / "index.html").read_text()
 
 variants = {}
 variants["control"] = (index, "")
-variants["shift_1000"] = (index, "document.body.style.paddingTop=(parseFloat(getComputedStyle(document.body).paddingTop)+1000)+'px';")
-nomath = index.replace(
-    '<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>',
-    "",
-)
-variants["no_mathjax"] = (nomath, "")
-vars_keep = {
+js_variants = {
+    "remove_display_math": "document.querySelectorAll('.math.display, mjx-container[display=\"true\"]').forEach(e=>e.remove());",
+    "remove_inline_math": "document.querySelectorAll('.math.inline').forEach(e=>e.remove());",
     "remove_math": "document.querySelectorAll('mjx-container, .math').forEach(e=>e.remove());",
+    "remove_mjx_c": "document.querySelectorAll('mjx-c').forEach(e=>e.remove());",
+    "remove_math_children": "document.querySelectorAll('.math').forEach(e=>{e.replaceChildren();});",
+    "remove_all_math_after60k": "document.querySelectorAll('.math').forEach(e=>{if(e.getBoundingClientRect().top>60000)e.remove();});",
 }
-for name, js in vars_keep.items():
+for name, js in js_variants.items():
     variants[name] = (index, js)
-css_variants = {}
-for name, css in css_variants.items():
-    variants[name] = (
-        index,
-        f"const st=document.createElement('style');st.textContent={json.dumps(css)};document.head.append(st);",
-    )
 variant_paths = {}
 for name, (html, mutate) in variants.items():
     p = web_dir / f"__probe_{name}.html"
