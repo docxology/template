@@ -19,10 +19,10 @@ index = (web_dir / "index.html").read_text()
 variants = {}
 variants["control"] = (index, "")
 js_variants = {
-    "body_h_int": "document.body.style.height=Math.ceil(document.body.getBoundingClientRect().height)+'px';",
-    "body_h_exact_floor": "document.body.style.height=Math.floor(document.body.getBoundingClientRect().height)+'px';",
-    "body_overflow_hidden": "document.body.style.overflow='hidden';",
-    "html_h_int": "document.documentElement.style.height=Math.ceil(document.documentElement.getBoundingClientRect().height)+'px';",
+    "main_h_floor": "const m=document.querySelector('main');m.style.height=Math.floor(m.getBoundingClientRect().height)+'px';",
+    "main_h_ceil": "const m=document.querySelector('main');m.style.height=Math.ceil(m.getBoundingClientRect().height)+'px';",
+    "main_h_plus": "const m=document.querySelector('main');m.style.height=(Math.ceil(m.getBoundingClientRect().height)/2)+'px';",
+    "main_overflow_hidden": "document.querySelector('main').style.overflow='hidden';",
 }
 for name, js in js_variants.items():
     variants[name] = (index, js)
