@@ -17,5 +17,5 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 -m pip install --quiet --user pillow numpy
+          python3 -m pip install --quiet --user pillow numpy websocket-client
           python3 .github/gold_probe.py
