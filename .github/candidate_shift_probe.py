@@ -18,9 +18,16 @@ index = (web_dir / "index.html").read_text()
 
 variants = {}
 variants["control"] = (index, "")
-variants["visibility_hidden"] = (index, "document.querySelectorAll('.math').forEach(e=>e.style.visibility='hidden');")
-variants["opacity_0"] = (index, "document.querySelectorAll('.math').forEach(e=>e.style.opacity='0');")
-variants["empty_keep_wh"] = (index, "document.querySelectorAll('.math').forEach(e=>{const r=e.getBoundingClientRect(); const d=getComputedStyle(e).display; e.replaceChildren(); e.style.display=(d==='inline' && e.classList.contains('display'))?'block':d; e.style.width=r.width+'px'; e.style.height=r.height+'px';});")
+js_variants = {
+    "remove_assistive": "document.querySelectorAll('mjx-assistive-mml, mjx-speech, [aria-hidden=\"true\"]').forEach(e=>e.remove());",
+    "remove_mjx_container": "document.querySelectorAll('mjx-container').forEach(e=>e.remove());",
+    "remove_mjx_math": "document.querySelectorAll('mjx-math').forEach(e=>e.remove());",
+    "remove_mjx_c": "document.querySelectorAll('mjx-c').forEach(e=>e.remove());",
+    "remove_mjx_all_children": "document.querySelectorAll('mjx-container > *').forEach(e=>e.remove());",
+    "remove_math_children": "document.querySelectorAll('.math').forEach(e=>{e.replaceChildren();});",
+}
+for name, js in js_variants.items():
+    variants[name] = (index, js)
 variant_paths = {}
 for name, (html, mutate) in variants.items():
     p = web_dir / f"__probe_{name}.html"
