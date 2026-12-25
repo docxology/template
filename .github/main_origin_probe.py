@@ -107,11 +107,10 @@ try:
     cdp.call("Emulation.setScrollbarsHidden", {"hidden": True}, session=session)
     body_variants = {
         "plain": "",
-        "overflow_auto": '<div style="overflow-x:auto;width:100%;height:20px"></div>',
-        "overflow_hidden": '<div style="overflow:hidden;width:100%;height:20px"></div>',
-        "overflow_scroll": '<div style="overflow:scroll;width:100%;height:20px"></div>',
-        "transform": '<div style="transform:translateZ(0);height:20px"></div>',
-        "overflow_inline": '<div><span style="display:inline-block;overflow-x:auto;vertical-align:middle;height:26px;width:10px"></span></div>',
+        "overflow_auto_wide": '<div style="overflow-x:auto;width:100%;height:20px"><div style="width:2000px;height:20px">x</div></div>',
+        "overflow_hidden_wide": '<div style="overflow:hidden;width:100%;height:20px"><div style="width:2000px;height:20px">x</div></div>',
+        "overflow_scroll_wide": '<div style="overflow:scroll;width:100%;height:20px"><div style="width:2000px;height:20px">x</div></div>',
+        "overflow_inline_wide": '<div><span style="display:inline-block;overflow-x:auto;vertical-align:middle;height:26px;width:100px"><span style="display:inline-block;width:200px">x</span></span></div>',
     }
     for mt, prefix in body_variants.items():
         html = f'<!doctype html><html><head><meta charset="utf-8">{cand_css}{cand_font}</head><body><main style="display:block">{prefix}{divs}</main>{cand_js}</body></html>'
