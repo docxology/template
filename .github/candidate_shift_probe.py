@@ -18,6 +18,7 @@ index = (web_dir / "index.html").read_text()
 
 variants = {}
 variants["control"] = (index, "")
+pre = "const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let t;while((t=w.nextNode())){if(t.data.includes('The selected evaluation gate terms'))break;}const p=t.parentElement.closest('p');"
 muts = {
   "p_add_code_end": "p.insertAdjacentHTML('beforeend',' <code>x</code>');",
   "p_add_span_end": "p.insertAdjacentHTML('beforeend',' <span style=\"background:#ecf0f1\">x</span>');",
