@@ -61,7 +61,7 @@
     },
     "validation_report": {
       "path": "output/reports/validation_report.json",
-      "sha256": "a05afc6ca02b96d44dfadec07af4e161a029016cb475eb96dc356d6e6a29e59a",
+      "sha256": "e784c375f5d9c083ec58db3601b4fd190e43e1b96e8d75891465c9b98e693d0a",
       "size_bytes": 11648
     }
   },
@@ -81,7 +81,7 @@
     },
     "stage": {
       "file_count": 1865,
-      "sha256": "d9864dc785971ceaf44599d83f61543bfdecc4ccafc0ecb94bc600f209e428c8"
+      "sha256": "3078a7c8599bd1818459d4b390e0437e46d9897db53912ebcc05979c8eae330d"
     }
   },
   "project": "templates/template_pitch_deck",
