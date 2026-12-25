@@ -18,14 +18,13 @@ index = (web_dir / "index.html").read_text()
 
 variants = {}
 variants["control"] = (index, "")
-rules = {
-    "no_overflow_math_tables": ".table-scroll, .math, .math.inline, .math.display, mjx-container, mjx-container[display=\"true\"] { overflow: visible !important; overflow-x: visible !important; overflow-y: visible !important; }",
-    "no_table_scroll": ".table-scroll { overflow: visible !important; overflow-x: visible !important; }",
-    "no_math_overflow_only": ".math, .math.inline, .math.display, mjx-container, mjx-container[display=\"true\"] { overflow: visible !important; overflow-x: visible !important; }",
+js_variants = {
+    "target_p_local_lh": "const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let t;while((t=w.nextNode())){if(t.data.includes('The selected evaluation gate terms')){t.parentElement.closest('p').style.lineHeight='25.6px';break;}}",
+    "all_p_local_lh": "document.querySelectorAll('p').forEach(e=>e.style.lineHeight='25.6px');",
+    "target_p_important_lh": "const st=document.createElement('style');st.textContent='p { line-height:25.6px !important }';document.head.append(st);",
 }
-for name, rule in rules.items():
-    html = index.replace("</head>", f"<style>{rule}</style></head>", 1)
-    variants[name] = (html, "")
+for name, js in js_variants.items():
+    variants[name] = (index, js)
 variant_paths = {}
 for name, (html, mutate) in variants.items():
     p = web_dir / f"__probe_{name}.html"
