@@ -118,45 +118,46 @@ addEventListener('load', async()=>{
  }
 });
 </script>"""
-ref = f'<!doctype html><html><head><meta charset="utf-8">{ref_css}<script>globalThis.__native_source_font_buffers=[];</script></head><body>{"".join(spans)}{ref_js}</body></html>'
-(work / "ref.html").write_text(ref)
-r = run(
-    [
-        f"--window-size=1280,{page_h}",
-        "--virtual-time-budget=3000",
-        f"--screenshot={work / 'ref.png'}",
-        (work / "ref.html").as_uri(),
-    ]
-)
-print("ref shot", r.returncode, r.stderr[-150:])
 C = np.array(Image.open(work / "cand.png").convert("RGB")).astype(int)
-R = np.array(Image.open(work / "ref.png").convert("RGB")).astype(int)
-print("shapes", C.shape, R.shape)
-stats = collections.defaultdict(collections.Counter)
-for (x, y, w, h), target in zip(rects, targets):
-    yy = int(y)
-    x0 = max(0, int(x) - 2)
-    x1 = min(C.shape[1], int(x + 150))
-    y0 = yy - 3
-    y1 = yy + 23
-    if y1 >= C.shape[0]:
-        continue
-    c = C[y0:y1, x0:x1]
-    rr = R[y0:y1, x0:x1]
-    if np.abs(rr - c).max() <= 2:
-        k = "same"
-    elif np.abs(rr[1:] - c[:-1]).max() <= 2:
-        k = "down1"
-    elif np.abs(rr[:-1] - c[1:]).max() <= 2:
-        k = "up1"
-    else:
-        k = "other"
-    stats[int(y // 2000) * 2000][k] += 1
-    if y < 3000:
-        stats[("frac", round(y % 1, 4))][k] += 1
-print("BY BAND")
-for b in sorted(k for k in stats if isinstance(k, int)):
-    print(b, dict(stats[b]))
-print("BY FRAC FIRST LINES")
-for k in sorted((k for k in stats if isinstance(k, tuple)), key=lambda t: t[1]):
-    print(k[1], dict(stats[k]))
+print("shapes", C.shape)
+dummy = '<div style="position:absolute;left:0px;top:0px;width:1px;height:1px;background:#1f6f8b"></div>'
+for variant, prefix, suffix in [
+    ("plain", "", ""),
+    ("bg_before", dummy * 3133, ""),
+    ("bg_after", "", dummy * 3133),
+]:
+    ref = f'<!doctype html><html><head><meta charset="utf-8">{ref_css}<script>globalThis.__native_source_font_buffers=[];</script></head><body>{prefix}{"".join(spans)}{suffix}{ref_js}</body></html>'
+    (work / f"ref-{variant}.html").write_text(ref)
+    r = run(
+        [
+            f"--window-size=1280,{page_h}",
+            "--virtual-time-budget=5000",
+            f"--screenshot={work / f'ref-{variant}.png'}",
+            (work / f"ref-{variant}.html").as_uri(),
+        ]
+    )
+    print(variant, "shot", r.returncode, r.stderr[-100:])
+    R = np.array(Image.open(work / f"ref-{variant}.png").convert("RGB")).astype(int)
+    stats = collections.defaultdict(collections.Counter)
+    for (x, y, w, h), target in zip(rects, targets):
+        yy = int(y)
+        x0 = max(0, int(x) - 2)
+        x1 = min(C.shape[1], int(x + 150))
+        y0 = yy - 3
+        y1 = yy + 23
+        if y1 >= C.shape[0]:
+            continue
+        c = C[y0:y1, x0:x1]
+        rr = R[y0:y1, x0:x1]
+        if np.abs(rr - c).max() <= 2:
+            k = "same"
+        elif np.abs(rr[1:] - c[:-1]).max() <= 2:
+            k = "down1"
+        elif np.abs(rr[:-1] - c[1:]).max() <= 2:
+            k = "up1"
+        else:
+            k = "other"
+        stats[int(y // 2000) * 2000][k] += 1
+    print("VARIANT", variant)
+    for b in sorted(k for k in stats if isinstance(k, int)):
+        print(" ", b, dict(stats[b]))
