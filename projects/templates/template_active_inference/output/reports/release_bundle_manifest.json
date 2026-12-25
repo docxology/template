@@ -2,7 +2,7 @@
   "all_copied_outputs_match_or_deferred": true,
   "all_required_sources_present": true,
   "artifact_count": 36,
-  "bundle_hash": "f8c4155477c7457107009e5d7974c642f20de8ba26d614f4be84e72aea3def83",
+  "bundle_hash": "992fe1b4d21387ca25db29f320853b82637b7e3685d7b29c317247f6f0dbb54b",
   "copied_output_parity": {
     "all_copied_outputs_match": false,
     "all_copied_outputs_match_or_deferred": true,
@@ -681,7 +681,7 @@
       "hash_cycle_excluded": false,
       "required_deliverable": true,
       "source_exists": true,
-      "source_sha256": "40f442d5411cf6f0f27f6b9238e16bed7b3c32129294a76b94ac42191968d599"
+      "source_sha256": "83ec0b08db4b50926c12fc25438c2bc72608bbbdd798c0679d74f63e7501f3c9"
     },
     {
       "artifact": "output/figures/semantic_gluing_graph.png",
@@ -744,7 +744,7 @@
       "hash_cycle_excluded": false,
       "required_deliverable": true,
       "source_exists": true,
-      "source_sha256": "a1050debae9d4bf1142d6bd72fa4fe7a9c19c543c8a0cd19c52ac0ca2c7c8150"
+      "source_sha256": "b9b13882a0238bed0bfbec6d486f8ad6fa19de32ddd54786c7e6b3cb2a81dcdf"
     },
     {
       "artifact": "output/data/statistical_visualization_bridge.json",
@@ -780,7 +780,7 @@
       "hash_cycle_excluded": false,
       "required_deliverable": true,
       "source_exists": true,
-      "source_sha256": "506c65b54d540b527fa237b54bc541bbb405ea3ef497326f65accbcf91a91f7c"
+      "source_sha256": "a66bbecab428f66595ecde2687644d3d9b5e16b4d0dac1fe84f6082b391952b3"
     },
     {
       "artifact": "output/data/proof_extraction_index.json",

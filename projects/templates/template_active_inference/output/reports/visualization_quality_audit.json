@@ -872,7 +872,7 @@
     {
       "accessibility_text_ok": true,
       "alt_word_count": 52,
-      "aspect_ratio": 1.2103113833588566,
+      "aspect_ratio": 1.2076530612244898,
       "aspect_ratio_ok": true,
       "caption_word_count": 42,
       "claim_lane_count": 1,
@@ -886,7 +886,7 @@
       "exists": true,
       "figure_id": "sheaf_layers_overview",
       "hash_present": true,
-      "height_px": 1959,
+      "height_px": 1960,
       "mode": "RGB",
       "nonblank": true,
       "paper_claim": "The sheaf layer overview links the registry stack to the IMRAD binding matrix used by strict composition.",
@@ -900,7 +900,7 @@
         "methods_sheaf"
       ],
       "section_bound": true,
-      "size_bytes": 566982,
+      "size_bytes": 457121,
       "source_backed": true,
       "source_mapped": true,
       "sources": [
@@ -914,7 +914,7 @@
       "visual_role": "dashboard",
       "visual_role_ok": true,
       "width_fraction": 0.98,
-      "width_px": 2371
+      "width_px": 2367
     },
     {
       "accessibility_text_ok": true,

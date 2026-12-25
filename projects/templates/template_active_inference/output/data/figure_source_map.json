@@ -1064,11 +1064,11 @@
         "semantic"
       ],
       "dimensions": {
-        "height": 1959,
-        "width": 2371
+        "height": 1960,
+        "width": 2367
       },
       "figure_id": "sheaf_layers_overview",
-      "image_sha256": "44a406e9113e8ccdf46fda1e8fa87c9c453db67b9af914e88368b996aa82ce31",
+      "image_sha256": "0ef8bf967cfe7670bf4a5b88e8580ba37abe23048c390b771974a1a3e24cd128",
       "mapped": true,
       "pixel_provenance_ok": true,
       "renderer": "visualizations.figures.generate_all_figures",

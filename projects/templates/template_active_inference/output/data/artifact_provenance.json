@@ -41,8 +41,8 @@
       "hash_authority": "this_record",
       "path": "output/data/analytical_observable_sweep.json",
       "producer": "generate_toy_sweep_tracks.py",
-      "sha256": "7e6e6bac8a5d1270f3b2a65bfd5e118d67c63dbae47b1b6f7ac7f136a9bbfe6d",
-      "size_bytes": 42017,
+      "sha256": "b40e3562a7e8a13c5b9c54f5f3d27d864549e5077f121b9041345f392747175a",
+      "size_bytes": 41997,
       "source_input_sha256": "5ac064f821c01aef64f701a79d25104fd1b5ae1566d247ba3ce317ae092e6882"
     },
     "output/data/animation_frame_deltas.json": {
@@ -53,7 +53,7 @@
       "hash_authority": "this_record",
       "path": "output/data/animation_frame_deltas.json",
       "producer": "render_animation.py",
-      "sha256": "6d7cbc6634c9115787bb51b8e5432f0869dcd20958da0840c95a55ee717b0bcc",
+      "sha256": "8259ff1011b1a9512827bf6ae0a90c373b8bb8d222ab2c77d698feacdcca3c58",
       "size_bytes": 2165,
       "source_input_sha256": "5ac064f821c01aef64f701a79d25104fd1b5ae1566d247ba3ce317ae092e6882"
     },
@@ -125,7 +125,7 @@
       "hash_authority": "this_record",
       "path": "output/data/figure_source_map.json",
       "producer": "generate_integration_audit.py",
-      "sha256": "1e2dd9744909ce0d0f937ece3462c85c6851029309b20ae38503430684252fca",
+      "sha256": "aa69736b7fb06729bb5814c4375239766d45c7f82a197d11a4e5300b6fdc519a",
       "size_bytes": 43419,
       "source_input_sha256": "5ac064f821c01aef64f701a79d25104fd1b5ae1566d247ba3ce317ae092e6882"
     },
@@ -653,8 +653,8 @@
       "hash_authority": "this_record",
       "path": "output/figures/sheaf_layers_overview.png",
       "producer": "generate_figures.py",
-      "sha256": "44a406e9113e8ccdf46fda1e8fa87c9c453db67b9af914e88368b996aa82ce31",
-      "size_bytes": 566982,
+      "sha256": "0ef8bf967cfe7670bf4a5b88e8580ba37abe23048c390b771974a1a3e24cd128",
+      "size_bytes": 457121,
       "source_input_sha256": "5ac064f821c01aef64f701a79d25104fd1b5ae1566d247ba3ce317ae092e6882"
     },
     "output/figures/si_belief_trajectory.gif": {
@@ -665,7 +665,7 @@
       "hash_authority": "this_record",
       "path": "output/figures/si_belief_trajectory.gif",
       "producer": "render_animation.py",
-      "sha256": "40f442d5411cf6f0f27f6b9238e16bed7b3c32129294a76b94ac42191968d599",
+      "sha256": "83ec0b08db4b50926c12fc25438c2bc72608bbbdd798c0679d74f63e7501f3c9",
       "size_bytes": 7058,
       "source_input_sha256": "5ac064f821c01aef64f701a79d25104fd1b5ae1566d247ba3ce317ae092e6882"
     },
@@ -725,7 +725,7 @@
       "hash_authority": "this_record",
       "path": "output/reports/artifact_diffoscope.json",
       "producer": "generate_integration_audit.py",
-      "sha256": "506c65b54d540b527fa237b54bc541bbb405ea3ef497326f65accbcf91a91f7c",
+      "sha256": "a66bbecab428f66595ecde2687644d3d9b5e16b4d0dac1fe84f6082b391952b3",
       "size_bytes": 20961,
       "source_input_sha256": "5ac064f821c01aef64f701a79d25104fd1b5ae1566d247ba3ce317ae092e6882"
     },
@@ -785,7 +785,7 @@
       "hash_authority": "this_record",
       "path": "output/reports/figure_hash_manifest.json",
       "producer": "generate_integration_audit.py",
-      "sha256": "5e69728ed3599d1a670f94ca8bdd2581bb3abf687b045b9067889e7f9d1d0623",
+      "sha256": "f9eec8d0319a3972eb06828d0bc8cf7811f274fa9587600375e8f26d87af9088",
       "size_bytes": 7811,
       "source_input_sha256": "5ac064f821c01aef64f701a79d25104fd1b5ae1566d247ba3ce317ae092e6882"
     },
@@ -905,7 +905,7 @@
       "hash_authority": "this_record",
       "path": "output/reports/release_attestation.json",
       "producer": "generate_sheaf_tracks.py",
-      "sha256": "e5f2fd481fa6f5172c4a69f29b652451cb5da162227353c3887e0764cabb36f8",
+      "sha256": "e5100a6723741e29fd7d3d804ec8c7af6eae0f3be86b9be42b34e3e02161ddfb",
       "size_bytes": 1985,
       "source_input_sha256": "5ac064f821c01aef64f701a79d25104fd1b5ae1566d247ba3ce317ae092e6882"
     },
@@ -917,7 +917,7 @@
       "hash_authority": "this_record",
       "path": "output/reports/release_bundle_manifest.json",
       "producer": "generate_sheaf_tracks.py",
-      "sha256": "4f02da65065ad1bd60bb541ba6dc6b50cfbc814b972f604e7dc639bee9a461e8",
+      "sha256": "160a013bbbb3914581161da5e46744d05a1a852f6f74e49301b056d65224af84",
       "size_bytes": 31383,
       "source_input_sha256": "5ac064f821c01aef64f701a79d25104fd1b5ae1566d247ba3ce317ae092e6882"
     },
@@ -1025,7 +1025,7 @@
       "hash_authority": "this_record",
       "path": "output/reports/stale_artifact_report.json",
       "producer": "generate_integration_audit.py",
-      "sha256": "29d58dc4bd94a3b1f577a581a35955d3d3882c6b395a695ab23002a64d64fde4",
+      "sha256": "7fcbbbbc8f47ea6a0e7999b45066b150266d49322ee2eebe91348ff6b4f44281",
       "size_bytes": 8846,
       "source_input_sha256": "5ac064f821c01aef64f701a79d25104fd1b5ae1566d247ba3ce317ae092e6882"
     },
@@ -1037,7 +1037,7 @@
       "hash_authority": "this_record",
       "path": "output/reports/visualization_quality_audit.json",
       "producer": "generate_integration_audit.py",
-      "sha256": "a1050debae9d4bf1142d6bd72fa4fe7a9c19c543c8a0cd19c52ac0ca2c7c8150",
+      "sha256": "b9b13882a0238bed0bfbec6d486f8ad6fa19de32ddd54786c7e6b3cb2a81dcdf",
       "size_bytes": 40024,
       "source_input_sha256": "5ac064f821c01aef64f701a79d25104fd1b5ae1566d247ba3ce317ae092e6882"
     }
@@ -1138,14 +1138,14 @@
           "exists": true,
           "hash_cycle_excluded": false,
           "producer": "generate_sheaf_tracks.py",
-          "sha256": "4f02da65065ad1bd60bb541ba6dc6b50cfbc814b972f604e7dc639bee9a461e8"
+          "sha256": "160a013bbbb3914581161da5e46744d05a1a852f6f74e49301b056d65224af84"
         },
         {
           "artifact": "output/reports/artifact_diffoscope.json",
           "exists": true,
           "hash_cycle_excluded": false,
           "producer": "generate_integration_audit.py",
-          "sha256": "506c65b54d540b527fa237b54bc541bbb405ea3ef497326f65accbcf91a91f7c"
+          "sha256": "a66bbecab428f66595ecde2687644d3d9b5e16b4d0dac1fe84f6082b391952b3"
         },
         {
           "artifact": "output/reports/artifact_license_audit.json",
@@ -1187,10 +1187,10 @@
           "exists": true,
           "hash_cycle_excluded": false,
           "producer": "generate_sheaf_tracks.py",
-          "sha256": "e5f2fd481fa6f5172c4a69f29b652451cb5da162227353c3887e0764cabb36f8"
+          "sha256": "e5100a6723741e29fd7d3d804ec8c7af6eae0f3be86b9be42b34e3e02161ddfb"
         }
       ],
-      "bundle_hash": "e6239515705943c1e879ac8628337578864f892cc1123f2d3d69e4c54c610e86",
+      "bundle_hash": "bc7f19ffd383f4f991604e4f7ca02a6ab52b95854da447a525bba2c75ed92207",
       "bundle_id": "semantic_audit",
       "complete": true,
       "missing": []
@@ -1347,7 +1347,7 @@
           "exists": true,
           "hash_cycle_excluded": false,
           "producer": "generate_integration_audit.py",
-          "sha256": "a1050debae9d4bf1142d6bd72fa4fe7a9c19c543c8a0cd19c52ac0ca2c7c8150"
+          "sha256": "b9b13882a0238bed0bfbec6d486f8ad6fa19de32ddd54786c7e6b3cb2a81dcdf"
         },
         {
           "artifact": "output/data/statistical_visualization_bridge.json",
@@ -1361,24 +1361,24 @@
           "exists": true,
           "hash_cycle_excluded": false,
           "producer": "render_animation.py",
-          "sha256": "40f442d5411cf6f0f27f6b9238e16bed7b3c32129294a76b94ac42191968d599"
+          "sha256": "83ec0b08db4b50926c12fc25438c2bc72608bbbdd798c0679d74f63e7501f3c9"
         },
         {
           "artifact": "output/data/animation_frame_deltas.json",
           "exists": true,
           "hash_cycle_excluded": false,
           "producer": "render_animation.py",
-          "sha256": "6d7cbc6634c9115787bb51b8e5432f0869dcd20958da0840c95a55ee717b0bcc"
+          "sha256": "8259ff1011b1a9512827bf6ae0a90c373b8bb8d222ab2c77d698feacdcca3c58"
         },
         {
           "artifact": "output/reports/figure_hash_manifest.json",
           "exists": true,
           "hash_cycle_excluded": false,
           "producer": "generate_integration_audit.py",
-          "sha256": "5e69728ed3599d1a670f94ca8bdd2581bb3abf687b045b9067889e7f9d1d0623"
+          "sha256": "f9eec8d0319a3972eb06828d0bc8cf7811f274fa9587600375e8f26d87af9088"
         }
       ],
-      "bundle_hash": "ccc9674fd53a94771b3f5128ca19279bec729a68169a1702eeebd8af09180c6c",
+      "bundle_hash": "1f314af206eb7ad1bf9cd0c507bd55d9df8cfc99e33d37815da45d030e0d7441",
       "bundle_id": "rendered_outputs",
       "complete": true,
       "missing": []
@@ -1438,7 +1438,7 @@
     },
     {
       "artifact": "output/data/analytical_observable_sweep.json",
-      "artifact_hash": "7e6e6bac8a5d1270f3b2a65bfd5e118d67c63dbae47b1b6f7ac7f136a9bbfe6d",
+      "artifact_hash": "b40e3562a7e8a13c5b9c54f5f3d27d864549e5077f121b9041345f392747175a",
       "complete": true,
       "config_digest": "0fa104216bbe75a9b1f6960bf1925f4407281e96507e00e6c24ed30a1b267b04",
       "input_artifact_lineage": [
@@ -1452,7 +1452,7 @@
     },
     {
       "artifact": "output/data/animation_frame_deltas.json",
-      "artifact_hash": "6d7cbc6634c9115787bb51b8e5432f0869dcd20958da0840c95a55ee717b0bcc",
+      "artifact_hash": "8259ff1011b1a9512827bf6ae0a90c373b8bb8d222ab2c77d698feacdcca3c58",
       "complete": true,
       "config_digest": "0fa104216bbe75a9b1f6960bf1925f4407281e96507e00e6c24ed30a1b267b04",
       "input_artifact_lineage": [
@@ -1534,7 +1534,7 @@
     },
     {
       "artifact": "output/data/figure_source_map.json",
-      "artifact_hash": "1e2dd9744909ce0d0f937ece3462c85c6851029309b20ae38503430684252fca",
+      "artifact_hash": "aa69736b7fb06729bb5814c4375239766d45c7f82a197d11a4e5300b6fdc519a",
       "complete": true,
       "config_digest": "0fa104216bbe75a9b1f6960bf1925f4407281e96507e00e6c24ed30a1b267b04",
       "input_artifact_lineage": [
@@ -2146,7 +2146,7 @@
     },
     {
       "artifact": "output/figures/sheaf_layers_overview.png",
-      "artifact_hash": "44a406e9113e8ccdf46fda1e8fa87c9c453db67b9af914e88368b996aa82ce31",
+      "artifact_hash": "0ef8bf967cfe7670bf4a5b88e8580ba37abe23048c390b771974a1a3e24cd128",
       "complete": true,
       "config_digest": "0fa104216bbe75a9b1f6960bf1925f4407281e96507e00e6c24ed30a1b267b04",
       "input_artifact_lineage": [
@@ -2159,7 +2159,7 @@
     },
     {
       "artifact": "output/figures/si_belief_trajectory.gif",
-      "artifact_hash": "40f442d5411cf6f0f27f6b9238e16bed7b3c32129294a76b94ac42191968d599",
+      "artifact_hash": "83ec0b08db4b50926c12fc25438c2bc72608bbbdd798c0679d74f63e7501f3c9",
       "complete": true,
       "config_digest": "0fa104216bbe75a9b1f6960bf1925f4407281e96507e00e6c24ed30a1b267b04",
       "input_artifact_lineage": [
@@ -2227,7 +2227,7 @@
     },
     {
       "artifact": "output/reports/artifact_diffoscope.json",
-      "artifact_hash": "506c65b54d540b527fa237b54bc541bbb405ea3ef497326f65accbcf91a91f7c",
+      "artifact_hash": "a66bbecab428f66595ecde2687644d3d9b5e16b4d0dac1fe84f6082b391952b3",
       "complete": true,
       "config_digest": "0fa104216bbe75a9b1f6960bf1925f4407281e96507e00e6c24ed30a1b267b04",
       "input_artifact_lineage": [
@@ -2297,7 +2297,7 @@
     },
     {
       "artifact": "output/reports/figure_hash_manifest.json",
-      "artifact_hash": "5e69728ed3599d1a670f94ca8bdd2581bb3abf687b045b9067889e7f9d1d0623",
+      "artifact_hash": "f9eec8d0319a3972eb06828d0bc8cf7811f274fa9587600375e8f26d87af9088",
       "complete": true,
       "config_digest": "0fa104216bbe75a9b1f6960bf1925f4407281e96507e00e6c24ed30a1b267b04",
       "input_artifact_lineage": [
@@ -2436,7 +2436,7 @@
     },
     {
       "artifact": "output/reports/release_attestation.json",
-      "artifact_hash": "e5f2fd481fa6f5172c4a69f29b652451cb5da162227353c3887e0764cabb36f8",
+      "artifact_hash": "e5100a6723741e29fd7d3d804ec8c7af6eae0f3be86b9be42b34e3e02161ddfb",
       "complete": true,
       "config_digest": "0fa104216bbe75a9b1f6960bf1925f4407281e96507e00e6c24ed30a1b267b04",
       "input_artifact_lineage": [
@@ -2450,7 +2450,7 @@
     },
     {
       "artifact": "output/reports/release_bundle_manifest.json",
-      "artifact_hash": "4f02da65065ad1bd60bb541ba6dc6b50cfbc814b972f604e7dc639bee9a461e8",
+      "artifact_hash": "160a013bbbb3914581161da5e46744d05a1a852f6f74e49301b056d65224af84",
       "complete": true,
       "config_digest": "0fa104216bbe75a9b1f6960bf1925f4407281e96507e00e6c24ed30a1b267b04",
       "input_artifact_lineage": [
@@ -2573,7 +2573,7 @@
     },
     {
       "artifact": "output/reports/stale_artifact_report.json",
-      "artifact_hash": "29d58dc4bd94a3b1f577a581a35955d3d3882c6b395a695ab23002a64d64fde4",
+      "artifact_hash": "7fcbbbbc8f47ea6a0e7999b45066b150266d49322ee2eebe91348ff6b4f44281",
       "complete": true,
       "config_digest": "0fa104216bbe75a9b1f6960bf1925f4407281e96507e00e6c24ed30a1b267b04",
       "input_artifact_lineage": [
@@ -2587,7 +2587,7 @@
     },
     {
       "artifact": "output/reports/visualization_quality_audit.json",
-      "artifact_hash": "a1050debae9d4bf1142d6bd72fa4fe7a9c19c543c8a0cd19c52ac0ca2c7c8150",
+      "artifact_hash": "b9b13882a0238bed0bfbec6d486f8ad6fa19de32ddd54786c7e6b3cb2a81dcdf",
       "complete": true,
       "config_digest": "0fa104216bbe75a9b1f6960bf1925f4407281e96507e00e6c24ed30a1b267b04",
       "input_artifact_lineage": [
@@ -2686,8 +2686,8 @@
       "path": "output/data/analytical_observable_sweep.json",
       "producer": "generate_toy_sweep_tracks.py",
       "producer_configured": true,
-      "sha256": "7e6e6bac8a5d1270f3b2a65bfd5e118d67c63dbae47b1b6f7ac7f136a9bbfe6d",
-      "size_bytes": 42017,
+      "sha256": "b40e3562a7e8a13c5b9c54f5f3d27d864549e5077f121b9041345f392747175a",
+      "size_bytes": 41997,
       "source_input_sha256": "5ac064f821c01aef64f701a79d25104fd1b5ae1566d247ba3ce317ae092e6882",
       "validation_gates": [
         "validate_outputs"
@@ -2712,7 +2712,7 @@
       "path": "output/data/animation_frame_deltas.json",
       "producer": "render_animation.py",
       "producer_configured": true,
-      "sha256": "6d7cbc6634c9115787bb51b8e5432f0869dcd20958da0840c95a55ee717b0bcc",
+      "sha256": "8259ff1011b1a9512827bf6ae0a90c373b8bb8d222ab2c77d698feacdcca3c58",
       "size_bytes": 2165,
       "source_input_sha256": "5ac064f821c01aef64f701a79d25104fd1b5ae1566d247ba3ce317ae092e6882",
       "validation_gates": [
@@ -2881,7 +2881,7 @@
       "path": "output/data/figure_source_map.json",
       "producer": "generate_integration_audit.py",
       "producer_configured": true,
-      "sha256": "1e2dd9744909ce0d0f937ece3462c85c6851029309b20ae38503430684252fca",
+      "sha256": "aa69736b7fb06729bb5814c4375239766d45c7f82a197d11a4e5300b6fdc519a",
       "size_bytes": 43419,
       "source_input_sha256": "5ac064f821c01aef64f701a79d25104fd1b5ae1566d247ba3ce317ae092e6882",
       "validation_gates": [
@@ -4076,7 +4076,7 @@
       "consumers": [
         "methods_sheaf"
       ],
-      "content_sha256": "7c2d481cde8ce874a4cabd063b2e51218ae7acc6c6d0895839ad54dee3f4fc1c",
+      "content_sha256": "0e2bf241490a3d4486688fae6fe623059bd036fe33c043e15ac79af66bb54ea7",
       "cycle_excluded": false,
       "deterministic_seed": 0,
       "exists": true,
@@ -4085,8 +4085,8 @@
       "path": "output/figures/sheaf_layers_overview.png",
       "producer": "generate_figures.py",
       "producer_configured": true,
-      "sha256": "44a406e9113e8ccdf46fda1e8fa87c9c453db67b9af914e88368b996aa82ce31",
-      "size_bytes": 566982,
+      "sha256": "0ef8bf967cfe7670bf4a5b88e8580ba37abe23048c390b771974a1a3e24cd128",
+      "size_bytes": 457121,
       "source_input_sha256": "5ac064f821c01aef64f701a79d25104fd1b5ae1566d247ba3ce317ae092e6882",
       "validation_gates": [
         "validate_outputs",
@@ -4112,7 +4112,7 @@
       "path": "output/figures/si_belief_trajectory.gif",
       "producer": "render_animation.py",
       "producer_configured": true,
-      "sha256": "40f442d5411cf6f0f27f6b9238e16bed7b3c32129294a76b94ac42191968d599",
+      "sha256": "83ec0b08db4b50926c12fc25438c2bc72608bbbdd798c0679d74f63e7501f3c9",
       "size_bytes": 7058,
       "source_input_sha256": "5ac064f821c01aef64f701a79d25104fd1b5ae1566d247ba3ce317ae092e6882",
       "validation_gates": [
@@ -4249,7 +4249,7 @@
       "path": "output/reports/artifact_diffoscope.json",
       "producer": "generate_integration_audit.py",
       "producer_configured": true,
-      "sha256": "506c65b54d540b527fa237b54bc541bbb405ea3ef497326f65accbcf91a91f7c",
+      "sha256": "a66bbecab428f66595ecde2687644d3d9b5e16b4d0dac1fe84f6082b391952b3",
       "size_bytes": 20961,
       "source_input_sha256": "5ac064f821c01aef64f701a79d25104fd1b5ae1566d247ba3ce317ae092e6882",
       "validation_gates": [
@@ -4390,7 +4390,7 @@
       "path": "output/reports/figure_hash_manifest.json",
       "producer": "generate_integration_audit.py",
       "producer_configured": true,
-      "sha256": "5e69728ed3599d1a670f94ca8bdd2581bb3abf687b045b9067889e7f9d1d0623",
+      "sha256": "f9eec8d0319a3972eb06828d0bc8cf7811f274fa9587600375e8f26d87af9088",
       "size_bytes": 7811,
       "source_input_sha256": "5ac064f821c01aef64f701a79d25104fd1b5ae1566d247ba3ce317ae092e6882",
       "validation_gates": [
@@ -4660,7 +4660,7 @@
       "path": "output/reports/release_attestation.json",
       "producer": "generate_sheaf_tracks.py",
       "producer_configured": true,
-      "sha256": "e5f2fd481fa6f5172c4a69f29b652451cb5da162227353c3887e0764cabb36f8",
+      "sha256": "e5100a6723741e29fd7d3d804ec8c7af6eae0f3be86b9be42b34e3e02161ddfb",
       "size_bytes": 1985,
       "source_input_sha256": "5ac064f821c01aef64f701a79d25104fd1b5ae1566d247ba3ce317ae092e6882",
       "validation_gates": [
@@ -4688,7 +4688,7 @@
       "path": "output/reports/release_bundle_manifest.json",
       "producer": "generate_sheaf_tracks.py",
       "producer_configured": true,
-      "sha256": "4f02da65065ad1bd60bb541ba6dc6b50cfbc814b972f604e7dc639bee9a461e8",
+      "sha256": "160a013bbbb3914581161da5e46744d05a1a852f6f74e49301b056d65224af84",
       "size_bytes": 31383,
       "source_input_sha256": "5ac064f821c01aef64f701a79d25104fd1b5ae1566d247ba3ce317ae092e6882",
       "validation_gates": [
@@ -4930,7 +4930,7 @@
       "path": "output/reports/stale_artifact_report.json",
       "producer": "generate_integration_audit.py",
       "producer_configured": true,
-      "sha256": "29d58dc4bd94a3b1f577a581a35955d3d3882c6b395a695ab23002a64d64fde4",
+      "sha256": "7fcbbbbc8f47ea6a0e7999b45066b150266d49322ee2eebe91348ff6b4f44281",
       "size_bytes": 8846,
       "source_input_sha256": "5ac064f821c01aef64f701a79d25104fd1b5ae1566d247ba3ce317ae092e6882",
       "validation_gates": [
@@ -4959,7 +4959,7 @@
       "path": "output/reports/visualization_quality_audit.json",
       "producer": "generate_integration_audit.py",
       "producer_configured": true,
-      "sha256": "a1050debae9d4bf1142d6bd72fa4fe7a9c19c543c8a0cd19c52ac0ca2c7c8150",
+      "sha256": "b9b13882a0238bed0bfbec6d486f8ad6fa19de32ddd54786c7e6b3cb2a81dcdf",
       "size_bytes": 40024,
       "source_input_sha256": "5ac064f821c01aef64f701a79d25104fd1b5ae1566d247ba3ce317ae092e6882",
       "validation_gates": [
