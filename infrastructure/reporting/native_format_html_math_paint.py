@@ -38,12 +38,19 @@ MATH_REFERENCE = (
  if(sourceEquations.length){
   await window.MathJax.startup.promise;
   await document.fonts.ready;
+  const equationOffsets=[];
   for(const e of sourceEquations){
    const node=e.querySelector('mjx-math');
    if(!node)throw Error('Independent equation failed to typeset');
    const b=node.getBoundingClientRect();
-   e.style.left=(Number(e.dataset.left)-b.x)+'px';
-   e.style.top=(Number(e.dataset.top)-b.y)+'px';
+   equationOffsets.push({e,left:Number(e.dataset.left)-b.x,top:Number(e.dataset.top)-b.y});
+  }
+  // Move every absolute equation before the next geometry read. Mutating a
+  // style between bounding-box reads reflows the complete page per equation
+  // and exceeds the source-only phase deadline on equation-heavy documents.
+  for(const row of equationOffsets){
+   row.e.style.left=row.left+'px';
+   row.e.style.top=row.top+'px';
   }
  }
  const equationPaint={rows:mathBoxes(),inputs:sourceEquations.length?

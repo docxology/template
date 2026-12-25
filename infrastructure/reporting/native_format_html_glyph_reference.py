@@ -46,7 +46,7 @@ addEventListener('load',async()=>{
  }
  await document.fonts.ready;
  /*MATH_REFERENCE*/
- const rows=[],nodes=[];
+ const rows=[],nodes=[],records=[];
  for(const e of document.querySelectorAll('[data-source-glyph]')){
   const texts=[];
   const walker=document.createTreeWalker(e,NodeFilter.SHOW_TEXT);
@@ -70,10 +70,10 @@ addEventListener('load',async()=>{
    r.setStart(sn,so);r.setEnd(en,eo);return r;
   };
   const target=JSON.parse(e.getAttribute('data-target'));
-  let linePrefix=0,r;
+  let linePrefix=0,leading=0,r;
   if(e.hasAttribute('data-source-line')){
    linePrefix=Number(e.getAttribute('data-source-prefix')||0);
-   const leading=Number(e.getAttribute('data-source-leading')||0);
+   leading=Number(e.getAttribute('data-source-leading')||0);
    if(!Number.isInteger(linePrefix)||linePrefix<0||linePrefix>64)throw Error('Invalid Source leading context');
    if(!Number.isInteger(leading)||leading<0||leading>4096)throw Error('Invalid Source leading shaping context');
    r=range(linePrefix,linePrefix+1);
@@ -82,14 +82,24 @@ addEventListener('load',async()=>{
    if(linePrefix||leading)r=range(0,1);
   }else r=range(0,data.length);
   const b=r.getBoundingClientRect();
-  e.style.left=(target[0]-b.x)+'px';e.style.top=(target[1]-b.y)+'px';
+  records.push({e,data,range,target,linePrefix,leading,r,b});
+ }
+ // Apply every absolute layer offset before reading final metrics. Reading
+ // layout after each individual style mutation reflows the whole page once
+ // per Source line and exhausts the finite clock on large documents.
+ for(const rec of records){
+  rec.e.style.left=(rec.target[0]-rec.b.x)+'px';
+  rec.e.style.top=(rec.target[1]-rec.b.y)+'px';
+ }
+ for(const rec of records){
+  const {e,data,range,target,linePrefix,leading,r}=rec;
   const y=e.querySelector('i').getBoundingClientRect().y;
   const measure=(measureRange,source_id,text)=>{
    const q=measureRange.getBoundingClientRect();
    return {source_id,text,box:[q.x,q.y,q.width,q.height],baseline:[q.x,y]};
   };
   if(e.hasAttribute('data-source-line')){
-   const prefix=linePrefix,leading=Number(e.getAttribute('data-source-leading')||0);
+   const prefix=linePrefix;
    const segments=[];
    let start=leading+prefix;
    for(const [id,size,context] of JSON.parse(e.getAttribute('data-source-line'))){
