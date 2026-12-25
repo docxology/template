@@ -17,10 +17,10 @@ chrome = "/usr/bin/google-chrome"
 work = Path(tempfile.mkdtemp())
 text = "The formal layer is generated from "
 N = 800
-cand_css = f"""<style>
-@font-face{{font-family:Src;src:url(data:font/ttf;base64,{font}) format('truetype');font-weight:400}}
+cand_css = """<style>
 html{{color:#1a1a1a;background-color:#fdfdfd}}
-body{{margin:0 auto;padding:20px;hyphens:auto;overflow-wrap:break-word;text-rendering:optimizeLegibility;font-kerning:normal;font-family:'Src','Times New Roman',serif;line-height:1.6;width:min(100%,800px);max-width:800px;background-color:#f8f8f8;color:#1a1a1a;box-sizing:border-box}}
+body{{margin:0 auto;padding:20px;hyphens:auto;overflow-wrap:break-word;text-rendering:optimizeLegibility;font-kerning:normal;font-family:'Liberation Serif','Times New Roman',serif;line-height:1.6;width:min(100%,800px);max-width:800px;background-color:#f8f8f8;color:#1a1a1a;box-sizing:border-box}}
+.fontload{{position:absolute}}
 .c{{font-size:16px;margin:0;padding:0}}
 </style>"""
 divs = "".join(f'<div class="c">{text}</div>' for _ in range(N))
@@ -36,7 +36,9 @@ addEventListener('load', async()=>{
  const pre=document.createElement('pre');pre.id='info';pre.textContent=JSON.stringify(out);document.body.append(pre);
 });
 </script>"""
-cand = f'<!doctype html><html><head><meta charset="utf-8">{cand_css}</head><body>{divs}{cand_js}</body></html>'
+cand_font = '<script>window.__fontPromise=(async()=>{const raw=Uint8Array.from(atob("' + font + '"),c=>c.charCodeAt(0));const f=new FontFace("Liberation Serif",raw.buffer,{weight:"400",style:"normal"});await f.load();document.fonts.add(f);await document.fonts.ready;})();</script>'
+cand_js = cand_js.replace("await document.fonts.ready;", "await window.__fontPromise; await document.fonts.ready;")
+cand = f'<!doctype html><html><head><meta charset="utf-8">{cand_css}{cand_font}</head><body>{divs}{cand_js}</body></html>'
 (work / "cand.html").write_text(cand)
 
 
@@ -90,7 +92,7 @@ spans = []
 targets = [[r[0], r[1]] for r in rects]
 for target in targets:
     spans.append(
-        f"""<span data-source-glyph data-target="{json.dumps(target)}" style="font-family:Src;font-size:16.0px;font-weight:400;font-style:normal;color:#1a1a1a;white-space:normal;overflow-wrap:break-word;word-break:normal;hyphens:auto;line-height:25.6px;"><span style="background:transparent;">{text_esc}</span><span style="color:transparent;text-decoration:none;white-space:normal"> </span><i></i></span>"""
+        f"""<span data-source-glyph data-target="{json.dumps(target)}" style="font-family:SourceFont1;font-size:16.0px;font-weight:400;font-style:normal;color:#1a1a1a;white-space:normal;overflow-wrap:break-word;word-break:normal;hyphens:auto;line-height:25.6px;"><span style="background:transparent;">{text_esc}</span><span style="color:transparent;text-decoration:none;white-space:normal"> </span><i></i></span>"""
     )
 ref_js = """<script>
 addEventListener('load', async()=>{
@@ -110,7 +112,9 @@ for variant, prefix, suffix in [
     ("bg_before", dummy * 3133, ""),
     ("bg_after", "", dummy * 3133),
 ]:
-    ref = f'<!doctype html><html><head><meta charset="utf-8">{ref_css}<script>globalThis.__native_source_font_buffers=[];</script></head><body>{prefix}{"".join(spans)}{suffix}{ref_js}</body></html>'
+    ref_font = '<script>window.__fontPromise=(async()=>{const raw=Uint8Array.from(atob("' + font + '"),c=>c.charCodeAt(0));const f=new FontFace("SourceFont1",raw.buffer,{weight:"400",style:"normal"});await f.load();document.fonts.add(f);await document.fonts.ready;})();</script>'
+    ref_js_ref = ref_js.replace("await document.fonts.ready;", "await window.__fontPromise; await document.fonts.ready;")
+    ref = f'<!doctype html><html><head><meta charset="utf-8">{ref_css}{ref_font}</head><body>{prefix}{"".join(spans)}{suffix}{ref_js_ref}</body></html>'
     (work / f"ref-{variant}.html").write_text(ref)
     r = run(
         [
