@@ -19,10 +19,15 @@ index = (web_dir / "index.html").read_text()
 variants = {}
 variants["control"] = (index, "")
 js_variants = {
-    "main_h_floor": "const m=document.querySelector('main');m.style.height=Math.floor(m.getBoundingClientRect().height)+'px';",
-    "main_h_ceil": "const m=document.querySelector('main');m.style.height=Math.ceil(m.getBoundingClientRect().height)+'px';",
-    "main_h_plus": "const m=document.querySelector('main');m.style.height=(Math.ceil(m.getBoundingClientRect().height)/2)+'px';",
-    "main_overflow_hidden": "document.querySelector('main').style.overflow='hidden';",
+    "remove_math": "document.querySelectorAll('mjx-container, .math').forEach(e=>e.remove());",
+    "remove_mjx_style_only": "document.querySelectorAll('style').forEach((e,i)=>{if(i>=2)e.remove();});",
+    "remove_mjx_fonts_only": "for(const f of [...document.fonts]){if(/^MJX/i.test(f.family))document.fonts.delete(f);}",
+    "remove_assistive_only": "document.querySelectorAll('mjx-assistive-mml').forEach(e=>e.remove());",
+    "remove_mjx_math_only": "document.querySelectorAll('mjx-math').forEach(e=>e.remove());",
+    "remove_mjx_style_and_containers": "document.querySelectorAll('style').forEach((e,i)=>{if(i>=2)e.remove();}); document.querySelectorAll('mjx-container').forEach(e=>e.remove());",
+    "remove_all_tables_only": "document.querySelectorAll('table').forEach(e=>e.remove());",
+    "remove_all_table_scroll_only": "document.querySelectorAll('.table-scroll').forEach(e=>e.remove());",
+    "empty_table_scroll": "document.querySelectorAll('.table-scroll').forEach(e=>{e.replaceChildren();});",
 }
 for name, js in js_variants.items():
     variants[name] = (index, js)
@@ -155,6 +160,9 @@ try:
             )
             return json.loads(info.get("result", {}).get("value", "{}"))
 
+        if name == "control":
+            dbg = cdp.call("Runtime.evaluate", {"expression": "JSON.stringify({styles:[...document.querySelectorAll('style')].map((e,i)=>[i,e.textContent.length,e.textContent.slice(0,60)]),fonts:[...document.fonts].map(f=>f.family),mjx:document.querySelectorAll('mjx-container').length,tables:document.querySelectorAll('table').length})", "returnByValue": True}, session=session)
+            print("DBG", dbg.get("result", {}).get("value"), flush=True)
         data = measure()
         if "error" in data:
             print(name, data, flush=True)
