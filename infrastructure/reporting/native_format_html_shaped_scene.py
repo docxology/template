@@ -430,14 +430,14 @@ def build_source_shaped_scene(
                 code = profile["authored_rules"]["code"]
                 if code.get("padding") != "2px 4px" or code.get("border-radius") != "3px":
                     raise ValueError("Source inline code needs its exact padding and corner radius")
-                css += ";padding:2px 4px;border-radius:3px"
+                css += ";padding:2px 4px;border-radius:3px;"
                 run_text = source_runs[shaped["source_run_id"]]["text"]
                 # CSS slices a wrapped inline box at line breaks: intermediate
                 # fragments have no padding or rounded corner on the break side.
                 if shaped["source_start"] > 0:
-                    css += ";padding-left:0;border-top-left-radius:0;border-bottom-left-radius:0"
+                    css += "padding-left:0;border-top-left-radius:0;border-bottom-left-radius:0;"
                 if shaped["source_end"] < len(run_text):
-                    css += ";padding-right:0;border-top-right-radius:0;border-bottom-right-radius:0"
+                    css += "padding-right:0;border-top-right-radius:0;border-bottom-right-radius:0;"
             # Match the native line box metrics used by the candidate DOM's
             # Range boxes. Without the authored/computed line-height, vertical
             # half-leading can round a glyph baseline differently (for example
@@ -450,6 +450,8 @@ def build_source_shaped_scene(
                     if line_height == "normal" or (
                         math.isfinite(float(line_height[:-2])) and 0 < float(line_height[:-2]) <= 10000
                     ):
+                        if not css.endswith(";"):
+                            css += ";"
                         css += f"line-height:{line_height};"
             # Chrome rounds at Text boundaries. Preserve the actual boundary
             # while deriving all words and styling from Source independently.

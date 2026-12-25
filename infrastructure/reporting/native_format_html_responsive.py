@@ -45,6 +45,27 @@ def require_same_source_pixels(
         raise ValueError("Responsive figure is not a bounded decodable source raster: " + relative) from error
 
 
+def _source_image_paint_bounds(stylesheet: str) -> str:
+    """Keep the Source image rule's visual-overflow declarations.
+
+    Chrome's composited paint bounds include a scaled image's outline and
+    shadow.  The reference image layer must retain those declarations so the
+    layer's local coordinate origin matches the Source document's figure link.
+    """
+    css = re.sub(r"/\*.*?\*/", "", stylesheet or "", flags=re.S)
+    match = re.search(r"(?:^|\})\s*img\s*\{([^{}]*)\}", css)
+    if match is None:
+        return ""
+    declarations = []
+    for declaration in match.group(1).split(";"):
+        if ":" not in declaration:
+            continue
+        key, value = (part.strip() for part in declaration.split(":", 1))
+        if key in {"border", "box-shadow", "outline", "outline-offset"} and value:
+            declarations.append(f"{key}:{value}")
+    return ";".join(declarations) + (";" if declarations else "")
+
+
 def reference_page(
     page: bytes,
     admitted: AdmittedHTMLSource,
@@ -61,6 +82,7 @@ def reference_page(
     color = profile["authored_rules"]["body"].get("background-color", "")
     if not re.fullmatch("#[0-9a-fA-F]{6}", color):
         return page, {}
+    image_paint_css = _source_image_paint_bounds(str(profile.get("stylesheet_text", "")))
     alternatives = admitted.fidelity["image_alt"]
     findings: list[dict[str, Any]] = []
     ordered = ordered_source_images(alternatives["images"], dom["images"], findings)
@@ -101,7 +123,16 @@ def reference_page(
         relative = path.relative_to(reader.root).as_posix()
         actual = reader.read(relative)
         require_same_source_pixels(actual.content, admitted.reference.read(relative), relative=relative)
-        figure = reference_image(source, native, index, actual, color, dom["width"], web_comparison=web_comparison)
+        figure = reference_image(
+            source,
+            native,
+            index,
+            actual,
+            color,
+            dom["width"],
+            web_comparison=web_comparison,
+            image_paint_css=image_paint_css,
+        )
         if figure is None:
             continue
         tag, placements[index] = figure
@@ -126,6 +157,7 @@ def reference_image(
     viewport: int,
     *,
     web_comparison: bool,
+    image_paint_css: str = "",
 ) -> tuple[bytes, dict[str, Any]] | None:
     """Build a single source-only repaint after checking natural and declared bounds."""
     from PIL import Image
@@ -181,11 +213,41 @@ def reference_image(
                 background = fill
             elif fill != "#fdfdfd":
                 background = fill
-    tag = (
-        "".join(backdrops) + f'<img data-native-figure="{index}" alt="" src="data:{mime};base64,{data}" '
-        f'style="position:absolute;left:{x}px;top:{y}px;{sizing}height:auto;{containment}'
-        f'background:transparent;border:none;padding:0;margin:0"/>'
-    ).encode("ascii")
+    image_source = f"data:{mime};base64,{data}"
+    parent_box = native["layout"].get("parent_box")
+    layered = bool(
+        native["layout"].get("parent_link")
+        and viewport >= 1000
+        and isinstance(parent_box, list)
+        and len(parent_box) == 4
+        and all(type(value) in (int, float) and math.isfinite(value) for value in parent_box)
+    )
+    if layered:
+        # A transformed figure link makes a composited paint layer.  Chrome
+        # snaps and resamples a child image in that layer's local coordinates
+        # (including its outline/shadow visual overflow).  Reproduce that
+        # bounded layer origin and child offset so the independent Source
+        # screenshot lands on the same device-pixel sampling phase.
+        parent_x, parent_y, parent_width, parent_height = parent_box
+        local_x, local_y = x - parent_x, y - parent_y
+        image_height = native["box"][3]
+        image_style = (
+            f"display:block;width:{width}px;height:{image_height}px;{containment}"
+            f"background:transparent;border:none;padding:0;margin:{local_y}px 0 0 {local_x}px;"
+            f"{image_paint_css}"
+        )
+        tag = (
+            "".join(backdrops) + f'<div style="position:absolute;left:{parent_x}px;top:{parent_y}px;'
+            f'width:{parent_width}px;height:{parent_height}px;transform:translateZ(0);overflow:visible">'
+            f'<img data-native-figure="{index}" alt="" src="{image_source}" style="{image_style}"/>'
+            f"</div>"
+        ).encode("ascii")
+    else:
+        tag = (
+            "".join(backdrops) + f'<img data-native-figure="{index}" alt="" src="{image_source}" '
+            f'style="position:absolute;left:{x}px;top:{y}px;{sizing}height:auto;{containment}'
+            f'background:transparent;border:none;padding:0;margin:0"/>'
+        ).encode("ascii")
     return tag, {
         "source_id": source["source_id"],
         "image_index": index,
