@@ -163,7 +163,7 @@ try:
             print(name, data, flush=True)
             continue
         # Shift body padding fractionally so the target baseline fraction is .96875.
-        desired = desires.get(name, 0.96875)
+        desired = desires.get(name, 0.96875) if "desires" in globals() else 0.96875
         cur = data["y"] % 1
         delta = (desired - cur) % 1
         if delta < 0.02:
