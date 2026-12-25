@@ -174,34 +174,45 @@ try:
             session=session,
         )
         pts = json.loads(info.get("result", {}).get("value", "[]"))
-        counts = {"match": 0, "shift": 0, "other": 0}
-        examples = []
-        for x, y in pts:
-            cy = max(0, math.floor(y) - 6)
+        hgt = cdp.call("Page.getLayoutMetrics", session=session)["cssContentSize"]["height"]
+        hgt = int(max(900, hgt))
+        tiles = []
+        yoff = 0
+        while yoff < hgt:
+            sh = min(16000, hgt - yoff)
             shot = cdp.call(
                 "Page.captureScreenshot",
                 {
                     "format": "png",
                     "captureBeyondViewport": True,
-                    "clip": {
-                        "x": max(0, int(x)),
-                        "y": cy,
-                        "width": 30,
-                        "height": 32,
-                        "scale": 1,
-                    },
+                    "clip": {"x": 0, "y": yoff, "width": 1280, "height": sh, "scale": 1},
                 },
                 session=session,
             )
-            im = np.array(
-                Image.open(BytesIO(base64.b64decode(shot["data"]))).convert("RGB")
-            ).astype(int)
+            with Image.open(BytesIO(base64.b64decode(shot["data"]))) as tile:
+                tile.load()
+                tiles.append((yoff, np.array(tile.convert("RGB")).astype(int)))
+            yoff += sh
+        full = np.zeros((hgt, 1280, 3), dtype=np.int16)
+        for yoff, arr in tiles:
+            full[yoff:yoff + arr.shape[0]] = arr
+        counts = {"match": 0, "shift": 0, "other": 0}
+        examples = []
+        for x, y in pts:
+            y0 = max(0, math.floor(y) - 6)
+            y1 = min(hgt, math.floor(y) + 26)
+            x0 = max(0, int(x))
+            x1 = min(1280, x0 + 30)
+            if y1 <= y0 or x1 <= x0:
+                counts["other"] += 1
+                continue
+            im = full[y0:y1, x0:x1]
             mask = np.abs(im - 248).max(axis=2) > 2
             rows = [i for i in range(mask.shape[0]) if mask[i].any()]
             if not rows:
                 counts["other"] += 1
                 continue
-            top = rows[0] + cy
+            top = rows[0] + y0
             B = y + 14
             fl = int(math.floor(B))
             exp = -12 if (B % 1) < 0.5 else -11
@@ -210,11 +221,11 @@ try:
                 counts["match"] += 1
             elif actual == exp - 1:
                 counts["shift"] += 1
-                if len(examples) < 3:
+                if len(examples) < 4:
                     examples.append((round(y, 2), round(y % 1, 4)))
             else:
                 counts["other"] += 1
-        print(name, "n", len(pts), counts, "shift_ex", examples)
+        print(name, "n", len(pts), counts, "shift_ex", examples, flush=True)
 finally:
     if cdp is not None:
         try:
