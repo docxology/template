@@ -18,10 +18,10 @@ index = (web_dir / "index.html").read_text()
 
 variants = {}
 variants["control"] = (index, "")
-pre = "const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let t;while((t=w.nextNode())){if(t.data.includes('The selected evaluation gate terms'))break;}const p=t.parentElement.closest('p');"
-for d in [0.125, 0.1875, 0.25, 0.3125, 0.375, 0.5, 0.625, 0.75, 0.875]:
-    js = "(()=>{" + pre + f"p.style.marginTop='0';const sp=document.createElement('div');sp.style.cssText='height:{d}px;margin:0;';p.parentElement.insertBefore(sp,p);document.body.style.paddingTop=(parseFloat(getComputedStyle(document.body).paddingTop)-{d})+'px';" + "})()"
-    variants[f"inner_frac_plus_{d}"] = (index, js)
+pre = "const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let t;while((t=w.nextNode())){if(t.data.includes('The selected evaluation gate terms'))break;}const p=t.parentElement.closest('p');const pr=p.getBoundingClientRect();"
+muts = {'main_pad_0.25': "main.style.paddingTop='0.25px';document.body.style.paddingTop=(parseFloat(getComputedStyle(document.body).paddingTop)-0.25)+'px';", 'main_pad_0.5': "main.style.paddingTop='0.5px';document.body.style.paddingTop=(parseFloat(getComputedStyle(document.body).paddingTop)-0.5)+'px';", 'main_pad_0.75': "main.style.paddingTop='0.75px';document.body.style.paddingTop=(parseFloat(getComputedStyle(document.body).paddingTop)-0.75)+'px';", 'p_abs_same_y': "p.style.position='absolute';p.style.left=pr.x+'px';p.style.top=(pr.y+1)+'px';p.style.width=pr.width+'px';p.style.margin='0';", 'wrap_p_abs': "const w=document.createElement('div');w.style.cssText='position:absolute;left:'+pr.x+'px;top:'+pr.y+'px;width:'+pr.width+'px;height:'+pr.height+'px;';p.parentElement.insertBefore(w,p);w.appendChild(p);p.style.margin='0';p.style.width=pr.width+'px';", 'remove_siblings_before': 'const m=p.parentElement;for(const c of [...m.children]){if(c!==p)c.remove();}', 'remove_siblings_before_after': "const m=p.parentElement;for(const c of [...m.children]){if(c!==p)c.remove();}p.style.paddingTop='50px';"}
+for name, mj in muts.items():
+    variants[name] = (index, "(()=>{" + pre + mj + "})()")
 variant_paths = {}
 for name, (html, mutate) in variants.items():
     p = web_dir / f"__probe_{name}.html"
