@@ -19,9 +19,10 @@ index = (web_dir / "index.html").read_text()
 variants = {}
 variants["control"] = (index, "")
 js_variants = {
-    "target_p_local_lh": "const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let t;while((t=w.nextNode())){if(t.data.includes('The selected evaluation gate terms')){t.parentElement.closest('p').style.lineHeight='25.6px';break;}}",
-    "all_p_local_lh": "document.querySelectorAll('p').forEach(e=>e.style.lineHeight='25.6px');",
-    "target_p_important_lh": "const st=document.createElement('style');st.textContent='p { line-height:25.6px !important }';document.head.append(st);",
+    "body_h_int": "document.body.style.height=Math.ceil(document.body.getBoundingClientRect().height)+'px';",
+    "body_h_exact_floor": "document.body.style.height=Math.floor(document.body.getBoundingClientRect().height)+'px';",
+    "body_overflow_hidden": "document.body.style.overflow='hidden';",
+    "html_h_int": "document.documentElement.style.height=Math.ceil(document.documentElement.getBoundingClientRect().height)+'px';",
 }
 for name, js in js_variants.items():
     variants[name] = (index, js)
