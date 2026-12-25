@@ -18,19 +18,9 @@ index = (web_dir / "index.html").read_text()
 
 variants = {}
 variants["control"] = (index, "")
-css_rules = {
-    "head_overflow_visible": "mjx-container, .math, .math.inline, .math.display { overflow: visible !important; overflow-x: visible !important; }",
-    "head_clip_none": "mjx-c, mjx-c *, mjx-container, mjx-container *, .math, .math * { clip-path: none !important; -webkit-clip-path: none !important; }",
-    "head_math_inline_inline": ".math.inline { display: inline !important; vertical-align: baseline !important; overflow: visible !important; }",
-    "head_mjx_display_contents": "mjx-container { display: contents !important; }",
-    "head_mjx_overflow": "mjx-container[display=\"true\"] { display: block !important; overflow: visible !important; }",
-    "head_remove_mjx_style": "",
-}
-for name, rule in css_rules.items():
-    if name == "head_remove_mjx_style":
-        continue
-    variants[name] = (index.replace("</head>", f"<style>{rule}</style></head>", 1), "")
-# also a variant stripping .math overflow from project CSS by injecting later? same
+for delta in [0.125, 0.25, 0.5, 0.75]:
+    js = f"const main=document.querySelector('main'); main.style.paddingTop='1px'; document.body.style.paddingTop=(parseFloat(getComputedStyle(document.body).paddingTop)+{delta})+'px'; main.style.paddingTop=({1-delta})+'px';"
+    variants[f"mtop_{delta}"] = (index, js)
 variant_paths = {}
 for name, (html, mutate) in variants.items():
     p = web_dir / f"__probe_{name}.html"
