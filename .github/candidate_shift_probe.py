@@ -21,25 +21,30 @@ variants["control"] = (index, "")
 js_variants = {
     "clone_abs": """(()=>{
       const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let t;while((t=w.nextNode())){if(t.data.includes('The selected evaluation gate terms'))break;}
-      const p=t.parentElement.closest('p'); const pr=p.getBoundingClientRect();
+      const idx=t.data.indexOf('The selected');
+      const rr=document.createRange();rr.setStart(t,idx);rr.setEnd(t,idx+1);const orig=rr.getBoundingClientRect();
+      const cs=getComputedStyle(t.parentElement);
       const e=document.createElement('span');
-      const cs=getComputedStyle(p);
       e.textContent='The selected evaluation gate terms';
       e.style.cssText='position:absolute;left:0;top:0;white-space:normal;font-family:'+cs.fontFamily+';font-size:'+cs.fontSize+';font-weight:'+cs.fontWeight+';font-style:'+cs.fontStyle+';color:'+cs.color+';line-height:'+cs.lineHeight+';letter-spacing:'+cs.letterSpacing+';word-spacing:'+cs.wordSpacing+';text-rendering:optimizeLegibility;hyphens:auto;overflow-wrap:break-word;word-break:normal;margin:0;padding:0;';
       document.body.append(e);
-      const first=e.firstChild;const r=document.createRange();r.setStart(first,0);r.setEnd(first,1);const b=r.getBoundingClientRect();
-      e.style.left=(260-b.x)+'px';e.style.top=(t.parentElement.getBoundingClientRect().y + 4*0 + (function(){const rr=document.createRange();rr.setStart(t,t.data.indexOf('The selected'));rr.setEnd(t,t.data.indexOf('The selected')+1);return rr.getBoundingClientRect().y;})() - b.y)+'px';
+      const r=document.createRange();r.setStart(e.firstChild,0);r.setEnd(e.firstChild,1);const b=r.getBoundingClientRect();
+      e.style.left=(orig.x-b.x)+'px';e.style.top=(orig.y-b.y)+'px';
       e.dataset.probe='clone';
     })()""",
-    "paragraph_abs": """(()=>{
+    "clone_flow": """(()=>{
       const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let t;while((t=w.nextNode())){if(t.data.includes('The selected evaluation gate terms'))break;}
-      const p=t.parentElement.closest('p'); const pr=p.getBoundingClientRect();
-      p.style.position='absolute'; p.style.left=pr.x+'px'; p.style.top=pr.y+'px'; p.style.width=pr.width+'px'; p.style.margin='0';
-    })()""",
-    "paragraph_abs_translate": """(()=>{
-      const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let t;while((t=w.nextNode())){if(t.data.includes('The selected evaluation gate terms'))break;}
-      const p=t.parentElement.closest('p'); const pr=p.getBoundingClientRect();
-      p.style.transform='translate('+pr.x+'px,'+pr.y+'px)'; p.style.width=pr.width+'px'; p.style.margin='0';
+      const cs=getComputedStyle(t.parentElement);
+      const e=document.createElement('span');
+      e.textContent='The selected evaluation gate terms';
+      e.style.cssText='position:absolute;left:0;top:0;white-space:normal;font-family:'+cs.fontFamily+';font-size:'+cs.fontSize+';font-weight:'+cs.fontWeight+';font-style:'+cs.fontStyle+';color:'+cs.color+';line-height:'+cs.lineHeight+';margin:0;padding:0;';
+      const holder=document.createElement('div');
+      holder.style.cssText='position:absolute;left:0;top:0;width:max-content;white-space:normal;line-height:normal;';
+      holder.append(e);document.body.append(holder);
+      const r=document.createRange();r.setStart(e.firstChild,0);r.setEnd(e.firstChild,1);const b=r.getBoundingClientRect();
+      holder.style.left=(260-b.x)+'px';holder.style.top=(55801.96875-b.y)+'px';
+      holder.dataset.probe='clone';
+      e.dataset.probe2='clone';
     })()""",
 }
 for name, js in js_variants.items():
@@ -223,8 +228,8 @@ try:
         exp = -12 if (B % 1) < 0.5 else -11
         actual = (top - fl) if top is not None else None
         clone_info = ""
-        if name == "clone_abs":
-            cl = cdp.call("Runtime.evaluate", {"expression": """(()=>{const e=document.querySelector('[data-probe=clone]');const r=document.createRange();r.setStart(e.firstChild,0);r.setEnd(e.firstChild,1);const b=r.getBoundingClientRect();return JSON.stringify([b.x,b.y]);})()""", "returnByValue": True}, session=session)
+        if name.startswith("clone_"):
+            cl = cdp.call("Runtime.evaluate", {"expression": """(()=>{const e=document.querySelector('[data-probe=clone]');const tn=document.createTreeWalker(e,NodeFilter.SHOW_TEXT).nextNode();const r=document.createRange();r.setStart(tn,0);r.setEnd(tn,1);const b=r.getBoundingClientRect();return JSON.stringify([b.x,b.y]);})()""", "returnByValue": True}, session=session)
             cx, cyy = json.loads(cl["result"]["value"])
             shot2 = cdp.call("Page.captureScreenshot", {"format":"png","captureBeyondViewport":True,"clip":{"x":max(0,int(cx)),"y":max(0,math.floor(cyy)-4),"width":30,"height":28,"scale":1}}, session=session)
             im2 = np.array(Image.open(BytesIO(base64.b64decode(shot2["data"]))).convert("RGB")).astype(int)
