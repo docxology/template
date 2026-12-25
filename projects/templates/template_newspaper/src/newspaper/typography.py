@@ -58,13 +58,17 @@ _SANS_BOLD_CANDIDATES = [("NP-SansBold", "/System/Library/Fonts/Supplemental/Ari
 
 
 def _bundled_liberation_dir() -> Path | None:
-    """Locate the repository's open Liberation fonts for non-macOS fallback.
+    """Locate installed or bundled Liberation fonts for non-macOS fallback.
 
     Base-14 PDF fonts cannot represent Latin Extended-A characters such as the
     macron in "Tōhoku"; ReportLab 5 maps that glyph to the wrong character in
-    text extraction and print. Embedding the bundled serif/sans faces keeps
-    edition source text and glyphs identical on every platform.
+    text extraction and print. Prefer the installed system fonts admitted by
+    print-font custody, then the repository's identical bundled faces, so
+    edition source text and glyphs remain stable on every platform.
     """
+    installed = Path("/usr/share/fonts/truetype/liberation")
+    if installed.is_dir():
+        return installed
     roots: list[Path] = []
     for source in (Path(__file__).resolve(), Path.cwd().resolve()):
         roots.extend(source.parents)

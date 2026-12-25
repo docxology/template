@@ -56,8 +56,13 @@ def admitted_office_diagram_sources(
         raise ValueError("native Office diagram source custody/admission differs from the complete original source")
 
     def artifact_bytes(binding: dict[str, Any]) -> bytes:
+        if not isinstance(binding, dict) or set(binding) not in (
+            {"path", "sha256"},
+            {"path", "sha256", "bytes"},
+        ):
+            raise ValueError("original native Office diagram artifact binding is incomplete")
         value = reader.read(binding["path"])
-        if value.sha256 != binding["sha256"] or len(value.content) != binding["bytes"]:
+        if value.sha256 != binding["sha256"] or ("bytes" in binding and len(value.content) != binding["bytes"]):
             raise ValueError("original native Office diagram artifact bytes/identity differ")
         return value.content
 
