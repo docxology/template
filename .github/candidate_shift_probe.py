@@ -18,18 +18,16 @@ index = (web_dir / "index.html").read_text()
 
 variants = {}
 variants["control"] = (index, "")
-for k in [1, 3, 5, 7, 9, 11, 12, 13]:
-    variants[f"remove_first_{k}_display"] = (index, f"(()=>{{const m=[...document.querySelectorAll('.math.display')];m.slice(0,{k}).forEach(e=>e.remove());}})()")
-variants["empty_display_keep_height"] = (index, """(()=>{for(const m of document.querySelectorAll('.math.display')){const p=m.closest('p');const h=p.getBoundingClientRect().height;p.style.height=h+'px';p.replaceChildren();}})()""")
-variants["remove_all_display_restore_y"] = (index, """(()=>{
-  const find=()=>{const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let t;while((t=w.nextNode())){if(t.data.includes('The selected evaluation gate terms'))break;}const idx=t.data.indexOf('The');const r=document.createRange();r.setStart(t,idx);r.setEnd(t,idx+1);return r.getBoundingClientRect().y;};
-  const before=find();
-  document.querySelectorAll('.math.display').forEach(e=>e.remove());
-  const after=find();
-  const delta=before-after;
-  const sp=document.createElement('div');sp.style.height=delta+'px';sp.style.width='1px';sp.style.background='transparent';
-  document.body.insertBefore(sp, document.body.firstChild);
-})()""")
+muts = {
+  "remove_5_6": "document.querySelectorAll('.math')[5].remove();document.querySelectorAll('.math')[6].remove();",
+  "remove_display_first4": "(()=>{const m=[...document.querySelectorAll('.math.display')];m.slice(0,4).forEach(e=>e.remove());})()",
+  "remove_2_3_4_6": "(()=>{const m=document.querySelectorAll('.math');[2,3,4].forEach(i=>m[i].remove());})()",
+  "remove_display_first4_alt": "(()=>{const m=[...document.querySelectorAll('.math.display')];[m[0],m[1],m[2],m[4]].forEach(e=>e.remove());})()",
+  "empty_5_6_only": "(()=>{const m=document.querySelectorAll('.math');[5,6].forEach(i=>{m[i].replaceChildren();});})()",
+  "empty_display_all": "document.querySelectorAll('.math.display').forEach(e=>{e.replaceChildren();});",
+}
+for name, js in muts.items():
+    variants[name] = (index, js)
 variant_paths = {}
 for name, (html, mutate) in variants.items():
     p = web_dir / f"__probe_{name}.html"
@@ -160,8 +158,8 @@ try:
             return json.loads(info.get("result", {}).get("value", "{}"))
 
         if name == "control":
-            dbg = cdp.call("Runtime.evaluate", {"expression": """JSON.stringify([...document.querySelectorAll('.math')].map((e,i)=>{const c=e.querySelector('mjx-container');const r=e.getBoundingClientRect();const cr=c?c.getBoundingClientRect():null;const cs=c?getComputedStyle(c):null;return {i,cls:e.className,box:[r.x,r.y,r.width,r.height],cbox:cr&&[cr.x,cr.y,cr.width,cr.height],ov:c&&c.getAttribute('overflow'),ox:cs&&cs.overflowX,oy:cs&&cs.overflowY,sw:c&&c.scrollWidth,cw:c&&c.clientWidth}}))""", "returnByValue": True}, session=session)
-            print("DBG", dbg.get("result", {}).get("value"), flush=True)
+            dbg = cdp.call("Runtime.evaluate", {"expression": """JSON.stringify([...document.querySelectorAll('.math')].map((e,i)=>{const counts={};for(const n of e.querySelectorAll('*')){const t=n.tagName.toLowerCase();counts[t]=(counts[t]||0)+1;}const c=e.querySelector('mjx-container');return {i,cls:e.className,n:e.querySelectorAll('*').length,frac:counts['mjx-mfrac']||0,stv:counts['mjx-stretchy-v']||0,sth:counts['mjx-stretchy-h']||0,surd:counts['mjx-surd']||0,mtable:counts['mjx-mtable']||0,line:counts['mjx-line']||0,assist:counts['mjx-assistive-mml']||0,sw:c&&c.scrollWidth,cw:c&&c.clientWidth}}))""", "returnByValue": True}, session=session)
+            print("DBG2", dbg.get("result", {}).get("value"), flush=True)
         data = measure()
         if "error" in data:
             print(name, data, flush=True)
