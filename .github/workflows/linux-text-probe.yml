@@ -18,4 +18,4 @@ jobs:
         run: |
           set -euo pipefail
           python3 -m pip install --quiet --user pillow numpy websocket-client
-          python3 .github/prefix_probe.py
+          python3 .github/fraction_probe.py
