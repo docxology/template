@@ -56,14 +56,14 @@ addEventListener('load', async()=>{
    if(lastY===null||Math.abs(q.y-lastY)>0.01){
     if(lastY!==null && i>start){
      const line=data.slice(start,i);
-     if(line.trim().length) out.push([firstRect.x,firstRect.y,firstRect.width,firstRect.height,line]);
+     if(line.trim().length) out.push([firstRect[0],firstRect[1],firstRect[2],firstRect[3],line]);
     }
     start=i; lastY=q.y; firstRect=[q.x,q.y,q.width,q.height];
    }
   }
   if(len>start){
    const line=data.slice(start);
-   if(line.trim().length&&firstRect) out.push([firstRect.x,firstRect.y,firstRect.width,firstRect.height,line]);
+   if(line.trim().length&&firstRect) out.push([firstRect[0],firstRect[1],firstRect[2],firstRect[3],line]);
   }
  }
  const pre=document.createElement('pre');pre.id='info';pre.textContent=JSON.stringify(out);document.body.append(pre);
