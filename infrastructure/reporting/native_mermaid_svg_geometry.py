@@ -273,7 +273,15 @@ class SvgGeometry:
         elif local == "path":
             geometry = path_geometry(element.get("d", ""))
             if not geometry["closed"]:
-                return None
+                # SVG fills an open subpath as if it were implicitly closed;
+                # Mermaid 12 class boxes use a filled four-point path without
+                # Z. A stroke-only open path still defines no node boundary.
+                fill = element.get("fill")
+                if fill is None:
+                    match = re.search(r"(?:^|;)\s*fill\s*:\s*([^;]+)", element.get("style", ""))
+                    fill = match.group(1).strip() if match else None
+                if not fill or fill.strip().lower() in {"none", "transparent", ""}:
+                    return None
             points = geometry["endpoints"] + geometry["controls"]
         else:
             return None

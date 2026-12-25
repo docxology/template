@@ -85,6 +85,36 @@ def _marker(svg: SvgGeometry, edge: Any, end: str) -> dict[str, Any]:
     }
 
 
+def _state_endpoint_marker_count(svg: SvgGeometry, group: Any) -> int:
+    """Count genuine circular markers in one original state endpoint group.
+
+    Mermaid's neo state look draws start/end circles as cyclic cubic Bézier
+    paths without an explicit Z close instead of circle elements. Accept only
+    complete cyclic curve loops with square bounds, never arbitrary paths.
+    """
+    circles = [element for element in group.iter() if svg.local(element) == "circle"]
+    if circles:
+        return len(circles)
+    count = 0
+    for element in group.iter():
+        if svg.local(element) != "path":
+            continue
+        geometry = path_geometry(element.get("d", ""))
+        points = geometry["endpoints"]
+        if (
+            len(points) < 8
+            or math.dist(points[0], points[-1]) > 1e-6
+            or not any(command[0] in {"C", "S", "Q", "T", "A"} for command in geometry["commands"])
+        ):
+            continue
+        xs = [point[0] for point in points]
+        ys = [point[1] for point in points]
+        width, height = max(xs) - min(xs), max(ys) - min(ys)
+        if width > 0 and height > 0 and abs(width - height) <= 1e-3 * max(width, height):
+            count += 1
+    return count
+
+
 def _arrow(marker: dict[str, Any]) -> bool:
     """Recognize a real right-pointing arrowhead/barb, including concave barbs."""
     if marker["orientation"] not in {"auto", "auto-start-reverse"} or marker["circles"] or len(marker["paths"]) != 1:
@@ -226,15 +256,15 @@ def inspect_original_mermaid_svg(source: bytes, data: bytes) -> dict[str, Any]:
                 candidates = [
                     e
                     for e in svg.elements
-                    if svg.local(e) == "g" and re.search(rf"^state-.*_{token}-\d+$", e.get("id", ""))
+                    if svg.local(e) == "g" and re.search(rf"(?:^|-)state-.*_{token}-\d+$", e.get("id", ""))
                 ]
                 if len(candidates) != 1:
                     finding("state_endpoint", endpoint=endpoint, count=len(candidates))
                     continue
                 frames[endpoint] = svg.frame(candidates[0])
                 groups[endpoint] = candidates[0]
-                circles = [e for e in candidates[0].iter() if svg.local(e) == "circle"]
-                if not circles or (endpoint == "$end" and len(circles) < 2):
+                markers = _state_endpoint_marker_count(svg, candidates[0])
+                if markers < 1 or (endpoint == "$end" and markers < 2):
                     finding("state_endpoint", endpoint=endpoint)
         if family == "sequenceDiagram":
             _sequence(svg, graph, frames, finding, witnesses)
