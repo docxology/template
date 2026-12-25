@@ -17,37 +17,10 @@ web_dir = Path("projects/templates/template_gold_refinement/output/web").resolve
 index = (web_dir / "index.html").read_text()
 
 variants = {}
-desires = {}
-variants['html_wc_transform'] = (index, "const st=document.createElement('style');st.textContent='html{will-change:transform}';document.head.append(st);")
-desires['html_wc_transform'] = 0.96875
-variants['html_wc_opacity'] = (index, "const st=document.createElement('style');st.textContent='html{will-change:opacity}';document.head.append(st);")
-desires['html_wc_opacity'] = 0.96875
-variants['html_contain_paint'] = (index, "const st=document.createElement('style');st.textContent='html{contain:paint}';document.head.append(st);")
-desires['html_contain_paint'] = 0.96875
-variants['html_contain_layout'] = (index, "const st=document.createElement('style');st.textContent='html{contain:layout}';document.head.append(st);")
-desires['html_contain_layout'] = 0.96875
-variants['body_wc_opacity'] = (index, "const st=document.createElement('style');st.textContent='body{will-change:opacity}';document.head.append(st);")
-desires['body_wc_opacity'] = 0.96875
-variants['body_wc_transform'] = (index, "const st=document.createElement('style');st.textContent='body{will-change:transform}';document.head.append(st);")
-desires['body_wc_transform'] = 0.96875
-variants['body_contain_strict'] = (index, "const st=document.createElement('style');st.textContent='body{contain:layout paint style}';document.head.append(st);")
-desires['body_contain_strict'] = 0.96875
-variants['body_filter_opacity'] = (index, "const st=document.createElement('style');st.textContent='body{filter:opacity(0.999)}';document.head.append(st);")
-desires['body_filter_opacity'] = 0.96875
-variants['main_wc_opacity'] = (index, "const st=document.createElement('style');st.textContent='main{will-change:opacity}';document.head.append(st);")
-desires['main_wc_opacity'] = 0.96875
-variants['main_wc_transform_origin0'] = (index, "const st=document.createElement('style');st.textContent='main{will-change:transform;transform:translateY(-0.59375px)}';document.head.append(st);")
-desires['main_wc_transform_origin0'] = 0.96875
-variants['html_wc_transform_f0.0'] = (index, "const st=document.createElement('style');st.textContent='html{will-change:transform}';document.head.append(st);")
-desires['html_wc_transform_f0.0'] = 0.0
-variants['html_wc_transform_f0.25'] = (index, "const st=document.createElement('style');st.textContent='html{will-change:transform}';document.head.append(st);")
-desires['html_wc_transform_f0.25'] = 0.25
-variants['html_wc_transform_f0.5'] = (index, "const st=document.createElement('style');st.textContent='html{will-change:transform}';document.head.append(st);")
-desires['html_wc_transform_f0.5'] = 0.5
-variants['html_wc_transform_f0.75'] = (index, "const st=document.createElement('style');st.textContent='html{will-change:transform}';document.head.append(st);")
-desires['html_wc_transform_f0.75'] = 0.75
-variants['html_wc_transform_f0.984375'] = (index, "const st=document.createElement('style');st.textContent='html{will-change:transform}';document.head.append(st);")
-desires['html_wc_transform_f0.984375'] = 0.984375
+variants["control"] = (index, "")
+muts = {'wrap_willchange': "const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let t;while((t=w.nextNode())){if(t.data.includes('The selected evaluation gate terms'))break;}const p=t.parentElement.closest('p');const wr=document.createElement('div');wr.style.cssText='will-change:transform';const body=document.body;const kids=[...body.childNodes];for(const k of kids)wr.appendChild(k);body.appendChild(wr);", 'wrap_transform': "const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let t;while((t=w.nextNode())){if(t.data.includes('The selected evaluation gate terms'))break;}const p=t.parentElement.closest('p');const wr=document.createElement('div');wr.style.cssText='transform:translateZ(0)';const body=document.body;const kids=[...body.childNodes];for(const k of kids)wr.appendChild(k);body.appendChild(wr);", 'wrap_contain_paint': "const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let t;while((t=w.nextNode())){if(t.data.includes('The selected evaluation gate terms'))break;}const p=t.parentElement.closest('p');const wr=document.createElement('div');wr.style.cssText='contain:paint';const body=document.body;const kids=[...body.childNodes];for(const k of kids)wr.appendChild(k);body.appendChild(wr);", 'wrap_willchange_opacity': "const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let t;while((t=w.nextNode())){if(t.data.includes('The selected evaluation gate terms'))break;}const p=t.parentElement.closest('p');const wr=document.createElement('div');wr.style.cssText='will-change:opacity';const body=document.body;const kids=[...body.childNodes];for(const k of kids)wr.appendChild(k);body.appendChild(wr);", 'wrap_abs_willchange': "const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let t;while((t=w.nextNode())){if(t.data.includes('The selected evaluation gate terms'))break;}const p=t.parentElement.closest('p');const wr=document.createElement('div');wr.style.cssText='position:absolute;left:0;top:0;width:100%;will-change:transform';const body=document.body;const kids=[...body.childNodes];for(const k of kids)wr.appendChild(k);body.appendChild(wr);"}
+for name, js in muts.items():
+    variants[name] = (index, "(()=>{" + js + "})()")
 variant_paths = {}
 for name, (html, mutate) in variants.items():
     p = web_dir / f"__probe_{name}.html"
