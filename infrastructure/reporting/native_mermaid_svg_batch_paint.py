@@ -295,8 +295,12 @@ def observe_original_svg_batch_paint(
                             "owner_index": owner["owner_index"],
                             "original_text": owner["text"],
                             "declared_face_shaping": [
+                                # The contextual shaper joins the enclosing
+                                # worker's native timer owner; the citation
+                                # tool phase clock can be a shorter sub-interval
+                                # of that same original deadline.
                                 font_bodies.shaped_source_glyph_bodies(
-                                    shaper, font["postScriptName"], owner["text"], deadline=clock
+                                    shaper, font["postScriptName"], owner["text"], deadline=deadline
                                 )
                                 for font in owner["platform_fonts"]
                             ],
