@@ -124,6 +124,31 @@ def _space_shares_paint(last: dict[str, Any], dom: dict[str, Any]) -> bool:
     return isinstance(following_style, dict) and following_style.get("inline_roles") == roles
 
 
+def _space_paints_on_line(last: dict[str, Any], dom: dict[str, Any]) -> bool:
+    """Return whether a trailing space is rendered on this candidate text row.
+
+    A line-wrap/collapsed space has zero extent, and a space at the start of the
+    following DOM text row belongs to that row's own painted run. Treat both as
+    shaping context only, never as a visible trailing glyph that extends
+    underline/background paint across a DOM-node boundary.
+    """
+    nodes = dom.get("text")
+    if not isinstance(nodes, list) or not 0 <= last["text_index"] < len(nodes):
+        return False
+    native = nodes[last["text_index"]]["characters"]
+    position = last["character_index"] + 1
+    if position >= len(native):
+        return False
+    item = native[position]
+    if item.get("character") not in {" ", "\n", "\t"}:
+        return False
+    last_box = last["boxes"][0]
+    boxes = item.get("boxes")
+    if not isinstance(boxes, list):
+        return False
+    return any(len(box) == 4 and abs(box[1] - last_box[1]) <= 1 / 64 and box[2] > 0 for box in boxes)
+
+
 def compile_contextual_font_request(
     source: dict[str, Any],
     dom: dict[str, Any],
@@ -228,9 +253,11 @@ def compile_contextual_font_request(
                     item["characters"] += character
             identity = run["source_id"] + ":line:" + str(index)
             item["source_ids"].append(identity)
+            space_paints = bool(boundary and boundary.isspace() and _space_paints_on_line(segment[-1], dom))
             authored_context = bool(
                 boundary
                 and not soft_wrap_context
+                and space_paints
                 and end < len(run["text"])
                 and run["text"][end] == boundary
                 and boundary.isspace()
@@ -239,6 +266,7 @@ def compile_contextual_font_request(
                 boundary
                 and boundary.isspace()
                 and not soft_wrap_context
+                and space_paints
                 and not authored_context
                 and _space_shares_paint(segment[-1], dom)
             )

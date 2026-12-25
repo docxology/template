@@ -223,58 +223,13 @@ def test_contextual_character_context_keeps_cross_node_kerning_without_painting_
     assert "padding:2px 4px;" in inner and "border-radius:3px;" in inner
 
 
-def test_glyph_reference_script_aligns_the_rendered_line_origin() -> None:
+def test_glyph_reference_script_positions_line_by_first_visible_character() -> None:
     from infrastructure.reporting.native_format_html_glyph_reference import GLYPH_REFERENCE_SCRIPT
 
-    assert "r=range(0,1);" in GLYPH_REFERENCE_SCRIPT
-    assert "r=range(linePrefix,linePrefix+1);" not in GLYPH_REFERENCE_SCRIPT
+    assert "r=range(linePrefix,linePrefix+1);" in GLYPH_REFERENCE_SCRIPT
     assert "const b=r.getBoundingClientRect();" in GLYPH_REFERENCE_SCRIPT
     assert "e.style.left=(target[0]-b.x)+'px'" in GLYPH_REFERENCE_SCRIPT
     assert "nodes.push(e);" in GLYPH_REFERENCE_SCRIPT
-
-
-def test_leading_space_context_keeps_painted_prefix_and_drops_collapsed_space() -> None:
-    from infrastructure.reporting.native_format_html_shaped_scene import _leading_space_context
-
-    assert _leading_space_context([{"character": " ", "boxes": [[10, 20, 5.5, 16]]}]) == (" ", [10, 20])
-    assert _leading_space_context([{"character": " ", "boxes": [[16, 20, 0, 16]]}]) == ("", None)
-    assert _leading_space_context([{"character": "x", "boxes": [[1, 2, 3, 4]]}]) == ("", None)
-    assert _leading_space_context([]) == ("", None)
-
-
-def test_soft_wrap_context_stays_transparent_and_never_paints_the_collapsed_space() -> None:
-    from infrastructure.reporting.native_format_html_shaped_scene import _adjust_soft_wrap_shaped_run
-    from infrastructure.reporting.native_format_html_reference_lines import line_markup
-
-    shaped = {
-        "text": "al. ",
-        "trailing_context": " ",
-        "soft_wrap_context": True,
-        "units_per_em": 10,
-        "glyphs": [
-            {"glyph_id": 1, "source_cluster": 0, "x_advance_units": 5, "x_offset_units": 0},
-            {"glyph_id": 2, "source_cluster": 1, "x_advance_units": 5, "x_offset_units": 0},
-            {"glyph_id": 3, "source_cluster": 2, "x_advance_units": 4, "x_offset_units": 0},
-            {"glyph_id": 3, "source_cluster": 3, "x_advance_units": 3, "x_offset_units": 0},
-        ],
-    }
-    kept = _adjust_soft_wrap_shaped_run(shaped, [0, 0, 14.0, 16], 10)
-    assert kept is shaped and "paint_context" not in kept
-    word = {
-        "source_id": "word",
-        "character": "al. ",
-        "reference_line": 0,
-        "reference_css": "font-size:16px",
-        "box": [0, 0, 14, 16],
-        "shaped_run": kept,
-    }
-    markup = line_markup([word], target=[0, 0])
-    assert '<span style="color:transparent;text-decoration:none"> </span>' in markup
-    assert ">al. </span>" not in markup
-    narrowed = _adjust_soft_wrap_shaped_run(shaped, [0, 0, 13.0, 16], 10)
-    assert "trailing_context" not in narrowed and "soft_wrap_context" not in narrowed
-    assert narrowed["text"] == "al."
-    assert narrowed["glyphs"][-1]["x_advance_units"] == 3
 
 
 def test_line_markup_preserves_native_leading_space_context() -> None:

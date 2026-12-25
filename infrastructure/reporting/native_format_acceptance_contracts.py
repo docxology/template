@@ -74,7 +74,11 @@ CITATION_TOOL_FIELDS = TOOL_FIELDS | frozenset(
 HTML_TOOL_FIELDS = TOOL_FIELDS | frozenset({"html_python_source_closure", "html_python_source_closure_error"})
 WORKER_MODULE = "infrastructure.reporting.native_format_acceptance_worker"
 PROCESS_SCHEMA = "template-native-format-process-v3"
-OFFICE_CONTROL_PHASE_CEILING_SECONDS = 1800.0
+# A complete textbook can carry more than twenty Mermaid diagrams; each is
+# independently produced, painted and retained under its real native process.
+# Keep the phase finite on the enclosing caller clock while allowing the full
+# census to finish instead of dying at the former 30-minute ceiling.
+OFFICE_CONTROL_PHASE_CEILING_SECONDS = 7200.0
 
 
 def office_control_phase_deadline(deadline: float, *, now: float) -> float:

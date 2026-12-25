@@ -157,7 +157,11 @@ def reference_image(
     # divs; a CSS gradient behind/inside the image switches Chrome's image
     # resampling path and changes antialiasing by a few subpixel levels.
     backdrops: list[str] = []
-    if not opaque:
+    # ``object-fit: contain`` letterboxes the replaced content inside the
+    # element box even for an opaque source raster, exposing the root/body
+    # backgrounds in the unused margins. Reproduce them whenever either the
+    # source has transparency or containment creates such margins.
+    if not opaque or layout["contained"]:
         body_left = max(0.0, (viewport - 800) / 2)
         body_right = min(float(viewport), body_left + 800)
         right_edge = x + width

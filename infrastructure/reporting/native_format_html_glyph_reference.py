@@ -74,7 +74,7 @@ addEventListener('load',async()=>{
   if(e.hasAttribute('data-source-line')){
    linePrefix=Number(e.getAttribute('data-source-prefix')||0);
    if(!Number.isInteger(linePrefix)||linePrefix<0||linePrefix>64)throw Error('Invalid Source leading context');
-   r=range(0,1);
+   r=range(linePrefix,linePrefix+1);
   }else r=range(0,data.length);
   const b=r.getBoundingClientRect();
   e.style.left=(target[0]-b.x)+'px';e.style.top=(target[1]-b.y)+'px';
