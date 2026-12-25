@@ -290,7 +290,7 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2026-12-25T01:38:32Z",
+  "timestamp": "2026-12-25T01:39:02Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
@@ -395,8 +395,8 @@
         "sha256": "c835988bacaeb32a5e81d96b13ff3e13125694163178682c77c42d8ffc3ffd64"
       },
       "stage": {
-        "file_count": 1741,
-        "sha256": "b49e71df01ec2172fd640fa3982259a0ee8c5c72e584a8f4b0eb6682bd89db1a"
+        "file_count": 1865,
+        "sha256": "d234e21cff546fe892401658f2a548de81b62de1746b28fbbd82d4768e9c22e5"
       }
     },
     "project": "templates/template_madlib",
