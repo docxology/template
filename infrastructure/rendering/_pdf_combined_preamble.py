@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import re
-
+from datetime import datetime, timezone
 from pathlib import Path
 
+from infrastructure.core.determinism import resolve_source_date_epoch
 from infrastructure.core.logging.utils import get_logger
 from infrastructure.rendering._pdf_combined_transmission import (
     _inject_toc_after_begin_transmission,
@@ -19,6 +20,38 @@ from infrastructure.rendering._pdf_title_page import (
 )
 
 logger = get_logger(__name__)
+
+
+_MONTHS = (
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+)
+
+
+def _deterministic_title_date() -> str | None:
+    """Format a pinned build epoch for LaTeX's automatic title date.
+
+    XeTeX honors ``SOURCE_DATE_EPOCH`` for PDF metadata, but its ``\\today``
+    primitive still follows the wall clock. A long render crossing UTC midnight
+    would otherwise show one date in the candidate and another in the Source
+    reference. When a build epoch is pinned, render that date explicitly in the
+    same English form as LaTeX ``\\today``; wall-clock mode keeps ``\\today``.
+    """
+    epoch = resolve_source_date_epoch()
+    if epoch is None:
+        return None
+    moment = datetime.fromtimestamp(epoch, tz=timezone.utc)
+    return f"{_MONTHS[moment.month - 1]} {moment.day}, {moment.year}"
 
 
 def inject_latex_preamble(
@@ -71,6 +104,12 @@ def inject_latex_preamble(
         preamble_content = "\n".join([preamble_content] + [declarations[item] for item in missing_declarations])
 
     title_page_preamble = generate_title_page_preamble(manuscript_dir)
+    deterministic_date = _deterministic_title_date()
+    if deterministic_date is not None:
+        title_page_preamble = title_page_preamble.replace(
+            r"\date{\today}",
+            "\\date{" + deterministic_date + "}",
+        )
     title_page_body = generate_title_page_body(manuscript_dir)
 
     # Ensure graphicx package is always included
