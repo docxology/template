@@ -213,8 +213,8 @@ try:
         print(
             name,
             "y", round(y, 4),
-            "ptop", round(data.get("ptop", -1), 4),
-            "mtop", round(data.get("mtop", -1), 4),
+            "ptop", round(data.get("ptop") if isinstance(data.get("ptop"),(int,float)) else -1, 4),
+            "mtop", round(data.get("mtop") if isinstance(data.get("mtop"),(int,float)) else -1, 4),
             "y-ptop", round(y - data.get("ptop", 0), 4),
             "md", data.get("md"), "mjc", data.get("mjc"), "fonts", data.get("fonts"), "mjx", data.get("mjx"), "lh", data.get("lh"), "pad", data.get("bodyPad"),
             "frac", round(B % 1, 4),
