@@ -133,19 +133,21 @@ def compile_source_character_runs(
             raise ValueError("source glyph node nesting exceeds the existing bound")
         if isinstance(value, list):
             for index, child in enumerate(value):
+                before = len(runs)
                 walk(child, path + "/" + str(index), flow, depth + 1, ancestry)
                 # Pandoc separates inter-word spaces into their own AST nodes.
                 # The trailing space still participates in the preceding
                 # glyph's kerning when the writer keeps it on the same line.
+                # Inline nodes such as Quoted, Code, Emph and Link also end a
+                # visible run before a sibling Space; marking only Str nodes
+                # splits their reference line and shifts later glyph phases.
                 if (
                     source_styles is not None
-                    and isinstance(child, dict)
-                    and child.get("t") == "Str"
+                    and len(runs) > before
                     and index + 1 < len(value)
                     and isinstance(value[index + 1], dict)
                     and value[index + 1].get("t") in {"Space", "SoftBreak"}
-                    and runs
-                    and runs[-1]["source_id"] == f"glyph-source:{path}/{index}"
+                    and runs[-1]["source_id"].startswith(f"glyph-source:{path}/{index}")
                 ):
                     runs[-1]["following_space"] = True
         elif isinstance(value, dict):

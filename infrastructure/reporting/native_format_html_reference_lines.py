@@ -82,9 +82,6 @@ def line_markup(words: list[Row], *, prefix: str = "", target: list[float] | Non
         visible = text
     layout_css, paint_css = _split_reference_css(first["reference_css"])
     flow_white_space = _white_space(layout_css)
-    effective_flow = flow_white_space
-    if paint_context and (flow_white_space is None or flow_white_space == "normal"):
-        effective_flow = "pre-wrap"
     prefix_text = ""
     if prefix and paint_css:
         # The native leading space is authored layout context (for example the
@@ -92,19 +89,17 @@ def line_markup(words: list[Row], *, prefix: str = "", target: list[float] | Non
         # line. Keep it in the same visible Text node as the authored line so
         # Chrome lays out every following glyph at the candidate's exact
         # subpixel origin; a separate prefix Text node drifts by 1/64 px.
-        preserve_flow = effective_flow
-        if effective_flow is None or effective_flow in {"normal", "nowrap", "pre-line"}:
+        preserve_flow = flow_white_space
+        if flow_white_space is None or flow_white_space in {"normal", "nowrap", "pre-line"}:
             preserve_flow = "pre"
         if preserve_flow is not None:
             paint_css += f"white-space:{preserve_flow};"
         visible = prefix + visible
     elif prefix:
         layout_css += "white-space:pre;"
-        if effective_flow is not None:
-            paint_css += f"white-space:{effective_flow};"
+        if flow_white_space is not None:
+            paint_css += f"white-space:{flow_white_space};"
         prefix_text = html.escape(prefix)
-    elif paint_context and effective_flow != flow_white_space:
-        layout_css += f"white-space:{effective_flow};"
     css = html.escape(layout_css, quote=True)
     paint = f' style="{html.escape(paint_css, quote=True)}"' if paint_css else ""
     visible_text = html.escape(visible)
