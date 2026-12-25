@@ -42,6 +42,52 @@ def _advance_matches(observed: float, predicted: float, glyph_count: int) -> boo
     return abs(observed - predicted) <= units / 64
 
 
+def _leading_space_context(characters: list[dict[str, Any]]) -> tuple[str, list[float] | None]:
+    """Return only leading spaces the candidate actually paints as a line prefix.
+
+    A collapsed leading space has zero width in the candidate and must not be
+    rendered in the reference scene; keeping it (even with pre white-space)
+    changes relative shaping phases. Painted prefixes align the reference text
+    origin to the candidate prefix so later glyph advances round identically.
+    """
+    if not characters or not all(item["character"] == " " for item in characters):
+        return "", None
+    boxes = [item["boxes"] for item in characters]
+    if not all(len(box) == 1 and box[0][2] > 0 for box in boxes):
+        return "", None
+    return " " * len(characters), [boxes[0][0][0], boxes[0][0][1]]
+
+
+def _adjust_soft_wrap_shaped_run(shaped: dict[str, Any], box: list[float], px: float) -> dict[str, Any]:
+    """Keep a collapsed soft-wrap space as transparent Shaping context only.
+
+    Chrome sometimes applies the following space's kerning pair to a glyph at a
+    soft wrap and sometimes lays the space out without that pair. The native
+    character box decides which physical result the candidate actually received;
+    never infer it from a platform name or font size. A soft-wrapped space is
+    collapsed in the candidate, so the reference never paints it.
+    """
+    if not (shaped.get("soft_wrap_context") and shaped.get("trailing_context")):
+        return shaped
+    context = str(shaped["trailing_context"])
+    context_units = len(context.encode("utf-16-le")) // 2
+    total_units = len(shaped["text"].encode("utf-16-le")) // 2
+    visible_units = total_units - context_units
+    visible_glyphs = [glyph for glyph in shaped["glyphs"] if glyph["source_cluster"] < visible_units]
+    scale = px / float(shaped["units_per_em"])
+    predicted_with_context = sum(float(glyph["x_advance_units"]) for glyph in visible_glyphs) * scale
+    if not visible_glyphs or abs(box[2] - predicted_with_context) <= max(2, len(shaped["glyphs"])) / 64:
+        return shaped
+    adjustment = round((box[2] - predicted_with_context) / scale)
+    adjusted_glyphs = [{**glyph} for glyph in visible_glyphs]
+    adjusted_glyphs[-1]["x_advance_units"] = adjusted_glyphs[-1]["x_advance_units"] + adjustment
+    return {
+        **{key: value for key, value in shaped.items() if key not in {"trailing_context", "soft_wrap_context"}},
+        "text": shaped["text"][: -len(context)],
+        "glyphs": adjusted_glyphs,
+    }
+
+
 def _source_text_flow(style: dict[str, Any], width: int) -> str:
     """Match the candidate line's wrapping/shaping break opportunities.
 
@@ -172,33 +218,7 @@ def build_source_shaped_scene(
             ):
                 raise ValueError("Source contextual line exceeds its original finite font/geometry bound")
             if shaped.get("soft_wrap_context") and shaped.get("trailing_context"):
-                context = str(shaped["trailing_context"])
-                context_units = len(context.encode("utf-16-le")) // 2
-                total_units = len(shaped["text"].encode("utf-16-le")) // 2
-                visible_units = total_units - context_units
-                visible_glyphs = [glyph for glyph in shaped["glyphs"] if glyph["source_cluster"] < visible_units]
-                scale = px / float(shaped["units_per_em"])
-                predicted_with_context = sum(float(glyph["x_advance_units"]) for glyph in visible_glyphs) * scale
-                # Chrome sometimes applies the following space's kerning pair
-                # to a glyph at a soft wrap and sometimes lays the space out
-                # without that pair. The native character box decides which
-                # physical result the candidate actually received; never infer
-                # it from a platform name or font size.
-                if visible_glyphs and abs(box[2] - predicted_with_context) <= max(2, len(shaped["glyphs"])) / 64:
-                    shaped = {**shaped, "paint_context": True}
-                elif visible_glyphs:
-                    adjustment = round((box[2] - predicted_with_context) / scale)
-                    adjusted_glyphs = [{**glyph} for glyph in visible_glyphs]
-                    adjusted_glyphs[-1]["x_advance_units"] = adjusted_glyphs[-1]["x_advance_units"] + adjustment
-                    shaped = {
-                        **{
-                            key: value
-                            for key, value in shaped.items()
-                            if key not in {"trailing_context", "soft_wrap_context"}
-                        },
-                        "text": shaped["text"][: -len(context)],
-                        "glyphs": adjusted_glyphs,
-                    }
+                shaped = _adjust_soft_wrap_shaped_run(shaped, box, px)
             background = _color(style["authored_background"])
             # Paint the shared paper once. Opaque boxes around each Text
             # node would clip adjacent subscript and superscript outlines.
