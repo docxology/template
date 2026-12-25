@@ -149,83 +149,86 @@ try:
                 },
                 session=session,
             )
-        info = cdp.call(
-            "Runtime.evaluate",
-            {
-                "expression": """(()=>{
-                  const out=[];
-                  const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
-                  let t;
-                  while((t=w.nextNode())){
-                    if(!t.data.startsWith('The '))continue;
-                    const el=t.parentElement;
-                    if(!el)continue;
-                    const cs=getComputedStyle(el);
-                    if(cs.fontSize!=='16px'||cs.fontWeight!=='400'||!cs.fontFamily.includes('Liberation Serif'))continue;
-                    const r=document.createRange();r.setStart(t,0);r.setEnd(t,1);
-                    const b=r.getBoundingClientRect();
-                    if(b.width<=0)continue;
-                    out.push([b.x,b.y]);
-                  }
-                  return JSON.stringify(out);
-                })()""",
-                "returnByValue": True,
-            },
-            session=session,
-        )
-        pts = json.loads(info.get("result", {}).get("value", "[]"))
-        hgt = cdp.call("Page.getLayoutMetrics", session=session)["cssContentSize"]["height"]
-        hgt = int(max(900, hgt))
-        tiles = []
-        yoff = 0
-        while yoff < hgt:
-            sh = min(16000, hgt - yoff)
-            shot = cdp.call(
-                "Page.captureScreenshot",
+        def measure():
+            info = cdp.call(
+                "Runtime.evaluate",
                 {
-                    "format": "png",
-                    "captureBeyondViewport": True,
-                    "clip": {"x": 0, "y": yoff, "width": 1280, "height": sh, "scale": 1},
+                    "expression": """(()=>{
+                      const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+                      let t; while((t=w.nextNode())){
+                        if(t.data.includes('The selected evaluation gate terms'))break;
+                      }
+                      if(!t)return JSON.stringify({error:'text missing'});
+                      const idx=t.data.indexOf('The selected');
+                      const r=document.createRange();r.setStart(t,idx);r.setEnd(t,idx+1);
+                      const b=r.getBoundingClientRect();
+                      return JSON.stringify({x:b.x,y:b.y,w:b.width,h:b.height});
+                    })()""",
+                    "returnByValue": True,
                 },
                 session=session,
             )
-            with Image.open(BytesIO(base64.b64decode(shot["data"]))) as tile:
-                tile.load()
-                tiles.append((yoff, np.array(tile.convert("RGB")).astype(int)))
-            yoff += sh
-        full = np.zeros((hgt, 1280, 3), dtype=np.int16)
-        for yoff, arr in tiles:
-            full[yoff:yoff + arr.shape[0]] = arr
-        counts = {"match": 0, "shift": 0, "other": 0}
-        examples = []
-        for x, y in pts:
-            y0 = max(0, math.floor(y) - 6)
-            y1 = min(hgt, math.floor(y) + 26)
-            x0 = max(0, int(x))
-            x1 = min(1280, x0 + 30)
-            if y1 <= y0 or x1 <= x0:
-                counts["other"] += 1
-                continue
-            im = full[y0:y1, x0:x1]
-            mask = np.abs(im - 248).max(axis=2) > 2
-            rows = [i for i in range(mask.shape[0]) if mask[i].any()]
-            if not rows:
-                counts["other"] += 1
-                continue
-            top = rows[0] + y0
-            B = y + 14
-            fl = int(math.floor(B))
-            exp = -12 if (B % 1) < 0.5 else -11
-            actual = top - fl
-            if actual == exp:
-                counts["match"] += 1
-            elif actual == exp - 1:
-                counts["shift"] += 1
-                if len(examples) < 4:
-                    examples.append((round(y, 2), round(y % 1, 4)))
-            else:
-                counts["other"] += 1
-        print(name, "n", len(pts), counts, "shift_ex", examples, flush=True)
+            return json.loads(info.get("result", {}).get("value", "{}"))
+
+        data = measure()
+        if "error" in data:
+            print(name, data, flush=True)
+            continue
+        # Shift body padding fractionally so the target baseline fraction is .96875.
+        desired = 0.96875
+        cur = data["y"] % 1
+        delta = (desired - cur) % 1
+        if delta < 0.02:
+            delta += 1.0
+        cdp.call(
+            "Runtime.evaluate",
+            {
+                "expression": f"document.body.style.paddingTop = (parseFloat(getComputedStyle(document.body).paddingTop) + {delta}) + 'px'; new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))",
+                "awaitPromise": True,
+            },
+            session=session,
+        )
+        data = measure()
+        x, y = data["x"], data["y"]
+        cy = max(0, math.floor(y) - 8)
+        shot = cdp.call(
+            "Page.captureScreenshot",
+            {
+                "format": "png",
+                "captureBeyondViewport": True,
+                "clip": {
+                    "x": max(0, int(x)),
+                    "y": cy,
+                    "width": 30,
+                    "height": 32,
+                    "scale": 1,
+                },
+            },
+            session=session,
+        )
+        im = np.array(
+            Image.open(BytesIO(base64.b64decode(shot["data"]))).convert("RGB")
+        ).astype(int)
+        mask = np.abs(im - 248).max(axis=2) > 2
+        rows = [i for i in range(mask.shape[0]) if mask[i].any()]
+        top = (rows[0] + cy) if rows else None
+        B = y + 14
+        fl = int(math.floor(B))
+        exp = -12 if (B % 1) < 0.5 else -11
+        actual = (top - fl) if top is not None else None
+        print(
+            name,
+            "y",
+            round(y, 4),
+            "frac",
+            round(B % 1, 4),
+            "offset",
+            actual,
+            "expected",
+            exp,
+            "MATCH" if actual == exp else "SHIFT",
+            flush=True,
+        )
 finally:
     if cdp is not None:
         try:
