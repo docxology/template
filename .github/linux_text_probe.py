@@ -27,29 +27,49 @@ print("chrome", chrome)
 assert chrome
 
 work = Path(tempfile.mkdtemp())
-text = "The formal layer is generated from "
-N = 500
+sentence = "The formal layer is generated from the source text and its bounded ordinal interval, and every subsequent line must remain stable through wrapping. "
+paras = " ".join([sentence * 8 for _ in range(40)])
 cand_css = f"""<style>
 @font-face{{font-family:Src;src:url(data:font/ttf;base64,{font}) format('truetype');font-weight:400}}
 html{{color:#1a1a1a;background-color:#fdfdfd}}
 body{{margin:0 auto;max-width:36em;padding-left:50px;padding-right:50px;padding-top:50px;padding-bottom:50px;hyphens:auto;overflow-wrap:break-word;text-rendering:optimizeLegibility;font-kerning:normal}}
 body{{font-family:'Src','Times New Roman',serif;line-height:1.6;width:min(100%,800px);max-width:800px;margin:0 auto;padding:20px;background-color:#f8f8f8;color:#1a1a1a;overflow-wrap:break-word}}
 .c{{font-size:16px;margin:0;padding:0}}
+p{{margin:0 0 1em 0}}
 </style>"""
-divs = "".join(f'<div class="c">{text}</div>' for _ in range(N))
+# one long wrapped text node in a paragraph, plus blank separation via repeated p? Use single p wrapping ~500 lines
+body_html = f'<p class="c" id="wrap">{paras}</p>'
 cand_js = """<script>
 addEventListener('load', async()=>{
  await document.fonts.ready;
  const out=[];
- for(const d of document.querySelectorAll('.c')){
-  const w=document.createTreeWalker(d,NodeFilter.SHOW_TEXT);const t=w.nextNode();
-  const r=document.createRange();r.setStart(t,0);r.setEnd(t,1);const b=r.getBoundingClientRect();
-  out.push([b.x,b.y,b.width,b.height]);
+ const root=document.getElementById('wrap');
+ const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+ let tn; while((tn=walker.nextNode())){
+  const data=tn.data; const len=data.length;
+  let start=0, lastY=null, firstRect=null;
+  for(let i=0;i<len;i++){
+   const r=document.createRange();r.setStart(tn,i);r.setEnd(tn,i+1);
+   const rects=[...r.getClientRects()];
+   if(!rects.length) continue;
+   const q=rects[0];
+   if(lastY===null||Math.abs(q.y-lastY)>0.01){
+    if(lastY!==null && i>start){
+     const line=data.slice(start,i);
+     if(line.trim().length) out.push([firstRect.x,firstRect.y,firstRect.width,firstRect.height,line]);
+    }
+    start=i; lastY=q.y; firstRect=[q.x,q.y,q.width,q.height];
+   }
+  }
+  if(len>start){
+   const line=data.slice(start);
+   if(line.trim().length&&firstRect) out.push([firstRect.x,firstRect.y,firstRect.width,firstRect.height,line]);
+  }
  }
  const pre=document.createElement('pre');pre.id='info';pre.textContent=JSON.stringify(out);document.body.append(pre);
 });
 </script>"""
-cand = f'<!doctype html><html><head><meta charset="utf-8">{cand_css}</head><body>{divs}{cand_js}</body></html>'
+cand = f'<!doctype html><html><head><meta charset="utf-8">{cand_css}</head><body>{body_html}{cand_js}</body></html>'
 (work / "cand.html").write_text(cand)
 
 
@@ -94,7 +114,6 @@ r = run(
 )
 print("cand shot", r.returncode, r.stderr[-150:])
 
-text_esc = H.escape(text)
 ref_css = """<style>
 html,body{margin:0;padding:0;width:1280px;height:__H__px;background:#f8f8f8;overflow:visible;text-rendering:optimizeLegibility}
 [data-source-glyph]{position:absolute;left:0;top:0;width:max-content;white-space:normal;font-kerning:normal;font-variant-ligatures:normal;font-synthesis:none;letter-spacing:normal;word-spacing:0px;text-transform:none;text-shadow:none;text-rendering:optimizeLegibility;direction:ltr;writing-mode:horizontal-tb;line-height:normal}
@@ -104,8 +123,12 @@ ref_css = ref_css.replace("__H__", str(page_h))
 spans = []
 targets = [[r[0], r[1]] for r in rects]
 for rct, target in zip(rects, targets):
+    line_text = rct[4]
+    text_esc = H.escape(line_text.rstrip())
+    trail = len(line_text) - len(line_text.rstrip())
+    trail_html = f'<span style="color:transparent;text-decoration:none;white-space:normal">{" " * max(1, trail)}</span>' if line_text.endswith(" ") else ""
     spans.append(
-        f"""<span data-source-glyph data-target="{json.dumps(target)}" style="font-family:Src;font-size:16.0px;font-weight:400;font-style:normal;color:#1a1a1a;white-space:normal;overflow-wrap:break-word;word-break:normal;hyphens:auto;line-height:25.6px;"><span style="background:transparent;">{text_esc}</span><span style="color:transparent;text-decoration:none;white-space:normal"> </span><i></i></span>"""
+        f"""<span data-source-glyph data-target="{json.dumps(target)}" style="font-family:Src;font-size:16.0px;font-weight:400;font-style:normal;color:#1a1a1a;white-space:normal;overflow-wrap:break-word;word-break:normal;hyphens:auto;line-height:25.6px;"><span style="background:transparent;">{text_esc}</span>{trail_html}<i></i></span>"""
     )
 ref_js = """<script>
 addEventListener('load', async()=>{
@@ -142,7 +165,7 @@ for variant, prefix, suffix in [
     for (x, y, w, h), target in zip(rects, targets):
         yy = int(y)
         x0 = max(0, int(x) - 2)
-        x1 = min(C.shape[1], int(x + 150))
+        x1 = min(C.shape[1], int(x + 700))
         y0 = yy - 3
         y1 = yy + 23
         if y1 >= C.shape[0]:
