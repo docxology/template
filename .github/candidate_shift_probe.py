@@ -18,9 +18,18 @@ index = (web_dir / "index.html").read_text()
 
 variants = {}
 variants["control"] = (index, "")
-for i in range(3, 14):
-    variants[f"remove_math_{i}"] = (index, f"document.querySelectorAll('.math')[{i}].remove();")
-variants["remove_math_9_span"] = (index, "document.querySelectorAll('.math')[9].style.display='none';")
+for k in [1, 3, 5, 7, 9, 11, 12, 13]:
+    variants[f"remove_first_{k}_display"] = (index, f"(()=>{{const m=[...document.querySelectorAll('.math.display')];m.slice(0,{k}).forEach(e=>e.remove());}})()")
+variants["empty_display_keep_height"] = (index, """(()=>{for(const m of document.querySelectorAll('.math.display')){const p=m.closest('p');const h=p.getBoundingClientRect().height;p.style.height=h+'px';p.replaceChildren();}})()""")
+variants["remove_all_display_restore_y"] = (index, """(()=>{
+  const find=()=>{const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let t;while((t=w.nextNode())){if(t.data.includes('The selected evaluation gate terms'))break;}const idx=t.data.indexOf('The');const r=document.createRange();r.setStart(t,idx);r.setEnd(t,idx+1);return r.getBoundingClientRect().y;};
+  const before=find();
+  document.querySelectorAll('.math.display').forEach(e=>e.remove());
+  const after=find();
+  const delta=before-after;
+  const sp=document.createElement('div');sp.style.height=delta+'px';sp.style.width='1px';sp.style.background='transparent';
+  document.body.insertBefore(sp, document.body.firstChild);
+})()""")
 variant_paths = {}
 for name, (html, mutate) in variants.items():
     p = web_dir / f"__probe_{name}.html"
