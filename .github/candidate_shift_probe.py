@@ -18,9 +18,18 @@ index = (web_dir / "index.html").read_text()
 
 variants = {}
 variants["control"] = (index, "")
-for d in [0.0, 0.125, 0.1875, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875]:
-    js = f"(()=>{{const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let t;while((t=w.nextNode())){{if(t.data.includes('The selected evaluation gate terms'))break;}}const p=t.parentElement.closest('p');p.style.paddingTop='{d}px';document.body.style.paddingTop=(parseFloat(getComputedStyle(document.body).paddingTop)-{d})+'px';}})()"
-    variants[f"p_pad_{d}"] = (index, js)
+muts = {
+  "p_add_code_end": "p.insertAdjacentHTML('beforeend',' <code>x</code>');",
+  "p_add_span_end": "p.insertAdjacentHTML('beforeend',' <span style=\"background:#ecf0f1\">x</span>');",
+  "p_add_underline_end": "p.insertAdjacentHTML('beforeend',' <span style=\"text-decoration:underline\">x</span>');",
+  "p_add_strong_end": "p.insertAdjacentHTML('beforeend',' <strong>x</strong>');",
+  "p_add_code_inline_first": "p.innerHTML=p.innerHTML.replace('terms are','<code>terms</code> are');",
+  "p_add_strong_inline_first": "p.innerHTML=p.innerHTML.replace('terms are','<strong>terms</strong> are');",
+  "p_add_bg_inline_first": "p.innerHTML=p.innerHTML.replace('terms are','<span style=\"background:#ecf0f1\">terms</span> are');",
+  "p_wrap_plain_span": "p.innerHTML='<span style=\"background:transparent\">'+p.innerHTML+'</span>';",
+}
+for name, mj in muts.items():
+    variants[name] = (index, "(()=>{" + pre + mj + "})()")
 variant_paths = {}
 for name, (html, mutate) in variants.items():
     p = web_dir / f"__probe_{name}.html"
