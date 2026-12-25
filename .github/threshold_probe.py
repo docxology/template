@@ -2,6 +2,7 @@ import base64
 import collections
 import html as H
 import json
+import math
 import re
 import subprocess
 import tempfile
@@ -16,14 +17,14 @@ font = base64.b64encode(
 chrome = "/usr/bin/google-chrome"
 work = Path(tempfile.mkdtemp())
 text = "The formal layer is generated from "
-N = 200
+N = 2
 cand_css = """<style>
 html{color:#1a1a1a;background-color:#fdfdfd}
-body{margin:0 auto;padding:20px;hyphens:auto;overflow-wrap:break-word;text-rendering:optimizeLegibility;font-kerning:normal;font-family:'Liberation Serif','Times New Roman',serif;line-height:1.6;width:min(100%,800px);max-width:800px;background-color:#f8f8f8;color:#1a1a1a;box-sizing:border-box}
+body{margin:0 auto;padding:20.53125px 20px 20px;hyphens:auto;overflow-wrap:break-word;text-rendering:optimizeLegibility;font-kerning:normal;font-family:'Liberation Serif','Times New Roman',serif;line-height:1.6;width:min(100%,800px);max-width:800px;background-color:#f8f8f8;color:#1a1a1a;box-sizing:border-box}
 .fontload{position:absolute}
 .c{font-size:16px;margin:0;padding:0}
 </style>"""
-divs = "".join(f'<div class="c"><span class="t">{text}</span><code>src/a.py</code></div>' for _ in range(N))
+divs = "".join(f'<div class="c">{text}</div>' for _ in range(N))
 cand_js = """<script>
 addEventListener('load', async()=>{
  await document.fonts.ready;
@@ -149,3 +150,12 @@ for variant, prefix, suffix in [
         if k != "same" and firstfail is None:
             firstfail = (idx, y, round(y % 1, 4), k)
     print("VARIANT", variant, dict(counts), "firstfail", firstfail)
+    for idx, (x, y, w, h) in enumerate(rects):
+        yy = int(y); x0 = int(x); x1 = int(x + 200); y0 = yy - 3; y1 = yy + 24
+        def top(img):
+            sub = img[y0:y1, x0:x1]
+            mask = (np.abs(sub - 248).max(axis=2) > 2)
+            rows = [i + y0 for i in range(sub.shape[0]) if mask[i].any()]
+            return (rows[0], rows[-1]) if rows else None
+        B = y + 14
+        print("  line", idx, "y", y, "frac", round(y % 1, 4), "Bfloor", int(math.floor(B)) if False else int(B), "Ctop", top(C), "Rtop", top(R), "B", B)
