@@ -88,8 +88,8 @@ addEventListener('load',async()=>{
  // layout after each individual style mutation reflows the whole page once
  // per Source line and exhausts the finite clock on large documents.
  for(const rec of records){
-  rec.e.style.left=(rec.target[0]-rec.b.x)+'px';
-  rec.e.style.top=(rec.target[1]-rec.b.y)+'px';
+  const {e,target,b}=rec;
+  e.style.left=(target[0]-b.x)+'px';e.style.top=(target[1]-b.y)+'px';
  }
  for(const rec of records){
   const {e,data,range,target,linePrefix,leading,r}=rec;

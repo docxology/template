@@ -549,6 +549,19 @@ def observe(
             script = observer_script.read_text()
             client.call(
                 "Page.addScriptToEvaluateOnNewDocument",
+                {
+                    "source": (
+                        "globalThis.__native_observer_error=null;"
+                        "addEventListener('error',e=>{if(!globalThis.__native_observer_error)"
+                        "globalThis.__native_observer_error=String(e.error&&(e.error.stack||e.error.message)||e.message);});"
+                        "addEventListener('unhandledrejection',e=>{if(!globalThis.__native_observer_error)"
+                        "globalThis.__native_observer_error=String(e.reason&&(e.reason.stack||e.reason.message)||e.reason);});"
+                    )
+                },
+                session=session,
+            )
+            client.call(
+                "Page.addScriptToEvaluateOnNewDocument",
                 {"source": script},
                 session=session,
             )
@@ -562,14 +575,20 @@ def observe(
                 observation = client.call(
                     "Runtime.evaluate",
                     {
-                        "expression": "document.querySelector('#native-browser-observation')?.textContent",
+                        "expression": (
+                            "(()=>{const t=document.querySelector('#native-browser-observation')?.textContent;"
+                            "return t?{text:t}:globalThis.__native_observer_error"
+                            "?{error:globalThis.__native_observer_error}:null;})()"
+                        ),
                         "returnByValue": True,
                     },
                     session=session,
                 )
                 value = observation.get("result", {}).get("value")
-                if value:
-                    dom = json.loads(value)
+                if isinstance(value, dict) and value.get("text"):
+                    dom = json.loads(value["text"])
+                elif isinstance(value, dict) and value.get("error"):
+                    raise ValueError("actual native browser observer failed: " + str(value["error"])[:4096])
                 elif time.monotonic() >= deadline:
                     raise TimeoutError("browser did not complete actual DOM observation")
                 else:
