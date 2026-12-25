@@ -18,10 +18,6 @@ index = (web_dir / "index.html").read_text()
 
 variants = {}
 variants["control"] = (index, "")
-pre = "const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let t;while((t=w.nextNode())){if(t.data.includes('The selected evaluation gate terms'))break;}const p=t.parentElement.closest('p');const mainEl=document.querySelector('main');"
-muts = {'main_display_contents': "mainEl.style.display='contents';", 'main_overflow_hidden': "mainEl.style.overflow='hidden';", 'main_overflow_clip': "mainEl.style.overflow='clip';", 'main_position_relative': "mainEl.style.position='relative';", 'main_contain_layout': "mainEl.style.contain='layout';", 'main_contain_content': "mainEl.style.contain='content';", 'main_remove': 'const par=mainEl.parentElement;while(mainEl.firstChild)par.insertBefore(mainEl.firstChild,mainEl);mainEl.remove();', 'main_remove_tabindex': "mainEl.removeAttribute('tabindex');"}
-for name, mj in muts.items():
-    variants[name] = (index, "(()=>{" + pre + mj + "})()")
 variant_paths = {}
 for name, (html, mutate) in variants.items():
     p = web_dir / f"__probe_{name}.html"
@@ -152,7 +148,7 @@ try:
             return json.loads(info.get("result", {}).get("value", "{}"))
 
         if name == "control":
-            dbg = cdp.call("Runtime.evaluate", {"expression": """JSON.stringify([...document.querySelectorAll('.math')].map((e,i)=>{const counts={};for(const n of e.querySelectorAll('*')){const t=n.tagName.toLowerCase();counts[t]=(counts[t]||0)+1;}const c=e.querySelector('mjx-container');return {i,cls:e.className,n:e.querySelectorAll('*').length,frac:counts['mjx-mfrac']||0,stv:counts['mjx-stretchy-v']||0,sth:counts['mjx-stretchy-h']||0,surd:counts['mjx-surd']||0,mtable:counts['mjx-mtable']||0,line:counts['mjx-line']||0,assist:counts['mjx-assistive-mml']||0,sw:c&&c.scrollWidth,cw:c&&c.clientWidth}}))""", "returnByValue": True}, session=session)
+            dbg = cdp.call("Runtime.evaluate", {"expression": """JSON.stringify([...document.querySelectorAll('mjx-container')].map((c,i)=>{const cs=getComputedStyle(c);const r=c.getBoundingClientRect();return {i,disp:c.getAttribute('display'),ov:c.getAttribute('overflow'),sl:c.scrollLeft,st:c.scrollTop,sw:c.scrollWidth,cw:c.clientWidth,sh:c.scrollHeight,ch:c.clientHeight,rect:[r.x,r.y,r.width,r.height],pos:cs.position,transform:cs.transform,clip:cs.clipPath,filter:cs.filter,contain:cs.contain,will:cs.willChange,isolation:cs.isolation,mix:cs.mixBlendMode,opacity:cs.opacity,z:cs.zIndex,contentVisibility:cs.contentVisibility};}))""", "returnByValue": True}, session=session)
             print("DBG2", dbg.get("result", {}).get("value"), flush=True)
         data = measure()
         if "error" in data:
