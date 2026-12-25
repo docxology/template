@@ -41,6 +41,15 @@ for n in range(len(eq_snips)+1):
 variants['all_no_eq_ids'] = (page(eq_snips), "")
 variants['n6_wrapper_div'] = (page(eq_snips[:6]).replace('<body><main id="main-content" tabindex="-1">','<body><main id="main-content" tabindex="-1"><div>').replace('</main>','</div></main>'), "")
 variants['n6_main_wrapper'] = (page(eq_snips[:6]).replace('<main id="main-content" tabindex="-1">','<div><main id="main-content" tabindex="-1">').replace('</main>','</main></div>'), "")
+variants['n7_tall_after'] = (page(eq_snips[:7]).replace('</body>', '<div style="height:62000px"></div></body>'), "")
+variants['n0_tall_after'] = (page([]).replace('</body>', '<div style="height:62000px"></div></body>'), "")
+def page_after_spacer(eq_list, spacer):
+    main_html = '<main id="main-content" tabindex="-1">' + ''.join(eq_list) + target_p + '</main>'
+    return head + '<body><div style="height:' + str(spacer) + 'px"></div>' + main_html + '</body></html>'
+variants['n7_tall_before'] = (page_after_spacer(eq_snips[:7], 55000), "")
+variants['n0_tall_before'] = (page_after_spacer([], 55000), "")
+variants['n7_tall_before_after'] = (page_after_spacer(eq_snips[:7], 55000).replace('</body>', '<div style="height:8000px"></div></body>'), "")
+
 variant_paths = {}
 for name, (html, mutate) in variants.items():
     p = web_dir / f"__probe_{name}.html"
