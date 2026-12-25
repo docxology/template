@@ -220,6 +220,9 @@ def _one_renderer(
     configuration = _file({key: hydration["config"][key] for key in ("path", "sha256")}, reader)
     if configuration.relative != (consumed / "config.yaml").relative_to(reader.root).as_posix():
         raise ValueError("renderer config differs from its independently reconstructed consumed role")
+    web_canonical: ArtifactSnapshot | None = None
+    if web:
+        web_canonical = _file(raw["web_source"], reader)
     settings = yaml.safe_load(configuration.content)
     if settings is not None and not isinstance(settings, dict):
         raise ValueError("renderer Source config is not an admitted mapping")
@@ -246,7 +249,8 @@ def _one_renderer(
         raise ValueError("renderer command/CWD differs from the actual final retained Pandoc ToolAPI")
     projection: dict[str, Any] | None = None
     if web:
-        canonical = _file(raw["web_source"], reader)
+        assert web_canonical is not None
+        canonical = web_canonical
         canonical_path = Path(binding["path"]).parent / FROZEN_SOURCE_NAME
         expected_canonical = html_safe_markdown(
             compose_web_source_context(bodies, len(declared_frontmatter(settings))),
@@ -324,6 +328,8 @@ def _one_renderer(
         if source.reference.read(source_item.relative) != source_item.content:
             raise ValueError("renderer authored input differs from independently admitted Source")
     render_inputs.append(configuration)
+    if web_canonical is not None:
+        render_inputs.append(web_canonical)
     authored_config = reader.read((authored / "config.yaml").relative_to(reader.root).as_posix())
     if source.reference.read(authored_config.relative) != authored_config.content:
         raise ValueError("renderer authored config differs from independently admitted Source")
