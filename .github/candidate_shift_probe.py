@@ -18,10 +18,14 @@ index = (web_dir / "index.html").read_text()
 
 variants = {}
 variants["control"] = (index, "")
-base_y = 55805.96875
-for D in [38615.96875, 55324.96875, 55437.96875, 55751.96875]:
-    shift = D - base_y
-    variants[f"y_{int(D)}"] = (index, f"document.body.style.marginTop='{shift}px';")
+rules = {
+    "no_overflow_math_tables": ".table-scroll, .math, .math.inline, .math.display, mjx-container, mjx-container[display=\"true\"] { overflow: visible !important; overflow-x: visible !important; overflow-y: visible !important; }",
+    "no_table_scroll": ".table-scroll { overflow: visible !important; overflow-x: visible !important; }",
+    "no_math_overflow_only": ".math, .math.inline, .math.display, mjx-container, mjx-container[display=\"true\"] { overflow: visible !important; overflow-x: visible !important; }",
+}
+for name, rule in rules.items():
+    html = index.replace("</head>", f"<style>{rule}</style></head>", 1)
+    variants[name] = (html, "")
 variant_paths = {}
 for name, (html, mutate) in variants.items():
     p = web_dir / f"__probe_{name}.html"
