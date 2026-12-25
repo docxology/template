@@ -18,12 +18,36 @@ index = (web_dir / "index.html").read_text()
 
 variants = {}
 desires = {}
-for f in [0.0,0.125,0.25,0.375,0.5,0.625,0.75,0.875,0.984375]:
-    key = str(f)
-    variants[f"control_f{key}"] = (index, "")
-    desires[f"control_f{key}"] = f
-    variants[f"main_wc_f{key}"] = (index, "const st=document.createElement('style');st.textContent='main{will-change:transform}';document.head.append(st);")
-    desires[f"main_wc_f{key}"] = f
+variants['html_wc_transform'] = (index, "const st=document.createElement('style');st.textContent='html{will-change:transform}';document.head.append(st);")
+desires['html_wc_transform'] = 0.96875
+variants['html_wc_opacity'] = (index, "const st=document.createElement('style');st.textContent='html{will-change:opacity}';document.head.append(st);")
+desires['html_wc_opacity'] = 0.96875
+variants['html_contain_paint'] = (index, "const st=document.createElement('style');st.textContent='html{contain:paint}';document.head.append(st);")
+desires['html_contain_paint'] = 0.96875
+variants['html_contain_layout'] = (index, "const st=document.createElement('style');st.textContent='html{contain:layout}';document.head.append(st);")
+desires['html_contain_layout'] = 0.96875
+variants['body_wc_opacity'] = (index, "const st=document.createElement('style');st.textContent='body{will-change:opacity}';document.head.append(st);")
+desires['body_wc_opacity'] = 0.96875
+variants['body_wc_transform'] = (index, "const st=document.createElement('style');st.textContent='body{will-change:transform}';document.head.append(st);")
+desires['body_wc_transform'] = 0.96875
+variants['body_contain_strict'] = (index, "const st=document.createElement('style');st.textContent='body{contain:layout paint style}';document.head.append(st);")
+desires['body_contain_strict'] = 0.96875
+variants['body_filter_opacity'] = (index, "const st=document.createElement('style');st.textContent='body{filter:opacity(0.999)}';document.head.append(st);")
+desires['body_filter_opacity'] = 0.96875
+variants['main_wc_opacity'] = (index, "const st=document.createElement('style');st.textContent='main{will-change:opacity}';document.head.append(st);")
+desires['main_wc_opacity'] = 0.96875
+variants['main_wc_transform_origin0'] = (index, "const st=document.createElement('style');st.textContent='main{will-change:transform;transform:translateY(-0.59375px)}';document.head.append(st);")
+desires['main_wc_transform_origin0'] = 0.96875
+variants['html_wc_transform_f0.0'] = (index, "const st=document.createElement('style');st.textContent='html{will-change:transform}';document.head.append(st);")
+desires['html_wc_transform_f0.0'] = 0.0
+variants['html_wc_transform_f0.25'] = (index, "const st=document.createElement('style');st.textContent='html{will-change:transform}';document.head.append(st);")
+desires['html_wc_transform_f0.25'] = 0.25
+variants['html_wc_transform_f0.5'] = (index, "const st=document.createElement('style');st.textContent='html{will-change:transform}';document.head.append(st);")
+desires['html_wc_transform_f0.5'] = 0.5
+variants['html_wc_transform_f0.75'] = (index, "const st=document.createElement('style');st.textContent='html{will-change:transform}';document.head.append(st);")
+desires['html_wc_transform_f0.75'] = 0.75
+variants['html_wc_transform_f0.984375'] = (index, "const st=document.createElement('style');st.textContent='html{will-change:transform}';document.head.append(st);")
+desires['html_wc_transform_f0.984375'] = 0.984375
 variant_paths = {}
 for name, (html, mutate) in variants.items():
     p = web_dir / f"__probe_{name}.html"
