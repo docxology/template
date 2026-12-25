@@ -229,7 +229,11 @@ def compile_contextual_font_request(
             identity = run["source_id"] + ":line:" + str(index)
             item["source_ids"].append(identity)
             authored_context = bool(
-                boundary and end < len(run["text"]) and run["text"][end] == boundary and boundary.isspace()
+                boundary
+                and not soft_wrap_context
+                and end < len(run["text"])
+                and run["text"][end] == boundary
+                and boundary.isspace()
             )
             shared_paint_space = bool(
                 boundary
