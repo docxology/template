@@ -130,7 +130,7 @@ for variant, prefix, suffix in [
     for idx, (x, y, w, h) in enumerate(rects):
         yy = int(y)
         x0 = max(0, int(x) - 2)
-        x1 = min(C.shape[1], int(x + 250))
+        x1 = min(C.shape[1], int(x + 220))
         y0 = yy - 3
         y1 = yy + 23
         if y1 >= C.shape[0]:
