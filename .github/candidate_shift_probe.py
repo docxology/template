@@ -18,10 +18,9 @@ index = (web_dir / "index.html").read_text()
 
 variants = {}
 variants["control"] = (index, "")
-pre = "const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let t;while((t=w.nextNode())){if(t.data.includes('The selected evaluation gate terms'))break;}const p=t.parentElement.closest('p');const mainEl=document.querySelector('main');"
-muts = {'keep5_clone_in_main_before': "(()=>{const m=[...document.querySelectorAll('.math.display')];const clone=m[0].closest('p').cloneNode(true);m.slice(5).forEach(e=>e.remove());p.parentElement.insertBefore(clone,p);})()", 'keep5_clone_in_main_after': "(()=>{const m=[...document.querySelectorAll('.math.display')];const clone=m[0].closest('p').cloneNode(true);m.slice(5).forEach(e=>e.remove());p.parentElement.insertBefore(clone,p.nextSibling);})()", 'spacer50_main_up50': "(()=>{const sp=document.createElement('div');sp.style.height='50px';p.parentElement.insertBefore(sp,p);mainEl.style.marginTop='-50px';})()", 'spacer100_main_up100': "(()=>{const sp=document.createElement('div');sp.style.height='100px';p.parentElement.insertBefore(sp,p);mainEl.style.marginTop='-100px';})()", 'spacer150_main_up150': "(()=>{const sp=document.createElement('div');sp.style.height='150px';p.parentElement.insertBefore(sp,p);mainEl.style.marginTop='-150px';})()", 'main_up50': "mainEl.style.marginTop='-50px';", 'main_up100': "mainEl.style.marginTop='-100px';", 'main_down50': "mainEl.style.marginTop='50px';"}
+muts = {'keep5_clone_eq0': "(()=>{const m=[...document.querySelectorAll('.math.display')];const clone=m[0].closest('p').cloneNode(true);m.slice(5).forEach(e=>e.remove());p.parentElement.insertBefore(clone,p);})()", 'keep5_clone_eq1': "(()=>{const m=[...document.querySelectorAll('.math.display')];const clone=m[1].closest('p').cloneNode(true);m.slice(5).forEach(e=>e.remove());p.parentElement.insertBefore(clone,p);})()", 'keep5_clone_eq5': "(()=>{const m=[...document.querySelectorAll('.math.display')];const clone=m[5].closest('p').cloneNode(true);m.slice(5).forEach(e=>e.remove());p.parentElement.insertBefore(clone,p);})()", 'keep5_clone_eq8': "(()=>{const m=[...document.querySelectorAll('.math.display')];const clone=m[8].closest('p').cloneNode(true);m.slice(5).forEach(e=>e.remove());p.parentElement.insertBefore(clone,p);})()", 'keep5_add_empty_p': "(()=>{const m=[...document.querySelectorAll('.math.display')];m.slice(5).forEach(e=>e.remove());const clone=document.createElement('p');clone.style.height='33.25px';p.parentElement.insertBefore(clone,p);})()", 'keep5_move_eq5_before': "(()=>{const m=[...document.querySelectorAll('.math.display')];const move=m[5].closest('p');m.slice(6).forEach(e=>e.remove());p.parentElement.insertBefore(move,p);})()"}
 for name, mj in muts.items():
-    variants[name] = (index, "(()=>{" + pre + mj + "})()")
+    variants[name] = (index, "(()=>{" + "const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let t;while((t=w.nextNode())){if(t.data.includes('The selected evaluation gate terms'))break;}const p=t.parentElement.closest('p');" + mj + "})()")
 variant_paths = {}
 for name, (html, mutate) in variants.items():
     p = web_dir / f"__probe_{name}.html"
@@ -143,7 +142,7 @@ try:
                       const p=t.parentElement.closest('p');const main=t.parentElement.closest('main');
                       const pr=p?p.getBoundingClientRect():null;const mr=main?main.getBoundingClientRect():null;
                       const cs=getComputedStyle(t.parentElement);
-                      return JSON.stringify({x:b.x,y:b.y,w:b.width,h:b.height,ptop:pr&&pr.y,mtop:mr&&mr.y,lh:cs.lineHeight,fs:cs.fontSize,bodyPad:getComputedStyle(document.body).paddingTop,scrollY:window.scrollY});
+                      return JSON.stringify({x:b.x,y:b.y,w:b.width,h:b.height,ptop:pr&&pr.y,mtop:mr&&mr.y,lh:cs.lineHeight,fs:cs.fontSize,bodyPad:getComputedStyle(document.body).paddingTop,scrollY:window.scrollY,md:document.querySelectorAll('.math.display').length,mjc:document.querySelectorAll('mjx-c').length,fonts:document.fonts.size,mjx:[...document.querySelectorAll('mjx-container')].length});
                     })()""",
                     "returnByValue": True,
                 },
@@ -216,7 +215,7 @@ try:
             "ptop", round(data.get("ptop", -1), 4),
             "mtop", round(data.get("mtop", -1), 4),
             "y-ptop", round(y - data.get("ptop", 0), 4),
-            "lh", data.get("lh"), "fs", data.get("fs"), "pad", data.get("bodyPad"), "scroll", data.get("scrollY"),
+            "md", data.get("md"), "mjc", data.get("mjc"), "fonts", data.get("fonts"), "mjx", data.get("mjx"), "lh", data.get("lh"), "pad", data.get("bodyPad"),
             "frac", round(B % 1, 4),
             "offset", actual,
             "expected", exp,
