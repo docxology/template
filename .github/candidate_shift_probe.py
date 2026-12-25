@@ -18,23 +18,9 @@ index = (web_dir / "index.html").read_text()
 
 variants = {}
 variants["control"] = (index, "")
-mut = {
-    "p_relative": "p.style.position='relative';",
-    "p_zindex": "p.style.position='relative'; p.style.zIndex='0';",
-    "p_overflow_hidden": "p.style.overflow='hidden';",
-    "p_inline_block": "p.style.display='inline-block';",
-    "p_transform": "p.style.transform='translateZ(0)';",
-    "p_willchange": "p.style.willChange='transform';",
-    "p_contain_paint": "p.style.contain='paint';",
-    "p_isolation": "p.style.isolation='isolate';",
-    "main_relative": "document.querySelector('main').style.position='relative';",
-    "main_transform": "document.querySelector('main').style.transform='translateZ(0)';",
-    "main_contain_paint": "document.querySelector('main').style.contain='paint';",
-    "body_transform": "document.body.style.transform='translateZ(0)';",
-}
-for name, mutjs in mut.items():
-    js = "(()=>{const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let t;while((t=w.nextNode())){if(t.data.includes('The selected evaluation gate terms'))break;}const p=t.parentElement.closest('p');" + mutjs + "})()"
-    variants[name] = (index, js)
+for i in range(3, 14):
+    variants[f"remove_math_{i}"] = (index, f"document.querySelectorAll('.math')[{i}].remove();")
+variants["remove_math_9_span"] = (index, "document.querySelectorAll('.math')[9].style.display='none';")
 variant_paths = {}
 for name, (html, mutate) in variants.items():
     p = web_dir / f"__probe_{name}.html"
@@ -165,7 +151,7 @@ try:
             return json.loads(info.get("result", {}).get("value", "{}"))
 
         if name == "control":
-            dbg = cdp.call("Runtime.evaluate", {"expression": "JSON.stringify({styles:[...document.querySelectorAll('style')].map((e,i)=>[i,e.textContent.length,e.textContent.slice(0,60)]),fonts:[...document.fonts].map(f=>f.family),mjx:document.querySelectorAll('mjx-container').length,tables:document.querySelectorAll('table').length})", "returnByValue": True}, session=session)
+            dbg = cdp.call("Runtime.evaluate", {"expression": """JSON.stringify([...document.querySelectorAll('.math')].map((e,i)=>{const c=e.querySelector('mjx-container');const r=e.getBoundingClientRect();const cr=c?c.getBoundingClientRect():null;const cs=c?getComputedStyle(c):null;return {i,cls:e.className,box:[r.x,r.y,r.width,r.height],cbox:cr&&[cr.x,cr.y,cr.width,cr.height],ov:c&&c.getAttribute('overflow'),ox:cs&&cs.overflowX,oy:cs&&cs.overflowY,sw:c&&c.scrollWidth,cw:c&&c.clientWidth}}))""", "returnByValue": True}, session=session)
             print("DBG", dbg.get("result", {}).get("value"), flush=True)
         data = measure()
         if "error" in data:
