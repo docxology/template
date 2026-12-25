@@ -17,5 +17,5 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 -m pip install --quiet --user pillow
+          python3 -m pip install --quiet --user pillow numpy
           python3 .github/linux_text_probe.py
