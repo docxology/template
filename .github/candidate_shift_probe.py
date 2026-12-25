@@ -1,7 +1,6 @@
 import base64
 import json
 import math
-import os
 import shutil
 import subprocess
 import tempfile
@@ -14,34 +13,27 @@ import websocket
 from PIL import Image
 
 chrome = "/usr/bin/google-chrome"
-work = Path(tempfile.mkdtemp())
-web_dir = Path(
-    "projects/templates/template_gold_refinement/output/web"
-).resolve()
+web_dir = Path("projects/templates/template_gold_refinement/output/web").resolve()
 index = (web_dir / "index.html").read_text()
 
-# Build variant HTML files in the web dir so relative assets resolve.
 variants = {}
 variants["control"] = (index, "")
-# no MathJax loader/config script
-nomath = index
-nomath = nomath.replace(
+nomath = index.replace(
     '<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>',
     "",
 )
-# remove data-template-mathjax-config script content? leave config but no loader
 variants["no_mathjax"] = (nomath, "")
-# CSS overrides
 css_variants = {
     "text_rendering_auto": "body, p, span, code, a, strong, em { text-rendering: auto !important; }",
     "font_kerning_none": "body, p, span, code, a, strong, em { font-kerning: none !important; }",
     "font_synthesis_none": "body, p, span, code, a, strong, em { font-synthesis: none !important; }",
     "lineheight_px": "body { line-height: 25.6px !important; }",
-    "letter_spacing_zero": "body * { letter-spacing: 0px !important; }",
 }
 for name, css in css_variants.items():
-    variants[name] = (index, f"const st=document.createElement('style');st.textContent={json.dumps(css)};document.head.append(st);")
-# JS mutations removing structure before measuring
+    variants[name] = (
+        index,
+        f"const st=document.createElement('style');st.textContent={json.dumps(css)};document.head.append(st);",
+    )
 js_variants = {
     "remove_tables": "document.querySelectorAll('.table-scroll, table').forEach(e=>e.remove());",
     "remove_math": "document.querySelectorAll('mjx-container, .math').forEach(e=>e.remove());",
@@ -97,6 +89,7 @@ proc = subprocess.Popen(
     stdout=subprocess.PIPE,
     stderr=subprocess.PIPE,
 )
+cdp = None
 try:
     for _ in range(300):
         if port_file.exists() and port_file.read_text().strip():
@@ -106,8 +99,7 @@ try:
     port = lines[0]
     ws_path = lines[1] if len(lines) > 1 else "/devtools/browser"
     cdp = CDP(f"ws://127.0.0.1:{port}{ws_path}")
-    url = "about:blank"
-    target = cdp.call("Target.createTarget", {"url": url})["targetId"]
+    target = cdp.call("Target.createTarget", {"url": "about:blank"})["targetId"]
     session = cdp.call("Target.attachToTarget", {"targetId": target, "flatten": True})[
         "sessionId"
     ]
@@ -135,14 +127,13 @@ try:
                 "return window.__probeReady?'ready':(window.__probeErr?'ERR '+window.__probeErr:null);})()"
             )
             res = cdp.call(
-                "Runtime.evaluate", {"expression": expr, "returnByValue": True}, session=session
+                "Runtime.evaluate",
+                {"expression": expr, "returnByValue": True},
+                session=session,
             )
             val = res.get("result", {}).get("value")
             if val == "ready":
                 ready = True
-                break
-            if isinstance(val, str) and val.startswith("ERR"):
-                print(name, val[:200])
                 break
             time.sleep(0.1)
         if not ready:
@@ -151,75 +142,85 @@ try:
         if mutate:
             cdp.call(
                 "Runtime.evaluate",
-                {"expression": mutate + " new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))", "awaitPromise": True},
+                {
+                    "expression": mutate
+                    + " new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))",
+                    "awaitPromise": True,
+                },
                 session=session,
             )
         info = cdp.call(
             "Runtime.evaluate",
             {
                 "expression": """(()=>{
-                  let found=null;
+                  const out=[];
                   const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
-                  let t; while((t=w.nextNode())){
-                    if(t.data.includes('The selected evaluation gate terms')){found=t;break;}
+                  let t;
+                  while((t=w.nextNode())){
+                    if(!t.data.startsWith('The '))continue;
+                    const el=t.parentElement;
+                    if(!el)continue;
+                    const cs=getComputedStyle(el);
+                    if(cs.fontSize!=='16px'||cs.fontWeight!=='400'||!cs.fontFamily.includes('Liberation Serif'))continue;
+                    const r=document.createRange();r.setStart(t,0);r.setEnd(t,1);
+                    const b=r.getBoundingClientRect();
+                    if(b.width<=0)continue;
+                    out.push([b.x,b.y]);
                   }
-                  if(!found)return JSON.stringify({error:'text missing'});
-                  const idx=found.data.indexOf('The selected');
-                  const r=document.createRange();r.setStart(found,idx);r.setEnd(found,idx+1);
-                  const b=r.getBoundingClientRect();
-                  return JSON.stringify({x:b.x,y:b.y,w:b.width,h:b.height,text:found.data.slice(idx,idx+4),hgt:document.documentElement.scrollHeight});
+                  return JSON.stringify(out);
                 })()""",
                 "returnByValue": True,
             },
             session=session,
         )
-        data = json.loads(info.get("result", {}).get("value", "{}"))
-        if "error" in data:
-            print(name, data)
-            continue
-        x, y = data["x"], data["y"]
-        cy = max(0, math.floor(y) - 8)
-        shot = cdp.call(
-            "Page.captureScreenshot",
-            {
-                "format": "png",
-                "captureBeyondViewport": True,
-                "clip": {"x": 0, "y": cy, "width": 1280, "height": 40, "scale": 1},
-            },
-            session=session,
-        )
-        im = np.array(
-            Image.open(BytesIO(base64.b64decode(shot["data"]))).convert("RGB")
-        ).astype(int)
-        x0, x1 = int(x), int(x) + 25
-        mask = (np.abs(im[:, x0:x1] - 248).max(axis=2) > 2)
-        rows = [i for i in range(mask.shape[0]) if mask[i].any()]
-        top = (rows[0] + cy) if rows else None
-        B = y + 14
-        fl = int(math.floor(B))
-        exp = -12 if (B % 1) < 0.5 else -11
-        actual = (top - fl) if top is not None else None
-        print(
-            name,
-            "y",
-            round(y, 4),
-            "frac",
-            round(B % 1, 4),
-            "top",
-            top,
-            "offset",
-            actual,
-            "expected",
-            exp,
-            "MATCH" if actual == exp else "SHIFT",
-            "h",
-            data["hgt"],
-        )
+        pts = json.loads(info.get("result", {}).get("value", "[]"))
+        counts = {"match": 0, "shift": 0, "other": 0}
+        examples = []
+        for x, y in pts:
+            cy = max(0, math.floor(y) - 6)
+            shot = cdp.call(
+                "Page.captureScreenshot",
+                {
+                    "format": "png",
+                    "captureBeyondViewport": True,
+                    "clip": {
+                        "x": max(0, int(x)),
+                        "y": cy,
+                        "width": 30,
+                        "height": 32,
+                        "scale": 1,
+                    },
+                },
+                session=session,
+            )
+            im = np.array(
+                Image.open(BytesIO(base64.b64decode(shot["data"]))).convert("RGB")
+            ).astype(int)
+            mask = np.abs(im - 248).max(axis=2) > 2
+            rows = [i for i in range(mask.shape[0]) if mask[i].any()]
+            if not rows:
+                counts["other"] += 1
+                continue
+            top = rows[0] + cy
+            B = y + 14
+            fl = int(math.floor(B))
+            exp = -12 if (B % 1) < 0.5 else -11
+            actual = top - fl
+            if actual == exp:
+                counts["match"] += 1
+            elif actual == exp - 1:
+                counts["shift"] += 1
+                if len(examples) < 3:
+                    examples.append((round(y, 2), round(y % 1, 4)))
+            else:
+                counts["other"] += 1
+        print(name, "n", len(pts), counts, "shift_ex", examples)
 finally:
-    try:
-        cdp.call("Browser.close")
-    except Exception:
-        pass
+    if cdp is not None:
+        try:
+            cdp.call("Browser.close")
+        except Exception:
+            pass
     if proc.poll() is None:
         proc.terminate()
         try:
