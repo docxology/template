@@ -24,9 +24,10 @@ nomath = index.replace(
 )
 variants["no_mathjax"] = (nomath, "")
 css_variants = {
-    "text_rendering_auto": "body, p, span, code, a, strong, em { text-rendering: auto !important; }",
-    "font_kerning_none": "body, p, span, code, a, strong, em { font-kerning: none !important; }",
-    "font_synthesis_none": "body, p, span, code, a, strong, em { font-synthesis: none !important; }",
+    "clip_none": "mjx-c, mjx-container, mjx-math, .math { clip-path: none !important; }",
+    "clip_all_none": "* { clip-path: none !important; }",
+    "math_overflow_visible": "mjx-container, .math, .math.inline, .math.display { overflow: visible !important; overflow-x: visible !important; }",
+    "math_display_block": ".math.inline { display: inline !important; vertical-align: baseline !important; }",
     "lineheight_px": "body { line-height: 25.6px !important; }",
 }
 for name, css in css_variants.items():
@@ -34,16 +35,6 @@ for name, css in css_variants.items():
         index,
         f"const st=document.createElement('style');st.textContent={json.dumps(css)};document.head.append(st);",
     )
-js_variants = {
-    "remove_tables": "document.querySelectorAll('.table-scroll, table').forEach(e=>e.remove());",
-    "remove_math": "document.querySelectorAll('mjx-container, .math').forEach(e=>e.remove());",
-    "remove_figures": "document.querySelectorAll('figure').forEach(e=>e.remove());",
-    "remove_links": "document.querySelectorAll('a').forEach(e=>e.remove());",
-    "remove_code": "document.querySelectorAll('code').forEach(e=>e.remove());",
-}
-for name, js in js_variants.items():
-    variants[name] = (index, js)
-
 variant_paths = {}
 for name, (html, mutate) in variants.items():
     p = web_dir / f"__probe_{name}.html"
