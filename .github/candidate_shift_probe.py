@@ -18,9 +18,9 @@ index = (web_dir / "index.html").read_text()
 
 variants = {}
 variants["control"] = (index, "")
-for delta in [0.125, 0.25, 0.5, 0.75]:
-    js = f"const main=document.querySelector('main'); main.style.paddingTop='1px'; document.body.style.paddingTop=(parseFloat(getComputedStyle(document.body).paddingTop)+{delta})+'px'; main.style.paddingTop=({1-delta})+'px';"
-    variants[f"mtop_{delta}"] = (index, js)
+variants["visibility_hidden"] = (index, "document.querySelectorAll('.math').forEach(e=>e.style.visibility='hidden');")
+variants["opacity_0"] = (index, "document.querySelectorAll('.math').forEach(e=>e.style.opacity='0');")
+variants["empty_keep_wh"] = (index, "document.querySelectorAll('.math').forEach(e=>{const r=e.getBoundingClientRect(); const d=getComputedStyle(e).display; e.replaceChildren(); e.style.display=(d==='inline' && e.classList.contains('display'))?'block':d; e.style.width=r.width+'px'; e.style.height=r.height+'px';});")
 variant_paths = {}
 for name, (html, mutate) in variants.items():
     p = web_dir / f"__probe_{name}.html"
