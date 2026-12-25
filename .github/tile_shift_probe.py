@@ -143,7 +143,7 @@ try:
                       const p=t.parentElement.closest('p');const main=t.parentElement.closest('main');
                       const pr=p?p.getBoundingClientRect():null;const mr=main?main.getBoundingClientRect():null;
                       const cs=getComputedStyle(t.parentElement);
-                      return JSON.stringify({x:b.x,y:b.y,w:b.width,h:b.height,ptop:pr&&pr.y,mtop:mr&&mr.y,lh:cs.lineHeight,fs:cs.fontSize,bodyPad:getComputedStyle(document.body).paddingTop,scrollY:window.scrollY});
+                      return JSON.stringify({x:b.x,y:b.y,w:b.width,h:b.height,ptop:pr&&pr.y,mtop:mr&&mr.y,lh:cs.lineHeight,fs:cs.fontSize,bodyPad:getComputedStyle(document.body).paddingTop,scrollY:window.scrollY,probeEq:(()=>{const e=document.querySelector('[data-probe-eq]');if(!e)return null;const b=e.getBoundingClientRect();const c=e.querySelector('mjx-container');const cs=c?getComputedStyle(c):null;return {box:[b.x,b.y,b.width,b.height],cbox:c?(()=>{const q=c.getBoundingClientRect();return [q.x,q.y,q.width,q.height];})():null,ov:cs&&[cs.overflowX,cs.overflowY,cs.display],html:e.outerHTML.slice(0,160),ht:e.outerHTML.length,mjc:e.querySelectorAll('mjx-c').length};})()});
                     })()""",
                     "returnByValue": True,
                 },
