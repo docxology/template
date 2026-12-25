@@ -1,15 +1,15 @@
 {
   "claim_boundary": "Compact evidence summary for manuscript validation; full fact dumps are opt-in debug output.",
-  "fact_count": 21809,
+  "fact_count": 21774,
   "freshness_warnings": [],
   "kind_counts": {
     "artifact": 118,
     "citation": 58,
     "figure": 27,
-    "number": 21572,
+    "number": 21537,
     "section": 34
   },
-  "omitted_fact_count": 21609,
+  "omitted_fact_count": 21574,
   "sample_facts": [
     {
       "active": true,
@@ -2618,7 +2618,7 @@
     "bibliography": 58,
     "configuration": 30,
     "data_source": 45,
-    "generated_metric": 21484,
+    "generated_metric": 21449,
     "manuscript_claim": 3,
     "project_source": 10
   }
