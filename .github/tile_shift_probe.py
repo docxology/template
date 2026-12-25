@@ -18,10 +18,10 @@ index = (web_dir / "index.html").read_text()
 
 variants = {}
 variants["control"] = (index, "")
-variants["keep_first_5_display"] = (index, "(()=>{const m=[...document.querySelectorAll('.math.display')];m.slice(5).forEach(e=>e.remove());})()")
-variants["keep_first_6_display"] = (index, "(()=>{const m=[...document.querySelectorAll('.math.display')];m.slice(6).forEach(e=>e.remove());})()")
-variants["remove_first_4_display"] = (index, "(()=>{const m=[...document.querySelectorAll('.math.display')];m.slice(0,4).forEach(e=>e.remove());})()")
-variants["keep_first_5_plus_visible_clone"] = (index, "(()=>{const m=[...document.querySelectorAll('.math.display')];const clone=m[0].closest('p').cloneNode(true);m.slice(5).forEach(e=>e.remove());const w=document.createElement('div');w.style.cssText='height:50px';w.appendChild(clone);document.body.insertBefore(w,document.body.firstChild);})()")
+pre = "const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let t;while((t=w.nextNode())){if(t.data.includes('The selected evaluation gate terms'))break;}const p=t.parentElement.closest('p');const pr=p.getBoundingClientRect();"
+muts = {'paragraph_abs': "p.style.position='absolute';p.style.left=pr.x+'px';p.style.top=pr.y+'px';p.style.width=pr.width+'px';p.style.margin='0';", 'p_abs_same_y': "p.style.position='absolute';p.style.left=pr.x+'px';p.style.top=(pr.y+1)+'px';p.style.width=pr.width+'px';p.style.margin='0';", 'keep_first_5_display': "(()=>{const m=[...document.querySelectorAll('.math.display')];m.slice(5).forEach(e=>e.remove());})()", 'keep_first_6_display': "(()=>{const m=[...document.querySelectorAll('.math.display')];m.slice(6).forEach(e=>e.remove());})()", 'keep5_clone_eq5': "(()=>{const m=[...document.querySelectorAll('.math.display')];const clone=m[5].closest('p').cloneNode(true);m.slice(5).forEach(e=>e.remove());p.parentElement.insertBefore(clone,p);})()", 'keep5_move_eq5_before': "(()=>{const m=[...document.querySelectorAll('.math.display')];const move=m[5].closest('p');m.slice(6).forEach(e=>e.remove());p.parentElement.insertBefore(move,p);})()"}
+for name, mj in muts.items():
+    variants[name] = (index, "(()=>{" + pre + mj + "})()")
 variant_paths = {}
 for name, (html, mutate) in variants.items():
     p = web_dir / f"__probe_{name}.html"
