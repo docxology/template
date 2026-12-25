@@ -18,7 +18,7 @@ index = (web_dir / "index.html").read_text()
 
 variants = {}
 variants["control"] = (index, "")
-muts = {'hide_all_display_add_5_rel': "(()=>{document.querySelectorAll('.math.display').forEach(e=>{e.style.display='none';});for(let i=0;i<5;i++){const d=document.createElement('div');d.style.cssText='position:relative;height:10px;width:10px';d.textContent='x';document.body.insertBefore(d,document.body.firstChild);}})()", 'hide_all_display_add_6_rel': "(()=>{document.querySelectorAll('.math.display').forEach(e=>{e.style.display='none';});for(let i=0;i<6;i++){const d=document.createElement('div');d.style.cssText='position:relative;height:10px;width:10px';d.textContent='x';document.body.insertBefore(d,document.body.firstChild);}})()", 'hide_all_display_add_6_rel_overflow': '(()=>{document.querySelectorAll(\'.math.display\').forEach(e=>{e.style.display=\'none\';});for(let i=0;i<6;i++){const d=document.createElement(\'div\');d.style.cssText=\'position:relative;overflow:auto clip;height:10px;width:10px\';d.innerHTML=\'<div style="width:200px;height:20px">x</div>\';document.body.insertBefore(d,document.body.firstChild);}})()', 'keep6_display_hide4_inline': "(()=>{const m=[...document.querySelectorAll('.math.display')];m.slice(6).forEach(e=>e.remove());document.querySelectorAll('.math.inline').forEach(e=>{e.style.display='none';});})()", 'keep6_display_hide2_inline': "(()=>{const m=[...document.querySelectorAll('.math.display')];m.slice(6).forEach(e=>e.remove());[...document.querySelectorAll('.math.inline')].slice(0,2).forEach(e=>{e.style.display='none';});})()", 'hide_all_display_add_6_abs': "(()=>{document.querySelectorAll('.math.display').forEach(e=>{e.style.display='none';});for(let i=0;i<6;i++){const d=document.createElement('div');d.style.cssText='position:absolute;top:0;left:0;height:10px;width:10px';d.textContent='x';document.body.insertBefore(d,document.body.firstChild);}})()"}
+muts = {'remove_speech': "document.querySelectorAll('mjx-speech').forEach(e=>e.remove());", 'hide_speech': "const st=document.createElement('style');st.textContent='mjx-speech{display:none !important}';document.head.append(st);", 'remove_assistive': "document.querySelectorAll('mjx-assistive-mml').forEach(e=>e.remove());", 'hide_assistive': "const st=document.createElement('style');st.textContent='mjx-assistive-mml{display:none !important}';document.head.append(st);", 'remove_all_children_except_math': "for(const c of document.querySelectorAll('mjx-container')){for(const n of [...c.children]){if(n.tagName.toLowerCase()!=='mjx-math')n.remove();}}", 'remove_mjx_help': "document.querySelectorAll('mjx-help').forEach(e=>e.remove());"}
 for name, js in muts.items():
     variants[name] = (index, js)
 variant_paths = {}
@@ -151,8 +151,13 @@ try:
             return json.loads(info.get("result", {}).get("value", "{}"))
 
         if name == "control":
-            dbg = cdp.call("Runtime.evaluate", {"expression": """JSON.stringify([...document.querySelectorAll('mjx-container')].map((c,i)=>{const cs=getComputedStyle(c);const r=c.getBoundingClientRect();return {i,disp:c.getAttribute('display'),ov:c.getAttribute('overflow'),sl:c.scrollLeft,st:c.scrollTop,sw:c.scrollWidth,cw:c.clientWidth,sh:c.scrollHeight,ch:c.clientHeight,rect:[r.x,r.y,r.width,r.height],pos:cs.position,transform:cs.transform,clip:cs.clipPath,filter:cs.filter,contain:cs.contain,will:cs.willChange,isolation:cs.isolation,mix:cs.mixBlendMode,opacity:cs.opacity,z:cs.zIndex,contentVisibility:cs.contentVisibility};}))""", "returnByValue": True}, session=session)
-            print("DBG2", dbg.get("result", {}).get("value"), flush=True)
+            dbg = cdp.call("Runtime.evaluate", {"expression": """(()=>{
+            const c=document.querySelector('mjx-container');
+            const counts={};for(const n of document.querySelectorAll('mjx-container *')){const t=n.tagName.toLowerCase();counts[t]=(counts[t]||0)+1;}
+            const rel=[];for(const n of document.querySelectorAll('main *')){const s=getComputedStyle(n);if(s.position!=='static')rel.push(n.tagName.toLowerCase());}
+            return JSON.stringify({attrs:[...c.attributes].map(a=>[a.name,a.value]),html:c.outerHTML.slice(0,500),counts,relCount:rel.length,relTop:Object.entries(rel.reduce((a,x)=>{a[x]=(a[x]||0)+1;return a;},{})).sort((a,b)=>b[1]-a[1]).slice(0,15),speech:document.querySelectorAll('mjx-speech').length,assist:document.querySelectorAll('mjx-assistive-mml').length,mathChildren:c.children.length,childTags:[...c.children].map(x=>x.tagName.toLowerCase())});
+            })()""", "returnByValue": True}, session=session)
+            print("DBG3", dbg.get("result", {}).get("value"), flush=True)
         data = measure()
         if "error" in data:
             print(name, data, flush=True)
