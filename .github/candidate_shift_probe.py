@@ -17,10 +17,13 @@ web_dir = Path("projects/templates/template_gold_refinement/output/web").resolve
 index = (web_dir / "index.html").read_text()
 
 variants = {}
-variants["control"] = (index, "")
-muts = {'main_filter': "const st=document.createElement('style');st.textContent='main{filter:opacity(1)}';document.head.append(st);", 'main_opacity': "const st=document.createElement('style');st.textContent='main{opacity:0.999}';document.head.append(st);", 'main_willchange': "const st=document.createElement('style');st.textContent='main{will-change:transform}';document.head.append(st);", 'main_backface': "const st=document.createElement('style');st.textContent='main{backface-visibility:hidden}';document.head.append(st);", 'main_perspective': "const st=document.createElement('style');st.textContent='main{perspective:1000px}';document.head.append(st);", 'main_mix_isolation': "const st=document.createElement('style');st.textContent='main{isolation:isolate}';document.head.append(st);", 'body_filter': "const st=document.createElement('style');st.textContent='body{filter:opacity(1)}';document.head.append(st);", 'body_opacity': "const st=document.createElement('style');st.textContent='body{opacity:0.999}';document.head.append(st);", 'body_perspective': "const st=document.createElement('style');st.textContent='body{perspective:1000px}';document.head.append(st);", 'body_mix_isolation': "const st=document.createElement('style');st.textContent='body{isolation:isolate}';document.head.append(st);", 'html_filter': "const st=document.createElement('style');st.textContent='html{filter:opacity(1)}';document.head.append(st);", 'html_overflow_hidden': "const st=document.createElement('style');st.textContent='html{overflow:hidden}';document.head.append(st);", 'body_overflow_hidden': "const st=document.createElement('style');st.textContent='body{overflow:hidden}';document.head.append(st);", 'main_content_visibility': "const st=document.createElement('style');st.textContent='main{content-visibility:auto}';document.head.append(st);", 'main_contain_paint': "const st=document.createElement('style');st.textContent='main{contain:paint}';document.head.append(st);"}
-for name, js in muts.items():
-    variants[name] = (index, js)
+desires = {}
+for f in [0.0,0.125,0.25,0.375,0.5,0.625,0.75,0.875,0.984375]:
+    key = str(f)
+    variants[f"control_f{key}"] = (index, "")
+    desires[f"control_f{key}"] = f
+    variants[f"main_wc_f{key}"] = (index, "const st=document.createElement('style');st.textContent='main{will-change:transform}';document.head.append(st);")
+    desires[f"main_wc_f{key}"] = f
 variant_paths = {}
 for name, (html, mutate) in variants.items():
     p = web_dir / f"__probe_{name}.html"
@@ -163,7 +166,7 @@ try:
             print(name, data, flush=True)
             continue
         # Shift body padding fractionally so the target baseline fraction is .96875.
-        desired = 0.96875
+        desired = desires.get(name, 0.96875)
         cur = data["y"] % 1
         delta = (desired - cur) % 1
         if delta < 0.02:
