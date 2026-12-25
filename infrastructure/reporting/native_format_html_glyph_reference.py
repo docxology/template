@@ -188,6 +188,7 @@ def build_source_glyph_scene(
     contours: list[dict[str, Any]],
     *,
     deadline: float,
+    candidate_pixels: bytes | None = None,
 ) -> tuple[dict[str, Any], bytes]:
     """Produce a finite clipping-free scene containing every modeled source glyph.
 
@@ -208,6 +209,7 @@ def build_source_glyph_scene(
             deadline=deadline,
             observer_script=GLYPH_REFERENCE_SCRIPT,
             scene_schema=SCENE_SCHEMA,
+            candidate_pixels=candidate_pixels,
         )
     mapping = map_source_character_runs(source, dom)
     catalog: dict[str, dict[str, Any]] = {}

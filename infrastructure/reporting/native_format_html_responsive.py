@@ -74,6 +74,7 @@ def reference_page(
     dom: dict[str, Any],
     *,
     deadline: float,
+    candidate_pixels: bytes | None = None,
 ) -> tuple[bytes, dict[int, dict[str, Any]]]:
     """Use the same native renderer as the other Source-only reference objects."""
     profile = admitted.fidelity["characters"].get("source_style_profile")
@@ -132,6 +133,8 @@ def reference_page(
             dom["width"],
             web_comparison=web_comparison,
             image_paint_css=image_paint_css,
+            dom=dom,
+            candidate_pixels=candidate_pixels,
         )
         if figure is None:
             continue
@@ -158,9 +161,12 @@ def reference_image(
     *,
     web_comparison: bool,
     image_paint_css: str = "",
+    dom: dict[str, Any] | None = None,
+    candidate_pixels: bytes | None = None,
 ) -> tuple[bytes, dict[str, Any]] | None:
     """Build a single source-only repaint after checking natural and declared bounds."""
     from PIL import Image
+    from infrastructure.reporting.native_format_html_text_paint import candidate_layer_composited
 
     with Image.open(BytesIO(actual.content)) as original:
         if (
@@ -221,6 +227,11 @@ def reference_image(
         and isinstance(parent_box, list)
         and len(parent_box) == 4
         and all(type(value) in (int, float) and math.isfinite(value) for value in parent_box)
+        and (
+            candidate_pixels is None
+            or dom is None
+            or candidate_layer_composited(dom, candidate_pixels, parent_box) is not False
+        )
     )
     if layered:
         # A transformed figure link makes a composited paint layer.  Chrome

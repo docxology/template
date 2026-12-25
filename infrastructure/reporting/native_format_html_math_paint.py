@@ -100,10 +100,13 @@ def equation_scene(
     )
 
     rows = dom.get("equation_boxes")
+    native_math = dom.get("math")
     if (
         not isinstance(rows, list)
         or len(rows) != len(equations)
         or not all(rows)
+        or not isinstance(native_math, list)
+        or len(native_math) != len(equations)
         or dom.get("source_math") != [row["tex"] for row in equations]
     ):
         return "", "", [], ["complete ordered Source math placement is unavailable"]
@@ -120,6 +123,7 @@ def equation_scene(
         color = style["authored_color"]
         display = source_row["display"]
         box = row["box"]
+        native_box = native_math[len(plan)].get("box") if isinstance(native_math[len(plan)], dict) else None
         if (
             not isinstance(px, (float, int))
             or not 0 < px <= 128
@@ -130,13 +134,18 @@ def equation_scene(
             or row["display"] is not display
             or not math.isfinite(row["font_px"])
             or abs(row["font_px"] - px) > 1 / 64
+            or not isinstance(native_box, list)
+            or len(native_box) != 4
+            or not all(math.isfinite(n) for n in native_box)
+            or (display and native_box[2] <= 0)
         ):
             return "", "", [], [source_row["source_id"] + ": missing independent math style or placement"]
         opening, closing, role = (r"\[", r"\]", "display") if display else (r"\(", r"\)", "inline")
         markup = html.escape(opening + source_row["tex"] + closing)
+        width = f"width:{native_box[2]}px;" if display else ""
         tags.append(
             f'<span class="math {role}" data-source-equation data-left="{box[0]}" data-top="{box[1]}" '
-            f'style="position:absolute;left:0;top:0;color:{color};font-size:{px}px;white-space:nowrap">{markup}</span>'
+            f'style="position:absolute;left:0;top:0;color:{color};font-size:{px}px;{width}white-space:nowrap">{markup}</span>'
         )
         plan.append({"source_id": source_row["source_id"], "tex": source_row["tex"], "placement": row})
     return head, "".join(tags), plan, []
