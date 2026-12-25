@@ -18,16 +18,11 @@ index = (web_dir / "index.html").read_text()
 
 variants = {}
 variants["control"] = (index, "")
-js_variants = {
-    "remove_assistive": "document.querySelectorAll('mjx-assistive-mml, mjx-speech, [aria-hidden=\"true\"]').forEach(e=>e.remove());",
-    "remove_mjx_container": "document.querySelectorAll('mjx-container').forEach(e=>e.remove());",
-    "remove_mjx_math": "document.querySelectorAll('mjx-math').forEach(e=>e.remove());",
-    "remove_mjx_c": "document.querySelectorAll('mjx-c').forEach(e=>e.remove());",
-    "remove_mjx_all_children": "document.querySelectorAll('mjx-container > *').forEach(e=>e.remove());",
-    "remove_math_children": "document.querySelectorAll('.math').forEach(e=>{e.replaceChildren();});",
-}
-for name, js in js_variants.items():
-    variants[name] = (index, js)
+variants["remove_math"] = (index, "document.querySelectorAll('mjx-container, .math').forEach(e=>e.remove());")
+variants["remove_mjx_container"] = (index, "document.querySelectorAll('mjx-container').forEach(e=>e.remove());")
+variants["remove_tables"] = (index, "document.querySelectorAll('.table-scroll, table').forEach(e=>e.remove());")
+variants["lineheight_px"] = (index, "const st=document.createElement('style');st.textContent='body { line-height: 25.6px !important; }';document.head.append(st);")
+variants["shift_1000"] = (index, "document.body.style.paddingTop=(parseFloat(getComputedStyle(document.body).paddingTop)+1000)+'px';")
 variant_paths = {}
 for name, (html, mutate) in variants.items():
     p = web_dir / f"__probe_{name}.html"
@@ -128,7 +123,7 @@ try:
                 "Runtime.evaluate",
                 {
                     "expression": mutate
-                    + " new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))",
+                    + " window.scrollTo(0,0); new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))",
                     "awaitPromise": True,
                 },
                 session=session,
@@ -149,7 +144,7 @@ try:
                       const p=t.parentElement.closest('p');const main=t.parentElement.closest('main');
                       const pr=p?p.getBoundingClientRect():null;const mr=main?main.getBoundingClientRect():null;
                       const cs=getComputedStyle(t.parentElement);
-                      return JSON.stringify({x:b.x,y:b.y,w:b.width,h:b.height,ptop:pr&&pr.y,mtop:mr&&mr.y,lh:cs.lineHeight,fs:cs.fontSize,bodyPad:getComputedStyle(document.body).paddingTop});
+                      return JSON.stringify({x:b.x,y:b.y,w:b.width,h:b.height,ptop:pr&&pr.y,mtop:mr&&mr.y,lh:cs.lineHeight,fs:cs.fontSize,bodyPad:getComputedStyle(document.body).paddingTop,scrollY:window.scrollY});
                     })()""",
                     "returnByValue": True,
                 },
@@ -170,7 +165,7 @@ try:
         cdp.call(
             "Runtime.evaluate",
             {
-                "expression": f"document.body.style.paddingTop = (parseFloat(getComputedStyle(document.body).paddingTop) + {delta}) + 'px'; new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))",
+                "expression": f"document.body.style.paddingTop = (parseFloat(getComputedStyle(document.body).paddingTop) + {delta}) + 'px'; window.scrollTo(0,0); new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))",
                 "awaitPromise": True,
             },
             session=session,
@@ -209,7 +204,7 @@ try:
             "ptop", round(data.get("ptop", -1), 4),
             "mtop", round(data.get("mtop", -1), 4),
             "y-ptop", round(y - data.get("ptop", 0), 4),
-            "lh", data.get("lh"), "fs", data.get("fs"), "pad", data.get("bodyPad"),
+            "lh", data.get("lh"), "fs", data.get("fs"), "pad", data.get("bodyPad"), "scroll", data.get("scrollY"),
             "frac", round(B % 1, 4),
             "offset", actual,
             "expected", exp,
