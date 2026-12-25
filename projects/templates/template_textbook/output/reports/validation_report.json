@@ -227,6 +227,8 @@
       "appendix_math_review.md:24: unsupported number -4",
       "appendix_math_review.md:61: unsupported number 4.925",
       "appendix_math_review.md:61: unsupported number -0.05",
+      "appendix_notation.md:33: unsupported number 24",
+      "appendix_notation.md:33: unsupported number 48",
       "lab_first_principles.md:65: unsupported number 7.361",
       "lab_first_principles.md:65: unsupported number 3.681",
       "lab_first_principles.md:65: unsupported number 2.454",
@@ -294,7 +296,7 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2026-12-25T13:20:11Z",
+  "timestamp": "2026-12-25T19:01:42Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
@@ -621,8 +623,8 @@
         "sha256": "66db47b9ca27d5c023b65eff1d48b18ce39f1c551bf7902a5f2f17e000b2fb03"
       },
       "stage": {
-        "file_count": 1865,
-        "sha256": "96a52b8117788aa88a02417e0e46f9fb767573fdcc65cbe27d9326f0b01101c9"
+        "file_count": 1866,
+        "sha256": "603550c92ead806e6efe38513e45d066b3e28c67739d77c0494c4b560b4004d9"
       }
     },
     "project": "templates/template_textbook",

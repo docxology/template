@@ -114,6 +114,7 @@ def inspect_html_fidelity_components(
     *,
     font_witness: dict[str, Any] | None,
     deadline: float,
+    candidate_pixels: bytes | None = None,
 ) -> tuple[dict[str, Any], bytes | None]:
     """Consumer API returning diagnostics and an exact source-only glyph scene.
 
@@ -162,7 +163,9 @@ def inspect_html_fidelity_components(
         ).hexdigest()
         if font_witness["request_sha256"] != expected_request:
             raise ValueError("genuine local font witness/source request changed")
-        scene, page = build_source_glyph_scene(source["characters"], dom, font_witness["contours"], deadline=deadline)
+        scene, page = build_source_glyph_scene(
+            source["characters"], dom, font_witness["contours"], deadline=deadline, candidate_pixels=candidate_pixels
+        )
         blockers.extend(font_witness["blockers"])
         findings.extend(scene["findings"])
         blockers.extend(scene["blockers"])
@@ -192,6 +195,7 @@ def replay_html_fidelity_components(
     independent_font_witness: dict[str, Any] | None,
     deadline: float,
     html_registry: ArtifactSnapshot | None = None,
+    candidate_pixels: bytes | None = None,
 ) -> tuple[dict[str, Any], bytes | None]:
     """Rebuild from current actual Source AST/config/local fonts, never booleans."""
     source = compile_html_fidelity_source(
@@ -203,7 +207,11 @@ def replay_html_fidelity_components(
         deadline=deadline,
     )
     result, scene = inspect_html_fidelity_components(
-        source, dom, font_witness=independent_font_witness, deadline=deadline
+        source,
+        dom,
+        font_witness=independent_font_witness,
+        deadline=deadline,
+        candidate_pixels=candidate_pixels,
     )
     if raw != result:
         raise ValueError("independent original-source HTML fidelity component replay differs")

@@ -1,15 +1,15 @@
 {
   "claim_boundary": "Compact evidence summary for manuscript validation; full fact dumps are opt-in debug output.",
-  "fact_count": 24993,
+  "fact_count": 24954,
   "freshness_warnings": [],
   "kind_counts": {
     "artifact": 121,
     "citation": 62,
     "figure": 78,
-    "number": 24727,
+    "number": 24688,
     "section": 5
   },
-  "omitted_fact_count": 24793,
+  "omitted_fact_count": 24754,
   "sample_facts": [
     {
       "active": true,
@@ -1261,19 +1261,6 @@
     },
     {
       "active": true,
-      "checked_at": "2026-08-02T23:54:59+00:00",
-      "kind": "number",
-      "occurrences": [],
-      "source": "output/reports/manuscript_composition.json:$.ordered_inputs[1].ordinal",
-      "source_field": "$.ordered_inputs[1].ordinal",
-      "source_path": "output/reports/manuscript_composition.json",
-      "source_tier": "generated_metric",
-      "stale": false,
-      "tolerance": 0.0,
-      "value": "2"
-    },
-    {
-      "active": true,
       "checked_at": "2026-07-12T04:08:33+00:00",
       "kind": "number",
       "occurrences": [],
@@ -1352,19 +1339,6 @@
     },
     {
       "active": true,
-      "checked_at": "2026-08-02T23:54:59+00:00",
-      "kind": "number",
-      "occurrences": [],
-      "source": "output/reports/manuscript_composition.json:$.ordered_inputs[3].ordinal",
-      "source_field": "$.ordered_inputs[3].ordinal",
-      "source_path": "output/reports/manuscript_composition.json",
-      "source_tier": "generated_metric",
-      "stale": false,
-      "tolerance": 0.0,
-      "value": "4"
-    },
-    {
-      "active": true,
       "checked_at": "2026-07-12T04:08:33+00:00",
       "kind": "number",
       "occurrences": [],
@@ -1410,19 +1384,6 @@
       "source": "output/data/metrics.json:$.module_scientific_python_file_count (numeric variant)",
       "source_field": "$.module_scientific_python_file_count",
       "source_path": "output/data/metrics.json",
-      "source_tier": "generated_metric",
-      "stale": false,
-      "tolerance": 0.0,
-      "value": "0.04"
-    },
-    {
-      "active": true,
-      "checked_at": "2026-08-02T23:54:59+00:00",
-      "kind": "number",
-      "occurrences": [],
-      "source": "output/reports/manuscript_composition.json:$.ordered_inputs[3].ordinal (numeric variant)",
-      "source_field": "$.ordered_inputs[3].ordinal",
-      "source_path": "output/reports/manuscript_composition.json",
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
@@ -2005,19 +1966,6 @@
       "checked_at": "2026-10-28T21:24:42Z",
       "kind": "number",
       "occurrences": [],
-      "source": "output/reports/manuscript_composition.json:$.ordered_inputs[5].ordinal",
-      "source_field": "$.ordered_inputs[5].ordinal",
-      "source_path": "output/reports/manuscript_composition.json",
-      "source_tier": "generated_metric",
-      "stale": false,
-      "tolerance": 0.0,
-      "value": "6"
-    },
-    {
-      "active": true,
-      "checked_at": "2026-10-28T21:24:42Z",
-      "kind": "number",
-      "occurrences": [],
       "source": "manuscript/02_introduction.md \u2014 six cross-cutting concerns enumerated in the introduction",
       "source_field": "template-six-concerns",
       "source_path": "manuscript/02_introduction.md",
@@ -2086,19 +2034,6 @@
       "source": "output/data/metrics.json:$.module_transmission_python_file_count (numeric variant)",
       "source_field": "$.module_transmission_python_file_count",
       "source_path": "output/data/metrics.json",
-      "source_tier": "generated_metric",
-      "stale": false,
-      "tolerance": 0.0,
-      "value": "0.06"
-    },
-    {
-      "active": true,
-      "checked_at": "2026-10-28T21:24:42Z",
-      "kind": "number",
-      "occurrences": [],
-      "source": "output/reports/manuscript_composition.json:$.ordered_inputs[5].ordinal (numeric variant)",
-      "source_field": "$.ordered_inputs[5].ordinal",
-      "source_path": "output/reports/manuscript_composition.json",
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
@@ -2610,6 +2545,71 @@
       "stale": false,
       "tolerance": 0.0,
       "value": "24"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-12-25T18:58:02Z",
+      "kind": "number",
+      "occurrences": [],
+      "source": "output/figures/module_inventory_panel_05.labels.json:$.text_measurements[7].bbox_px[0]",
+      "source_field": "$.text_measurements[7].bbox_px[0]",
+      "source_path": "output/figures/module_inventory_panel_05.labels.json",
+      "source_tier": "generated_metric",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "24"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-12-25T18:58:02Z",
+      "kind": "number",
+      "occurrences": [],
+      "source": "output/figures/module_inventory_panel_05.labels.json:$.text_measurements[10].bbox_px[0]",
+      "source_field": "$.text_measurements[10].bbox_px[0]",
+      "source_path": "output/figures/module_inventory_panel_05.labels.json",
+      "source_tier": "generated_metric",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "24"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-12-25T18:58:02Z",
+      "kind": "number",
+      "occurrences": [],
+      "source": "output/figures/module_inventory_panel_05.labels.json:$.text_measurements[13].bbox_px[0]",
+      "source_field": "$.text_measurements[13].bbox_px[0]",
+      "source_path": "output/figures/module_inventory_panel_05.labels.json",
+      "source_tier": "generated_metric",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "24"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-12-25T18:58:02Z",
+      "kind": "number",
+      "occurrences": [],
+      "source": "output/figures/module_inventory_panel_05.labels.json:$.text_measurements[16].bbox_px[0]",
+      "source_field": "$.text_measurements[16].bbox_px[0]",
+      "source_path": "output/figures/module_inventory_panel_05.labels.json",
+      "source_tier": "generated_metric",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "24"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-12-25T18:58:02Z",
+      "kind": "number",
+      "occurrences": [],
+      "source": "output/figures/module_inventory_panel_06.labels.json:$.text_measurements[1].bbox_px[0]",
+      "source_field": "$.text_measurements[1].bbox_px[0]",
+      "source_path": "output/figures/module_inventory_panel_06.labels.json",
+      "source_tier": "generated_metric",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "24"
     }
   ],
   "schema": "template-evidence-registry-report-v1",
@@ -2618,6 +2618,6 @@
     "bibliography": 62,
     "claim_ledger": 33,
     "configuration": 39,
-    "generated_metric": 24655
+    "generated_metric": 24616
   }
 }

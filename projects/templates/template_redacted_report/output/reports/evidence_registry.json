@@ -1,14 +1,14 @@
 {
   "claim_boundary": "Compact evidence summary for manuscript validation; full fact dumps are opt-in debug output.",
-  "fact_count": 814,
+  "fact_count": 799,
   "freshness_warnings": [],
   "kind_counts": {
     "artifact": 69,
     "citation": 5,
     "figure": 6,
-    "number": 734
+    "number": 719
   },
-  "omitted_fact_count": 614,
+  "omitted_fact_count": 599,
   "sample_facts": [
     {
       "active": true,
@@ -19,19 +19,6 @@
       "source_field": "$.claims[0].value",
       "source_path": "data/claim_ledger.yaml",
       "source_tier": "configuration",
-      "stale": false,
-      "tolerance": 0.0,
-      "value": "1"
-    },
-    {
-      "active": true,
-      "checked_at": "2026-08-02T23:23:34+00:00",
-      "kind": "number",
-      "occurrences": [],
-      "source": "output/reports/manuscript_composition.json:$.ordered_inputs[0].ordinal",
-      "source_field": "$.ordered_inputs[0].ordinal",
-      "source_path": "output/reports/manuscript_composition.json",
-      "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
       "value": "1"
@@ -103,19 +90,6 @@
     },
     {
       "active": true,
-      "checked_at": "2026-08-02T23:23:34+00:00",
-      "kind": "number",
-      "occurrences": [],
-      "source": "output/reports/manuscript_composition.json:$.ordered_inputs[0].ordinal (numeric variant)",
-      "source_field": "$.ordered_inputs[0].ordinal",
-      "source_path": "output/reports/manuscript_composition.json",
-      "source_tier": "generated_metric",
-      "stale": false,
-      "tolerance": 0.0,
-      "value": "100"
-    },
-    {
-      "active": true,
       "checked_at": "2026-07-12T16:23:58+00:00",
       "kind": "number",
       "occurrences": [],
@@ -175,19 +149,6 @@
       "source_field": "$.claims[0].value",
       "source_path": "data/claim_ledger.yaml",
       "source_tier": "configuration",
-      "stale": false,
-      "tolerance": 0.0,
-      "value": "100%"
-    },
-    {
-      "active": true,
-      "checked_at": "2026-08-02T23:23:34+00:00",
-      "kind": "number",
-      "occurrences": [],
-      "source": "output/reports/manuscript_composition.json:$.ordered_inputs[0].ordinal (numeric variant)",
-      "source_field": "$.ordered_inputs[0].ordinal",
-      "source_path": "output/reports/manuscript_composition.json",
-      "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
       "value": "100%"
@@ -454,19 +415,6 @@
     },
     {
       "active": true,
-      "checked_at": "2026-08-02T23:23:34+00:00",
-      "kind": "number",
-      "occurrences": [],
-      "source": "output/reports/manuscript_composition.json:$.ordered_inputs[1].ordinal",
-      "source_field": "$.ordered_inputs[1].ordinal",
-      "source_path": "output/reports/manuscript_composition.json",
-      "source_tier": "generated_metric",
-      "stale": false,
-      "tolerance": 0.0,
-      "value": "2"
-    },
-    {
-      "active": true,
       "checked_at": "2026-07-12T04:08:33+00:00",
       "kind": "number",
       "occurrences": [],
@@ -513,19 +461,6 @@
       "source_field": "$.tool.coverage.report.precision",
       "source_path": "pyproject.toml",
       "source_tier": "configuration",
-      "stale": false,
-      "tolerance": 0.0,
-      "value": "0.02"
-    },
-    {
-      "active": true,
-      "checked_at": "2026-08-02T23:23:34+00:00",
-      "kind": "number",
-      "occurrences": [],
-      "source": "output/reports/manuscript_composition.json:$.ordered_inputs[1].ordinal (numeric variant)",
-      "source_field": "$.ordered_inputs[1].ordinal",
-      "source_path": "output/reports/manuscript_composition.json",
-      "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
       "value": "0.02"
@@ -2609,6 +2544,71 @@
       "stale": false,
       "tolerance": 0.0,
       "value": "88"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-12-25T18:58:00Z",
+      "kind": "number",
+      "occurrences": [],
+      "source": "output/dev/redaction_variants/variant_matrix.json:$.redaction_ledger[16].end",
+      "source_field": "$.redaction_ledger[16].end",
+      "source_path": "output/dev/redaction_variants/variant_matrix.json",
+      "source_tier": "generated_metric",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "88"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-12-25T18:58:00Z",
+      "kind": "number",
+      "occurrences": [],
+      "source": "data/example_segments.json:$.redactions[8].end (numeric variant)",
+      "source_field": "$.redactions[8].end",
+      "source_path": "data/example_segments.json",
+      "source_tier": "data_source",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "0.88"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-12-25T18:58:00Z",
+      "kind": "number",
+      "occurrences": [],
+      "source": "data/example_segments.json:$.redactions[15].end (numeric variant)",
+      "source_field": "$.redactions[15].end",
+      "source_path": "data/example_segments.json",
+      "source_tier": "data_source",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "0.88"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-12-25T18:58:00Z",
+      "kind": "number",
+      "occurrences": [],
+      "source": "output/data/release_ledger.json:$.redaction_ledger[10].end (numeric variant)",
+      "source_field": "$.redaction_ledger[10].end",
+      "source_path": "output/data/release_ledger.json",
+      "source_tier": "generated_metric",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "0.88"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-12-25T18:58:00Z",
+      "kind": "number",
+      "occurrences": [],
+      "source": "output/data/release_ledger.json:$.redaction_ledger[17].end (numeric variant)",
+      "source_field": "$.redaction_ledger[17].end",
+      "source_path": "output/data/release_ledger.json",
+      "source_tier": "generated_metric",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "0.88"
     }
   ],
   "schema": "template-evidence-registry-report-v1",
@@ -2617,7 +2617,7 @@
     "bibliography": 5,
     "configuration": 14,
     "data_source": 87,
-    "generated_metric": 626,
+    "generated_metric": 611,
     "project_source": 7
   }
 }

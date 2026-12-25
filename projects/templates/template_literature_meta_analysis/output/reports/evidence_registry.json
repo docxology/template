@@ -1,17 +1,17 @@
 {
   "claim_boundary": "Compact evidence summary for manuscript validation; full fact dumps are opt-in debug output.",
-  "fact_count": 17648,
+  "fact_count": 17561,
   "freshness_warnings": [],
   "kind_counts": {
     "artifact": 126,
     "citation": 15,
     "equation": 1,
     "figure": 40,
-    "number": 17463,
+    "number": 17376,
     "string": 2,
     "table": 1
   },
-  "omitted_fact_count": 17448,
+  "omitted_fact_count": 17361,
   "sample_facts": [
     {
       "active": true,
@@ -424,19 +424,6 @@
       "source": "output/data/subfield_timeline.json:$.psychiatry.2026",
       "source_field": "$.psychiatry.2026",
       "source_path": "output/data/subfield_timeline.json",
-      "source_tier": "generated_metric",
-      "stale": false,
-      "tolerance": 0.0,
-      "value": "10"
-    },
-    {
-      "active": true,
-      "checked_at": "2026-08-03T00:37:05+00:00",
-      "kind": "number",
-      "occurrences": [],
-      "source": "output/reports/manuscript_composition.json:$.ordered_inputs[9].ordinal",
-      "source_field": "$.ordered_inputs[9].ordinal",
-      "source_path": "output/reports/manuscript_composition.json",
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
@@ -1705,19 +1692,6 @@
     },
     {
       "active": true,
-      "checked_at": "2026-08-03T00:37:05+00:00",
-      "kind": "number",
-      "occurrences": [],
-      "source": "output/reports/manuscript_composition.json:$.ordered_inputs[9].ordinal (numeric variant)",
-      "source_field": "$.ordered_inputs[9].ordinal",
-      "source_path": "output/reports/manuscript_composition.json",
-      "source_tier": "generated_metric",
-      "stale": false,
-      "tolerance": 0.0,
-      "value": "0.1"
-    },
-    {
-      "active": true,
       "checked_at": "2026-08-14T14:20:53Z",
       "kind": "number",
       "occurrences": [],
@@ -2612,6 +2586,32 @@
       "stale": false,
       "tolerance": 0.0,
       "value": "3"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-12-25T18:57:56Z",
+      "kind": "number",
+      "occurrences": [],
+      "source": "output/data/embedding_analysis.json:$.cluster_assignments.doi:10.5664/jcsm.11628",
+      "source_field": "$.cluster_assignments.doi:10.5664/jcsm.11628",
+      "source_path": "output/data/embedding_analysis.json",
+      "source_tier": "generated_metric",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "3"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-12-25T18:57:56Z",
+      "kind": "number",
+      "occurrences": [],
+      "source": "output/data/embedding_analysis.json:$.cluster_assignments.doi:10.1007/s11060-025-04987-1",
+      "source_field": "$.cluster_assignments.doi:10.1007/s11060-025-04987-1",
+      "source_path": "output/data/embedding_analysis.json",
+      "source_tier": "generated_metric",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "3"
     }
   ],
   "schema": "template-evidence-registry-report-v1",
@@ -2621,7 +2621,7 @@
     "configuration": 100,
     "data_source": 20,
     "fixture": 1,
-    "generated_metric": 17332,
+    "generated_metric": 17245,
     "project_config": 3,
     "project_source": 9
   }

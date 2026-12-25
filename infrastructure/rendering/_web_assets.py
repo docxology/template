@@ -43,7 +43,7 @@ window.MathJax.chtml = Object.assign({{}}, window.MathJax.chtml, {{
 }});
 var templateMathOutput = window.MathJax.output || {{}};
 window.MathJax.output = Object.assign({{}}, templateMathOutput, {{
-  displayOverflow: "scroll",
+  displayOverflow: "linebreak",
   linebreaks: Object.assign({{}}, templateMathOutput.linebreaks, {{
     inline: false,
     width: "100%",
@@ -130,7 +130,8 @@ window.MathJax.startup = Object.assign({{}}, window.MathJax.startup, {{
       window.normalizeTemplateMathJaxAria
     );
     function reflowDisplayMath() {{
-      if (reflowQueued || document.documentElement.clientWidth === measuredWidth) return;
+      if (reflowQueued || document.documentElement.clientWidth <= 1) return;
+      if (document.documentElement.clientWidth === measuredWidth) return;
       reflowQueued = true;
       window.templateMathJaxReflowPromise = window.templateMathJaxReflowPromise
         .catch(function () {{ /* A later resize may retry a failed render. */ }})

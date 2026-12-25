@@ -73,8 +73,8 @@
     },
     "validation_report": {
       "path": "output/reports/validation_report.json",
-      "sha256": "afd907a49e75a448979296e0334f6967728d8cee72720a2d7f71eba2b0c0d489",
-      "size_bytes": 10943
+      "sha256": "004830ef35134222ed1988a156bef98aef459d874a2a480c4c342b6327586e59",
+      "size_bytes": 11030
     }
   },
   "evidence_mode": "validated-co-snapshot-fingerprint-bridge",
@@ -92,8 +92,8 @@
       "sha256": "cdaf415d97a190cbd0d6b03ff1ac60d235c66ac782234585e4058aba84328f7b"
     },
     "stage": {
-      "file_count": 1865,
-      "sha256": "96a52b8117788aa88a02417e0e46f9fb767573fdcc65cbe27d9326f0b01101c9"
+      "file_count": 1866,
+      "sha256": "603550c92ead806e6efe38513e45d066b3e28c67739d77c0494c4b560b4004d9"
     }
   },
   "project": "templates/template_autoscientists",
