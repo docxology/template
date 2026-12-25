@@ -166,8 +166,16 @@ _PANDOC_TABLE_COMMANDS = frozenset(
         r"\endlastfoot",
         r"\_",
         r"\\",
+        r"\texttt",
+        r"\breaktt",
+        r"\breakseq",
+        r"\penalty",
+        r"\ ",
     )
 )
+_PLAIN_TABLE_INLINE_COMMANDS = frozenset((r"\texttt", r"\breaktt", r"\breakseq", r"\penalty", r"\_", r"\ "))
+_PLAIN_TABLE_PROTECTED_ARGUMENT = frozenset((r"\texttt", r"\breaktt", r"\breakseq"))
+_PLAIN_TABLE_ALLOWED_CHARACTERS = frozenset(string.ascii_letters + string.digits + " .,;:!?()/=+@'\"-\n\r\t")
 
 
 def _simple_table_body(text: str) -> bool:
@@ -277,7 +285,12 @@ def _plain_paragraph_tables(text: str) -> list[tuple[int, int, int]]:
                         break
                     index = end + len(name) + 6
                     continue
-                if operation == "begin" and name == "longtable" and depth == 0 and environments in ([], ["document"]):
+                if (
+                    operation == "begin"
+                    and name == "longtable"
+                    and (depth == 0 or (depth == 1 and "frame" in environments))
+                    and environments in ([], ["document"], ["frame"], ["document", "frame"])
+                ):
                     start = after + 2 if text.startswith("[]", after) else after
                     if start < len(text) and text[start] == "{":
                         columns_end = _balanced_table_columns(text, start)
@@ -347,6 +360,76 @@ def make_plain_table_paths_breakable(tex_content: str) -> tuple[str, int]:
         replacements += 1
         return r"\breakseq{" + value + "}"
 
+    def group_end(text: str, start: int) -> int | None:
+        depth = 0
+        index = start
+        while index < len(text):
+            character = text[index]
+            if character == "\\":
+                command = _TEX_COMMAND.match(text, index)
+                index = command.end() if command else index + 1
+                continue
+            if character == "{":
+                depth += 1
+            elif character == "}":
+                depth -= 1
+                if depth == 0:
+                    return index + 1
+            index += 1
+        return None
+
+    def cell_tokens(cell: str) -> str | None:
+        parts: list[str] = []
+        plain: list[str] = []
+
+        def flush() -> None:
+            if plain:
+                parts.append(_PLAIN_TABLE_TOKEN.sub(token, "".join(plain)))
+                plain.clear()
+
+        index = 0
+        while index < len(cell):
+            character = cell[index]
+            if character == "\\":
+                command = _TEX_COMMAND.match(cell, index)
+                if command is None:
+                    return None
+                value = command.group(0)
+                if value == r"\_":
+                    plain.append(value)
+                    index = command.end()
+                    continue
+                if value == r"\ ":
+                    plain.append(" ")
+                    index = command.end()
+                    continue
+                if value not in _PLAIN_TABLE_INLINE_COMMANDS:
+                    return None
+                flush()
+                parts.append(value)
+                index = command.end()
+                if value in _PLAIN_TABLE_PROTECTED_ARGUMENT and index < len(cell) and cell[index] == "{":
+                    end = group_end(cell, index)
+                    if end is None:
+                        return None
+                    parts.append(cell[index:end])
+                    index = end
+                continue
+            if character == "{":
+                flush()
+                end = group_end(cell, index)
+                if end is None:
+                    return None
+                parts.append(cell[index:end])
+                index = end
+                continue
+            if character not in _PLAIN_TABLE_ALLOWED_CHARACTERS:
+                return None
+            plain.append(character)
+            index += 1
+        flush()
+        return "".join(parts)
+
     def row(value: str, column_count: int) -> str:
         prefix_length = 0
         for line in value.splitlines(keepends=True):
@@ -355,11 +438,12 @@ def make_plain_table_paths_breakable(tex_content: str) -> tuple[str, int]:
             else:
                 break
         cells = value[prefix_length:].split("&")
-        if len(cells) != column_count or not all(
-            _PLAIN_TABLE_CELL.fullmatch(cell.replace("\n", " ")) for cell in cells
-        ):
+        if len(cells) != column_count:
             return value
-        return value[:prefix_length] + "&".join(_PLAIN_TABLE_TOKEN.sub(token, cell) for cell in cells)
+        rewritten = [cell_tokens(cell) for cell in cells]
+        if any(cell is None for cell in rewritten):
+            return value
+        return value[:prefix_length] + "&".join(cell for cell in rewritten if cell is not None)
 
     for start, end, column_count in reversed(_plain_paragraph_tables(tex_content)):
         rows = tex_content[start:end].split(r"\\")

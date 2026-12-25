@@ -37,6 +37,7 @@ from infrastructure.rendering.latex_texttt import (
     make_known_literals_breakable as make_known_literals_breakable,
     make_long_texttt_breakable as make_long_texttt_breakable,
     make_pandoc_reference_tokens_breakable as make_pandoc_reference_tokens_breakable,
+    make_plain_table_paths_breakable as make_plain_table_paths_breakable,
 )
 
 logger = get_logger(__name__)
@@ -313,7 +314,14 @@ def transform_beamer_latex(
         logger.info("Remapped %d projection-unsupported glyph(s) to LaTeX math", remapped_glyphs)
 
     texttt_replacements = 0
+    table_path_replacements = 0
     if config.slides_profile == "archive":
+        tex_content, table_path_replacements = make_plain_table_paths_breakable(tex_content)
+        if table_path_replacements:
+            logger.info(
+                "Made %d plain paragraph-table path span(s) breakable in slides",
+                table_path_replacements,
+            )
         tex_content, texttt_replacements = make_long_texttt_breakable(tex_content)
     if texttt_replacements:
         logger.info(
