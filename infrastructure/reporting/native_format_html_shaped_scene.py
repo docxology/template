@@ -119,17 +119,19 @@ def _leading_line_context(
             if not isinstance(boxes, list) or len(boxes) != 1 or len(boxes[0]) != 4:
                 break
             x, y, width, _height = boxes[0]
+            character_value = str(character["character"])
             if (
                 not math.isfinite(x)
                 or not math.isfinite(y)
                 or not math.isfinite(width)
                 or width < 0
+                or (width == 0 and character_value.isspace())
                 or abs(y - line_top) > 1 / 64
                 or x + width > right + 1 / 8
                 or right - (x + width) > 1 / 8
             ):
                 break
-            collected.append((x, str(character["character"])))
+            collected.append((x, character_value))
             right = x
         if not collected:
             break

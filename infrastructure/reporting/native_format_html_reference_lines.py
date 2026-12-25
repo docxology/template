@@ -73,7 +73,9 @@ def line_markup(
         raise ValueError("Source leading shaping context exceeds its finite bound")
     leading_attr = f' data-source-leading="{leading_units}"' if leading_units else ""
     leading_html = "".join(
-        '<span style="color:transparent;text-decoration:none;background:transparent">' + html.escape(piece) + "</span>"
+        '<span style="color:transparent;text-decoration:none;background:transparent;white-space:pre">'
+        + html.escape(piece)
+        + "</span>"
         for piece in leading_pieces
     )
     # Native Range offsets are UTF-16 code units. Retain shaping-only spaces
