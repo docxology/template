@@ -1,0 +1,147 @@
+import base64
+import collections
+import html as H
+import json
+import re
+import subprocess
+import tempfile
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+font = base64.b64encode(
+    Path("infrastructure/rendering/assets/fonts/liberation/LiberationSerif-Regular.ttf").read_bytes()
+).decode()
+chrome = "/usr/bin/google-chrome"
+work = Path(tempfile.mkdtemp())
+text = "The formal layer is generated from "
+N = 800
+cand_css = f"""<style>
+@font-face{{font-family:Src;src:url(data:font/ttf;base64,{font}) format('truetype');font-weight:400}}
+html{{color:#1a1a1a;background-color:#fdfdfd}}
+body{{margin:0 auto;padding:20px;hyphens:auto;overflow-wrap:break-word;text-rendering:optimizeLegibility;font-kerning:normal;font-family:'Src','Times New Roman',serif;line-height:1.6;width:min(100%,800px);max-width:800px;background-color:#f8f8f8;color:#1a1a1a;box-sizing:border-box}}
+.c{{font-size:16px;margin:0;padding:0}}
+</style>"""
+divs = "".join(f'<div class="c">{text}</div>' for _ in range(N))
+cand_js = """<script>
+addEventListener('load', async()=>{
+ await document.fonts.ready;
+ const out=[];
+ for(const d of document.querySelectorAll('.c')){
+  const w=document.createTreeWalker(d,NodeFilter.SHOW_TEXT);const t=w.nextNode();
+  const r=document.createRange();r.setStart(t,0);r.setEnd(t,1);const b=r.getBoundingClientRect();
+  out.push([b.x,b.y,b.width,b.height]);
+ }
+ const pre=document.createElement('pre');pre.id='info';pre.textContent=JSON.stringify(out);document.body.append(pre);
+});
+</script>"""
+cand = f'<!doctype html><html><head><meta charset="utf-8">{cand_css}</head><body>{divs}{cand_js}</body></html>'
+(work / "cand.html").write_text(cand)
+
+
+def run(args):
+    return subprocess.run(
+        [
+            chrome,
+            "--headless=new",
+            "--disable-gpu",
+            "--no-first-run",
+            "--hide-scrollbars",
+            "--force-device-scale-factor=1",
+        ]
+        + args,
+        capture_output=True,
+        text=True,
+        timeout=180,
+    )
+
+
+r = run(
+    [
+        "--window-size=1280,24000",
+        "--virtual-time-budget=3000",
+        "--dump-dom",
+        (work / "cand.html").as_uri(),
+    ]
+)
+m = re.search(r'<pre id="info">(.*?)</pre>', r.stdout, re.S)
+rects = json.loads(H.unescape(m.group(1)))
+print("rects", len(rects), rects[:2], rects[-1])
+page_h = int(rects[-1][1]) + 100
+r = run(
+    [
+        f"--window-size=1280,{page_h}",
+        "--virtual-time-budget=3000",
+        f"--screenshot={work / 'cand.png'}",
+        (work / "cand.html").as_uri(),
+    ]
+)
+print("cand", r.returncode)
+text_esc = H.escape(text)
+ref_css = """<style>
+html,body{margin:0;padding:0;width:1280px;height:__H__px;background:#f8f8f8;overflow:visible;text-rendering:optimizeLegibility}
+[data-source-glyph]{position:absolute;left:0;top:0;width:max-content;white-space:normal;font-kerning:normal;font-variant-ligatures:normal;font-synthesis:none;letter-spacing:normal;word-spacing:0px;text-transform:none;text-shadow:none;text-rendering:optimizeLegibility;direction:ltr;writing-mode:horizontal-tb;line-height:normal}
+i{display:inline-block;width:0;height:0;padding:0;margin:0;vertical-align:baseline}
+</style>""".replace(
+    "__H__", str(page_h)
+)
+spans = []
+targets = [[r[0], r[1]] for r in rects]
+for target in targets:
+    spans.append(
+        f"""<span data-source-glyph data-target="{json.dumps(target)}" style="font-family:Src;font-size:16.0px;font-weight:400;font-style:normal;color:#1a1a1a;white-space:normal;overflow-wrap:break-word;word-break:normal;hyphens:auto;line-height:25.6px;"><span style="background:transparent;">{text_esc}</span><span style="color:transparent;text-decoration:none;white-space:normal"> </span><i></i></span>"""
+    )
+ref_js = """<script>
+addEventListener('load', async()=>{
+ await document.fonts.ready;
+ for(const e of document.querySelectorAll('[data-source-glyph]')){
+  const t=JSON.parse(e.getAttribute('data-target'));
+  const w=document.createTreeWalker(e,NodeFilter.SHOW_TEXT);const first=w.nextNode();
+  const r=document.createRange();r.setStart(first,0);r.setEnd(first,1);const b=r.getBoundingClientRect();
+  e.style.left=(t[0]-b.x)+'px';e.style.top=(t[1]-b.y)+'px';
+ }
+});
+</script>"""
+C = np.array(Image.open(work / "cand.png").convert("RGB")).astype(int)
+dummy = '<div style="position:absolute;left:0px;top:0px;width:1px;height:1px;background:#1f6f8b"></div>'
+for variant, prefix, suffix in [
+    ("plain", "", ""),
+    ("bg_before", dummy * 3133, ""),
+    ("bg_after", "", dummy * 3133),
+]:
+    ref = f'<!doctype html><html><head><meta charset="utf-8">{ref_css}<script>globalThis.__native_source_font_buffers=[];</script></head><body>{prefix}{"".join(spans)}{suffix}{ref_js}</body></html>'
+    (work / f"ref-{variant}.html").write_text(ref)
+    r = run(
+        [
+            f"--window-size=1280,{page_h}",
+            "--virtual-time-budget=5000",
+            f"--screenshot={work / f'ref-{variant}.png'}",
+            (work / f"ref-{variant}.html").as_uri(),
+        ]
+    )
+    R = np.array(Image.open(work / f"ref-{variant}.png").convert("RGB")).astype(int)
+    firstfail = None
+    counts = collections.Counter()
+    for idx, (x, y, w, h) in enumerate(rects):
+        yy = int(y)
+        x0 = max(0, int(x) - 2)
+        x1 = min(C.shape[1], int(x + 180))
+        y0 = yy - 3
+        y1 = yy + 23
+        if y1 >= C.shape[0]:
+            continue
+        c = C[y0:y1, x0:x1]
+        rr = R[y0:y1, x0:x1]
+        if np.abs(rr - c).max() <= 2:
+            k = "same"
+        elif np.abs(rr[1:] - c[:-1]).max() <= 2:
+            k = "down1"
+        elif np.abs(rr[:-1] - c[1:]).max() <= 2:
+            k = "up1"
+        else:
+            k = "other"
+        counts[k] += 1
+        if k != "same" and firstfail is None:
+            firstfail = (idx, y, round(y % 1, 4), k)
+    print("VARIANT", variant, dict(counts), "firstfail", firstfail)
