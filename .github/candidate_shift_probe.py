@@ -18,8 +18,10 @@ index = (web_dir / "index.html").read_text()
 
 variants = {}
 variants["control"] = (index, "")
-variants["cancel_padding"] = (index, "document.querySelector('main').style.marginTop='-0.5px'; document.body.style.paddingTop='20.5px';")
-variants["vary_mtop"] = (index, "document.querySelector('main').style.paddingTop='0.5px'; document.body.style.paddingTop='19.5px';")
+base_y = 55805.96875
+for D in [38615.96875, 55324.96875, 55437.96875, 55751.96875]:
+    shift = D - base_y
+    variants[f"y_{int(D)}"] = (index, f"document.body.style.marginTop='{shift}px';")
 variant_paths = {}
 for name, (html, mutate) in variants.items():
     p = web_dir / f"__probe_{name}.html"
