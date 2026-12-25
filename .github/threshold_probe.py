@@ -16,19 +16,19 @@ font = base64.b64encode(
 chrome = "/usr/bin/google-chrome"
 work = Path(tempfile.mkdtemp())
 text = "The formal layer is generated from "
-N = 800
+N = 200
 cand_css = """<style>
 html{color:#1a1a1a;background-color:#fdfdfd}
 body{margin:0 auto;padding:20px;hyphens:auto;overflow-wrap:break-word;text-rendering:optimizeLegibility;font-kerning:normal;font-family:'Liberation Serif','Times New Roman',serif;line-height:1.6;width:min(100%,800px);max-width:800px;background-color:#f8f8f8;color:#1a1a1a;box-sizing:border-box}
 .fontload{position:absolute}
 .c{font-size:16px;margin:0;padding:0}
 </style>"""
-divs = "".join(f'<div class="c">{text}</div>' for _ in range(N))
+divs = "".join(f'<div class="c"><span class="t">{text}</span><code>src/a.py</code></div>' for _ in range(N))
 cand_js = """<script>
 addEventListener('load', async()=>{
  await document.fonts.ready;
  const out=[];
- for(const d of document.querySelectorAll('.c')){
+ for(const d of document.querySelectorAll('.t')){
   const w=document.createTreeWalker(d,NodeFilter.SHOW_TEXT);const t=w.nextNode();
   const r=document.createRange();r.setStart(t,0);r.setEnd(t,1);const b=r.getBoundingClientRect();
   out.push([b.x,b.y,b.width,b.height]);
@@ -130,7 +130,7 @@ for variant, prefix, suffix in [
     for idx, (x, y, w, h) in enumerate(rects):
         yy = int(y)
         x0 = max(0, int(x) - 2)
-        x1 = min(C.shape[1], int(x + 180))
+        x1 = min(C.shape[1], int(x + 250))
         y0 = yy - 3
         y1 = yy + 23
         if y1 >= C.shape[0]:
