@@ -365,6 +365,35 @@ def test_registry_does_not_infer_numbers_from_root_manuscript_report(tmp_path: P
     assert missing_evidence_source_paths(tmp_path, registry) == ()
 
 
+def test_registry_does_not_infer_numbers_from_manuscript_composition_report(tmp_path: Path) -> None:
+    reports = tmp_path / "output" / "reports"
+    reports.mkdir(parents=True)
+    (reports / "manuscript_composition.json").write_text(
+        json.dumps(
+            {
+                "ordered_inputs": [{"ordinal": 1, "size_bytes": 4242}],
+                "combined_size_bytes": 777,
+            }
+        ),
+        encoding="utf-8",
+    )
+    data = tmp_path / "data"
+    data.mkdir()
+    (data / "claim_ledger.json").write_text(
+        '{"claims": [{"claim_id": "combined-size", "value": 777, '
+        '"artifact_path": "output/reports/manuscript_composition.json"}]}',
+        encoding="utf-8",
+    )
+
+    registry = build_project_evidence_registry(tmp_path)
+    report = validate_text_against_registry("The build reported 4242 and 777.", registry, strict=True)
+
+    assert [(issue.kind, issue.value) for issue in report.errors] == [("number", "4242")]
+    assert registry.has("artifact", "output/reports/manuscript_composition.json")
+    assert {fact.source_tier for fact in registry.lookup("number", "777")} == {"claim_ledger"}
+    assert missing_evidence_source_paths(tmp_path, registry) == ()
+
+
 def test_project_registry_is_invariant_to_ignored_runtime_and_control_reports(tmp_path: Path, monkeypatch) -> None:
     """Stage 4 evidence cannot depend on Stage 5/self-report or runtime residue."""
     project = tmp_path / "project"
