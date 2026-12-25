@@ -18,6 +18,9 @@ index = (web_dir / "index.html").read_text()
 
 variants = {}
 variants["control"] = (index, "")
+muts = {'mjx_position_static': "const st=document.createElement('style');st.textContent='mjx-container{position:static !important}';document.head.append(st);", 'body_position_relative': "const st=document.createElement('style');st.textContent='body{position:relative}';document.head.append(st);", 'html_position_relative': "const st=document.createElement('style');st.textContent='html{position:relative}';document.head.append(st);", 'body_transform': "const st=document.createElement('style');st.textContent='body{transform:translateZ(0)}';document.head.append(st);", 'html_transform': "const st=document.createElement('style');st.textContent='html{transform:translateZ(0)}';document.head.append(st);", 'body_contain_paint': "const st=document.createElement('style');st.textContent='body{contain:paint}';document.head.append(st);", 'body_will_change': "const st=document.createElement('style');st.textContent='body{will-change:transform}';document.head.append(st);", 'p_position_relative': "const st=document.createElement('style');st.textContent='p{position:relative}';document.head.append(st);", 'all_math_contain_layout': "const st=document.createElement('style');st.textContent='.math,mjx-container{contain:layout !important}';document.head.append(st);"}
+for name, js in muts.items():
+    variants[name] = (index, js)
 variant_paths = {}
 for name, (html, mutate) in variants.items():
     p = web_dir / f"__probe_{name}.html"
