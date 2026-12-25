@@ -454,7 +454,10 @@ def local_mathjax_urls(content: str) -> str:
     replacements = {
         MATHJAX_URL: "assets/mathjax-4.0.0/mathjax/tex-chtml.js",
         MATHJAX_FONT_URL: "assets/mathjax-4.0.0/newcm/chtml/woff2",
-        MATHJAX_DYNAMIC_PREFIX: "assets/mathjax-4.0.0/newcm/chtml/dynamic",
+        # MathJax resolves dynamicPrefix relative to paths.mathjax. The local
+        # mathjax base is assets/mathjax-4.0.0/mathjax, so sibling newcm
+        # assets must step up one directory before descending into newcm.
+        MATHJAX_DYNAMIC_PREFIX: "../newcm/chtml/dynamic",
     }
     for original_url, local_url in replacements.items():
         content = content.replace(original_url, local_url)

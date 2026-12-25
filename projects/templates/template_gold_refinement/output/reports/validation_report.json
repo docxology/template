@@ -40,7 +40,7 @@
           "file_count": 27,
           "largest_file": "cover_visualization.png",
           "largest_file_path": "figures/cover_visualization.png",
-          "size_mb": "6.49"
+          "size_mb": "6.46"
         },
         "llm": {
           "exists": false,
@@ -157,7 +157,7 @@
             "optional": false,
             "readable": true,
             "required": true,
-            "size_mb": 6.49
+            "size_mb": 6.46
           },
           "llm": {
             "exists": false,
@@ -243,11 +243,11 @@
         "valid": true,
         "warnings": []
       },
-      "total_size_mb": 14.149433135986328
+      "total_size_mb": 14.121734619140625
     },
     "figures": {
       "files": 27,
-      "size_mb": 6.491137504577637
+      "size_mb": 6.46343994140625
     },
     "inventory_mode": "stable-shippable-output-v1",
     "pdf": {
@@ -262,7 +262,7 @@
         },
         "figures": {
           "files": 27,
-          "size_bytes": 6806451
+          "size_bytes": 6777408
         },
         "manuscript": {
           "files": 15,
@@ -278,7 +278,7 @@
         },
         "reports": {
           "files": 10,
-          "size_bytes": 21920
+          "size_bytes": 21919
         },
         "root": {
           "files": 1,
@@ -291,7 +291,7 @@
       },
       "mode": "stable-shippable-output-v1",
       "total_files": 74,
-      "total_size_bytes": 14836756
+      "total_size_bytes": 14807712
     }
   },
   "recommendations": [],
@@ -302,12 +302,12 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2026-12-25T07:32:24Z",
+  "timestamp": "2026-12-25T13:20:11Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "f6efa7b62f16f721d8fa4e2a4999ac3a26e0b0518dc09baf9cfa5e4bee2a4da3",
-      "size_bytes": 24134
+      "sha256": "fd05af8a609507bbefab1eed3891f5dc26a487c6805a90b7f13c68421d1428a0",
+      "size_bytes": 24060
     },
     "combined_manuscript": {
       "path": "output/web/_combined_manuscript.md",
@@ -400,15 +400,15 @@
       },
       "output": {
         "file_count": 74,
-        "sha256": "66a9812dd47d5cd2cc9b679ff88daf2f394f31ac1873504d91e053da11cdbfe1"
+        "sha256": "616f2d1df40cb23376d67c877b013f7fa14e01a3b2438de9e145dd74df6fe1e1"
       },
       "source": {
         "file_count": 46,
-        "sha256": "4d2df989c6bcdb4b1f90a9753bdd2a25458978ffc633255eb929cf6861985613"
+        "sha256": "6ce36511d575a43d014ea1f8a69ad40d534e7039628fd96541a4d82160d8fe07"
       },
       "stage": {
         "file_count": 1865,
-        "sha256": "8e8e488a579e24af09a92a52c855baaaf13591e47b6d481ccac7a5bd31ec0fb8"
+        "sha256": "96a52b8117788aa88a02417e0e46f9fb767573fdcc65cbe27d9326f0b01101c9"
       }
     },
     "project": "templates/template_gold_refinement",

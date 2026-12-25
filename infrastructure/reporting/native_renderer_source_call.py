@@ -223,7 +223,9 @@ def run_source_native_pandoc(
     if web_canonical is not None:
         from infrastructure.reporting.native_web_mermaid_source_call import FROZEN_SOURCE_NAME
 
-        canonical_binding = _binding(hold(runtime.freeze(FROZEN_SOURCE_NAME, web_canonical.content)))
+        canonical_item = hold(runtime.freeze(FROZEN_SOURCE_NAME, web_canonical.content))
+        canonical_binding = _binding(canonical_item)
+        render_inputs[canonical_item.relative] = canonical_item
     sdk_inputs: list[tuple[Path, dict[str, Any], dict[str, int]]] = []
     for path in _selected_files(command, cwd):
         if not path.is_relative_to(root):

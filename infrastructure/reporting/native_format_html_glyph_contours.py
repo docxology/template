@@ -38,14 +38,15 @@ GLYPH_STYLE_SCRIPT = (
   const p=n.parentElement,s=getComputedStyle(p),ancestors=[];
   for(let a=p;a;a=a.parentElement)ancestors.push(a);
   rows[i].glyph_style={font_family:s.fontFamily,font_size:s.fontSize,font_weight:s.fontWeight,font_style:s.fontStyle,
-   font_stretch:s.fontStretch,font_kerning:s.fontKerning,font_ligatures:s.fontVariantLigatures,
+   line_height:s.lineHeight,font_stretch:s.fontStretch,font_kerning:s.fontKerning,font_ligatures:s.fontVariantLigatures,
    font_features:s.fontFeatureSettings,font_variations:s.fontVariationSettings,font_synthesis:s.fontSynthesis,
    letter_spacing:s.letterSpacing,word_spacing:s.wordSpacing,text_transform:s.textTransform,text_shadow:s.textShadow,
    text_decoration:s.textDecorationLine,color:s.color,direction:s.direction,writing_mode:s.writingMode,
-   effects:ancestors.map(a=>{const z=getComputedStyle(a);
+   effects:ancestors.map(a=>{const z=getComputedStyle(a),r=a.getBoundingClientRect();
     return {opacity:z.opacity,filter:z.filter,transform:z.transform,
     mix_blend_mode:z.mixBlendMode,mask_image:z.maskImage,clip_path:z.clipPath,
-    background_image:z.backgroundImage,background_color:z.backgroundColor};})};
+    background_image:z.backgroundImage,background_color:z.backgroundColor,
+    box:[r.x,r.y,r.width,r.height]};})};
   const roles=inlinePresentation(p);
   if(Object.keys(roles).length)rows[i].glyph_style.inline_roles=roles;
   const title=p.closest('header#title-block-header .title'),

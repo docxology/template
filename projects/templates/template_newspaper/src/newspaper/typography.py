@@ -17,7 +17,9 @@ the components need.
 from __future__ import annotations
 
 import os
+import sys
 from dataclasses import dataclass
+from pathlib import Path
 
 from reportlab.lib.colors import Color
 from reportlab.lib.enums import TA_CENTER, TA_JUSTIFY, TA_LEFT
@@ -53,6 +55,50 @@ _BODY_BOLDITALIC_CANDIDATES = [("NP-BodyBoldItalic", "/System/Library/Fonts/Supp
 # renderers); Arial is metric-compatible and ships on macOS.
 _SANS_CANDIDATES = [("NP-Sans", "/System/Library/Fonts/Supplemental/Arial.ttf", 0)]
 _SANS_BOLD_CANDIDATES = [("NP-SansBold", "/System/Library/Fonts/Supplemental/Arial Bold.ttf", 0)]
+
+
+def _bundled_liberation_dir() -> Path | None:
+    """Locate installed or bundled Liberation fonts for non-macOS fallback.
+
+    Base-14 PDF fonts cannot represent Latin Extended-A characters such as the
+    macron in "Tōhoku"; ReportLab 5 maps that glyph to the wrong character in
+    text extraction and print. Prefer the installed system fonts admitted by
+    print-font custody, then the repository's identical bundled faces, so
+    edition source text and glyphs remain stable on every platform.
+    """
+    installed = Path("/usr/share/fonts/truetype/liberation")
+    if installed.is_dir():
+        return installed
+    roots: list[Path] = []
+    for source in (Path(__file__).resolve(), Path.cwd().resolve()):
+        roots.extend(source.parents)
+    for entry in sys.path:
+        if entry:
+            try:
+                roots.append(Path(entry).resolve())
+            except OSError:
+                continue
+    seen: set[Path] = set()
+    for root in roots:
+        if root in seen:
+            continue
+        seen.add(root)
+        fonts = root / "infrastructure" / "rendering" / "assets" / "fonts" / "liberation"
+        if fonts.is_dir():
+            return fonts
+    return None
+
+
+_LIBERATION = _bundled_liberation_dir()
+if _LIBERATION is not None:
+    _DISPLAY_CANDIDATES.append(("NP-Display", str(_LIBERATION / "LiberationSerif-Regular.ttf"), 0))
+    _DISPLAY_BOLD_CANDIDATES.append(("NP-DisplayBold", str(_LIBERATION / "LiberationSerif-Bold.ttf"), 0))
+    _BODY_CANDIDATES.append(("NP-Body", str(_LIBERATION / "LiberationSerif-Regular.ttf"), 0))
+    _BODY_BOLD_CANDIDATES.append(("NP-BodyBold", str(_LIBERATION / "LiberationSerif-Bold.ttf"), 0))
+    _BODY_ITALIC_CANDIDATES.append(("NP-BodyItalic", str(_LIBERATION / "LiberationSerif-Italic.ttf"), 0))
+    _BODY_BOLDITALIC_CANDIDATES.append(("NP-BodyBoldItalic", str(_LIBERATION / "LiberationSerif-BoldItalic.ttf"), 0))
+    _SANS_CANDIDATES.append(("NP-Sans", str(_LIBERATION / "LiberationSans-Regular.ttf"), 0))
+    _SANS_BOLD_CANDIDATES.append(("NP-SansBold", str(_LIBERATION / "LiberationSans-Bold.ttf"), 0))
 
 
 @dataclass(frozen=True)

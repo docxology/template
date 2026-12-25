@@ -14,7 +14,7 @@
   "output_statistics": {
     "data": {
       "files": 48,
-      "size_mb": 2.817371368408203
+      "size_mb": 2.817352294921875
     },
     "detailed_validation": {
       "directories": {
@@ -45,9 +45,9 @@
         "figures": {
           "exists": true,
           "file_count": 27,
-          "largest_file": "sheaf_layers_overview.png",
-          "largest_file_path": "figures/sheaf_layers_overview.png",
-          "size_mb": "3.69"
+          "largest_file": "lean_boundary_status.png",
+          "largest_file_path": "figures/lean_boundary_status.png",
+          "size_mb": "3.59"
         },
         "llm": {
           "exists": false,
@@ -157,7 +157,7 @@
             "optional": false,
             "readable": true,
             "required": true,
-            "size_mb": 3.69
+            "size_mb": 3.59
           },
           "llm": {
             "exists": false,
@@ -227,11 +227,11 @@
         "valid": true,
         "warnings": []
       },
-      "total_size_mb": 17.69712257385254
+      "total_size_mb": 17.592331886291504
     },
     "figures": {
       "files": 27,
-      "size_mb": 3.6945419311523438
+      "size_mb": 3.5897703170776367
     },
     "inventory_mode": "stable-shippable-output-v1",
     "pdf": {
@@ -246,11 +246,11 @@
         },
         "data": {
           "files": 48,
-          "size_bytes": 2954228
+          "size_bytes": 2954208
         },
         "figures": {
           "files": 27,
-          "size_bytes": 3874008
+          "size_bytes": 3764147
         },
         "manuscript": {
           "files": 21,
@@ -271,7 +271,7 @@
       },
       "mode": "stable-shippable-output-v1",
       "total_files": 178,
-      "total_size_bytes": 18556778
+      "total_size_bytes": 18446897
     }
   },
   "recommendations": [],
@@ -282,12 +282,12 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2026-12-25T07:32:24Z",
+  "timestamp": "2026-12-25T13:20:11Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "349b8e55e4fbac93a880d1611c6e5afb03321ba8f9b0de596967f8757c666ef0",
-      "size_bytes": 58789
+      "sha256": "9c0ea3337721e3480ba8d230d29e3e73c113f87d6e9ad8724b458be06df6cb2a",
+      "size_bytes": 58611
     },
     "combined_manuscript": {
       "path": "output/web/_combined_manuscript.md",
@@ -416,7 +416,7 @@
       },
       "output": {
         "file_count": 178,
-        "sha256": "5ce69246ce9b32e91cb21c1d9fee57d2972eb6c724c1c07d6ded6ad78b20febc"
+        "sha256": "84fbbc4689f2da19ac2c5c402161d633f4b64d37bfacf9c6b8db25bf0ffccba1"
       },
       "source": {
         "file_count": 283,
@@ -424,7 +424,7 @@
       },
       "stage": {
         "file_count": 1865,
-        "sha256": "8e8e488a579e24af09a92a52c855baaaf13591e47b6d481ccac7a5bd31ec0fb8"
+        "sha256": "96a52b8117788aa88a02417e0e46f9fb767573fdcc65cbe27d9326f0b01101c9"
       }
     },
     "project": "templates/template_active_inference",
