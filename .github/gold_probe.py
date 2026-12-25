@@ -211,6 +211,7 @@ print("shapes", C.shape, R.shape)
 ys = sorted({round(y, 4) for x, y in targets})
 stats = collections.Counter()
 byband = collections.defaultdict(collections.Counter)
+fail_examples = []
 for y in ys:
     xs = [x for x, yy in targets if abs(yy - y) < 0.01]
     x0 = max(0, int(min(xs)) - 2)
@@ -231,6 +232,9 @@ for y in ys:
         k = "other"
     stats[k] += 1
     byband[int(y // 5000) * 5000][k] += 1
+    if k != "same" and len(fail_examples) < 60:
+        fail_examples.append((y, round(y % 1, 4), k, round(x0, 1)))
 print("STATS", dict(stats))
+print("FAIL EXAMPLES", fail_examples)
 for b in sorted(byband):
     print(b, dict(byband[b]))
