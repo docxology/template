@@ -840,8 +840,8 @@
     {
       "contract_match": true,
       "path": "output/figures/sheaf_layers_overview.png",
-      "sha256": "44a406e9113e8ccdf46fda1e8fa87c9c453db67b9af914e88368b996aa82ce31",
-      "size_bytes": 566982,
+      "sha256": "0ef8bf967cfe7670bf4a5b88e8580ba37abe23048c390b771974a1a3e24cd128",
+      "size_bytes": 457121,
       "stage_name": "current-output-snapshot",
       "stage_num": 0,
       "timestamp": "2026-12-24T15:41:13+00:00"
