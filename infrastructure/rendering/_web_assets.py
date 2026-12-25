@@ -130,7 +130,8 @@ window.MathJax.startup = Object.assign({{}}, window.MathJax.startup, {{
       window.normalizeTemplateMathJaxAria
     );
     function reflowDisplayMath() {{
-      if (reflowQueued || document.documentElement.clientWidth <= 1 || document.documentElement.clientWidth === measuredWidth) return;
+      if (reflowQueued || document.documentElement.clientWidth <= 1) return;
+      if (document.documentElement.clientWidth === measuredWidth) return;
       reflowQueued = true;
       window.templateMathJaxReflowPromise = window.templateMathJaxReflowPromise
         .catch(function () {{ /* A later resize may retry a failed render. */ }})

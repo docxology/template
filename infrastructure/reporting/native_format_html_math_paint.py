@@ -114,8 +114,8 @@ def equation_scene(
         _MATHJAX_CONFIG_SCRIPT
         + f'<script data-source-mathjax defer src="{MATHJAX_URL}" integrity="{MATHJAX_INTEGRITY}" crossorigin="anonymous"></script>'
     )
-    tags = []
-    plan = []
+    tags: list[str] = []
+    plan: list[dict[str, Any]] = []
     for source_row, row in zip(equations, rows, strict=True):
         remaining_seconds(deadline)
         style = source_row["source_style"]
