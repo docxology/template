@@ -438,6 +438,19 @@ def build_source_shaped_scene(
                     css += ";padding-left:0;border-top-left-radius:0;border-bottom-left-radius:0"
                 if shaped["source_end"] < len(run_text):
                     css += ";padding-right:0;border-top-right-radius:0;border-bottom-right-radius:0"
+            # Match the native line box metrics used by the candidate DOM's
+            # Range boxes. Without the authored/computed line-height, vertical
+            # half-leading can round a glyph baseline differently (for example
+            # inline math on a wrapped list line) even though the Range boxes
+            # were aligned. Keep only a finite CSS line-height literal.
+            candidate_style = dom["text"][rows[0]["text_index"]].get("glyph_style")
+            if isinstance(candidate_style, dict):
+                line_height = candidate_style.get("line_height")
+                if isinstance(line_height, str) and re.fullmatch(r"normal|[0-9]+(?:\.[0-9]+)?px", line_height):
+                    if line_height == "normal" or (
+                        math.isfinite(float(line_height[:-2])) and 0 < float(line_height[:-2]) <= 10000
+                    ):
+                        css += f"line-height:{line_height};"
             # Chrome rounds at Text boundaries. Preserve the actual boundary
             # while deriving all words and styling from Source independently.
             first, last = rows[0], rows[-1]
