@@ -18,10 +18,10 @@ work = Path(tempfile.mkdtemp())
 text = "The formal layer is generated from "
 N = 800
 cand_css = """<style>
-html{{color:#1a1a1a;background-color:#fdfdfd}}
-body{{margin:0 auto;padding:20px;hyphens:auto;overflow-wrap:break-word;text-rendering:optimizeLegibility;font-kerning:normal;font-family:'Liberation Serif','Times New Roman',serif;line-height:1.6;width:min(100%,800px);max-width:800px;background-color:#f8f8f8;color:#1a1a1a;box-sizing:border-box}}
-.fontload{{position:absolute}}
-.c{{font-size:16px;margin:0;padding:0}}
+html{color:#1a1a1a;background-color:#fdfdfd}
+body{margin:0 auto;padding:20px;hyphens:auto;overflow-wrap:break-word;text-rendering:optimizeLegibility;font-kerning:normal;font-family:'Liberation Serif','Times New Roman',serif;line-height:1.6;width:min(100%,800px);max-width:800px;background-color:#f8f8f8;color:#1a1a1a;box-sizing:border-box}
+.fontload{position:absolute}
+.c{font-size:16px;margin:0;padding:0}
 </style>"""
 divs = "".join(f'<div class="c">{text}</div>' for _ in range(N))
 cand_js = """<script>
