@@ -162,7 +162,8 @@ for variant, prefix, suffix in [
     print(variant, "shot", r.returncode, r.stderr[-100:])
     R = np.array(Image.open(work / f"ref-{variant}.png").convert("RGB")).astype(int)
     stats = collections.defaultdict(collections.Counter)
-    for (x, y, w, h), target in zip(rects, targets):
+    for rct, target in zip(rects, targets):
+        x, y, w, h = rct[:4]
         yy = int(y)
         x0 = max(0, int(x) - 2)
         x1 = min(C.shape[1], int(x + 700))
