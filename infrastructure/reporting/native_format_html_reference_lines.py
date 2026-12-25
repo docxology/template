@@ -85,20 +85,28 @@ def line_markup(words: list[Row], *, prefix: str = "", target: list[float] | Non
     effective_flow = flow_white_space
     if paint_context and (flow_white_space is None or flow_white_space == "normal"):
         effective_flow = "pre-wrap"
-    if prefix:
+    prefix_text = ""
+    if prefix and paint_css:
         # The native leading space is authored layout context (for example the
         # separator after a heading/TOC number), not the start of an isolated
-        # line. Preserve its advance while keeping the visible run on its real
-        # flow white-space mode; otherwise leading whitespace collapses and
-        # the visible glyph run starts one fractional phase too far left.
+        # line. Keep it in the same visible Text node as the authored line so
+        # Chrome lays out every following glyph at the candidate's exact
+        # subpixel origin; a separate prefix Text node drifts by 1/64 px.
+        preserve_flow = effective_flow
+        if effective_flow is None or effective_flow in {"normal", "nowrap", "pre-line"}:
+            preserve_flow = "pre"
+        if preserve_flow is not None:
+            paint_css += f"white-space:{preserve_flow};"
+        visible = prefix + visible
+    elif prefix:
         layout_css += "white-space:pre;"
         if effective_flow is not None:
             paint_css += f"white-space:{effective_flow};"
+        prefix_text = html.escape(prefix)
     elif paint_context and effective_flow != flow_white_space:
         layout_css += f"white-space:{effective_flow};"
     css = html.escape(layout_css, quote=True)
     paint = f' style="{html.escape(paint_css, quote=True)}"' if paint_css else ""
-    prefix_text = html.escape(prefix)
     visible_text = html.escape(visible)
     context_style = "color:transparent;text-decoration:none"
     if flow_white_space is not None:

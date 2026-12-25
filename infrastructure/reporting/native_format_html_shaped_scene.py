@@ -188,8 +188,8 @@ def build_source_shaped_scene(
                     shaped = {**shaped, "paint_context": True}
                 elif visible_glyphs:
                     adjustment = round((box[2] - predicted_with_context) / scale)
-                    glyphs = [{**glyph} for glyph in visible_glyphs]
-                    glyphs[-1]["x_advance_units"] = glyphs[-1]["x_advance_units"] + adjustment
+                    adjusted_glyphs = [{**glyph} for glyph in visible_glyphs]
+                    adjusted_glyphs[-1]["x_advance_units"] = adjusted_glyphs[-1]["x_advance_units"] + adjustment
                     shaped = {
                         **{
                             key: value
@@ -197,7 +197,7 @@ def build_source_shaped_scene(
                             if key not in {"trailing_context", "soft_wrap_context"}
                         },
                         "text": shaped["text"][: -len(context)],
-                        "glyphs": glyphs,
+                        "glyphs": adjusted_glyphs,
                     }
             background = _color(style["authored_background"])
             # Paint the shared paper once. Opaque boxes around each Text
