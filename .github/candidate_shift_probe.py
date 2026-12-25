@@ -18,11 +18,8 @@ index = (web_dir / "index.html").read_text()
 
 variants = {}
 variants["control"] = (index, "")
-variants["remove_math"] = (index, "document.querySelectorAll('mjx-container, .math').forEach(e=>e.remove());")
-variants["remove_mjx_container"] = (index, "document.querySelectorAll('mjx-container').forEach(e=>e.remove());")
-variants["remove_tables"] = (index, "document.querySelectorAll('.table-scroll, table').forEach(e=>e.remove());")
-variants["lineheight_px"] = (index, "const st=document.createElement('style');st.textContent='body { line-height: 25.6px !important; }';document.head.append(st);")
-variants["shift_1000"] = (index, "document.body.style.paddingTop=(parseFloat(getComputedStyle(document.body).paddingTop)+1000)+'px';")
+variants["cancel_padding"] = (index, "document.querySelector('main').style.marginTop='-0.5px'; document.body.style.paddingTop='20.5px';")
+variants["vary_mtop"] = (index, "document.querySelector('main').style.paddingTop='0.5px'; document.body.style.paddingTop='19.5px';")
 variant_paths = {}
 for name, (html, mutate) in variants.items():
     p = web_dir / f"__probe_{name}.html"
