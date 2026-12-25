@@ -40,7 +40,7 @@ css_variants = {
     "letter_spacing_zero": "body * { letter-spacing: 0px !important; }",
 }
 for name, css in css_variants.items():
-    variants[name] = (index, f"style.textContent += {json.dumps(css)};")
+    variants[name] = (index, f"const st=document.createElement('style');st.textContent={json.dumps(css)};document.head.append(st);")
 # JS mutations removing structure before measuring
 js_variants = {
     "remove_tables": "document.querySelectorAll('.table-scroll, table').forEach(e=>e.remove());",
