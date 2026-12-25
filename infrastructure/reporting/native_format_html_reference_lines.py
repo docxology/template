@@ -51,7 +51,13 @@ def _white_space(css_text: str) -> str | None:
     return value
 
 
-def line_markup(words: list[Row], *, prefix: str = "", target: list[float] | None = None) -> str:
+def line_markup(
+    words: list[Row],
+    *,
+    prefix: str = "",
+    target: list[float] | None = None,
+    prefix_collapsed: bool = False,
+) -> str:
     """Keep shaping context in the line while painting only authored characters."""
     first = words[0]
     if prefix and set(prefix) != {" "}:
@@ -83,17 +89,27 @@ def line_markup(words: list[Row], *, prefix: str = "", target: list[float] | Non
     layout_css, paint_css = _split_reference_css(first["reference_css"])
     flow_white_space = _white_space(layout_css)
     prefix_text = ""
-    if prefix and paint_css:
+    if prefix and prefix_collapsed and flow_white_space in {None, "normal", "nowrap", "pre-line"}:
+        # A collapsible leading space at a visual line edge belongs in the same
+        # Text node as the rest of the line (Chrome shapes it with that node),
+        # but its native flow collapses it to zero advance.
+        paint_css += f"white-space:{flow_white_space or 'normal'};"
+        visible = prefix + visible
+    elif prefix and prefix_collapsed:
+        # Under preserving white-space the line fragment must not inherit the
+        # previous visual line's space width. Keep the character in the DOM for
+        # Range offsets, but paint and advance nothing.
+        prefix_text = '<span style="color:transparent;white-space:normal">' + html.escape(prefix) + "</span>"
+    elif prefix and paint_css:
         # The native leading space is authored layout context (for example the
         # separator after a heading/TOC number), not the start of an isolated
         # line. Keep it in the same visible Text node as the authored line so
         # Chrome lays out every following glyph at the candidate's exact
         # subpixel origin; a separate prefix Text node drifts by 1/64 px.
-        preserve_flow = flow_white_space
-        if flow_white_space is None or flow_white_space in {"normal", "nowrap", "pre-line"}:
-            preserve_flow = "pre"
-        if preserve_flow is not None:
-            paint_css += f"white-space:{preserve_flow};"
+        # A leading prefix space is never at the start of its candidate line.
+        # ``pre`` preserves it without triggering pre-wrap's line-start space
+        # shaping, which shifts a few glyph origins by 1/64 px.
+        paint_css += "white-space:pre;"
         visible = prefix + visible
     elif prefix:
         layout_css += "white-space:pre;"

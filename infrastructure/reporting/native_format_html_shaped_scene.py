@@ -228,19 +228,27 @@ def build_source_shaped_scene(
             # while deriving all words and styling from Source independently.
             first, last = rows[0], rows[-1]
             line_prefix = ""
+            line_prefix_collapsed = False
             line_target = None
             if (first["text_index"], first["character_index"], top, css) != previous:
-                lines.append([])
-                line_order.append((first["text_index"], first["character_index"]))
                 before = dom["text"][first["text_index"]]["characters"][: first["character_index"]]
                 if before and all(item["character"] == " " for item in before):
-                    prefix_boxes = [item["boxes"] for item in before]
-                    if all(len(boxes) == 1 for boxes in prefix_boxes):
+                    candidate_prefix_boxes = [item["boxes"] for item in before]
+                    if all(len(boxes) == 1 for boxes in candidate_prefix_boxes):
                         line_prefix = " " * len(before)
-                        # Align the first visible Source character. A collapsed
-                        # leading space has zero width in the real page; it must
-                        # not shift the rendered word in the reference scene.
-                        line_target = [box[0], box[1]]
+                        # Use the candidate row origin as the target. The first
+                        # DOM character is the visible prefix space when it lies
+                        # on this line with an advance, or the first mapped
+                        # character when leading whitespace collapsed/wrapped.
+                        prefix_on_line = all(abs(boxes[0][1] - top) <= 1 / 64 for boxes in candidate_prefix_boxes)
+                        prefix_visible = prefix_on_line and all(boxes[0][2] > 0 for boxes in candidate_prefix_boxes)
+                        line_prefix_collapsed = not prefix_visible
+                        if prefix_visible:
+                            line_target = [candidate_prefix_boxes[0][0][0], top]
+                        else:
+                            line_target = [box[0], box[1]]
+                lines.append([])
+                line_order.append((first["text_index"], first["character_index"]))
             # Keep contiguous Source runs in the same Text node and style in
             # one shaping run even when punctuation directly abuts the next
             # run (for example quotation marks or a following period). Chrome
@@ -284,6 +292,8 @@ def build_source_shaped_scene(
             if line_prefix:
                 entry["line_prefix"] = line_prefix
                 entry["line_target"] = line_target
+                if line_prefix_collapsed:
+                    entry["line_prefix_collapsed"] = True
             glyphs.append(entry)
             glyphs[-1]["source_background"] = background
             lines[-1].append(glyphs[-1])
@@ -305,6 +315,7 @@ def build_source_shaped_scene(
             line,
             prefix=line[0].get("line_prefix", ""),
             target=line[0].get("line_target"),
+            prefix_collapsed=line[0].get("line_prefix_collapsed", False),
         )
         for line in lines
     )
