@@ -19,15 +19,18 @@ index = (web_dir / "index.html").read_text()
 variants = {}
 variants["control"] = (index, "")
 js_variants = {
-    "remove_math": "document.querySelectorAll('mjx-container, .math').forEach(e=>e.remove());",
-    "remove_mjx_style_only": "document.querySelectorAll('style').forEach((e,i)=>{if(i>=2)e.remove();});",
-    "remove_mjx_fonts_only": "for(const f of [...document.fonts]){if(/^MJX/i.test(f.family))document.fonts.delete(f);}",
-    "remove_assistive_only": "document.querySelectorAll('mjx-assistive-mml').forEach(e=>e.remove());",
-    "remove_mjx_math_only": "document.querySelectorAll('mjx-math').forEach(e=>e.remove());",
-    "remove_mjx_style_and_containers": "document.querySelectorAll('style').forEach((e,i)=>{if(i>=2)e.remove();}); document.querySelectorAll('mjx-container').forEach(e=>e.remove());",
-    "remove_all_tables_only": "document.querySelectorAll('table').forEach(e=>e.remove());",
-    "remove_all_table_scroll_only": "document.querySelectorAll('.table-scroll').forEach(e=>e.remove());",
-    "empty_table_scroll": "document.querySelectorAll('.table-scroll').forEach(e=>{e.replaceChildren();});",
+    "remove_math_all": "document.querySelectorAll('mjx-container, .math').forEach(e=>e.remove());",
+    "remove_display_math": "document.querySelectorAll('.math.display').forEach(e=>e.remove());",
+    "remove_inline_math": "document.querySelectorAll('.math.inline').forEach(e=>e.remove());",
+    "remove_all_tables": "document.querySelectorAll('table').forEach(e=>e.remove());",
+    "keep_first_table_only": "document.querySelectorAll('table').forEach((e,i)=>{if(i>0)e.remove();});",
+    "keep_last_table_only": "document.querySelectorAll('table').forEach((e,i)=>{if(i>0 && i<document.querySelectorAll('table').length-1)e.remove();});",
+    "empty_all_table_scroll": "document.querySelectorAll('.table-scroll').forEach(e=>{e.replaceChildren();});",
+    "empty_all_table_cells": "document.querySelectorAll('td,th').forEach(e=>{e.replaceChildren();});",
+    "keep_first_math_only": "document.querySelectorAll('.math').forEach((e,i)=>{if(i>0)e.remove();});",
+    "keep_last_math_only": "document.querySelectorAll('.math').forEach((e,i,n)=>{if(i<n.length-1)e.remove();});",
+    "keep_display_math_only": "document.querySelectorAll('.math.inline').forEach(e=>e.remove());",
+    "keep_inline_math_only": "document.querySelectorAll('.math.display').forEach(e=>e.remove());",
 }
 for name, js in js_variants.items():
     variants[name] = (index, js)
@@ -183,7 +186,7 @@ try:
         )
         data = measure()
         x, y = data["x"], data["y"]
-        cy = max(0, math.floor(y) - 8)
+        cy = max(0, math.floor(y) - 4)
         shot = cdp.call(
             "Page.captureScreenshot",
             {
@@ -193,7 +196,7 @@ try:
                     "x": max(0, int(x)),
                     "y": cy,
                     "width": 30,
-                    "height": 32,
+                    "height": 28,
                     "scale": 1,
                 },
             },
