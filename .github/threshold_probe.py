@@ -24,7 +24,7 @@ body{margin:0 auto;padding:20.53125px 20px 20px;hyphens:auto;overflow-wrap:break
 .fontload{position:absolute}
 .c{font-size:16px;margin:0;padding:0}
 </style>"""
-divs = "".join(f'<div class="c">{text}</div>' for _ in range(N))
+divs = "".join(f'<div class="c"><span class="t">{text}</span></div>' for _ in range(N))
 cand_js = """<script>
 addEventListener('load', async()=>{
  await document.fonts.ready;
