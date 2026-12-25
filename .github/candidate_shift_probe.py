@@ -18,18 +18,18 @@ index = (web_dir / "index.html").read_text()
 
 variants = {}
 variants["control"] = (index, "")
+variants["shift_1000"] = (index, "document.body.style.paddingTop=(parseFloat(getComputedStyle(document.body).paddingTop)+1000)+'px';")
 nomath = index.replace(
     '<script defer=""  type="text/javascript" src="https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js" integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"></script>',
     "",
 )
 variants["no_mathjax"] = (nomath, "")
-css_variants = {
-    "clip_none": "mjx-c, mjx-container, mjx-math, .math { clip-path: none !important; }",
-    "clip_all_none": "* { clip-path: none !important; }",
-    "math_overflow_visible": "mjx-container, .math, .math.inline, .math.display { overflow: visible !important; overflow-x: visible !important; }",
-    "math_display_block": ".math.inline { display: inline !important; vertical-align: baseline !important; }",
-    "lineheight_px": "body { line-height: 25.6px !important; }",
+vars_keep = {
+    "remove_math": "document.querySelectorAll('mjx-container, .math').forEach(e=>e.remove());",
 }
+for name, js in vars_keep.items():
+    variants[name] = (index, js)
+css_variants = {}
 for name, css in css_variants.items():
     variants[name] = (
         index,
