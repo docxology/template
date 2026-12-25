@@ -105,15 +105,9 @@ try:
         session=session,
     )
     cdp.call("Emulation.setScrollbarsHidden", {"hidden": True}, session=session)
-    body_variants = {
-        "plain": "",
-        "overflow_auto_wide": '<div style="overflow-x:auto;width:100%;height:20px"><div style="width:2000px;height:20px">x</div></div>',
-        "overflow_hidden_wide": '<div style="overflow:hidden;width:100%;height:20px"><div style="width:2000px;height:20px">x</div></div>',
-        "overflow_scroll_wide": '<div style="overflow:scroll;width:100%;height:20px"><div style="width:2000px;height:20px">x</div></div>',
-        "overflow_inline_wide": '<div><span style="display:inline-block;overflow-x:auto;vertical-align:middle;height:26px;width:100px"><span style="display:inline-block;width:200px">x</span></span></div>',
-    }
-    for mt, prefix in body_variants.items():
-        html = f'<!doctype html><html><head><meta charset="utf-8">{cand_css}{cand_font}</head><body><main style="display:block">{prefix}{divs}</main>{cand_js}</body></html>'
+    for pad in [20.0, 20.125, 20.25, 20.5, 20.75, 21.0]:
+        css = cand_css.replace("padding:20px", f"padding:{pad}px")
+        html = f'<!doctype html><html><head><meta charset="utf-8">{css}{cand_font}</head><body><main style="display:block">{divs}</main>{cand_js}</body></html>'
         cp = work / "cand.html"
         cp.write_text(html)
         cdp.call("Page.navigate", {"url": cp.as_uri()}, session=session)
@@ -199,7 +193,7 @@ addEventListener('load', async()=>{
             else:
                 k = "other"
             counts[k] += 1
-        print("variant", mt, dict(counts), flush=True)
+        print("pad", pad, dict(counts), flush=True)
 finally:
     if cdp is not None:
         try:
