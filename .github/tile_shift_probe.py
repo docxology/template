@@ -18,8 +18,8 @@ index = (web_dir / "index.html").read_text()
 
 variants = {}
 variants["control"] = (index, "")
-pre = "const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let t;while((t=w.nextNode())){if(t.data.includes('The selected evaluation gate terms'))break;}const p=t.parentElement.closest('p');const pr=p.getBoundingClientRect();"
-muts = {'paragraph_abs': "p.style.position='absolute';p.style.left=pr.x+'px';p.style.top=pr.y+'px';p.style.width=pr.width+'px';p.style.margin='0';", 'p_abs_same_y': "p.style.position='absolute';p.style.left=pr.x+'px';p.style.top=(pr.y+1)+'px';p.style.width=pr.width+'px';p.style.margin='0';", 'keep_first_5_display': "(()=>{const m=[...document.querySelectorAll('.math.display')];m.slice(5).forEach(e=>e.remove());})()", 'keep_first_6_display': "(()=>{const m=[...document.querySelectorAll('.math.display')];m.slice(6).forEach(e=>e.remove());})()", 'keep5_clone_eq5': "(()=>{const m=[...document.querySelectorAll('.math.display')];const clone=m[5].closest('p').cloneNode(true);m.slice(5).forEach(e=>e.remove());p.parentElement.insertBefore(clone,p);})()", 'keep5_move_eq5_before': "(()=>{const m=[...document.querySelectorAll('.math.display')];const move=m[5].closest('p');m.slice(6).forEach(e=>e.remove());p.parentElement.insertBefore(move,p);})()"}
+pre = "const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let t;while((t=w.nextNode())){if(t.data.includes('The selected evaluation gate terms'))break;}const p=t.parentElement.closest('p');"
+muts = {'keep5_clone_eq5': "(()=>{const m=[...document.querySelectorAll('.math.display')];const clone=m[5].closest('p').cloneNode(true);clone.dataset.probeEq='1';m.slice(5).forEach(e=>e.remove());p.parentElement.insertBefore(clone,p);})()", 'keep5_clone_eq5_parse': "(()=>{const m=[...document.querySelectorAll('.math.display')];const tpl=document.createElement('template');tpl.innerHTML=m[5].closest('p').outerHTML;const clone=tpl.content.firstElementChild;clone.dataset.probeEq='1';m.slice(5).forEach(e=>e.remove());p.parentElement.insertBefore(clone,p);})()", 'keep5_move_eq5_before': "(()=>{const m=[...document.querySelectorAll('.math.display')];const move=m[5].closest('p');move.dataset.probeEq='1';m.slice(6).forEach(e=>e.remove());p.parentElement.insertBefore(move,p);})()", 'keep5_move_eq5_after': "(()=>{const m=[...document.querySelectorAll('.math.display')];const move=m[5].closest('p');move.dataset.probeEq='1';m.slice(6).forEach(e=>e.remove());p.parentElement.insertBefore(move,p.nextSibling);})()", 'keep5_clone_eq5_after': "(()=>{const m=[...document.querySelectorAll('.math.display')];const clone=m[5].closest('p').cloneNode(true);clone.dataset.probeEq='1';m.slice(5).forEach(e=>e.remove());p.parentElement.insertBefore(clone,p.nextSibling);})()"}
 for name, mj in muts.items():
     variants[name] = (index, "(()=>{" + pre + mj + "})()")
 variant_paths = {}
@@ -202,6 +202,19 @@ try:
         mask = np.abs(sub - 248).max(axis=2) > 2
         rows = [i for i in range(mask.shape[0]) if mask[i].any()]
         top = (rows[0] + cy) if rows else None
+        probe_info = ""
+        pe = data.get("probeEq")
+        if pe and isinstance(pe.get("box"), list):
+            pb = pe["box"]
+            # crop clone box region from tile im if within tile
+            if tile_y <= pb[1] and pb[1] + pb[3] <= tile_y + im.shape[0]:
+                subp = im[max(0, int(pb[1]) - tile_y):int(pb[1] + pb[3]) - tile_y + 1, max(0, int(pb[0])):min(1280, int(pb[0] + pb[2]))]
+                ink = int((np.abs(subp - 248).max(axis=2) > 2).sum()) if subp.size else -1
+                probe_info = f" probe_y={pb[1]:.2f} probe_h={pb[3]:.2f} probe_ink={ink} probe_ratio={ink/max(1,subp.shape[0]*subp.shape[1]):.4f} ov={pe.get('ov')} html={pe.get('html')}"
+            else:
+                probe_info = f" probe_outside_tile pe={pe}"
+        elif pe:
+            probe_info = f" probe={pe}"
         B = y + 14
         fl = int(math.floor(B))
         exp = -12 if (B % 1) < 0.5 else -11
@@ -227,7 +240,7 @@ try:
             "offset", actual,
             "expected", exp,
             "MATCH" if actual == exp else "SHIFT",
-            clone_info,
+            probe_info,
             flush=True,
         )
 finally:
