@@ -92,9 +92,7 @@ if _LIBERATION is not None:
     _BODY_CANDIDATES.append(("NP-Body", str(_LIBERATION / "LiberationSerif-Regular.ttf"), 0))
     _BODY_BOLD_CANDIDATES.append(("NP-BodyBold", str(_LIBERATION / "LiberationSerif-Bold.ttf"), 0))
     _BODY_ITALIC_CANDIDATES.append(("NP-BodyItalic", str(_LIBERATION / "LiberationSerif-Italic.ttf"), 0))
-    _BODY_BOLDITALIC_CANDIDATES.append(
-        ("NP-BodyBoldItalic", str(_LIBERATION / "LiberationSerif-BoldItalic.ttf"), 0)
-    )
+    _BODY_BOLDITALIC_CANDIDATES.append(("NP-BodyBoldItalic", str(_LIBERATION / "LiberationSerif-BoldItalic.ttf"), 0))
     _SANS_CANDIDATES.append(("NP-Sans", str(_LIBERATION / "LiberationSans-Regular.ttf"), 0))
     _SANS_BOLD_CANDIDATES.append(("NP-SansBold", str(_LIBERATION / "LiberationSans-Bold.ttf"), 0))
 
