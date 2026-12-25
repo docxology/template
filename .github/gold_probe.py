@@ -236,5 +236,23 @@ for y in ys:
         fail_examples.append((y, round(y % 1, 4), k, round(x0, 1)))
 print("STATS", dict(stats))
 print("FAIL EXAMPLES", fail_examples)
+# Compare each unique target line: is candidate exactly ref shifted up1? same? else
+import collections as _c
+byfrac=_c.defaultdict(_c.Counter)
+sameys=[]
+for y in ys:
+    xs=[x for x, yy in targets if abs(yy-y)<0.01]
+    x0=max(0,int(min(xs))-2); x1=min(C.shape[1],1100)
+    y0=int(math.floor(y))-3; y1=int(math.ceil(y))+22
+    if y0<0 or y1>=C.shape[0]: continue
+    c=C[y0:y1,x0:x1]; rr=R[y0:y1,x0:x1]
+    if np.abs(rr-c).max()<=2: k="same"
+    elif np.abs(rr[1:]-c[:-1]).max()<=2: k="down1"
+    else: k="other"
+    byfrac[round(y%1,4)][k]+=1
+    if k=="same" and (y%1)>=0.5 and len(sameys)<30: sameys.append(y)
+print("BYFRAC_SAME>=.5", sameys)
+for f in sorted(byfrac):
+    if f>=0.5: print("FRAC",f,dict(byfrac[f]))
 for b in sorted(byband):
     print(b, dict(byband[b]))
