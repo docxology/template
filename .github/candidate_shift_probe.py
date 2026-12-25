@@ -18,36 +18,22 @@ index = (web_dir / "index.html").read_text()
 
 variants = {}
 variants["control"] = (index, "")
-js_variants = {
-    "clone_abs": """(()=>{
-      const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let t;while((t=w.nextNode())){if(t.data.includes('The selected evaluation gate terms'))break;}
-      const idx=t.data.indexOf('The selected');
-      const rr=document.createRange();rr.setStart(t,idx);rr.setEnd(t,idx+1);const orig=rr.getBoundingClientRect();
-      const cs=getComputedStyle(t.parentElement);
-      const e=document.createElement('span');
-      e.textContent='The selected evaluation gate terms';
-      e.style.cssText='position:absolute;left:0;top:0;white-space:normal;font-family:'+cs.fontFamily+';font-size:'+cs.fontSize+';font-weight:'+cs.fontWeight+';font-style:'+cs.fontStyle+';color:'+cs.color+';line-height:'+cs.lineHeight+';letter-spacing:'+cs.letterSpacing+';word-spacing:'+cs.wordSpacing+';text-rendering:optimizeLegibility;hyphens:auto;overflow-wrap:break-word;word-break:normal;margin:0;padding:0;';
-      document.body.append(e);
-      const r=document.createRange();r.setStart(e.firstChild,0);r.setEnd(e.firstChild,1);const b=r.getBoundingClientRect();
-      e.style.left=(orig.x-b.x)+'px';e.style.top=(orig.y-b.y)+'px';
-      e.dataset.probe='clone';
-    })()""",
-    "clone_flow": """(()=>{
-      const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let t;while((t=w.nextNode())){if(t.data.includes('The selected evaluation gate terms'))break;}
-      const cs=getComputedStyle(t.parentElement);
-      const e=document.createElement('span');
-      e.textContent='The selected evaluation gate terms';
-      e.style.cssText='position:absolute;left:0;top:0;white-space:normal;font-family:'+cs.fontFamily+';font-size:'+cs.fontSize+';font-weight:'+cs.fontWeight+';font-style:'+cs.fontStyle+';color:'+cs.color+';line-height:'+cs.lineHeight+';margin:0;padding:0;';
-      const holder=document.createElement('div');
-      holder.style.cssText='position:absolute;left:0;top:0;width:max-content;white-space:normal;line-height:normal;';
-      holder.append(e);document.body.append(holder);
-      const r=document.createRange();r.setStart(e.firstChild,0);r.setEnd(e.firstChild,1);const b=r.getBoundingClientRect();
-      holder.style.left=(260-b.x)+'px';holder.style.top=(55801.96875-b.y)+'px';
-      holder.dataset.probe='clone';
-      e.dataset.probe2='clone';
-    })()""",
+mut = {
+    "p_relative": "p.style.position='relative';",
+    "p_zindex": "p.style.position='relative'; p.style.zIndex='0';",
+    "p_overflow_hidden": "p.style.overflow='hidden';",
+    "p_inline_block": "p.style.display='inline-block';",
+    "p_transform": "p.style.transform='translateZ(0)';",
+    "p_willchange": "p.style.willChange='transform';",
+    "p_contain_paint": "p.style.contain='paint';",
+    "p_isolation": "p.style.isolation='isolate';",
+    "main_relative": "document.querySelector('main').style.position='relative';",
+    "main_transform": "document.querySelector('main').style.transform='translateZ(0)';",
+    "main_contain_paint": "document.querySelector('main').style.contain='paint';",
+    "body_transform": "document.body.style.transform='translateZ(0)';",
 }
-for name, js in js_variants.items():
+for name, mutjs in mut.items():
+    js = "(()=>{const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let t;while((t=w.nextNode())){if(t.data.includes('The selected evaluation gate terms'))break;}const p=t.parentElement.closest('p');" + mutjs + "})()"
     variants[name] = (index, js)
 variant_paths = {}
 for name, (html, mutate) in variants.items():
