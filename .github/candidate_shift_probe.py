@@ -19,18 +19,28 @@ index = (web_dir / "index.html").read_text()
 variants = {}
 variants["control"] = (index, "")
 js_variants = {
-    "remove_math_all": "document.querySelectorAll('mjx-container, .math').forEach(e=>e.remove());",
-    "remove_display_math": "document.querySelectorAll('.math.display').forEach(e=>e.remove());",
-    "remove_inline_math": "document.querySelectorAll('.math.inline').forEach(e=>e.remove());",
-    "remove_all_tables": "document.querySelectorAll('table').forEach(e=>e.remove());",
-    "keep_first_table_only": "document.querySelectorAll('table').forEach((e,i)=>{if(i>0)e.remove();});",
-    "keep_last_table_only": "document.querySelectorAll('table').forEach((e,i)=>{if(i>0 && i<document.querySelectorAll('table').length-1)e.remove();});",
-    "empty_all_table_scroll": "document.querySelectorAll('.table-scroll').forEach(e=>{e.replaceChildren();});",
-    "empty_all_table_cells": "document.querySelectorAll('td,th').forEach(e=>{e.replaceChildren();});",
-    "keep_first_math_only": "document.querySelectorAll('.math').forEach((e,i)=>{if(i>0)e.remove();});",
-    "keep_last_math_only": "document.querySelectorAll('.math').forEach((e,i,n)=>{if(i<n.length-1)e.remove();});",
-    "keep_display_math_only": "document.querySelectorAll('.math.inline').forEach(e=>e.remove());",
-    "keep_inline_math_only": "document.querySelectorAll('.math.display').forEach(e=>e.remove());",
+    "clone_abs": """(()=>{
+      const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let t;while((t=w.nextNode())){if(t.data.includes('The selected evaluation gate terms'))break;}
+      const p=t.parentElement.closest('p'); const pr=p.getBoundingClientRect();
+      const e=document.createElement('span');
+      const cs=getComputedStyle(p);
+      e.textContent='The selected evaluation gate terms';
+      e.style.cssText='position:absolute;left:0;top:0;white-space:normal;font-family:'+cs.fontFamily+';font-size:'+cs.fontSize+';font-weight:'+cs.fontWeight+';font-style:'+cs.fontStyle+';color:'+cs.color+';line-height:'+cs.lineHeight+';letter-spacing:'+cs.letterSpacing+';word-spacing:'+cs.wordSpacing+';text-rendering:optimizeLegibility;hyphens:auto;overflow-wrap:break-word;word-break:normal;margin:0;padding:0;';
+      document.body.append(e);
+      const first=e.firstChild;const r=document.createRange();r.setStart(first,0);r.setEnd(first,1);const b=r.getBoundingClientRect();
+      e.style.left=(260-b.x)+'px';e.style.top=(t.parentElement.getBoundingClientRect().y + 4*0 + (function(){const rr=document.createRange();rr.setStart(t,t.data.indexOf('The selected'));rr.setEnd(t,t.data.indexOf('The selected')+1);return rr.getBoundingClientRect().y;})() - b.y)+'px';
+      e.dataset.probe='clone';
+    })()""",
+    "paragraph_abs": """(()=>{
+      const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let t;while((t=w.nextNode())){if(t.data.includes('The selected evaluation gate terms'))break;}
+      const p=t.parentElement.closest('p'); const pr=p.getBoundingClientRect();
+      p.style.position='absolute'; p.style.left=pr.x+'px'; p.style.top=pr.y+'px'; p.style.width=pr.width+'px'; p.style.margin='0';
+    })()""",
+    "paragraph_abs_translate": """(()=>{
+      const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let t;while((t=w.nextNode())){if(t.data.includes('The selected evaluation gate terms'))break;}
+      const p=t.parentElement.closest('p'); const pr=p.getBoundingClientRect();
+      p.style.transform='translate('+pr.x+'px,'+pr.y+'px)'; p.style.width=pr.width+'px'; p.style.margin='0';
+    })()""",
 }
 for name, js in js_variants.items():
     variants[name] = (index, js)
@@ -212,6 +222,16 @@ try:
         fl = int(math.floor(B))
         exp = -12 if (B % 1) < 0.5 else -11
         actual = (top - fl) if top is not None else None
+        clone_info = ""
+        if name == "clone_abs":
+            cl = cdp.call("Runtime.evaluate", {"expression": """(()=>{const e=document.querySelector('[data-probe=clone]');const r=document.createRange();r.setStart(e.firstChild,0);r.setEnd(e.firstChild,1);const b=r.getBoundingClientRect();return JSON.stringify([b.x,b.y]);})()""", "returnByValue": True}, session=session)
+            cx, cyy = json.loads(cl["result"]["value"])
+            shot2 = cdp.call("Page.captureScreenshot", {"format":"png","captureBeyondViewport":True,"clip":{"x":max(0,int(cx)),"y":max(0,math.floor(cyy)-4),"width":30,"height":28,"scale":1}}, session=session)
+            im2 = np.array(Image.open(BytesIO(base64.b64decode(shot2["data"]))).convert("RGB")).astype(int)
+            mask2 = np.abs(im2 - 248).max(axis=2) > 2
+            rows2 = [i for i in range(mask2.shape[0]) if mask2[i].any()]
+            top2 = (rows2[0] + max(0, math.floor(cyy)-4)) if rows2 else None
+            clone_info = f" clone_xy=({cx:.4f},{cyy:.4f}) clone_top={top2} clone_offset={(top2 - int(math.floor(cyy+14))) if top2 else None}"
         print(
             name,
             "y", round(y, 4),
@@ -223,6 +243,7 @@ try:
             "offset", actual,
             "expected", exp,
             "MATCH" if actual == exp else "SHIFT",
+            clone_info,
             flush=True,
         )
 finally:
