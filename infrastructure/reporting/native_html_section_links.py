@@ -362,8 +362,10 @@ def bind_section_links(
     for path, body in sources:
         if reader.read(path).content != body:
             raise ValueError("section source bytes changed")
-        relative = (root / path).relative_to(manuscript)
-        page = index if is_transmission_bookend(relative) else by_id.get(f"section:{relative.as_posix()}:html")
+        page_relative = (root / path).relative_to(manuscript)
+        page = (
+            index if is_transmission_bookend(page_relative) else by_id.get(f"section:{page_relative.as_posix()}:html")
+        )
         if page is None:
             raise ValueError("section source has no declared edition member")
         pages.append(page)

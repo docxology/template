@@ -598,15 +598,15 @@ def build_source_shaped_scene(
     inline_boxes: list[tuple[float, float]] = []
     for key in ("math", "images"):
         for item in dom.get(key) or []:
-            box = item.get("box") if isinstance(item, dict) else None
+            inline_box = item.get("box") if isinstance(item, dict) else None
             if (
-                isinstance(box, list)
-                and len(box) == 4
-                and all(type(value) in {int, float} and math.isfinite(value) for value in box)
-                and box[2] > 0
-                and box[3] > 0
+                isinstance(inline_box, list)
+                and len(inline_box) == 4
+                and all(type(value) in {int, float} and math.isfinite(value) for value in inline_box)
+                and inline_box[2] > 0
+                and inline_box[3] > 0
             ):
-                inline_boxes.append((float(box[1]), float(box[1] + box[3])))
+                inline_boxes.append((float(inline_box[1]), float(inline_box[1] + inline_box[3])))
     line_tops: list[list[float]] = []
     for line in lines:
         content_top = min(entry["box"][1] for entry in line)

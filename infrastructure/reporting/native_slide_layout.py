@@ -16,8 +16,10 @@ _MARK = re.compile(r"\\special\{pdf:code (?:/Span <</MCID ([0-9]+)>> BDC|EMC)\}"
 _ATOM = re.compile(rf"{_MARK.pattern}|\\(?:texttt|breaktt)\b|\[(?:fragile,)?allowframebreaks\]|[^ \n\r\t]")
 _GRAPHIC = re.compile(r"\\includegraphics\s*(?:\[(?:(?!\\includegraphics).)*?\]\s*)?\{([^{}]+)\}", re.DOTALL)
 _HIGHLIGHT_MARK_DEFINITIONS = (
-    r"\providecommand{\templateSlideMarkStart}[1]{\special{pdf:code /Span <</MCID #1>> BDC}}" "\n"
-    r"\providecommand{\templateSlideMarkEnd}[1]{\special{pdf:code EMC}}" "\n"
+    r"\providecommand{\templateSlideMarkStart}[1]{\special{pdf:code /Span <</MCID #1>> BDC}}"
+    "\n"
+    r"\providecommand{\templateSlideMarkEnd}[1]{\special{pdf:code EMC}}"
+    "\n"
 )
 _HIGHLIGHT_START = r"\templateSlideMarkStart{"
 _HIGHLIGHT_END = r"\templateSlideMarkEnd{}"
@@ -154,9 +156,7 @@ def align_archive_markers(plain: str, tagged: str, bindings: tuple[dict[str, Any
     if moved_highlight_markers:
         if r"\begin{document}" not in projected:
             raise ValueError("slide writer lacks its original document boundary for highlight markers")
-        projected = projected.replace(
-            r"\begin{document}", _HIGHLIGHT_MARK_DEFINITIONS + r"\begin{document}", 1
-        )
+        projected = projected.replace(r"\begin{document}", _HIGHLIGHT_MARK_DEFINITIONS + r"\begin{document}", 1)
     # A vertical-mode special may be left on the previous page when Beamer
     # breaks immediately before a paragraph. Keep its start on the first line.
     inline = {row["mcid"] for row in bindings if row["kind"] in {"text", "code", "reference"}}

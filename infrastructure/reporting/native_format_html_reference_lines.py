@@ -97,9 +97,7 @@ def line_markup(
     position = html.escape(json.dumps(target if target is not None else first["box"][:2]), quote=True)
     prefix_attr = f' data-source-prefix="{len(prefix)}"' if prefix else ""
     tops = [
-        float(value)
-        for value in (inline_tops or [])
-        if type(value) in {int, float} and math.isfinite(float(value))
+        float(value) for value in (inline_tops or []) if type(value) in {int, float} and math.isfinite(float(value))
     ]
     if len(tops) != len(inline_tops or []) or any(not math.isfinite(value) for value in tops):
         raise ValueError("Source line inline box tops must be finite native geometry")
