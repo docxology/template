@@ -16,5 +16,7 @@ jobs:
         with:
           python-version: "3.14"
       - uses: ./.github/actions/check-browser
+      - name: Fetch MathJax bundle
+        run: curl -sS --fail --max-time 30 https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js -o /tmp/mjx.js
       - name: Verify Linux Chrome flow reference paints match candidate
         run: .venv/bin/python tmp_verify_active.py
