@@ -44,3 +44,30 @@ def run(name):
             except Exception: pass
             proc.wait(); err.close(); srv.shutdown()
 run('source_orig.html'); run('source_clip.html')
+
+def run_tiny():
+    with tempfile.TemporaryDirectory() as td:
+        td=Path(td); (td/'tiny.html').write_bytes((base/'tiny.html').read_bytes())
+        srv=ThreadingHTTPServer(('127.0.0.1',0),partial(H,directory=str(td))); threading.Thread(target=srv.serve_forever,daemon=True).start(); port=srv.server_port
+        prof=td/'prof'; prof.mkdir(); err=open(td/'err','wb')
+        proc=subprocess.Popen([chrome,'--headless=new','--disable-gpu','--no-first-run','--disable-extensions','--remote-debugging-port=0',f'--user-data-dir={prof}','about:blank'],stdout=subprocess.DEVNULL,stderr=err,start_new_session=True)
+        try:
+            p,route=_browser_endpoint(prof/'DevToolsActivePort',proc,time.monotonic()+30,stderr_fd=err.fileno())
+            c=DevTools(p,route,time.monotonic()+120); tid=c.call('Target.createTarget',{'url':'about:blank'})['targetId']; session=c.call('Target.attachToTarget',{'targetId':tid,'flatten':True})['sessionId']
+            c.call('Page.enable',session=session); c.call('Runtime.enable',session=session)
+            c.call('Emulation.setDeviceMetricsOverride',{'width':1280,'height':900,'deviceScaleFactor':1,'mobile':False},session=session)
+            c.call('Page.addScriptToEvaluateOnNewDocument',{'source':(base/'observer.js').read_text()},session=session)
+            c.call('Page.navigate',{'url':f'http://127.0.0.1:{port}/tiny.html'},session=session)
+            v=None
+            for i in range(30):
+                time.sleep(0.5); v=c.call('Runtime.evaluate',{'expression':"document.querySelector('#native-browser-observation')?.textContent||''",'returnByValue':True},session=session)['result'].get('value')
+                if v: break
+            print('tiny obs',bool(v),flush=True)
+            if v:
+                dom=json.loads(v); print('TINY',json.dumps(dom['text']),flush=True)
+        finally:
+            try: os.killpg(proc.pid,signal.SIGKILL)
+            except Exception: pass
+            proc.wait(); err.close(); srv.shutdown()
+
+run_tiny()

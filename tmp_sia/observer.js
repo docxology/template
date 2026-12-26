@@ -117,6 +117,20 @@ addEventListener('load',async()=>{
    e.style.top=(parseFloat(e.style.top)+shift)+'px';
   }
  }
+ // Strut layout and fractional pixel parsing can leave a Range box a few
+ // layout units off its native target. Converge on the exact source box after
+ // every line-box mutation before measuring glyph ink.
+ for(const rec of records){
+  for(let attempt=0;attempt<3;attempt++){
+   const placed=rec.r.getBoundingClientRect();
+   const dx=rec.target[0]-placed.x, dy=rec.target[1]-placed.y;
+   if(Math.abs(dx)<=1/256&&Math.abs(dy)<=1/256)break;
+   if(!Number.isFinite(dx)||!Number.isFinite(dy)||Math.abs(dx)>10000||Math.abs(dy)>10000)
+    throw Error('Invalid Source glyph placement correction');
+   rec.e.style.left=(parseFloat(rec.e.style.left)+dx)+'px';
+   rec.e.style.top=(parseFloat(rec.e.style.top)+dy)+'px';
+  }
+ }
  for(const rec of records){
   const {e,data,range,target,linePrefix,leading,r}=rec;
   const y=e.querySelector('i').getBoundingClientRect().y;
