@@ -365,16 +365,17 @@ def collect_stable_output_inventories(
         if scan.output_dir.is_symlink():
             raise ValueError(f"refusing to collect through symlink output directory: {scan.output_dir}")
         symlinks = set(scan.snapshot_symlinks)
+        symlink_cache: dict[Path, bool] = {}
         for path in scan.snapshot_paths:
             _inventory_remaining(original_deadline)
-            symlink_component = _first_symlink_component(scan.output_dir, path)
+            symlink_component = _first_symlink_component(scan.output_dir, path, symlink_cache=symlink_cache)
             if symlink_component is not None:
                 symlinks.add(symlink_component)
         issues.extend(_symlink_issue(path, scan.output_dir) for path in sorted(symlinks))
         files: list[Path] = []
         for path in scan.candidates:
             _inventory_remaining(original_deadline)
-            if _first_symlink_component(scan.output_dir, path) is not None:
+            if _first_symlink_component(scan.output_dir, path, symlink_cache=symlink_cache) is not None:
                 continue
             try:
                 current_metadata = path.lstat()
@@ -408,7 +409,7 @@ def _symlink_issue(path: Path, output_dir: Path) -> str:
     return f"symlink artifact forbidden: {displayed}"
 
 
-def _first_symlink_component(root: Path, target: Path) -> Path | None:
+def _first_symlink_component(root: Path, target: Path, *, symlink_cache: dict[Path, bool] | None = None) -> Path | None:
     current = root
     try:
         parts = target.relative_to(root).parts
@@ -416,7 +417,12 @@ def _first_symlink_component(root: Path, target: Path) -> Path | None:
         return target
     for part in parts:
         current = current / part
-        if current.is_symlink():
+        cached = symlink_cache.get(current) if symlink_cache is not None else None
+        if cached is None:
+            cached = current.is_symlink()
+            if symlink_cache is not None:
+                symlink_cache[current] = cached
+        if cached:
             return current
     return None
 

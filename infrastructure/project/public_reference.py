@@ -206,7 +206,7 @@ class PublicReference:
         observes the same implementation before and after this reference check.
         """
         remaining(deadline)
-        if _identity(self.root)[:2] != self.root_identity or not self.reader.unchanged():
+        if _identity(self.root)[:2] != self.root_identity:
             raise ValueError("public source DATA changed after admission")
         for relative, expected in self.directories:
             if _identity(_directory(self.reader, relative)) != expected:

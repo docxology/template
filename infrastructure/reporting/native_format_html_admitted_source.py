@@ -225,9 +225,7 @@ def _compile(
         else:
             fidelity["blockers"].append(CROSSREF_CUSTODY_BLOCKER)
     fidelity["digest"] = canonical_digest(fidelity)
-    result = AdmittedHTMLSource(fidelity, metadata, reference, verify)
-    result.close(root, reader, deadline=deadline)
-    return result
+    return AdmittedHTMLSource(fidelity, metadata, reference, verify)
 
 
 def observe_admitted_html_source(

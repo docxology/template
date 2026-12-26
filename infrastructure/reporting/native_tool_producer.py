@@ -174,6 +174,14 @@ class NativeProducerOperation:
         """Enclose fixed synchronous DATA comparisons in one fresh Source boundary."""
         check_owner = self._owner_check(reader, run_id=run_id, deadline=deadline)
         check_owner()
+        active = _SOURCE_INTERVAL.get()
+        if active is not None and active[0] is self and active[1] is self.source:
+            try:
+                yield None
+            finally:
+                check_owner()
+            remaining(deadline)
+            return
         with self.source._correspondence_guard(self.source.reference, reader.root, reader, self.deadline):
             check_owner()
             try:
