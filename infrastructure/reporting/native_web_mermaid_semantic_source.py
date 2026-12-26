@@ -80,7 +80,7 @@ def _actual_stage(
                 stage = NativeStageChildReaderOperation(
                     owner.source,
                     reader,
-                    owner._stage_children_data(SnapshotReader(reader.root)),
+                    list(owner._stage_children_data(SnapshotReader(reader.root))),
                     scope=scope,
                     run_id=run_id,
                     deadline=owner.deadline,
