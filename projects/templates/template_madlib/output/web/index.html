@@ -711,6 +711,14 @@ mjx-container[display="true"] {
   padding-bottom: 0.25rem;
 }
 
+/* MathJax's empty speech overlay is transparent and noninteractive. Keeping
+   it in normal stacking order avoids a negative-z-index paint layer that
+   shifts Chromium's scaled-image resampling phase. */
+mjx-speech {
+  z-index: 0 !important;
+  pointer-events: none;
+}
+
 .figure {
   text-align: center;
   margin: 30px 0;
@@ -3022,7 +3030,7 @@ mjx-container[display="true"] {
 <p>The copied root output is therefore a consequence of local source and config. Generated files remain disposable; the durable contract is the ability to regenerate them from the tracked project tree and to observe the same validation gates passing.</p>
 <ul>
 <li>Config hash: <code>23f8f648dc4e6c40</code></li>
-<li>Generated: <code>2026-12-26T02:04:29Z</code> (derived from <code>SOURCE_DATE_EPOCH</code>; an explicit <code>not-recorded</code> marker is emitted when the reproducible timestamp is not supplied)</li>
+<li>Generated: <code>2026-12-26T04:20:49Z</code> (derived from <code>SOURCE_DATE_EPOCH</code>; an explicit <code>not-recorded</code> marker is emitted when the reproducible timestamp is not supplied)</li>
 <li>Python: <code>3.14.10</code></li>
 <li>Platform: <code>Linux x86_64</code></li>
 </ul>

@@ -776,6 +776,14 @@ mjx-container[display="true"] {
   padding-bottom: 0.25rem;
 }
 
+/* MathJax's empty speech overlay is transparent and noninteractive. Keeping
+   it in normal stacking order avoids a negative-z-index paint layer that
+   shifts Chromium's scaled-image resampling phase. */
+mjx-speech {
+  z-index: 0 !important;
+  pointer-events: none;
+}
+
 .figure {
   text-align: center;
   margin: 30px 0;
@@ -851,9 +859,9 @@ mjx-container[display="true"] {
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <main id="main-content" tabindex="-1">
 <h1 data-number="6" id="sec:packages"><span class="header-section-number">6</span> Infrastructure Module Reference</h1>
-<p>The inventory counts 1469 Python files under 31 immediate subdirectories of <code>infrastructure/</code>. Discovery skips names starting with a dot or underscore. The 28 directories with an <code>__init__.py</code> file form the package list below. Each count includes Python files in nested directories. The count measures the size of the source tree in files and gives no estimate of execution time.</p>
+<p>The inventory counts 1481 Python files under 31 immediate subdirectories of <code>infrastructure/</code>. Discovery skips names starting with a dot or underscore. The 28 directories with an <code>__init__.py</code> file form the package list below. Each count includes Python files in nested directories. The count measures the size of the source tree in files and gives no estimate of execution time.</p>
 <h2 data-number="6.1" id="planning-and-running-a-study"><span class="header-section-number">6.1</span> Planning and running a study</h2>
-<h3 data-number="6.1.1" id="infrastructure.project-129-files"><span class="header-section-number">6.1.1</span> <code>infrastructure.project</code> (129 files)</h3>
+<h3 data-number="6.1.1" id="infrastructure.project-141-files"><span class="header-section-number">6.1.1</span> <code>infrastructure.project</code> (141 files)</h3>
 <p>Discovers project workspaces and checks their layout.</p>
 <h3 data-number="6.1.2" id="infrastructure.research-3-files"><span class="header-section-number">6.1.2</span> <code>infrastructure.research</code> (3 files)</h3>
 <p>Defines research stages and their expected outputs.</p>

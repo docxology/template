@@ -40,7 +40,7 @@
           "file_count": 75,
           "largest_file": "pipeline_stages.png",
           "largest_file_path": "figures/pipeline_stages.png",
-          "size_mb": "6.19"
+          "size_mb": "6.18"
         },
         "llm": {
           "exists": false,
@@ -160,7 +160,7 @@
             "optional": false,
             "readable": true,
             "required": true,
-            "size_mb": 6.19
+            "size_mb": 6.18
           },
           "llm": {
             "exists": false,
@@ -247,16 +247,16 @@
         "valid": true,
         "warnings": []
       },
-      "total_size_mb": 15.50446891784668
+      "total_size_mb": 15.494479179382324
     },
     "figures": {
       "files": 75,
-      "size_mb": 6.190211296081543
+      "size_mb": 6.1836137771606445
     },
     "inventory_mode": "stable-shippable-output-v1",
     "pdf": {
       "files": 1,
-      "size_mb": 1.8434839248657227
+      "size_mb": 1.8406753540039062
     },
     "stable_inventory": {
       "categories": {
@@ -266,7 +266,7 @@
         },
         "figures": {
           "files": 75,
-          "size_bytes": 6490907
+          "size_bytes": 6483989
         },
         "manuscript": {
           "files": 16,
@@ -274,7 +274,7 @@
         },
         "pdf": {
           "files": 1,
-          "size_bytes": 1933033
+          "size_bytes": 1930088
         },
         "release": {
           "files": 2,
@@ -290,16 +290,16 @@
         },
         "slides": {
           "files": 7,
-          "size_bytes": 4080895
+          "size_bytes": 4078115
         },
         "web": {
           "files": 11,
-          "size_bytes": 2261981
+          "size_bytes": 2264149
         }
       },
       "mode": "stable-shippable-output-v1",
       "total_files": 122,
-      "total_size_bytes": 16257614
+      "total_size_bytes": 16247139
     }
   },
   "recommendations": [],
@@ -310,21 +310,21 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2026-12-26T02:04:29Z",
+  "timestamp": "2026-12-26T04:20:49Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "ef9d3041640001366a631225fbc063936dc3927ee6e6afe835f3ea867fb2d3b7",
+      "sha256": "6d752d986d018b7cb28688ed71d07e0ddc000f7d94cbddb3dc9311420103550d",
       "size_bytes": 40681
     },
     "combined_manuscript": {
       "path": "output/web/_combined_manuscript.md",
-      "sha256": "a4fb58a7a9d7dd4108bde4bf9796bd92e8f921e2cbcb641cd41c5f245c0ae85d",
+      "sha256": "83e70f186746eb999217761d3ed1c61e5b7d8c17210faccbbf9ba4ccb80ba0e0",
       "size_bytes": 20831
     },
     "composition_manifest": {
       "path": "output/reports/manuscript_composition.json",
-      "sha256": "c4864f9574b55ac602f8f7d8a58d214a72026b05a2ecddba66c8db87df28c919",
+      "sha256": "cf1aa8706823978430dbedcda487b11d21fcbbca6c842ac1a47c92c24fba5ab1",
       "size_bytes": 2357
     },
     "consumed_manuscript": [
@@ -366,7 +366,7 @@
       },
       {
         "rendered_path": "output/manuscript/06_infrastructure_modules.md",
-        "rendered_sha256": "4f94768805797f82f544357a6aa9d2c02c6e2e91ef49358b65dd01bb7a229146",
+        "rendered_sha256": "e97faab286b31e5c4a406c2a7c8a6db851b1ee7a94ccc3ebae4c37b2a8734364",
         "source_path": "manuscript/06_infrastructure_modules.md",
         "source_sha256": "a9d924acce3ae8dfa475b76e63c903b87fb5cf32d0729d1a7da27c1cff1cb90e"
       },
@@ -390,15 +390,15 @@
       },
       "output": {
         "file_count": 122,
-        "sha256": "8b813707139ddae469173d9c843fd17d6884265df2a6c96edae2271195455c65"
+        "sha256": "2eec41cc13e0f89eb890d8a47b489cc75386c0708d8f0601c1018b345703b22a"
       },
       "source": {
         "file_count": 34,
         "sha256": "91d64442b4d39f3ae4f3edff9d87e56801ac6c70a7900379e224f8a82125275b"
       },
       "stage": {
-        "file_count": 1866,
-        "sha256": "9534fc3626a91712177004ce33bb762de4de044db281065284450d54c1832b0a"
+        "file_count": 1879,
+        "sha256": "1b151cc96f3e3eb9f32c008337cf12960d3fbfa0f4cfa08a54567618e0975eef"
       }
     },
     "project": "templates/template_template",
