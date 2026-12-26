@@ -1,0 +1,20 @@
+name: Temporary verify SIA glyph clip
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - tmp/verify-sia-glyph
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: ./.github/actions/setup-python-env
+        with:
+          python-version: "3.14"
+      - uses: ./.github/actions/check-browser
+      - name: Verify Linux SIA glyph clip
+        run: .venv/bin/python tmp_sia/probe.py
