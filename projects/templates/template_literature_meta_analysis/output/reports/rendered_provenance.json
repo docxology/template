@@ -145,7 +145,7 @@
     },
     "validation_report": {
       "path": "output/reports/validation_report.json",
-      "sha256": "ddc1e945167f45bb9636967c13b4b0d721aa776ab84418eb6836593f698f4df3",
+      "sha256": "a1080131d5792c45ebdbda5f0abe4a2ee7ca444189ee6c3426df370adf3e0c2c",
       "size_bytes": 16491
     }
   },
@@ -165,7 +165,7 @@
     },
     "stage": {
       "file_count": 1879,
-      "sha256": "130564ecdb2cc8f0d1379c71f52e226cf4df4d89b0b4552fe7dd6af5d61c51c6"
+      "sha256": "d49fa0c0ba3596f31d4740eff78fa27377f4df30d272431413286a72bb27c7fb"
     }
   },
   "project": "templates/template_literature_meta_analysis",

@@ -392,7 +392,18 @@ def bind_section_links(
         page = matches[0]
         prefix = "" if page == artifact else quote(Path(page.path).name, safe="-._~")
         deployed[target] = prefix + target
-    page_by_source = {(root / path).resolve(): page for (path, _), page in zip(sources, pages, strict=True)}
+    page_by_source: dict[Path, NativeArtifact] = {}
+    for (path, _), page in zip(sources, pages, strict=True):
+        variants = {path}
+        if "/output/manuscript/" in path:
+            variants.add(path.replace("/output/manuscript/", "/manuscript/", 1))
+        elif "/manuscript/" in path:
+            variants.add(path.replace("/manuscript/", "/output/manuscript/", 1))
+        for variant in variants:
+            resolved = (root / variant).resolve()
+            if resolved in page_by_source and page_by_source[resolved] != page:
+                raise ValueError("local manuscript source resolves to two admitted pages")
+            page_by_source[resolved] = page
     manuscript_links = []
     for identity, relative in manuscript_documents.items():
         target_page = page_by_source.get((root / relative).resolve())
