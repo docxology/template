@@ -304,6 +304,7 @@ to cover the Source-pinned Pandoc image in full. The 512 MiB backing-file and
 | `native_format_html_table_witness.py` | Complete table attribute custody and finite alignment/caption witnesses. |
 | `native_format_html_task_controls.py` | Verify task labels, checked state, disabled interaction and painted controls. |
 | `native_format_html_text_edition.py` | Resolve heading numbers and navigation from the complete Pandoc edition. |
+| `native_format_html_text_paint.py` | Detect the candidate browser's actual text paint mode from retained pixels. |
 | `native_format_joint_source.py` | Live external native inputs and original launch custody, separate from JSON. |
 | `native_format_math_anchors.py` | Exact source prose anchors for independently observed mathematical occurrences. |
 | `native_format_observer_dispatch.py` | Actual native observer dispatch; unsupported source projections stay blocked. |

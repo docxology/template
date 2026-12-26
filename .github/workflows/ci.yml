@@ -72,6 +72,12 @@ jobs:
       - name: Exemplar configuration contract
         run: uv run python scripts/audit/check_exemplar_configs.py
 
+      # Standalone repository conformance contract: real-filesystem fixtures
+      # cover public/private profiles, version alignment, manuscript/API rules,
+      # relative links, CI pins, exemptions, fleet aggregation, and stubs.
+      - name: Standalone repository conformance contract
+        run: uv run pytest -q tests/infra_tests/project/test_standalone_conformance.py tests/infra_tests/audit/test_check_standalone_conformance_cli.py
+
       # Root tag/notes/artwork identity plus each exemplar's intended-versus-
       # published version agreement across pyproject, CITATION, codemeta and
       # .zenodo.json. A tag-ref manual dispatch must match the declared version.

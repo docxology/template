@@ -58,6 +58,7 @@ repository-wide entrypoint; root-level duplicate launchers are intentionally abs
 
 - `audit/check_publication_outputs.py` - modular publication gate: roster (`--project`, `--all-public`, `--changed`, `--dry-run`), `--shard` slicing, parallel `--jobs`, blocking versus `review_required` separation, and one `template-publication-gate/v2` record per project including its selection. `--changed` narrows only for exact public-exemplar edits; shared, unknown and control-file paths widen to the full roster, and a zero-project selection reports `skipped — nothing audited`, never a pass. `release.yml` runs `--all-public --strict --jobs 4` and uploads the receipts.
 - `audit/check_template_drift.py`, `audit/check_tracked_all.py`, `audit/check_tracked_generated_artifacts.py`, `audit/check_claim_bindings.py` and `audit/check_module_doc_coverage.py` remain the focused repository guards.
+- `audit/check_standalone_conformance.py` - single-repo and `--fleet` conformance audit for standalone docxology repositories (`--json`, `--strict`, `--visibility public|private`, `--check-gh`, `--write-stubs`; delegates to `infrastructure.project.standalone_conformance`).
 
 **Repository-wide entrypoint rule:** use only the canonical paths under
 `pipeline/`, `runner/`, `audit/`, `docgen/`, `publish/`, `shell/`, and `gates/`.
@@ -190,6 +191,7 @@ orchestrator:
 | `maintenance/refresh_artifact_manifests.py` | `infrastructure.core.pipeline.artifacts.snapshot_current_artifact_manifest` | Explicit current-output integrity rebaseline after targeted renders; not stage provenance |
 | `runner/bundle_executable.py` | `infrastructure.publishing.executable_bundle.bundle_project` | |
 | `audit/check_template_drift.py` | `infrastructure.project.drift` (+ thin-orchestrator script checks) | |
+| `audit/check_standalone_conformance.py` | `infrastructure.project.standalone_conformance` | Single-repo/fleet standalone conformance audit; JSON report, exemptions, link checks, non-destructive stubs |
 | `maintenance/manage_workspace.py` | `infrastructure.project.workspace` | |
 | `maintenance/batch_cogsec_improve.py` | `infrastructure.core.source_improve` | |
 | `execute_pipeline.py` (HITL / single-stage) | `infrastructure.core.pipeline.hitl_cli`, `single_stage` | Post-run → `post_run_reporting` |

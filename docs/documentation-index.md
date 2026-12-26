@@ -131,6 +131,7 @@ Development standards are documented in **`docs/rules/`**. The shared agent entr
 - **[reference/glossary.md](reference/glossary.md)** - Glossary of terms
 - **[reference/opengauss-naming.md](reference/opengauss-naming.md)** - math-inc `gauss` CLI vs Huawei DBMS
 - **[reference/api-project-modules.md](reference/api-project-modules.md)** - Project module API reference
+- **[reference/standalone-repo-checklist.md](reference/standalone-repo-checklist.md)** - Machine-checkable standalone-repo conformance checklist (public/private profiles, exemptions, check IDs, version rules)
 
 ---
 
@@ -193,6 +194,7 @@ Development standards are documented in **`docs/rules/`**. The shared agent entr
 - **[modules/scientific-simulation-guide.md](modules/scientific-simulation-guide.md)** - Simulation system
 - **[best-practices/literature-search-best-practices.md](best-practices/literature-search-best-practices.md)** - Literature search patterns and best practices
 - **[guides/literature-workflow-guide.md](guides/literature-workflow-guide.md)** - Literature workflow step-by-step
+- **[guides/standalone-repo-conformance.md](guides/standalone-repo-conformance.md)** - Phased migration guide for bringing legacy standalone repositories to the machine-checkable conformance contract
 
 ---
 
@@ -297,6 +299,7 @@ subpackage.
 - **Template drift checker** — `scripts/audit/check_template_drift.py`: `uv run python scripts/audit/check_template_drift.py` ([script entrypoint](../scripts/audit/check_template_drift.py)) — 19 per-exemplar detectors + 4 repo-level checks (registered in `infrastructure/project/drift/registry.py`)
 - **Audit retention note** — dated audit snapshots were retired from public docs (removed 2026-09-11); use the live linters above as the canonical reference, or git history for point-in-time receipts. The audit directory's own contract is [audit/README.md](audit/README.md) / [audit/AGENTS.md](audit/AGENTS.md).
 - **[guides/fork-an-exemplar.md](guides/fork-an-exemplar.md)** - Top-level entry: pick the right exemplar and start a 5-minute fork
+- **Standalone conformance checker** — `scripts/audit/check_standalone_conformance.py`: `uv run python scripts/audit/check_standalone_conformance.py --repo . --json` ([script entrypoint](../scripts/audit/check_standalone_conformance.py)) — machine-readable standalone repo audit; see [checklist](reference/standalone-repo-checklist.md) and [migration guide](guides/standalone-repo-conformance.md)
 
 ### Configuration & Performance (`operational/config/`)
 

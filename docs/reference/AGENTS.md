@@ -18,6 +18,7 @@ Technical guide for `docs/reference/` — API docs, glossary, FAQ, workflows, an
 | `copypasta-diagrams.md` | Diagram copypasta blocks |
 | `copypasta-outreach.md` | Outreach / social copypasta |
 | `opengauss-naming.md` | math-inc Open Gauss CLI vs Huawei DBMS (disambiguation) |
+| `standalone-repo-checklist.md` | Machine-checkable standalone-repo conformance checklist, profile fields, check IDs |
 
 ## Key Conventions
 

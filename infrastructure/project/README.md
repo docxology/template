@@ -9,6 +9,12 @@ and portable readback preserve the same exact startup flags and body positions.
 
 Project discovery, validation, and metadata extraction for multi-project support.
 
+Standalone repository conformance audits live in `standalone_conformance/`
+(`infrastructure.project.standalone_conformance`, thin CLI
+`scripts/audit/check_standalone_conformance.py`); see
+[`standalone_conformance/README.md`](standalone_conformance/README.md) and
+[`docs/reference/standalone-repo-checklist.md`](../../docs/reference/standalone-repo-checklist.md).
+
 Darwin auxiliary print acceptance uses `auxiliary_print_code.py` for the fixed
 audited worker entry and its retained actual Code/cache closure, and
 `auxiliary_print_hosted.py` for independently authenticated same-run Darwin

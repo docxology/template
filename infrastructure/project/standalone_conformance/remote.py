@@ -1,0 +1,118 @@
+"""Optional GitHub workflow-state checks for standalone repositories."""
+
+from __future__ import annotations
+
+import re
+import subprocess
+from pathlib import Path
+from typing import Any
+
+from infrastructure.project.standalone_conformance.metadata import read_text
+
+_GITHUB_REMOTE = re.compile(r"github\.com[:/](?P<slug>[^/\s]+/[^/\s]+?)(?:\.git)?$")
+
+
+def parse_github_slug(remote_url: str) -> str | None:
+    """Extract ``owner/repo`` from a GitHub remote URL."""
+    match = _GITHUB_REMOTE.search(remote_url.strip())
+    if not match:
+        return None
+    return match.group("slug")
+
+
+def repository_slug(root: Path, repository_url: str | None = None) -> str | None:
+    """Resolve ``owner/repo`` from an explicit URL or ``git remote get-url origin``."""
+    if repository_url:
+        slug = parse_github_slug(repository_url)
+        if slug:
+            return slug
+    try:
+        proc = subprocess.run(
+            ["git", "remote", "get-url", "origin"],
+            cwd=Path(root),
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=15,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if proc.returncode != 0:
+        return None
+    return parse_github_slug(proc.stdout)
+
+
+def workflow_states_from_payload(payload: Any) -> dict[str, dict[str, str]]:
+    """Map workflow paths to ``{"name", "state"}`` from a GitHub API payload."""
+    if not isinstance(payload, dict):
+        return {}
+    workflows = payload.get("workflows", [])
+    if not isinstance(workflows, list):
+        return {}
+    states: dict[str, dict[str, str]] = {}
+    for item in workflows:
+        if not isinstance(item, dict):
+            continue
+        path = str(item.get("path", "")).strip()
+        if path.startswith("./"):
+            path = path[2:]
+        if not path:
+            continue
+        states[path] = {
+            "name": str(item.get("name", "")),
+            "state": str(item.get("state", "")),
+        }
+    return states
+
+
+def fetch_workflow_states(slug: str) -> tuple[dict[str, dict[str, str]] | None, str | None]:
+    """Query ``gh api`` for workflow states; return ``(states, error)``."""
+    try:
+        proc = subprocess.run(
+            ["gh", "api", f"repos/{slug}/actions/workflows?per_page=100"],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=30,
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        return None, f"gh invocation failed: {exc}"
+    if proc.returncode != 0:
+        detail = (proc.stderr or proc.stdout).strip().splitlines()
+        return None, f"gh api failed for {slug}: {detail[0] if detail else 'unknown error'}"
+    import json
+
+    try:
+        payload = json.loads(proc.stdout)
+    except json.JSONDecodeError as exc:
+        return None, f"gh api returned invalid JSON: {exc}"
+    return workflow_states_from_payload(payload), None
+
+
+def workflow_files(root: Path) -> list[Path]:
+    """Return sorted workflow YAML files under ``.github/workflows``."""
+    directory = Path(root) / ".github" / "workflows"
+    if not directory.is_dir():
+        return []
+    return sorted(path for path in directory.iterdir() if path.is_file() and path.suffix in {".yml", ".yaml"})
+
+
+def workflow_file_texts(root: Path) -> list[tuple[str, str]]:
+    """Return ``(relative_path, text)`` pairs for all workflow files."""
+    root = Path(root)
+    pairs: list[tuple[str, str]] = []
+    for path in workflow_files(root):
+        text = read_text(path)
+        if text is not None:
+            pairs.append((path.relative_to(root).as_posix(), text))
+    return pairs
+
+
+__all__ = [
+    "fetch_workflow_states",
+    "parse_github_slug",
+    "repository_slug",
+    "workflow_file_texts",
+    "workflow_files",
+    "workflow_states_from_payload",
+]

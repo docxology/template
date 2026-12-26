@@ -33,6 +33,7 @@ The `guides/` directory contains skill-level specific usage guides that progress
 | [Manuscript semantics](manuscript-semantics.md) | Canonical citations, equation numbering, cross-references, and [standalone manuscript configuration and validation](manuscript-semantics.md#standalone-manuscript-contract). | All levels |
 | [`fork-an-exemplar.md`](fork-an-exemplar.md) | Fork-readiness walkthrough for canonical exemplars | All levels |
 | [`literature-workflow-guide.md`](literature-workflow-guide.md) | Literature discovery → export → synthesis (Ollama-assisted) | Expert |
+| [`standalone-repo-conformance.md`](standalone-repo-conformance.md) | Migrate legacy standalone repos to the machine-checkable conformance contract | All levels |
 
 ## Learning Path
 
@@ -63,6 +64,7 @@ The `guides/` directory contains skill-level specific usage guides that progress
 
 ## Related Documentation
 
+- **[`standalone-repo-conformance.md`](standalone-repo-conformance.md)** — phased migration and rollout for standalone repositories
 - **[`new-project-setup.md`](new-project-setup.md)** — step-by-step checklist before first pipeline run
 - **[`new-project-one-shot-prompt.md`](new-project-one-shot-prompt.md)** — one-shot scaffold prompt for AI-assisted projects
 - **[`methods-orchestration.md`](methods-orchestration.md)** — keep methods prose, pipeline contracts, artifacts, and evidence aligned
