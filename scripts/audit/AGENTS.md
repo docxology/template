@@ -16,6 +16,7 @@ these run in the default `./run.sh` pipeline — invoke them directly when neede
 | `check_backlog.py` | `infrastructure.documentation.backlog` | Root/public future-work and stable-ID contract |
 | `check_claim_bindings.py` | `infrastructure.validation.claims` | Complete public claim-binding inventory and source-pin contract |
 | `check_public_template_contract.py` | `infrastructure.project.public_template_contract` | Roster-wide public exemplar structure and non-vacuous test-scope gate |
+| `check_standalone_conformance.py` | `infrastructure.project.standalone_conformance` | Single-repo and fleet conformance audit for standalone docxology repositories (JSON, visibility profiles, exemptions, links, `--write-stubs`) |
 | `verify_no_mocks.py` | `infrastructure.validation.output.no_mock_audit` | Enforced lexical mock-framework gate plus zero-dependency-replacement semantic inventory |
 | `audit_filepaths.py` | `infrastructure.validation.repo.audit_orchestrator` | Repository filepath audit |
 | `check_template_drift.py` | `infrastructure.project.drift` | Exemplar doc/code drift check |
@@ -59,6 +60,10 @@ uv run python scripts/audit/lint_docs.py --paths README.md START_HERE.md docs/ -
 
 # Template drift
 uv run python scripts/audit/check_template_drift.py --strict
+
+# Standalone repository conformance (single repo or fleet)
+uv run python scripts/audit/check_standalone_conformance.py --repo /path/to/repo --json
+uv run python scripts/audit/check_standalone_conformance.py --fleet /path/to/checkouts --json
 
 # Confidentiality guards
 uv run python scripts/audit/check_tracked_projects.py

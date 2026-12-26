@@ -22,6 +22,7 @@ The `reference/` directory contains quick reference materials, API documentation
 | [`copypasta-diagrams.md`](copypasta-diagrams.md) | Diagram copypasta blocks | All users |
 | [`copypasta-outreach.md`](copypasta-outreach.md) | Outreach / social copypasta | All users |
 | [`opengauss-naming.md`](opengauss-naming.md) | math-inc `gauss` CLI vs Huawei OpenGauss DBMS | Developers, agents |
+| [`standalone-repo-checklist.md`](standalone-repo-checklist.md) | Machine-checkable standalone-repo conformance checklist and profile | Maintainers, agents |
 
 ## Quick Navigation
 

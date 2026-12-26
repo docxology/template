@@ -132,6 +132,26 @@ Single source of truth for which projects are public and which paths CI checks. 
 - `PublicTemplateContractReport` / `PublicTemplateFinding` - typed structural
   findings used by `scripts/audit/check_public_template_contract.py`.
 
+### Standalone Conformance (`standalone_conformance/`)
+
+- `audit_repo(root, visibility=..., profile_path=..., as_of=..., check_gh=...)` —
+  audit one standalone repository against the default public/private profile and
+  optional `compliance_profile.yaml`; returns `docxology-standalone-conformance/v1`.
+- `audit_fleet(base, ...)` — aggregate audit over repositories directly under a
+  base directory (`docxology-standalone-conformance-fleet/v1`).
+- `write_stubs(root, ...)` — create minimal missing migration stubs without
+  overwriting existing content.
+- `load_profile` / `default_profile` / `exemptions` helpers in `profile.py`;
+  metadata readers in `metadata.py`; relative link checks in `links.py`;
+  manuscript/version rules in `checks_manuscript.py`; optional GitHub workflow
+  state in `remote.py`; formatting in `formatting.py`.
+- Thin CLI: `scripts/audit/check_standalone_conformance.py` (`--repo/--root`,
+  `--fleet`, `--json`, `--strict`, `--visibility`, `--check-gh`, `--write-stubs`).
+- Contract docs: `docs/reference/standalone-repo-checklist.md` and
+  `docs/guides/standalone-repo-conformance.md`; tests under
+  `tests/infra_tests/project/test_standalone_conformance.py` and
+  `tests/infra_tests/audit/test_check_standalone_conformance_cli.py`.
+
 ### Sidecar Symlink Sync (`linking.py`)
 
 `orchestration/cli.py` calls the private-projects sidecar symlink sync on `run.sh`

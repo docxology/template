@@ -13,6 +13,7 @@ to the public exemplars listed in [`docs/_generated/active_projects.md`](../../d
 flowchart LR
     S[tests/_support/]
     S --> P[projects.py<br/>make_project · make_repo · write_doc<br/>synthetic project scaffolds]
+    S --> C[standalone_repo.py<br/>make_conforming_repo<br/>standalone audit fixture]
 
     classDef d fill:#0f172a,stroke:#0f172a,color:#fff
     class S,P d
@@ -29,5 +30,6 @@ flowchart LR
 
 - [README.md](README.md) — Quick navigation
 - [`projects.py`](projects.py) — The scaffold factory implementation
+- [`standalone_repo.py`](standalone_repo.py) — `make_conforming_repo` standalone repository fixture used by conformance tests
 - [`../AGENTS.md`](../AGENTS.md) — Test suite documentation
 - [`../infra_tests/AGENTS.md`](../infra_tests/AGENTS.md) — Primary consumer

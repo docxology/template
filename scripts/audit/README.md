@@ -11,6 +11,7 @@ Audit and quality-gate scripts for documentation, filepath, drift, and git-guard
 | `check_backlog.py` | Root/public future-work backlog contract |
 | `check_claim_bindings.py` | Complete public claim-binding inventory and source-pin contract |
 | `check_public_template_contract.py` | Roster-wide required markers and non-vacuous source/test scope |
+| `check_standalone_conformance.py` | Machine-checkable standalone-repo conformance audit (single repo or `--fleet`, JSON, exemptions, `--write-stubs`) |
 | `verify_no_mocks.py` | Lexical mock-framework gate; `--inventory` reports monkeypatch stand-ins |
 | `audit_filepaths.py` | Filepath audit |
 | `check_template_drift.py` | Template drift check |
@@ -39,6 +40,8 @@ uv run python scripts/audit/check_claim_bindings.py
 uv run python scripts/audit/check_publication_outputs.py --changed --jobs 4
 uv run python scripts/audit/check_publication_outputs.py --all-public --strict --jobs 4 --receipts output/readiness/publication-receipts
 uv run python scripts/audit/check_public_template_contract.py --strict
+uv run python scripts/audit/check_standalone_conformance.py --repo /path/to/repo --json
+uv run python scripts/audit/check_standalone_conformance.py --fleet /path/to/checkouts --json
 uv run python scripts/audit/check_doc_module_refs.py
 uv run python scripts/audit/check_tracked_all.py
 uv run python scripts/audit/check_tracked_secrets.py
