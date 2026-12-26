@@ -172,6 +172,13 @@ def _paired_roles(
             )
         ):
             raise ValueError("HTML ordinal changed its selected payload or literal boundaries")
+        if occurrence["original_ast"].get("boundary_kind") == "containing-table":
+            # A hydrated table token replaces a complete source table block.
+            # Its descendants include the writer's crossref-numbered caption
+            # and link rewrite, which are checked by the complete table and
+            # semantic survival witnesses rather than paired glyph-by-glyph.
+            original_roles = [role for role in original_roles if role["kind"] == "Table"]
+            resolved_roles = [role for role in resolved_roles if role["kind"] == "Table"]
         if len(original_roles) != len(resolved_roles):
             raise ValueError("HTML ordinal has ambiguous original and projected roles")
         pairs = []
