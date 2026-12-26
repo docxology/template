@@ -9,6 +9,7 @@
 | Module | Description |
 |--------|-------------|
 | [`projects.py`](projects.py) | `make_project` / `make_repo` / `write_doc` — build minimum-valid synthetic project trees under `tmp_path` for discovery, rendering, and orchestration tests |
+| [`standalone_repo.py`](standalone_repo.py) | `make_conforming_repo` — build a real-filesystem standalone repository fixture for conformance audit tests |
 
 ## Key Conventions
 

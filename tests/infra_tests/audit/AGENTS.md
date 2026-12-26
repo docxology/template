@@ -9,6 +9,9 @@ modules directly.
 
 ## Files
 
+- `test_check_standalone_conformance_cli.py` — subprocess CLI contract for
+  `scripts/audit/check_standalone_conformance.py` (`--repo`, `--fleet`, `--json`,
+  `--strict`, `--write-stubs`, `--print-default-profile`, exit codes, output files).
 - `test_check_doc_module_refs.py` — contract for
   `scripts/audit/check_doc_module_refs.py` and its logic module
   `infrastructure.documentation.doc_module_refs`: positive findings for

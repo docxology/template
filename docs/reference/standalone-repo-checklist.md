@@ -1,0 +1,174 @@
+# Standalone repository conformance checklist
+
+This is the machine-checkable checklist for standalone `docxology/*`
+repositories, aligned with `docxology/template` and the public reference
+standard [`docxology/template_docxology_public`](https://github.com/docxology/template_docxology_public).
+The executable implementation lives in
+[`infrastructure.project.standalone_conformance`](../../infrastructure/project/standalone_conformance/AGENTS.md)
+and the thin CLI
+[`scripts/audit/check_standalone_conformance.py`](../../scripts/audit/check_standalone_conformance.py).
+
+The default profile is available as JSON (valid YAML) with
+`--print-default-profile`, and the full machine-readable result is emitted with
+`--json`.
+
+## Required vs optional by visibility
+
+| Artifact | Public | Private | Notes |
+| --- | --- | --- | --- |
+| `README.md` | Required | Required | Must mention `docs/`, tests, license; public adds citation |
+| `LICENSE` | Required | Required | OSI-approved; `NOTICE.md`/`COPYING`/`LICENSE.*` accepted when no `LICENSE` |
+| `CITATION.cff` | Required | Skipped | CFF 1.2.0 fields: `cff-version`, `title`, `authors`, `license`, `repository-code`, `version`, `date-released` |
+| `CHANGELOG.md` | Required | Required | Keep a Changelog; newest released heading matches primary version; `Unreleased` recommended |
+| `AGENTS.md` | Required | Required | Working rules; guardrails for secrets, force-push, tags, generated artifacts recommended |
+| `CONTRIBUTING.md` | Required | Required | Setup, checks, review and release expectations |
+| `pyproject.toml` | Required | Recommended | PEP 621 `[project].version`; `package.json`, `VERSION`, and manuscript `paper.version` are also read |
+| `codemeta.json` | Recommended | Recommended | If present, its `version` must match |
+| `compliance_profile.yaml` | Recommended | Recommended | Declares profile overrides, exemptions, or not-planned policies |
+| `run.sh` | Recommended | Recommended | Convenience check entry point |
+| `docs/README.md`, `docs/documentation-index.md`, `docs/repository-standard.md`, `docs/verification.md` | Required | Required | Documentation front door, index, inherited standard, verification commands |
+| `docs/guides/*.md` | Required (≥2) | Required (≥2) | Task-oriented guides excluding `README.md` |
+| `docs/releases/*.md` | Recommended | Recommended | Release notes |
+| `docs/api/` | Required | Required | `README.md` required; `index.md` and `AGENTS.md` recommended; placeholder-only content fails |
+| `docs/manuscript/` | Required | Required | `README.md`, `config.yaml`, `references.bib`, valid sources, no unresolved placeholders; or `manuscript.not_planned` with a reason |
+| `tests/` | Required | Required | At least one non-empty test file (`test_*.py`, `*_test.py`, JS/TS `.test.*`/`.spec.*`); Bun `test/` accepted |
+| `.github/workflows/` | Required | Required | At least one workflow running tests; pinned Actions and locked `uv` are recommended (required when `ci.require_pinned_actions` is true); or `ci.local_only` with a reason |
+
+`tests/` may be replaced by a Bun-standard `test/` directory carrying real test
+files. Tests outside `tests/` (root or `scripts/test_*.py`) are reported as a
+recommended finding.
+
+## Machine-checkable rules
+
+| Section | Check IDs | Required behavior |
+| --- | --- | --- |
+| profile | `profile.valid`, `profile.visibility` | `compliance_profile.yaml` must be a valid YAML mapping; visibility is `public` or `private` |
+| files | `files.required.<path>`, `files.recommended.<path>` | Required files exist and are non-empty; `LICENSE` may resolve via `NOTICE.md`/`COPYING`/`LICENSE.*`; recommended files warn |
+| layout | `dirs.required.<path>` | Required directories exist; `docs/manuscript` skipped when not planned; `.github/workflows` skipped for local-only CI |
+| docs | `readme.*`, `docs.guides`, `docs.releases`, `agents.guardrails` | README mentions docs/tests/license(/citation); ≥2 guides; guardrails recommended |
+| api | `api.docs`, `api.placeholder`, `api.index`, `api.agents` | API docs exist and are substantive (no TODO/TBD/placeholder/lorem ipsum); generated index and AGENTS recommended |
+| manuscript | `manuscript.location`, `manuscript.path-convention`, `manuscript.config-parse`, `manuscript.paper.title`, `manuscript.paper.version`, `manuscript.authors`, `manuscript.files`, `manuscript.sources`, `manuscript.placeholders`, `manuscript.bibliography`, `manuscript.publication`, `manuscript.publication.release-status`, `manuscript.dir-field`, `manuscript.figures` | Sources live under `docs/manuscript/`; listed files exist inside it; no `{{token}}`/`<<TOKEN>>`; BibTeX contains `@`; legacy root `manuscript/` flagged; `manuscript_dir` and `release_status` recommended |
+| tests | `tests.suite`, `tests.location` | At least `tests.minimum_test_files` non-empty tests; stray tests recommended finding |
+| ci | `ci.workflows`, `ci.runs-tests`, `ci.checks-manuscript`, `ci.pinned-actions`, `ci.locked-uv`, `ci.workflow-enabled`, `ci.local-only` | Workflow exists and invokes tests; checks manuscript/version/API/compliance recommended; SHA-pinned Actions and `uv sync --locked`/`--frozen` and pinned `uvx` recommended; disabled workflows detected with `--check-gh` |
+| versioning | `versioning.primary`, `versioning.format`, `versioning.pyproject`, `versioning.package-json`, `versioning.version-file`, `versioning.manuscript`, `versioning.citation`, `versioning.citation.fields`, `versioning.codemeta`, `versioning.zenodo`, `versioning.package`, `versioning.changelog`, `versioning.changelog.unreleased` | One primary version (SemVer `X.Y.Z` or CalVer `YYYY.MM.DD[.N]`); every present source must agree; citation fields required for public |
+| links | `links.relative`, `links.generated` | Tracked Markdown relative links resolve, stay inside the repo, and are not root-relative or placeholder targets; missing `output/` targets are generated-only warnings |
+| hygiene | `hygiene.local-paths`, `exemptions.valid` | Machine-local `/Users/<name>/` or `/home/<name>/` paths are recommended warnings; exemptions must be valid and unexpired |
+
+## Version consistency rules
+
+The primary version is chosen in this order: `pyproject.toml` `[project].version`,
+`package.json` `version`, `VERSION`, then `docs/manuscript/config.yaml`
+`paper.version`. Every other present source must normalize to the same string:
+
+- package `__version__` in `src/<package>/__init__.py`
+- `CITATION.cff` `version`
+- `codemeta.json` `version`
+- `.zenodo.json` `version`
+- `docs/manuscript/config.yaml` `paper.version`
+- newest released `CHANGELOG.md` `## [x.y.z]` heading (excluding Unreleased)
+
+Normalization strips surrounding whitespace and a leading `v`. Documented
+intended-versus-published differences should stay in the estate's
+release-metadata profile rather than pretending a published DOI version equals
+an unreleased version; for standalone conformance the local metadata must agree.
+
+## Machine-readable profile and exemptions
+
+`compliance_profile.yaml` in a target repository is merged over the default
+profile. Example:
+
+```yaml
+# compliance_profile.yaml
+visibility: public                # public (default) or private
+required_files: [...]             # optional full override of the default list
+required_directories: [...]
+recommended_files: [...]
+manuscript:
+  root: docs/manuscript
+  config: docs/manuscript/config.yaml
+  bibliography: docs/manuscript/references.bib
+  not_planned: false              # true requires not_planned_reason
+  not_planned_reason: ""
+api_docs:
+  directory: docs/api
+  readme: docs/api/README.md
+  generated_index: docs/api/index.md
+  agents: docs/api/AGENTS.md
+ci:
+  local_only: false               # true requires local_only_reason and skips workflow checks
+  local_only_reason: ""
+  require_pinned_actions: false   # true promotes ci.pinned-actions to required
+links:
+  exclude: ["docs/_generated/"]
+  generated_prefixes: ["output/"]
+exemptions:
+  - id: files.required.LICENSE
+    reason: "License documented in NOTICE.md (zoas parity)"
+    expires: "2027-01-01"         # optional; expired exemptions fail exemptions.valid
+```
+
+Exemption IDs match a check ID exactly or use a trailing `*` prefix (for
+example `files.recommended.*`). Every exemption needs a non-empty reason; an
+expired or malformed exemption remains a failure through `exemptions.valid`.
+Exempted failing checks report `status: "skip"` with the reason and original
+detail retained.
+
+## Legacy exceptions made declarative
+
+- **License in `NOTICE.md`** (for example `zoas`): the checker accepts
+  `NOTICE.md` containing license terms; an explicit `files.required.LICENSE`
+  exemption records the rationale.
+- **Data-only repository without CI** (for example `anchors`): set
+  `ci.local_only: true` with a non-empty `local_only_reason`; CI checks become
+  `skip` rather than failures.
+- **Scaffold without a manuscript** (for example a new software package): set
+  `manuscript.not_planned: true` with a non-empty `not_planned_reason`; the
+  manuscript files/directory checks become `skip`.
+- **Private repository**: run with `--visibility private` or set
+  `visibility: private`; `CITATION.cff` and its public citation checks are
+  skipped while docs, manuscript, tests, versioning, and CI still apply.
+- **Non-Python stacks**: override `required_files` in the profile and document
+  the equivalent manifest (for example `package.json`); the checker still reads
+  every present version source.
+
+## Running the audit
+
+Single repository:
+
+```bash
+uv run python scripts/audit/check_standalone_conformance.py --repo /path/to/repo
+uv run python scripts/audit/check_standalone_conformance.py --repo /path/to/repo --json --output output/conformance.json
+uv run python scripts/audit/check_standalone_conformance.py --repo /path/to/repo --strict
+```
+
+Fleet directory of checkouts directly under one base:
+
+```bash
+uv run python scripts/audit/check_standalone_conformance.py --fleet /Volumes/GitVault/Username/docxology/Public --json
+uv run python scripts/audit/check_standalone_conformance.py --fleet /path/to/checkouts --json --output output/fleet-conformance.json
+```
+
+Optional remote workflow state (requires authenticated `gh` and a GitHub origin
+or `repository_url` in the profile):
+
+```bash
+uv run python scripts/audit/check_standalone_conformance.py --repo /path/to/repo --check-gh
+```
+
+Exit codes: `0` all required checks passed (with `--strict`, no recommended
+warnings); `1` required failures (or warnings under `--strict`); `2` invalid
+usage or `--as-of`. An empty fleet is never a vacuous pass (`ok: false`).
+
+## Migration and adoption
+
+See the phased migration guide
+[`docs/guides/standalone-repo-conformance.md`](../guides/standalone-repo-conformance.md)
+for the audit-first rollout, non-destructive stub generation
+(`--write-stubs`/`--fix`), CI wiring, and fleet-batch workflow.
+
+## See Also
+
+- [`docs/guides/standalone-repo-conformance.md`](../guides/standalone-repo-conformance.md)
+- [`scripts/audit/README.md`](../../scripts/audit/README.md)
+- [`infrastructure/project/standalone_conformance/AGENTS.md`](../../infrastructure/project/standalone_conformance/AGENTS.md)
+- [`docxology/template_docxology_public`](https://github.com/docxology/template_docxology_public)

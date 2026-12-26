@@ -26,6 +26,7 @@ Technical guide for `docs/guides/` — skill-level progression guides from begin
 | `alphaxiv-release.md` | Levels 11-12 | alphaXiv AI Track release ergonomics, versioning, credentials and release verification |
 | `fork-an-exemplar.md` | All levels | Fork-readiness walkthrough for canonical exemplars |
 | `literature-workflow-guide.md` | Levels 7-12 | Literature search → references workflow |
+| `standalone-repo-conformance.md` | All levels | Migrate legacy standalone repositories to the conformance contract |
 | `manuscript-semantics.md` | All levels | Canonical manuscript semantics & syntax |
 
 ## Key Conventions

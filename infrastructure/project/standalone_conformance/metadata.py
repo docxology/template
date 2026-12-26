@@ -1,0 +1,347 @@
+"""Read repository metadata files without executing project code."""
+
+from __future__ import annotations
+
+import json
+import re
+import subprocess
+import tomllib
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+_CITATION_HEADING = re.compile(r"^##\s+\[?([^\]\s]+)\]?", re.MULTILINE)
+_PACKAGE_VERSION = re.compile(r'^__version__\s*=\s*["\']([^"\']+)["\']', re.MULTILINE)
+VERSION_PATTERN = re.compile(r"^(?:\d{4}\.\d{1,2}\.\d{1,2}(?:\.\d+)?|\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?)$")
+CITATION_REQUIRED_FIELDS: tuple[str, ...] = (
+    "cff-version",
+    "title",
+    "authors",
+    "license",
+    "repository-code",
+    "version",
+    "date-released",
+)
+_CITATION_FIELD_PATTERNS: dict[str, re.Pattern[str]] = {
+    "cff-version": re.compile(r"^cff-version:\s*\S", re.MULTILINE),
+    "title": re.compile(r"^title:\s*\S", re.MULTILINE),
+    "authors": re.compile(r"^authors:\s*$", re.MULTILINE),
+    "license": re.compile(r"^license:\s*\S", re.MULTILINE),
+    "repository-code": re.compile(r"^repository-code:\s*\S", re.MULTILINE),
+    "version": re.compile(r"^version:\s*\S", re.MULTILINE),
+    "date-released": re.compile(r"^date-released:\s*\S", re.MULTILINE),
+}
+
+
+def read_text(path: Path) -> str | None:
+    """Return UTF-8 text for *path*, or ``None`` when unavailable."""
+    try:
+        return path.read_text(encoding="utf-8")
+    except (OSError, UnicodeError):
+        return None
+
+
+def normalize_version(value: object) -> str | None:
+    """Normalize a version scalar to a stripped string without a leading ``v``."""
+    if value is None or isinstance(value, bool):
+        return None
+    if isinstance(value, (int, float)):
+        text = str(value)
+    elif isinstance(value, str):
+        text = value.strip()
+    else:
+        return None
+    if not text:
+        return None
+    if text[:1] in {"v", "V"} and text[1:2].isdigit():
+        text = text[1:]
+    return text
+
+
+def is_valid_version(version: str | None) -> bool:
+    """Return True when *version* is SemVer- or CalVer-shaped."""
+    return bool(version and VERSION_PATTERN.match(version))
+
+
+def pyproject_version(root: Path) -> tuple[str | None, str | None, bool]:
+    """Return ``(version, error, file_present)`` for ``pyproject.toml``."""
+    path = Path(root) / "pyproject.toml"
+    if not path.is_file():
+        return None, None, False
+    text = read_text(path)
+    if text is None:
+        return None, "pyproject.toml is unreadable", True
+    try:
+        data = tomllib.loads(text)
+    except tomllib.TOMLDecodeError as exc:
+        return None, f"cannot parse pyproject.toml: {exc}", True
+    project = data.get("project")
+    if not isinstance(project, dict):
+        return None, "pyproject.toml has no [project] table", True
+    version = normalize_version(project.get("version"))
+    if version is None:
+        return None, "pyproject.toml [project].version is missing", True
+    return version, None, True
+
+
+def package_json_info(root: Path) -> tuple[str | None, str | None, bool]:
+    """Return ``(version, error, file_present)`` for ``package.json``."""
+    path = Path(root) / "package.json"
+    if not path.is_file():
+        return None, None, False
+    data = json_object(path)
+    if data is None:
+        return None, "package.json is unreadable or invalid JSON", True
+    version = normalize_version(data.get("version"))
+    if version is None:
+        return None, "package.json version is missing", True
+    return version, None, True
+
+
+def json_object(path: Path) -> dict[str, Any] | None:
+    """Read a JSON object from *path*; return ``None`` when invalid or not an object."""
+    text = read_text(path)
+    if text is None:
+        return None
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError:
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def version_file_info(root: Path) -> tuple[str | None, str | None, bool]:
+    """Return ``(version, error, file_present)`` for a ``VERSION`` file."""
+    path = Path(root) / "VERSION"
+    if not path.is_file():
+        return None, None, False
+    version = normalize_version(read_text(path))
+    if version is None:
+        return None, "VERSION file is empty", True
+    return version, None, True
+
+
+def codemeta_version(root: Path) -> tuple[str | None, str | None, bool]:
+    """Return ``(version, error, file_present)`` for ``codemeta.json``."""
+    path = Path(root) / "codemeta.json"
+    if not path.is_file():
+        return None, None, False
+    data = json_object(path)
+    if data is None:
+        return None, "codemeta.json is unreadable or invalid JSON", True
+    return normalize_version(data.get("version")), None, True
+
+
+def zenodo_version(root: Path) -> tuple[str | None, str | None, bool]:
+    """Return ``(version, error, file_present)`` for ``.zenodo.json``."""
+    path = Path(root) / ".zenodo.json"
+    if not path.is_file():
+        return None, None, False
+    data = json_object(path)
+    if data is None:
+        return None, ".zenodo.json is unreadable or invalid JSON", True
+    return normalize_version(data.get("version")), None, True
+
+
+def citation_info(root: Path) -> dict[str, Any]:
+    """Parse ``CITATION.cff`` fields without requiring a full CFF validator."""
+    path = Path(root) / "CITATION.cff"
+    if not path.is_file():
+        return {"present": False, "parsed": False, "version": None, "fields": {}, "missing": ()}
+    text = read_text(path)
+    if text is None:
+        return {
+            "present": True,
+            "parsed": False,
+            "version": None,
+            "fields": {},
+            "missing": CITATION_REQUIRED_FIELDS,
+            "error": "CITATION.cff is unreadable",
+        }
+    parsed: dict[str, Any] | None = None
+    error: str | None = None
+    try:
+        loaded = yaml.safe_load(text)
+        if isinstance(loaded, dict):
+            parsed = loaded
+        else:
+            error = "CITATION.cff is not a YAML mapping"
+    except yaml.YAMLError as exc:
+        error = f"cannot parse CITATION.cff: {exc}"
+    fields: dict[str, bool] = {}
+    if parsed is not None:
+        for key in _CITATION_FIELD_PATTERNS:
+            if key == "version":
+                fields[key] = normalize_version(parsed.get(key)) is not None
+            elif key == "authors":
+                authors = parsed.get(key)
+                fields[key] = isinstance(authors, list) and bool(authors)
+            else:
+                value = parsed.get(key)
+                fields[key] = value is not None and str(value).strip() != ""
+    else:
+        for key, pattern in _CITATION_FIELD_PATTERNS.items():
+            fields[key] = bool(pattern.search(text))
+    missing = tuple(key for key in CITATION_REQUIRED_FIELDS if not fields.get(key, False))
+    version = normalize_version(parsed.get("version")) if parsed is not None else None
+    if parsed is None:
+        match = re.search(r"^version:\s*[\"']?([^\"'\s#]+)", text, re.MULTILINE)
+        version = normalize_version(match.group(1)) if match else None
+    return {
+        "present": True,
+        "parsed": parsed is not None,
+        "error": error,
+        "version": version,
+        "fields": fields,
+        "missing": missing,
+    }
+
+
+def changelog_versions(root: Path) -> list[str]:
+    """Return released CHANGELOG ``##`` heading versions, newest first."""
+    text = read_text(Path(root) / "CHANGELOG.md")
+    if text is None:
+        return []
+    versions: list[str] = []
+    for match in _CITATION_HEADING.finditer(text):
+        value = normalize_version(match.group(1))
+        if value is None or value.lower() == "unreleased":
+            continue
+        versions.append(value)
+    return versions
+
+
+def package_versions(root: Path) -> list[tuple[str, str]]:
+    """Return ``(relative_init_path, version)`` pairs for ``__version__`` declarations."""
+    found: list[tuple[str, str]] = []
+    candidates: list[Path] = []
+    src = Path(root) / "src"
+    if src.is_dir():
+        candidates.extend(sorted(p for p in src.glob("*/__init__.py") if p.is_file()))
+        flat = src / "__init__.py"
+        if flat.is_file():
+            candidates.append(flat)
+    for candidate in candidates:
+        text = read_text(candidate)
+        if text is None:
+            continue
+        match = _PACKAGE_VERSION.search(text)
+        if match:
+            version = normalize_version(match.group(1))
+            if version:
+                found.append((candidate.relative_to(root).as_posix(), version))
+                break
+    return found
+
+
+def manuscript_config(root: Path, profile: dict[str, Any]) -> dict[str, Any]:
+    """Load the configured manuscript config YAML."""
+    manuscript = profile.get("manuscript", {}) if isinstance(profile.get("manuscript"), dict) else {}
+    config_rel = str(manuscript.get("config", "docs/manuscript/config.yaml"))
+    path = Path(root) / config_rel
+    if not path.is_file():
+        return {"present": False, "path": config_rel, "data": None, "error": None, "missing": True}
+    text = read_text(path)
+    if text is None:
+        return {
+            "present": True,
+            "path": config_rel,
+            "data": None,
+            "error": "config.yaml is unreadable",
+            "missing": False,
+        }
+    try:
+        loaded = yaml.safe_load(text)
+    except yaml.YAMLError as exc:
+        return {
+            "present": True,
+            "path": config_rel,
+            "data": None,
+            "error": f"cannot parse manifest config: {exc}",
+            "missing": False,
+        }
+    if loaded is None:
+        loaded = {}
+    if not isinstance(loaded, dict):
+        return {
+            "present": True,
+            "path": config_rel,
+            "data": None,
+            "error": "manifest config must be a YAML mapping",
+            "missing": False,
+        }
+    return {"present": True, "path": config_rel, "data": loaded, "error": None, "missing": False}
+
+
+def tracked_markdown_files(root: Path, exclude_prefixes: tuple[str, ...] = ()) -> list[Path]:
+    """Return tracked Markdown files (or filesystem walk outside Git)."""
+    resolved = Path(root).resolve()
+    rels: list[str] | None = None
+    try:
+        proc = subprocess.run(
+            ["git", "ls-files", "-z", "--", "*.md"],
+            cwd=resolved,
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=30,
+        )
+        if proc.returncode == 0:
+            parts = [item for item in proc.stdout.split("\0") if item]
+            if parts:
+                rels = parts
+    except (OSError, subprocess.SubprocessError):
+        rels = None
+    candidates: list[Path]
+    if rels is not None:
+        candidates = [resolved / rel for rel in sorted(rels)]
+    else:
+        candidates = sorted(path for path in resolved.rglob("*.md") if path.is_file())
+    excluded_parts = {
+        ".git",
+        "node_modules",
+        ".venv",
+        "venv",
+        "output",
+        "dist",
+        "build",
+        "__pycache__",
+        ".pytest_cache",
+    }
+    files: list[Path] = []
+    for path in candidates:
+        try:
+            rel = path.relative_to(resolved).as_posix()
+        except ValueError:
+            continue
+        if any(part in excluded_parts for part in path.relative_to(resolved).parts):
+            continue
+        if any(
+            rel == prefix.rstrip("/") or rel.startswith(prefix if prefix.endswith("/") else prefix + "/")
+            for prefix in exclude_prefixes
+        ):
+            continue
+        if path.is_file():
+            files.append(path)
+    return sorted(set(files))
+
+
+__all__ = [
+    "CITATION_REQUIRED_FIELDS",
+    "VERSION_PATTERN",
+    "changelog_versions",
+    "citation_info",
+    "codemeta_version",
+    "is_valid_version",
+    "json_object",
+    "manuscript_config",
+    "normalize_version",
+    "package_json_info",
+    "package_versions",
+    "pyproject_version",
+    "read_text",
+    "tracked_markdown_files",
+    "version_file_info",
+    "zenodo_version",
+]
