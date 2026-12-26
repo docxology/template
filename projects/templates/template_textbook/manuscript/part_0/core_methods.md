@@ -119,6 +119,7 @@ own explicitly stated inputs, not evidence collected from the opening scenario.
 Least squares here treats the input values as known and fits one straight line with equal observation weights. It does not model error in the inputs, dependence between observations or a changing variance. A large coefficient of determination is a statement about these fitted observations. Generalization requires additional data and an evaluation design appropriate to the question.
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "48px"}}}%%
 flowchart LR
   Q[Question and observation rule] --> I[Declared inputs and units]
   I --> M[Tested model]

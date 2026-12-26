@@ -118,6 +118,7 @@ own explicitly stated inputs, not evidence collected from the opening scenario.
 The closed form assumes a constant positive rate and a fixed capacity with an initial state strictly above zero and no larger than capacity. It omits migration, changing resources and random shocks. A discrepancy can therefore reflect a failed assumption rather than a programming error. First inspect the units and initial value, then ask which omitted process could generate the observed discrepancy.
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "48px"}}}%%
 flowchart LR
   Q[Question and observation rule] --> I[Declared inputs and units]
   I --> M[Tested model]

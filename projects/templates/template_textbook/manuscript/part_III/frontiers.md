@@ -118,6 +118,7 @@ own explicitly stated inputs, not evidence collected from the opening scenario.
 Scaling changes representation, not the evidence that generated it. Bounds estimated from one dataset must not be silently recalculated when comparing it with another. The function normalizes one supplied collection; fitting bounds on training data and applying them to future data requires a separately declared transformation. A visually neat scale can conceal these differences unless original units and bounds are retained.
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "48px"}}}%%
 flowchart LR
   Q[Question and observation rule] --> I[Declared inputs and units]
   I --> M[Tested model]

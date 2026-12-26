@@ -117,6 +117,7 @@ own explicitly stated inputs, not evidence collected from the opening scenario.
 This function is a static response curve: it relates an input to an output without a state or elapsed time. It cannot by itself explain adaptation, delays, oscillation or memory. Different exponents describe different shapes but do not uniquely identify a physical mechanism. Interpret the parameters within the declared model rather than treating a fitted shape as a causal discovery.
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "48px"}}}%%
 flowchart LR
   Q[Question and observation rule] --> I[Declared inputs and units]
   I --> M[Tested model]

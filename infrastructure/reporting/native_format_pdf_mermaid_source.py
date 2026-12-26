@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import html
+import json
 import re
 from typing import Any
 
@@ -35,9 +36,33 @@ def compile_original_mermaid_source(source: bytes) -> dict[str, Any]:
     if not source or len(source) > 64 * 1024:
         raise ValueError("original Mermaid source exceeds its finite byte bound")
     text = source.decode("utf-8")
-    if re.search(r"(?m)^\s*%%\s*\{", text):
-        raise ValueError("original Mermaid init/config directive requires independent source policy admission")
-    lines = [line.strip() for line in text.splitlines() if line.strip() and not line.lstrip().startswith("%%")]
+    retained_lines: list[str] = []
+    font_directives = 0
+    for raw_line in text.splitlines():
+        if re.match(r"^\s*%%\s*\{", raw_line):
+            match = re.fullmatch(r"%%\{\s*init\s*:\s*(\{.*\})\s*\}%%", raw_line.strip())
+            if match is None:
+                raise ValueError("original Mermaid init/config directive requires independent source policy admission")
+            try:
+                directive = json.loads(match[1])
+            except ValueError as exc:
+                raise ValueError(
+                    "original Mermaid init/config directive requires independent source policy admission"
+                ) from exc
+            theme = directive.get("themeVariables") if isinstance(directive, dict) else None
+            font = theme.get("fontSize") if isinstance(theme, dict) and set(theme) == {"fontSize"} else None
+            if (
+                set(directive) != {"themeVariables"}
+                or not isinstance(font, str)
+                or re.fullmatch(r"[1-9][0-9]?px", font) is None
+                or not 9 <= int(font[:-2]) <= 96
+                or font_directives
+            ):
+                raise ValueError("original Mermaid init/config directive requires independent source policy admission")
+            font_directives += 1
+            continue
+        retained_lines.append(raw_line)
+    lines = [line.strip() for line in retained_lines if line.strip() and not line.lstrip().startswith("%%")]
     if not lines or len(lines) > 2000:
         raise ValueError("original Mermaid source line census is empty/unbounded")
     header = lines.pop(0)
