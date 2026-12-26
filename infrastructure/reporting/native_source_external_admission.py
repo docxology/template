@@ -14,6 +14,7 @@ import re
 import stat
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -59,6 +60,7 @@ from infrastructure.reporting.release_readiness_snapshot import (
 DESCRIPTOR_SCHEMA = "template-native-external-source-observation-v2"
 SourceRecords = tuple[tuple[str, str, str], ...]
 DirectoryIdentities = tuple[tuple[Path, tuple[int, int]], ...]
+_NESTED_SOURCE_INTERVAL: ContextVar[object | None] = ContextVar("template_nested_native_source_interval", default=None)
 
 
 @dataclass(frozen=True)
@@ -367,6 +369,9 @@ class NativeSourceContext:
         The final physical mirror census follows the last Git command. Use
         the separate two-sided guard for an interval of work.
         """
+        if _NESTED_SOURCE_INTERVAL.get() is self:
+            remaining(deadline)
+            return
         bindings = self._check_coordinates(reference, current_root, current_reader, deadline)
         _verify_selected_sdk(bindings, self.fresh_pycache_prefix)
         before_git = inventory(current_root, bindings.expected_commit, deadline)
@@ -409,6 +414,10 @@ class NativeSourceContext:
         Each invocation opens and closes the complete original correspondence.
         No verified token, caller-selected callback or reusable result is yielded.
         """
+        if _NESTED_SOURCE_INTERVAL.get() is self:
+            remaining(deadline)
+            yield None
+            return
         bindings = self._check_coordinates(reference, current_root, current_reader, deadline)
         _verify_selected_sdk(bindings, self.fresh_pycache_prefix)
         reference.verify_unchanged(deadline=deadline, verify_implementation=False)
@@ -430,6 +439,25 @@ class NativeSourceContext:
             # No reference/SDK custody or native Git verification call follows.
             # In particular, mutation during the last native Git query is observed.
             self._verify_current_source(current_reader, deadline)
+
+    @contextmanager
+    def correspondence_interval(self, reader: SnapshotReader, deadline: float) -> Iterator[None]:
+        """Bracket fixed synchronous replay DATA checks in one fresh Source guard.
+
+        Nested point checks against this same admitted Source reuse the outer
+        two-sided custody check; distinct Current Source contexts remain fully
+        guarded by their own owners and clocks.
+        """
+        if _NESTED_SOURCE_INTERVAL.get() is not None:
+            raise ValueError("nested native Source correspondence intervals cannot nest")
+        if reader.root != self.bindings.current_root:
+            raise ValueError("native correspondence interval reader differs from its current mirror")
+        with self._correspondence_guard(self.reference, reader.root, reader, deadline):
+            token = _NESTED_SOURCE_INTERVAL.set(self)
+            try:
+                yield
+            finally:
+                _NESTED_SOURCE_INTERVAL.reset(token)
 
     def descriptor(self, scope: str, *, deadline: float) -> bytes:
         """Emit a supervisor-retained observation after actual original admission.
