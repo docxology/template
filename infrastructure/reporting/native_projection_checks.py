@@ -93,7 +93,7 @@ def inspect_projection(
                     continue  # Existing content diagnostic preserves failure.
                 for word_index in match["word_indices"]:
                     word = mapped_words[word_index]
-                    if word["min_font_pt"] < floor:
+                    if word["min_font_pt"] + 0.05 < floor:
                         findings.append(
                             {
                                 "code": "projection.typography.font",

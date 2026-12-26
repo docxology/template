@@ -15,6 +15,19 @@ _CLOSE = r"\special{pdf:code EMC}"
 _MARK = re.compile(r"\\special\{pdf:code (?:/Span <</MCID ([0-9]+)>> BDC|EMC)\}")
 _ATOM = re.compile(rf"{_MARK.pattern}|\\(?:texttt|breaktt)\b|\[(?:fragile,)?allowframebreaks\]|[^ \n\r\t]")
 _GRAPHIC = re.compile(r"\\includegraphics\s*(?:\[(?:(?!\\includegraphics).)*?\]\s*)?\{([^{}]+)\}", re.DOTALL)
+_HIGHLIGHT_MARK_DEFINITIONS = (
+    r"\providecommand{\templateSlideMarkStart}[1]{\special{pdf:code /Span <</MCID #1>> BDC}}" "\n"
+    r"\providecommand{\templateSlideMarkEnd}[1]{\special{pdf:code EMC}}" "\n"
+)
+_HIGHLIGHT_START = r"\templateSlideMarkStart{"
+_HIGHLIGHT_END = r"\templateSlideMarkEnd{}"
+_HIGHLIGHTED_CODE = re.compile(
+    r"(?P<open>" + re.escape(_OPEN) + r"(?P<mcid>[0-9]+)>> BDC\})"
+    r"\\begin\{Shaded\}\n\\begin\{Highlighting\}(?P<options>\[[^\]]*\])\n"
+    r"(?P<body>.*?)\n\\end\{Highlighting\}\n\\end\{Shaded\}"
+    r"(?P<close>" + re.escape(_CLOSE) + r")",
+    re.DOTALL,
+)
 
 
 def _unmarked(tex: str) -> str:
@@ -111,6 +124,39 @@ def align_archive_markers(plain: str, tagged: str, bindings: tuple[dict[str, Any
     projected = split_long_slide_frames(aligned, measure=_unmarked)[0]
     if _unmarked(projected) != split_long_slide_frames(plain)[0]:
         raise ValueError("slide instrumentation changed the original Beamer pagination")
+    # A vertical-mode whatsit before or after a full-page code block makes
+    # Beamer emit an extra empty continuation frame. Highlighting is a
+    # commandchars Verbatim environment, so its first/last source line can
+    # carry the marker in horizontal mode without changing line geometry.
+    moved_highlight_markers = 0
+
+    def inside_highlighting(match: re.Match[str]) -> str:
+        nonlocal moved_highlight_markers
+        body = match["body"]
+        if not body or body.endswith("\n"):
+            return match[0]
+        moved_highlight_markers += 1
+        # Literal ``<``/``>`` and template arguments are active inside
+        # fancyvrb/Highlighting; execute the special through a preamble macro.
+        return (
+            "\\begin{Shaded}\n\\begin{Highlighting}"
+            + match["options"]
+            + "\n"
+            + _HIGHLIGHT_START
+            + match["mcid"]
+            + "}"
+            + body
+            + _HIGHLIGHT_END
+            + "\n\\end{Highlighting}\n\\end{Shaded}"
+        )
+
+    projected = _HIGHLIGHTED_CODE.sub(inside_highlighting, projected)
+    if moved_highlight_markers:
+        if r"\begin{document}" not in projected:
+            raise ValueError("slide writer lacks its original document boundary for highlight markers")
+        projected = projected.replace(
+            r"\begin{document}", _HIGHLIGHT_MARK_DEFINITIONS + r"\begin{document}", 1
+        )
     # A vertical-mode special may be left on the previous page when Beamer
     # breaks immediately before a paragraph. Keep its start on the first line.
     inline = {row["mcid"] for row in bindings if row["kind"] in {"text", "code", "reference"}}

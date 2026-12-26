@@ -170,11 +170,14 @@ _PANDOC_TABLE_COMMANDS = frozenset(
         r"\breaktt",
         r"\breakseq",
         r"\penalty",
+        r"\special",
         r"\ ",
     )
 )
-_PLAIN_TABLE_INLINE_COMMANDS = frozenset((r"\texttt", r"\breaktt", r"\breakseq", r"\penalty", r"\_", r"\ "))
-_PLAIN_TABLE_PROTECTED_ARGUMENT = frozenset((r"\texttt", r"\breaktt", r"\breakseq"))
+_PLAIN_TABLE_INLINE_COMMANDS = frozenset(
+    (r"\texttt", r"\breaktt", r"\breakseq", r"\penalty", r"\special", r"\_", r"\ ")
+)
+_PLAIN_TABLE_PROTECTED_ARGUMENT = frozenset((r"\texttt", r"\breaktt", r"\breakseq", r"\special"))
 _PLAIN_TABLE_ALLOWED_CHARACTERS = frozenset(string.ascii_letters + string.digits + " .,;:!?()/=+@'\"-\n\r\t")
 
 

@@ -77,9 +77,9 @@ addEventListener('load',async()=>{
    if(!Number.isInteger(linePrefix)||linePrefix<0||linePrefix>64)throw Error('Invalid Source leading context');
    if(!Number.isInteger(leading)||leading<0||leading>4096)throw Error('Invalid Source leading shaping context');
    r=range(linePrefix,linePrefix+1);
-   // A present leading or prefix node starts with the hidden/painted line
-   // origin; target its first DOM character.
-   if(linePrefix||leading)r=range(0,1);
+   // Target the first visible Source character after hidden leading shaping
+   // context and painted prefix spaces.
+   if(linePrefix||leading)r=range(leading+linePrefix,leading+linePrefix+1);
   }else r=range(0,data.length);
   const b=r.getBoundingClientRect();
   records.push({e,data,range,target,linePrefix,leading,r,b});
@@ -90,6 +90,29 @@ addEventListener('load',async()=>{
  for(const rec of records){
   const {e,target,b}=rec;
   e.style.left=(target[0]-b.x)+'px';e.style.top=(target[1]-b.y)+'px';
+ }
+ for(const rec of records){
+  const {e}=rec;
+  const raw=e.getAttribute('data-source-tops');
+  if(!raw)continue;
+  const tops=JSON.parse(raw);
+  if(!Array.isArray(tops)||tops.length>1024)throw Error('Invalid Source inline box tops');
+  const current=e.getBoundingClientRect().top;
+  const baseline=e.querySelector('i').getBoundingClientRect().y;
+  let wanted=current;
+  for(const top of tops){
+   if(typeof top!=='number'||!Number.isFinite(top))throw Error('Invalid Source inline box top');
+   if(top<wanted)wanted=top;
+  }
+  if(wanted<current){
+   const height=baseline-wanted;
+   if(!Number.isFinite(height)||height<=0||height>10000)throw Error('Invalid Source line-top strut height');
+   e.querySelector('b[data-source-strut]').style.height=height+'px';
+   const placed=rec.r.getBoundingClientRect();
+   const shift=rec.target[1]-placed.y;
+   if(!Number.isFinite(shift)||Math.abs(shift)>10000)throw Error('Invalid Source line-top strut placement');
+   e.style.top=(parseFloat(e.style.top)+shift)+'px';
+  }
  }
  for(const rec of records){
   const {e,data,range,target,linePrefix,leading,r}=rec;

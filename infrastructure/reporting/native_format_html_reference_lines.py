@@ -59,6 +59,7 @@ def line_markup(
     target: list[float] | None = None,
     leading_context: list[str] | None = None,
     layer: list[float] | None = None,
+    inline_tops: list[float] | None = None,
 ) -> str:
     """Keep shaping context in the line while painting only authored characters."""
     first = words[0]
@@ -95,6 +96,18 @@ def line_markup(
     ranges = html.escape(json.dumps(segments, separators=(",", ":")), quote=True)
     position = html.escape(json.dumps(target if target is not None else first["box"][:2]), quote=True)
     prefix_attr = f' data-source-prefix="{len(prefix)}"' if prefix else ""
+    tops = [
+        float(value)
+        for value in (inline_tops or [])
+        if type(value) in {int, float} and math.isfinite(float(value))
+    ]
+    if len(tops) != len(inline_tops or []) or any(not math.isfinite(value) for value in tops):
+        raise ValueError("Source line inline box tops must be finite native geometry")
+    tops_attr = (
+        f' data-source-tops="{html.escape(json.dumps(sorted(set(tops)), separators=(",", ":")), quote=True)}"'
+        if tops
+        else ""
+    )
     text = "".join(word["character"] for word in words)
     last_context = words[-1]["shaped_run"].get("trailing_context") or ""
     paint_context = bool(last_context and words[-1]["shaped_run"].get("paint_context"))
@@ -135,9 +148,16 @@ def line_markup(
         if last_context and not paint_context
         else ""
     )
+    strut = (
+        '<b data-source-strut style="display:inline-block;width:0;height:0;padding:0;margin:0;'
+        'vertical-align:baseline"></b>'
+        if tops
+        else ""
+    )
     markup = (
-        f'<span data-source-glyph data-source-line="{ranges}"{prefix_attr}{leading_attr} data-target="{position}" '
-        f'style="{css}">{leading_html}{prefix_text}<span{paint}>{visible_text}</span>{context}<i></i></span>'
+        f'<span data-source-glyph data-source-line="{ranges}"{prefix_attr}{leading_attr}{tops_attr} '
+        f'data-target="{position}" '
+        f'style="{css}">{leading_html}{prefix_text}<span{paint}>{visible_text}</span>{context}{strut}<i></i></span>'
     )
     if layer is not None:
         if (
