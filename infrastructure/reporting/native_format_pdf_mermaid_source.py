@@ -52,7 +52,8 @@ def compile_original_mermaid_source(source: bytes) -> dict[str, Any]:
             theme = directive.get("themeVariables") if isinstance(directive, dict) else None
             font = theme.get("fontSize") if isinstance(theme, dict) and set(theme) == {"fontSize"} else None
             if (
-                set(directive) != {"themeVariables"}
+                not isinstance(directive, dict)
+                or set(directive) != {"themeVariables"}
                 or not isinstance(font, str)
                 or re.fullmatch(r"[1-9][0-9]?px", font) is None
                 or not 9 <= int(font[:-2]) <= 96
