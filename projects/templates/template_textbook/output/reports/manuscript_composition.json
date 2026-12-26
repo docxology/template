@@ -1,8 +1,8 @@
 {
   "algorithm": "shared-combined-markdown-v1",
-  "binding_sha256": "35a24d94069db801f677048bdd3111ba0e3307cb08062dbf30f8c42a760b2d00",
+  "binding_sha256": "8ac77a826e2eeba274e684bea8505a6d24b4ceca684cc20abc41ad00d6836b80",
   "combined_path": "output/web/_combined_manuscript.md",
-  "combined_sha256": "37aae8781b0014f2e7fc13202822e37c631530b5614114ee22ff988b8f8d73de",
+  "combined_sha256": "86d3390c34c81260bec845aed18bc73da935700c3dbc9caaf8e7ad03456c9558",
   "combined_size_bytes": 214336,
   "input_root_kind": "source",
   "ordered_inputs": [
