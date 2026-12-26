@@ -8,7 +8,7 @@ root = Path.cwd(); chrome = os.environ["CHROME_EXECUTABLE_PATH"]; out = root / "
 rows = json.loads((root / "tmp_active_verify.json").read_text()); row = next(r for r in rows if r["index"] == 25)
 with tempfile.TemporaryDirectory() as td:
     td = Path(td); (td / "web").mkdir(); os.symlink(out / "figures", td / "figures"); os.symlink(out / "web" / "assets", td / "web" / "assets"); shutil.copy(out / "web" / "favicon.ico", td / "web" / "favicon.ico")
-    mjx = (out / "web" / "index.html").read_text().replace("https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js", "mjx.js").replace(' integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"', "")
+    mjx = (out / "web" / "index.html").read_text().replace("https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js", "mjx.js").replace(' integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"', "").replace('displayOverflow: "scale"', 'displayOverflow: "linebreak"')
     (td / "web" / "mjx.js").write_text(Path("/tmp/mjx.js").read_text()); page = td / "web" / "index.html"; page.write_text(mjx)
     prof = td / "prof"; prof.mkdir(); err = open(td / "err.log", "wb")
     proc = subprocess.Popen([chrome, "--headless=new", "--disable-gpu", "--no-first-run", "--disable-extensions", "--remote-debugging-port=0", f"--user-data-dir={prof}", "about:blank"], stdout=subprocess.DEVNULL, stderr=err, start_new_session=True)
