@@ -89,6 +89,30 @@ def _mixed_table_blocks(body: bytes, first: int, last: int) -> tuple[str, ...]:
     return ("BeginGroup", *roles, "EndGroup") if wrapped else tuple(roles)
 
 
+def _standalone_figure_blocks(body: bytes, first: int, last: int) -> tuple[str, ...] | None:
+    """Frame complete generated image paragraphs so implicit Figure promotion stays intact."""
+    payload = body[first:last]
+    if (
+        not payload.startswith(b"![")
+        or payload != payload.strip(b"\r\n")
+        or first
+        and not body[:first].endswith((b"\n\n", b"\r\n\r\n"))
+        or last < len(body)
+        and body[last:].strip()
+        and not body[last:].startswith((b"\n\n", b"\r\n\r\n"))
+    ):
+        return None
+    parts = re.split(rb"(?:\r?\n[ \t]*){2,}", payload)
+    if not parts or any(
+        b"\n" in part
+        or b"\r" in part
+        or re.fullmatch(rb"!\[[^\]\r\n]*\]\([^)\r\n]+\)(?:\{[^{}\r\n]*\})?", part) is None
+        for part in parts
+    ):
+        return None
+    return ("Figure",) * len(parts)
+
+
 def _pipe_table_carrier(body: bytes, first: int, last: int) -> tuple[int, int, tuple[str, ...]] | None:
     """Frame only a complete unnested pipe table, without changing its rows.
 
@@ -183,7 +207,10 @@ def annotate_manuscript_ordinals(
         identities.add((index, ordinal, key))
         start, end = prefix + str(position) + "-start-->", prefix + str(position) + "-end-->"
         table = _pipe_table_carrier(bodies[index], first, last)
-        carrier_first, carrier_last, blocks = table if table is not None else (first, last, ())
+        figures = _standalone_figure_blocks(bodies[index], first, last) if table is None else None
+        carrier_first, carrier_last, blocks = (
+            table if table is not None else (first, last, figures) if figures is not None else (first, last, ())
+        )
         start_input, end_input = (start + "\n", "\n" + end) if table is not None else (start, end)
         if blocks:
             # Blank lines keep the comments out of the adjacent paragraph.
@@ -305,6 +332,9 @@ def _require_block_roles(blocks: list[Any], expected: tuple[str, ...]) -> None:
         elif role == "Para":
             if block.get("t") != "Para" or not block.get("c"):
                 raise ValueError("ordinal generated paragraph omitted its actual prose")
+        elif role == "Figure":
+            if block.get("t") != "Figure" or not isinstance(block.get("c"), list) or len(block["c"]) != 3:
+                raise ValueError("ordinal generated figure changed its complete AST role")
         elif (
             role not in {"Table", "CaptionedTable"}
             or block.get("t") != "Table"
