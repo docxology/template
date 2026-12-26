@@ -32,8 +32,14 @@ with tempfile.TemporaryDirectory() as td:
         val = client.call("Runtime.evaluate", {"expression": expr, "returnByValue": True}, session=session)["result"]["value"]
         print("val", val, flush=True)
         y = val["box"][1]; tile_y = (int(y)//16000)*16000
-        imres = client.call("Page.captureScreenshot", {"format": "png", "captureBeyondViewport": True, "clip": {"x": 0, "y": tile_y, "width": 1280, "height": min(16000, 88469 - tile_y), "scale": 1}}, session=session)
-        shot = Image.open(io.BytesIO(base64.b64decode(imres["data"]))).convert("RGB")
+        shot = None
+        for yoff in range(0, 88469, 16000):
+            hh = min(16000, 88469 - yoff)
+            imres = client.call("Page.captureScreenshot", {"format": "png", "captureBeyondViewport": True, "clip": {"x": 0, "y": yoff, "width": 1280, "height": hh, "scale": 1}}, session=session)
+            tile = Image.open(io.BytesIO(base64.b64decode(imres["data"]))).convert("RGB")
+            if yoff == tile_y:
+                shot = tile
+            print("captured", yoff, hh, flush=True)
         cand = Image.open(io.BytesIO(base64.b64decode(row["candidate"]))).convert("RGB")
         ref = Image.open(io.BytesIO(base64.b64decode(row["reference"]))).convert("RGB")
         x, yy, w, h = val["box"]; left = math.floor(x + 0.5); top = math.floor(yy + 0.5) - tile_y
