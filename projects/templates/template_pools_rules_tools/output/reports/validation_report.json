@@ -47,7 +47,7 @@
           "file_count": 10,
           "largest_file": "architecture_overview.png",
           "largest_file_path": "figures/architecture_overview.png",
-          "size_mb": "1.00"
+          "size_mb": "1.07"
         },
         "llm": {
           "exists": false,
@@ -168,7 +168,7 @@
             "optional": false,
             "readable": true,
             "required": true,
-            "size_mb": 1.0
+            "size_mb": 1.07
           },
           "llm": {
             "exists": false,
@@ -247,11 +247,11 @@
         "valid": true,
         "warnings": []
       },
-      "total_size_mb": 8.01301383972168
+      "total_size_mb": 8.087471008300781
     },
     "figures": {
       "files": 10,
-      "size_mb": 0.9975671768188477
+      "size_mb": 1.0720243453979492
     },
     "inventory_mode": "stable-shippable-output-v1",
     "pdf": {
@@ -270,7 +270,7 @@
         },
         "figures": {
           "files": 10,
-          "size_bytes": 1046025
+          "size_bytes": 1124099
         },
         "manuscript": {
           "files": 11,
@@ -299,7 +299,7 @@
       },
       "mode": "stable-shippable-output-v1",
       "total_files": 60,
-      "total_size_bytes": 8402254
+      "total_size_bytes": 8480328
     }
   },
   "recommendations": [],
@@ -310,12 +310,12 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2026-12-26T08:36:31Z",
+  "timestamp": "2026-12-26T13:52:31Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "548982bd269e8c21221d1a332222a4f5b04a32361a244310250ad37099bd13aa",
-      "size_bytes": 19627
+      "sha256": "71a2a12c98ca13ef9d31f04da754c595ee9e2a42cde05147ef95a412a1cc2f60",
+      "size_bytes": 19629
     },
     "combined_manuscript": {
       "path": "output/web/_combined_manuscript.md",
@@ -384,7 +384,7 @@
       },
       "output": {
         "file_count": 60,
-        "sha256": "005756c59368e041eb0b8988739deae7c4d15239289321c5e4561dfbb1feae0f"
+        "sha256": "ebe03547bb819a70fc8584fadb1a1816159ef679db1c62bacdecf19af285e766"
       },
       "source": {
         "file_count": 50,
@@ -392,7 +392,7 @@
       },
       "stage": {
         "file_count": 1879,
-        "sha256": "d49fa0c0ba3596f31d4740eff78fa27377f4df30d272431413286a72bb27c7fb"
+        "sha256": "c5a8d67bf5ba2a36cbb5094f33f76ff606f2fed86aa787d319857bb41448baa8"
       }
     },
     "project": "templates/template_pools_rules_tools",

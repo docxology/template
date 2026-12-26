@@ -272,7 +272,7 @@ The closed form assumes a constant positive rate and a fixed capacity with an in
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.82\linewidth,height=4.2in,keepaspectratio,alt={Mermaid diagram}]{../figures/mermaid_inline/inline_mermaid_0001_cfd4b27bda2f.png}
+\includegraphics[width=0.82\linewidth,height=4.2in,keepaspectratio,alt={Mermaid diagram}]{../figures/mermaid_inline/inline_mermaid_0001_dd3eba486376.png}
 \caption{Mermaid diagram}
 \end{figure}
 
@@ -432,7 +432,7 @@ Least squares here treats the input values as known and fits one straight line w
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.82\linewidth,height=4.2in,keepaspectratio,alt={Mermaid diagram}]{../figures/mermaid_inline/inline_mermaid_0002_cfd4b27bda2f.png}
+\includegraphics[width=0.82\linewidth,height=4.2in,keepaspectratio,alt={Mermaid diagram}]{../figures/mermaid_inline/inline_mermaid_0002_dd3eba486376.png}
 \caption{Mermaid diagram}
 \end{figure}
 
@@ -591,7 +591,7 @@ This summary describes the supplied finite collection using the population divis
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.82\linewidth,height=4.2in,keepaspectratio,alt={Mermaid diagram}]{../figures/mermaid_inline/inline_mermaid_0003_cfd4b27bda2f.png}
+\includegraphics[width=0.82\linewidth,height=4.2in,keepaspectratio,alt={Mermaid diagram}]{../figures/mermaid_inline/inline_mermaid_0003_dd3eba486376.png}
 \caption{Mermaid diagram}
 \end{figure}
 
@@ -950,7 +950,7 @@ This function is a static response curve: it relates an input to an output witho
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.82\linewidth,height=4.2in,keepaspectratio,alt={Mermaid diagram}]{../figures/mermaid_inline/inline_mermaid_0005_cfd4b27bda2f.png}
+\includegraphics[width=0.82\linewidth,height=4.2in,keepaspectratio,alt={Mermaid diagram}]{../figures/mermaid_inline/inline_mermaid_0005_dd3eba486376.png}
 \caption{Mermaid diagram}
 \end{figure}
 
@@ -1104,7 +1104,7 @@ Scaling changes representation, not the evidence that generated it. Bounds estim
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.82\linewidth,height=4.2in,keepaspectratio,alt={Mermaid diagram}]{../figures/mermaid_inline/inline_mermaid_0006_cfd4b27bda2f.png}
+\includegraphics[width=0.82\linewidth,height=4.2in,keepaspectratio,alt={Mermaid diagram}]{../figures/mermaid_inline/inline_mermaid_0006_dd3eba486376.png}
 \caption{Mermaid diagram}
 \end{figure}
 
@@ -1287,7 +1287,7 @@ The closed form assumes a constant positive rate and a fixed capacity with an in
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.82\linewidth,height=4.2in,keepaspectratio,alt={Mermaid diagram}]{../figures/mermaid_inline/inline_mermaid_0007_cfd4b27bda2f.png}
+\includegraphics[width=0.82\linewidth,height=4.2in,keepaspectratio,alt={Mermaid diagram}]{../figures/mermaid_inline/inline_mermaid_0007_dd3eba486376.png}
 \caption{Mermaid diagram}
 \end{figure}
 
@@ -1442,7 +1442,7 @@ The model assumes a constant fractional loss rate with no replenishment. For a f
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.82\linewidth,height=4.2in,keepaspectratio,alt={Mermaid diagram}]{../figures/mermaid_inline/inline_mermaid_0008_cfd4b27bda2f.png}
+\includegraphics[width=0.82\linewidth,height=4.2in,keepaspectratio,alt={Mermaid diagram}]{../figures/mermaid_inline/inline_mermaid_0008_dd3eba486376.png}
 \caption{Mermaid diagram}
 \end{figure}
 
@@ -1599,7 +1599,7 @@ The model assumes a constant fractional loss rate with no replenishment. For a f
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.82\linewidth,height=4.2in,keepaspectratio,alt={Mermaid diagram}]{../figures/mermaid_inline/inline_mermaid_0009_cfd4b27bda2f.png}
+\includegraphics[width=0.82\linewidth,height=4.2in,keepaspectratio,alt={Mermaid diagram}]{../figures/mermaid_inline/inline_mermaid_0009_dd3eba486376.png}
 \caption{Mermaid diagram}
 \end{figure}
 
@@ -1782,7 +1782,7 @@ This function is a static response curve: it relates an input to an output witho
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.82\linewidth,height=4.2in,keepaspectratio,alt={Mermaid diagram}]{../figures/mermaid_inline/inline_mermaid_0010_cfd4b27bda2f.png}
+\includegraphics[width=0.82\linewidth,height=4.2in,keepaspectratio,alt={Mermaid diagram}]{../figures/mermaid_inline/inline_mermaid_0010_dd3eba486376.png}
 \caption{Mermaid diagram}
 \end{figure}
 
@@ -1939,7 +1939,7 @@ approached a ceiling. The fixture does not establish which mechanism applies.
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.82\linewidth,height=4.2in,keepaspectratio,alt={Mermaid diagram}]{../figures/mermaid_inline/inline_mermaid_0011_258c2154784d.png}
+\includegraphics[width=0.82\linewidth,height=4.2in,keepaspectratio,alt={Mermaid diagram}]{../figures/mermaid_inline/inline_mermaid_0011_864979bd7849.png}
 \caption{Mermaid diagram}
 \end{figure}
 
@@ -2107,7 +2107,7 @@ Scaling changes representation, not the evidence that generated it. Bounds estim
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.82\linewidth,height=4.2in,keepaspectratio,alt={Mermaid diagram}]{../figures/mermaid_inline/inline_mermaid_0012_cfd4b27bda2f.png}
+\includegraphics[width=0.82\linewidth,height=4.2in,keepaspectratio,alt={Mermaid diagram}]{../figures/mermaid_inline/inline_mermaid_0012_dd3eba486376.png}
 \caption{Mermaid diagram}
 \end{figure}
 

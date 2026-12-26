@@ -1,8 +1,8 @@
 {
   "algorithm": "web-renderer-source-context-v2",
-  "binding_sha256": "8d878204dfd986189e5b78b1ad817ca7ce96f7068226bcc3285eb8381965badb",
+  "binding_sha256": "60cdcf95bbf0351b931254cbb99d8de9836e90b1779da717dec77504ab18687e",
   "combined_path": "output/web/_combined_manuscript.md",
-  "combined_sha256": "a4c3586d7f08785f9dc528ee652a08bde70905f7a46897a84e289ac2db07c4a7",
+  "combined_sha256": "a90d04404723b6a7e9813224f4c6c0b4107f25259ac6b3230e76623a3f2db3d6",
   "combined_size_bytes": 76151,
   "input_root_kind": "hydrated",
   "ordered_inputs": [
@@ -51,7 +51,7 @@
     {
       "ordinal": 8,
       "path": "output/manuscript/07_reproducibility.md",
-      "sha256": "bf8df6bd81a736946e1e041d1ef251ca271d097fe33d81a6e9b40f6d64786469",
+      "sha256": "101bbcbdd103e4dbb68140a6a9e76381ea8d60f19eca5063e355fbe6c9f828e4",
       "size_bytes": 1684
     },
     {
@@ -79,7 +79,7 @@
       "size_bytes": 113
     }
   ],
-  "ordered_inputs_sha256": "6ffc54535dfdeb16ca39adb21dc0b4eb8ed879122d6b4510031e9a42862df082",
+  "ordered_inputs_sha256": "e7102eb049653905c1cb89754199721e190b41e020a7b2f591c6ce185c96840f",
   "project": "templates/template_madlib",
   "schema_version": "template-manuscript-composition-v1"
 }

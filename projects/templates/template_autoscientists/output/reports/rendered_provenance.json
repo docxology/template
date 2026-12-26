@@ -58,7 +58,7 @@
   "evidence_files": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "1f45ed2064865ebc1138a9e523c354496125d445b60b2b0a20795a04e3aa7d18",
+      "sha256": "49ac943bf6d5a81f2a776c4bd67e6dbff2576eee7de6bb876f8ac43bfe09d923",
       "size_bytes": 8515
     },
     "combined_manuscript": {
@@ -73,7 +73,7 @@
     },
     "validation_report": {
       "path": "output/reports/validation_report.json",
-      "sha256": "19941ccf858ce3325dad064f1e7aa54c93248192358858befc988566bd4c94ff",
+      "sha256": "ddc7b67b167d946d2b894a7b20664e9e6b998f1d7e1ee4e35fbd84db89134e3e",
       "size_bytes": 10943
     }
   },
@@ -85,7 +85,7 @@
     },
     "output": {
       "file_count": 26,
-      "sha256": "2085904b4f1e8b3d3cc2514a32e7495673e0fade61006ced00c626767976d590"
+      "sha256": "39aaac01bf983c45fd379681cd9b5404c152b97dbb18133500f0bdc22d6b3e25"
     },
     "source": {
       "file_count": 40,
@@ -93,7 +93,7 @@
     },
     "stage": {
       "file_count": 1879,
-      "sha256": "d49fa0c0ba3596f31d4740eff78fa27377f4df30d272431413286a72bb27c7fb"
+      "sha256": "c5a8d67bf5ba2a36cbb5094f33f76ff606f2fed86aa787d319857bb41448baa8"
     }
   },
   "project": "templates/template_autoscientists",
