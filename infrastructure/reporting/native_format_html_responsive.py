@@ -66,29 +66,6 @@ def _source_image_paint_bounds(stylesheet: str) -> str:
     return ";".join(declarations) + (";" if declarations else "")
 
 
-def _layered_image(
-    native: dict[str, Any],
-    viewport: int,
-    dom: dict[str, Any],
-    candidate_pixels: bytes | None,
-) -> bool:
-    from infrastructure.reporting.native_format_html_text_paint import candidate_layer_composited
-
-    parent_box = native["layout"].get("parent_box")
-    return bool(
-        native["layout"].get("parent_link")
-        and viewport >= 1000
-        and isinstance(parent_box, list)
-        and len(parent_box) == 4
-        and all(type(value) in (int, float) and math.isfinite(value) for value in parent_box)
-        and (
-            candidate_pixels is None
-            or dom is None
-            or candidate_layer_composited(dom, candidate_pixels, parent_box) is not False
-        )
-    )
-
-
 def reference_page(
     page: bytes,
     admitted: AdmittedHTMLSource,
@@ -118,7 +95,6 @@ def reference_page(
     placements: dict[int, dict[str, Any]] = {}
     tags = []
     size = len(page)
-    flow_cursor = 0.0
     for index, (source, native) in enumerate(ordered):
         remaining_seconds(deadline)
         if native is None:
@@ -148,15 +124,6 @@ def reference_page(
         relative = path.relative_to(reader.root).as_posix()
         actual = reader.read(relative)
         require_same_source_pixels(actual.content, admitted.reference.read(relative), relative=relative)
-        layered = _layered_image(native, dom["width"], dom, candidate_pixels)
-        parent_box = native["layout"].get("parent_box")
-        flow = (
-            not layered
-            and isinstance(parent_box, list)
-            and len(parent_box) == 4
-            and all(type(value) in (int, float) and math.isfinite(value) for value in parent_box)
-            and parent_box[1] + 1 / 64 >= flow_cursor
-        )
         figure = reference_image(
             source,
             native,
@@ -168,13 +135,10 @@ def reference_page(
             image_paint_css=image_paint_css,
             dom=dom,
             candidate_pixels=candidate_pixels,
-            flow_cursor=flow_cursor if flow else None,
         )
         if figure is None:
             continue
-        tag, placements[index], used_flow = figure
-        if used_flow and isinstance(parent_box, list):
-            flow_cursor = parent_box[1] + parent_box[3]
+        tag, placements[index] = figure
         size += len(tag)
         if size > 64 * 1024 * 1024:
             raise ValueError("Independent HTML reference exceeds the finite page budget")
@@ -199,10 +163,10 @@ def reference_image(
     image_paint_css: str = "",
     dom: dict[str, Any] | None = None,
     candidate_pixels: bytes | None = None,
-    flow_cursor: float | None = None,
-) -> tuple[bytes, dict[str, Any], bool] | None:
+) -> tuple[bytes, dict[str, Any]] | None:
     """Build a single source-only repaint after checking natural and declared bounds."""
     from PIL import Image
+    from infrastructure.reporting.native_format_html_text_paint import candidate_layer_composited
 
     with Image.open(BytesIO(actual.content)) as original:
         if (
@@ -257,13 +221,18 @@ def reference_image(
                 background = fill
     image_source = f"data:{mime};base64,{data}"
     parent_box = native["layout"].get("parent_box")
-    layered = _layered_image(
-        native,
-        viewport,
-        dom if isinstance(dom, dict) else {},
-        candidate_pixels if isinstance(dom, dict) else None,
+    layered = bool(
+        native["layout"].get("parent_link")
+        and viewport >= 1000
+        and isinstance(parent_box, list)
+        and len(parent_box) == 4
+        and all(type(value) in (int, float) and math.isfinite(value) for value in parent_box)
+        and (
+            candidate_pixels is None
+            or dom is None
+            or candidate_layer_composited(dom, candidate_pixels, parent_box) is not False
+        )
     )
-    used_flow = False
     if layered:
         # A transformed figure link makes a composited paint layer.  Chrome
         # snaps and resamples a child image in that layer's local coordinates
@@ -284,34 +253,6 @@ def reference_image(
             f'<img data-native-figure="{index}" alt="" src="{image_source}" style="{image_style}"/>'
             f"</div>"
         ).encode("ascii")
-    elif (
-        flow_cursor is not None
-        and not backdrops
-        and isinstance(parent_box, list)
-        and len(parent_box) == 4
-        and all(type(value) in (int, float) and math.isfinite(value) for value in parent_box)
-    ):
-        # Inline/flow images in the Source document live in normal layout
-        # context rather than an absolutely positioned paint layer.  Linux
-        # Chrome resamples the same scaled image differently across those
-        # paint contexts; place the reference image in a normal-flow block at
-        # the source parent's exact coordinates.
-        parent_x, parent_y, parent_width, parent_height = parent_box
-        spacer = parent_y - flow_cursor
-        if spacer < -1 / 64:
-            raise ValueError("Responsive reference flow moved backwards")
-        local_x, local_y = x - parent_x, y - parent_y
-        used_flow = True
-        tag = (
-            "".join(backdrops)
-            + f'<div style="height:{spacer}px;width:1px;margin:0;padding:0;border:0"></div>'
-            + f'<div style="width:{parent_width}px;height:{parent_height}px;margin:0 0 0 {parent_x}px;'
-            f'padding:0;border:0;overflow:visible">'
-            f'<img data-native-figure="{index}" alt="" src="{image_source}" '
-            f'style="display:block;width:{width}px;height:auto;{containment}background:transparent;'
-            f'border:0;padding:0;margin:{local_y}px 0 0 {local_x}px;{image_paint_css}"/>'
-            f"</div>"
-        ).encode("ascii")
     else:
         tag = (
             "".join(backdrops) + f'<img data-native-figure="{index}" alt="" src="{image_source}" '
@@ -326,7 +267,7 @@ def reference_image(
         "natural": [native["width"], native["height"]],
         "background": background,
         "layout": layout,
-    }, used_flow
+    }
 
 
 def compare_paint(
