@@ -18,7 +18,7 @@ with tempfile.TemporaryDirectory() as td:
     proc = subprocess.Popen([chrome, "--headless=new", "--disable-gpu", "--no-first-run", "--disable-extensions", "--remote-debugging-port=0", f"--user-data-dir={prof}", "about:blank"], stdout=subprocess.DEVNULL, stderr=err, start_new_session=True)
     try:
         p, route = _browser_endpoint(prof / "DevToolsActivePort", proc, time.monotonic() + 30, stderr_fd=err.fileno())
-        client = DevTools(p, route, time.monotonic() + 180)
+        client = DevTools(p, route, time.monotonic() + 240)
         tid = client.call("Target.createTarget", {"url": "about:blank"})["targetId"]; session = client.call("Target.attachToTarget", {"targetId": tid, "flatten": True})["sessionId"]
         client.call("Page.enable", session=session); client.call("Runtime.enable", session=session)
         client.call("Emulation.setDeviceMetricsOverride", {"width": 1280, "height": 900, "deviceScaleFactor": 1, "mobile": False}, session=session)
@@ -26,12 +26,19 @@ with tempfile.TemporaryDirectory() as td:
         client.call("Page.navigate", {"url": f"http://127.0.0.1:{port}/web/index.html"}, session=session)
         for i in range(60):
             time.sleep(1)
-            r = client.call("Runtime.evaluate", {"expression": "JSON.stringify({ready:document.readyState,mjx:document.querySelectorAll('mjx-container').length,ver:window.MathJax?.version||null,fonts:document.fonts.status})", "returnByValue": True}, session=session)["result"].get("value")
+            r = client.call("Runtime.evaluate", {"expression": "JSON.stringify({ready:document.readyState,mjx:document.querySelectorAll('mjx-container').length,ver:window.MathJax?.version||null,fonts:document.fonts.status,speech:document.querySelectorAll('mjx-speech').length})", "returnByValue": True}, session=session)["result"].get("value")
             if '"ready":"complete"' in r and '"mjx":97' in r and '"fonts":"loaded"' in r: break
         time.sleep(2)
+        print("loadstate", i, r, flush=True)
+        def ev(expr):
+            return client.call("Runtime.evaluate", {"expression": expr, "returnByValue": True}, session=session)["result"].get("value")
+        print("SPEECHINFO", ev('''JSON.stringify((()=>{
+          const im=[...document.images].find(i=>i.getAttribute('src')==='../figures/si_tmaze_actions.png');
+          const sl=[...document.querySelectorAll('mjx-speech')];
+          return {count:sl.length, samples:sl.slice(0,3).map(e=>{const cs=getComputedStyle(e),r=e.getBoundingClientRect();return {outer:e.outerHTML.slice(0,300),parent:e.parentElement?.tagName+'#'+e.parentElement?.id+'.'+e.parentElement?.className,display:cs.display,visibility:cs.visibility,position:cs.position,fontSize:cs.fontSize,rect:[r.x,r.y,r.width,r.height],aria:e.getAttribute('aria-roledescription')}}), imgParentChain:(()=>{let a=im;const out=[];while(a&&out.length<8){const cs=getComputedStyle(a),r=a.getBoundingClientRect();out.push({tag:a.tagName,cls:a.className,id:a.id,style:a.getAttribute('style'),transform:cs.transform,willChange:cs.willChange,contain:cs.contain,opacity:cs.opacity,rect:[r.x,r.y,r.width,r.height]});a=a.parentElement}return out})(), doc:{innerWidth,docClientWidth:document.documentElement.clientWidth,bodyClientWidth:document.body.clientWidth,bodyScrollWidth:document.body.scrollWidth,docScrollWidth:document.documentElement.scrollWidth,docH:document.documentElement.scrollHeight,bodyH:document.body.scrollHeight,overflowX:getComputedStyle(document.documentElement).overflowX,bodyOverflowX:getComputedStyle(document.body).overflowX}};
+        })())'''), flush=True)
         def cap(label):
-            expr = '''(()=>{const img=[...document.images].find(i=>i.getAttribute('src')==='../figures/si_tmaze_actions.png'&&i.getAttribute('alt')==='');const r=img.getBoundingClientRect();return {box:[r.x,r.y+scrollY,r.width,r.height],docH:document.documentElement.scrollHeight};})()'''
-            val = client.call("Runtime.evaluate", {"expression": expr, "returnByValue": True}, session=session)["result"]["value"]
+            val = json.loads(ev('''JSON.stringify((()=>{const im=[...document.images].find(i=>i.getAttribute('src')==='../figures/si_tmaze_actions.png');const r=im.getBoundingClientRect();return {box:[r.x,r.y+scrollY,r.width,r.height],docH:document.documentElement.scrollHeight,sw:document.documentElement.scrollWidth,cw:document.documentElement.clientWidth};})())'''))
             y = val["box"][1]; tile_y = (int(y)//16000)*16000; hh = min(16000, int(val["docH"]) - tile_y)
             imres = client.call("Page.captureScreenshot", {"format": "png", "captureBeyondViewport": True, "clip": {"x": 0, "y": tile_y, "width": 1280, "height": hh, "scale": 1}}, session=session)
             shot = Image.open(io.BytesIO(base64.b64decode(imres["data"]))).convert("RGB")
@@ -40,19 +47,12 @@ with tempfile.TemporaryDirectory() as td:
             outv={}
             for name, target in (("cand", cand), ("ref", ref)):
                 diff = ImageChops.difference(crop, target); outv[name] = (sum(ImageChops.lighter(diff.split()[0], ImageChops.lighter(diff.split()[1], diff.split()[2])).histogram()[3:]), max(hi for lo, hi in diff.getextrema()))
-            print(label, outv, flush=True)
-        cap("cap1")
-        cap("cap2")
-        client.call("Runtime.evaluate", {"expression": "1", "returnByValue": True}, session=session)
-        cap("cap3_noop_eval")
-        client.call("Runtime.evaluate", {"expression": "document.querySelectorAll('mjx-assistive-mml').forEach(e=>e.remove()); 1", "returnByValue": True}, session=session)
-        time.sleep(0.2); cap("after_remove_assistive")
-        client.call("Runtime.evaluate", {"expression": "document.querySelectorAll('mjx-speech').forEach(e=>e.remove()); 1", "returnByValue": True}, session=session)
-        time.sleep(0.2); cap("after_remove_speech")
-        client.call("Runtime.evaluate", {"expression": "let n=0;document.querySelectorAll('mjx-container *').forEach(e=>{if(e.shadowRoot){n++;e.shadowRoot.innerHTML=''}}); window.__nshadow=n; 1", "returnByValue": True}, session=session)
-        time.sleep(0.2); cap("after_clear_shadow")
-        nsh = client.call("Runtime.evaluate", {"expression": "JSON.stringify({n:window.__nshadow,sh:[...document.querySelectorAll('*')].filter(e=>e.shadowRoot).length})", "returnByValue": True}, session=session)["result"].get("value")
-        print("shadow", nsh, flush=True)
+            print(label, val, outv, flush=True)
+        cap("baseline")
+        ev("document.querySelectorAll('mjx-speech').forEach(e=>e.style.display='none'); 1"); time.sleep(0.3); cap("speech_display_none")
+        ev("document.querySelectorAll('mjx-speech').forEach(e=>e.style.visibility='hidden'); 1"); time.sleep(0.3); cap("speech_visibility_hidden")
+        ev("document.querySelectorAll('mjx-speech').forEach(e=>e.remove()); 1"); time.sleep(0.3); cap("speech_removed")
+        ev("document.body.offsetHeight; 1"); time.sleep(0.3); cap("after_layout_read")
     finally:
         try: os.killpg(proc.pid, signal.SIGKILL)
         except Exception: pass
