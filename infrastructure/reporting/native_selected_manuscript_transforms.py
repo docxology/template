@@ -23,6 +23,7 @@ from infrastructure.rendering._pdf_mermaid import (
     _MERMAID_BLOCK_RE,
     _normalise_mermaid_source,
     _source_hash,
+    _source_identity_sha256,
     inline_mermaid_figure_markdown,
 )
 from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot, SnapshotReader
@@ -430,7 +431,7 @@ def reconstruct_inline_mermaid_source(
             "source_end_byte": len(text[: match.end()].encode()),
             "raw_source_sha256": hashlib.sha256(raw.encode()).hexdigest(),
             "raw_fence_body_sha256": hashlib.sha256(match.group("source").encode()).hexdigest(),
-            "normal_source_sha256": hashlib.sha256(normal.encode()).hexdigest(),
+            "normal_source_sha256": _source_identity_sha256(normal),
             "production_stem": stem,
         }
         rows.append(row)

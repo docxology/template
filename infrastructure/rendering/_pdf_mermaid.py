@@ -370,12 +370,22 @@ _ALLOWED_FONT_DIRECTIVE = re.compile(
 )
 
 
+def _source_identity(source: str) -> str:
+    """Return normalized source identity excluding allowed font presentation directives.
+
+    Every full normalized source byte remains separately bound by the native
+    producer and web receipts; only the stable artifact stem ignores an admitted
+    presentation font directive.
+    """
+    return _ALLOWED_FONT_DIRECTIVE.sub("", source)
+
+
+def _source_identity_sha256(source: str) -> str:
+    return hashlib.sha256(_source_identity(source).encode("utf-8")).hexdigest()
+
+
 def _source_hash(source: str) -> str:
-    # Preserve established artifact stems for allowed presentation font
-    # directives; every full normalized source byte remains separately bound
-    # by the native producer and web receipts.
-    identity = _ALLOWED_FONT_DIRECTIVE.sub("", source)
-    return hashlib.sha256(identity.encode("utf-8")).hexdigest()[:12]
+    return _source_identity_sha256(source)[:12]
 
 
 def _normalise_mermaid_source(source: str) -> str:
