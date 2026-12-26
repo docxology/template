@@ -11,6 +11,7 @@ Technical guide for `docs/reference/` — API docs, glossary, FAQ, workflows, an
 | `api-reference.md` | Generated public exports for Layer 1 infrastructure packages |
 | `api-project-modules.md` | Project-side module API reference |
 | `glossary.md` | Comprehensive glossary of terms |
+| `standalone-repo-checklist.md` | Machine-checkable standalone repository conformance checklist (`scripts/audit/check_repo_conformance.py`) |
 | `faq.md` | Frequently asked questions |
 | `quick-start-cheatsheet.md` | One-page essential commands |
 | `common-workflows.md` | Step-by-step task recipes |

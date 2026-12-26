@@ -24,6 +24,7 @@ these run in the default `./run.sh` pipeline — invoke them directly when neede
 | `check_tracked_rules.py` | `infrastructure.project.git_guards` | Rules resource-pool git guard |
 | `check_tracked_tools.py` | `infrastructure.project.git_guards` | Tools resource-pool git guard |
 | `check_tracked_all.py` | `infrastructure.project.git_guards` | All-resource git guard (umbrella) |
+| `check_repo_conformance.py` | `infrastructure.project.repo_conformance` | Standalone-repo conformance audit (docs, manuscript, API, tests, CI, versioning) |
 | `check_mirror_symlinks.py` | `infrastructure.project.linking` | Mirror-shape guard: every `projects/<lifecycle>/` entry must be a managed symlink; fails on a real dir or unmanaged link dropped into the mirror |
 | `check_tracked_generated_artifacts.py` | `infrastructure.project.git_guards` | Generated-artifact git-index hygiene |
 | `check_tracked_secrets.py` | `infrastructure.project.git_guards.tracked_secret_findings` | High-confidence credential scan over every tracked blob |

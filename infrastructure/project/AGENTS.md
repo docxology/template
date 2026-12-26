@@ -815,6 +815,7 @@ The `infrastructure/project/` module enables multi-project support by:
 | `public_root_runtime_readback.py` | Independent Root runtime readback in the genuinely selected interpreter; no cross-minor reconstruction. |
 | `public_root_runtime_worker.py` | One genuine full census and exact applicability units in the selected Root interpreter. |
 | `exemplar_config_contract.py` | Per-exemplar config blocks, SDK pin/source, `platform_version` and generated-copy consistency. |
+| `repo_conformance.py` | Standalone-repo conformance audit (docs, manuscript, API, tests, CI, versioning); CLI at `scripts/audit/check_repo_conformance.py`. |
 | `fork_identity.py` | Forked-copy identity: declared SDK source, author replacement and removal of the source DOI/ORCID/repository/date. |
 | `release_versions.py` | Root tag/changelog/notes/artwork identity and each exemplar's intended-versus-published version agreement. |
 
