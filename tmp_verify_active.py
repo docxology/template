@@ -29,16 +29,6 @@ with tempfile.TemporaryDirectory() as td:
             r = client.call("Runtime.evaluate", {"expression": "JSON.stringify({ready:document.readyState,mjx:document.querySelectorAll('mjx-container').length,ver:window.MathJax?.version||null,fonts:document.fonts.status})", "returnByValue": True}, session=session)["result"].get("value")
             if '"ready":"complete"' in r and '"mjx":97' in r and '"fonts":"loaded"' in r: break
         time.sleep(2)
-        info = client.call("Runtime.evaluate", {"expression": '''JSON.stringify((()=>{
-          const out={styleTags:[...document.querySelectorAll('style')].map(s=>[s.id,s.getAttribute('data-mjx-style')||null,s.textContent.length]), imgRules:[], globalRules:[]};
-          for(const sh of document.styleSheets){let rules;try{rules=sh.cssRules}catch(e){continue}
-            for(const rule of rules){const txt=rule.cssText||'';
-              if(/img/i.test(txt) && !/mjx-mglyph/.test(txt)) out.imgRules.push(txt.slice(0,400));
-              if(/transform|filter|opacity|will-change|contain|image-rendering|zoom|perspective/.test(txt) && !/mjx-mglyph/.test(txt)) out.globalRules.push(txt.slice(0,300));
-            }}
-          return out;})())''', "returnByValue": True}, session=session)["result"]["value"]
-        print("CSSINFO", info[:5000], flush=True)
-        # helper capture crop current img
         def cap(label):
             expr = '''(()=>{const img=[...document.images].find(i=>i.getAttribute('src')==='../figures/si_tmaze_actions.png'&&i.getAttribute('alt')==='');const r=img.getBoundingClientRect();return {box:[r.x,r.y+scrollY,r.width,r.height],docH:document.documentElement.scrollHeight};})()'''
             val = client.call("Runtime.evaluate", {"expression": expr, "returnByValue": True}, session=session)["result"]["value"]
@@ -50,16 +40,19 @@ with tempfile.TemporaryDirectory() as td:
             outv={}
             for name, target in (("cand", cand), ("ref", ref)):
                 diff = ImageChops.difference(crop, target); outv[name] = (sum(ImageChops.lighter(diff.split()[0], ImageChops.lighter(diff.split()[1], diff.split()[2])).histogram()[3:]), max(hi for lo, hi in diff.getextrema()))
-            print(label, val, outv, flush=True)
-        cap("baseline")
-        client.call("Runtime.evaluate", {"expression": "for(const s of document.querySelectorAll('mjx-assistive-mml,mjx-speech'))s.remove(); document.querySelectorAll('mjx-container *').forEach(e=>{if(e.shadowRoot)e.shadowRoot.innerHTML='';}); 1", "returnByValue": True}, session=session)
-        time.sleep(0.3); cap("no_shadow_or_assistive")
-        client.call("Runtime.evaluate", {"expression": "document.querySelectorAll('mjx-container').forEach(e=>e.style.visibility='hidden'); 1", "returnByValue": True}, session=session)
-        time.sleep(0.3); cap("mjx_visibility_hidden")
-        client.call("Runtime.evaluate", {"expression": "document.querySelectorAll('mjx-container').forEach(e=>e.style.display='none'); 1", "returnByValue": True}, session=session)
-        time.sleep(0.3); cap("mjx_display_none")
-        client.call("Runtime.evaluate", {"expression": "for(const s of document.querySelectorAll('style')){if(s.textContent.includes('mjx-container'))s.remove()} 1", "returnByValue": True}, session=session)
-        time.sleep(0.3); cap("no_mjx_style")
+            print(label, outv, flush=True)
+        cap("cap1")
+        cap("cap2")
+        client.call("Runtime.evaluate", {"expression": "1", "returnByValue": True}, session=session)
+        cap("cap3_noop_eval")
+        client.call("Runtime.evaluate", {"expression": "document.querySelectorAll('mjx-assistive-mml').forEach(e=>e.remove()); 1", "returnByValue": True}, session=session)
+        time.sleep(0.2); cap("after_remove_assistive")
+        client.call("Runtime.evaluate", {"expression": "document.querySelectorAll('mjx-speech').forEach(e=>e.remove()); 1", "returnByValue": True}, session=session)
+        time.sleep(0.2); cap("after_remove_speech")
+        client.call("Runtime.evaluate", {"expression": "let n=0;document.querySelectorAll('mjx-container *').forEach(e=>{if(e.shadowRoot){n++;e.shadowRoot.innerHTML=''}}); window.__nshadow=n; 1", "returnByValue": True}, session=session)
+        time.sleep(0.2); cap("after_clear_shadow")
+        nsh = client.call("Runtime.evaluate", {"expression": "JSON.stringify({n:window.__nshadow,sh:[...document.querySelectorAll('*')].filter(e=>e.shadowRoot).length})", "returnByValue": True}, session=session)["result"].get("value")
+        print("shadow", nsh, flush=True)
     finally:
         try: os.killpg(proc.pid, signal.SIGKILL)
         except Exception: pass
