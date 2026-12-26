@@ -15,14 +15,9 @@ _CLOSE = r"\special{pdf:code EMC}"
 _MARK = re.compile(r"\\special\{pdf:code (?:/Span <</MCID ([0-9]+)>> BDC|EMC)\}")
 _ATOM = re.compile(rf"{_MARK.pattern}|\\(?:texttt|breaktt)\b|\[(?:fragile,)?allowframebreaks\]|[^ \n\r\t]")
 _GRAPHIC = re.compile(r"\\includegraphics\s*(?:\[(?:(?!\\includegraphics).)*?\]\s*)?\{([^{}]+)\}", re.DOTALL)
-_HIGHLIGHT_MARK_DEFINITIONS = (
-    r"\providecommand{\templateSlideMarkStart}[1]{\special{pdf:code /Span <</MCID #1>> BDC}}"
-    "\n"
-    r"\providecommand{\templateSlideMarkEnd}[1]{\special{pdf:code EMC}}"
-    "\n"
-)
-_HIGHLIGHT_START = r"\templateSlideMarkStart{"
-_HIGHLIGHT_END = r"\templateSlideMarkEnd{}"
+_HIGHLIGHT_END_DEFINITION = r"\providecommand{\templateSlideMarkEnd}{\special{pdf:code EMC}}"
+_HIGHLIGHT_START = r"\templateSlideMarkStart"
+_HIGHLIGHT_END = r"\templateSlideMarkEnd"
 _HIGHLIGHTED_CODE = re.compile(
     r"(?P<open>" + re.escape(_OPEN) + r"(?P<mcid>[0-9]+)>> BDC\})"
     r"\\begin\{Shaded\}\n\\begin\{Highlighting\}(?P<options>\[[^\]]*\])\n"
@@ -131,22 +126,35 @@ def align_archive_markers(plain: str, tagged: str, bindings: tuple[dict[str, Any
     # commandchars Verbatim environment, so its first/last source line can
     # carry the marker in horizontal mode without changing line geometry.
     moved_highlight_markers = 0
+    highlight_definitions: list[str] = []
+
+    def marker_suffix(index: int) -> str:
+        suffix = ""
+        while True:
+            suffix = chr(ord("A") + index % 26) + suffix
+            index = index // 26 - 1
+            if index < 0:
+                return suffix
 
     def inside_highlighting(match: re.Match[str]) -> str:
         nonlocal moved_highlight_markers
         body = match["body"]
         if not body or body.endswith("\n"):
             return match[0]
+        suffix = marker_suffix(moved_highlight_markers)
         moved_highlight_markers += 1
-        # Literal ``<``/``>`` and template arguments are active inside
-        # fancyvrb/Highlighting; execute the special through a preamble macro.
+        # Literal ``<``/``>``, digits and template arguments are active inside
+        # fancyvrb/Highlighting; execute the special through a zero-argument
+        # preamble macro so the MCID never expands through FancyVerb breaks.
+        start = _HIGHLIGHT_START + suffix
+        highlight_definitions.append(
+            f"\\providecommand{{\\{start[1:]}}}{{\\special{{pdf:code /Span <</MCID {match['mcid']}>> BDC}}}}"
+        )
         return (
             "\\begin{Shaded}\n\\begin{Highlighting}"
             + match["options"]
             + "\n"
-            + _HIGHLIGHT_START
-            + match["mcid"]
-            + "}"
+            + start
             + body
             + _HIGHLIGHT_END
             + "\n\\end{Highlighting}\n\\end{Shaded}"
@@ -156,7 +164,8 @@ def align_archive_markers(plain: str, tagged: str, bindings: tuple[dict[str, Any
     if moved_highlight_markers:
         if r"\begin{document}" not in projected:
             raise ValueError("slide writer lacks its original document boundary for highlight markers")
-        projected = projected.replace(r"\begin{document}", _HIGHLIGHT_MARK_DEFINITIONS + r"\begin{document}", 1)
+        definitions = "\n".join((_HIGHLIGHT_END_DEFINITION, *highlight_definitions)) + "\n"
+        projected = projected.replace(r"\begin{document}", definitions + r"\begin{document}", 1)
     # A vertical-mode special may be left on the previous page when Beamer
     # breaks immediately before a paragraph. Keep its start on the first line.
     inline = {row["mcid"] for row in bindings if row["kind"] in {"text", "code", "reference"}}
