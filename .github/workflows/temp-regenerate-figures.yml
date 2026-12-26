@@ -46,7 +46,6 @@ jobs:
             echo "$scope run $run_rc" | tee -a "$status"
           done
           tar -czf "$RUNNER_TEMP/linux-figures.tar.gz" projects/templates/*/output/figures
-          cp "$status" "$RUNNER_TEMP/figure-status.txt"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: linux-figures-${{ github.sha }}
