@@ -137,15 +137,22 @@ def equation_scene(
             or not isinstance(native_box, list)
             or len(native_box) != 4
             or not all(math.isfinite(n) for n in native_box)
-            or (display and native_box[2] <= 0)
+            or native_box[2] <= 0
         ):
             return "", "", [], [source_row["source_id"] + ": missing independent math style or placement"]
         opening, closing, role = (r"\[", r"\]", "display") if display else (r"\(", r"\)", "inline")
         markup = html.escape(opening + source_row["tex"] + closing)
-        width = f"width:{native_box[2]}px;" if display else ""
+        # Match the candidate's `.math.inline` shrink-to-fit paint box so
+        # right-edge overhang is clipped identically to the native page.
+        container = (
+            ""
+            if display
+            else "display:inline-block;max-width:100%;margin:0;overflow-x:auto;vertical-align:middle;text-align:center;"
+        )
         tags.append(
             f'<span class="math {role}" data-source-equation data-left="{box[0]}" data-top="{box[1]}" '
-            f'style="position:absolute;left:0;top:0;color:{color};font-size:{px}px;{width}white-space:nowrap">{markup}</span>'
+            f'style="position:absolute;left:0;top:0;color:{color};font-size:{px}px;{container}'
+            f'width:{native_box[2]}px;white-space:nowrap">{markup}</span>'
         )
         plan.append({"source_id": source_row["source_id"], "tex": source_row["tex"], "placement": row})
     return head, "".join(tags), plan, []

@@ -80,17 +80,19 @@ def _parents(path: Path) -> tuple[Path, ...]:
     return tuple(reversed(path.parents))
 
 
-def _held_parent(path: Path) -> tuple[int, list[tuple[int, dict[str, int]]]]:
+def _held_parent(path: Path) -> tuple[int, list[tuple[Path, int, dict[str, int]]]]:
     """Hold canonical ancestors without allowing a directory traversal census."""
     fd = os.open("/", _ANCESTOR_FLAGS)
-    held = [(fd, _metadata(os.fstat(fd)))]
+    held = [(Path("/"), fd, _metadata(os.fstat(fd)))]
+    current = Path("/")
     try:
         for part in path.parent.parts[1:]:
             fd = os.open(part, _ANCESTOR_FLAGS, dir_fd=fd)
-            held.append((fd, _metadata(os.fstat(fd))))
+            current /= part
+            held.append((current, fd, _metadata(os.fstat(fd))))
         return fd, held
     except BaseException:
-        for descriptor, _ in reversed(held):
+        for _, descriptor, _ in reversed(held):
             os.close(descriptor)
         raise
 
@@ -106,6 +108,18 @@ def observe_linux_calibre_packages(
         canonical_linux_member(label).as_posix() not in members for label in roles.values()
     ):
         raise ValueError("Calibre role is absent from the selected complete package membership")
+    member_paths = {canonical_linux_member(label).as_posix() for label in members}
+    member_prefixes = tuple(path + "/" for path in member_paths)
+
+    def protected_ancestor(ancestor: Path) -> bool:
+        # Shared host ancestors above the selected package tree (for example
+        # /tmp or a pytest tmp_path root) can change because of unrelated
+        # concurrent activity without changing the held package path. Only
+        # selected members and descendants of selected directories belong to
+        # the installed package custody boundary.
+        text = ancestor.as_posix()
+        return text in member_paths or text.startswith(member_prefixes)
+
     paths = {canonical_linux_member(label) for label in members}
     paths.update(parent for path in tuple(paths) for parent in _parents(path))
     if len(paths) > MAX_FILES:
@@ -149,11 +163,13 @@ def observe_linux_calibre_packages(
             else:
                 raise ValueError("Calibre selected package contains an unsupported node")
             after = os.fstat(parent) if path == Path("/") else os.stat(path.name, dir_fd=parent, follow_symlinks=False)
-            if facts != _metadata(after) or any(before != _metadata(os.fstat(fd)) for fd, before in held):
+            if (protected_ancestor(path) and facts != _metadata(after)) or any(
+                before != _metadata(os.fstat(fd)) for ancestor, fd, before in held if protected_ancestor(ancestor)
+            ):
                 raise ValueError("Calibre package member/ancestor changed during held read")
             rows.append(row)
         finally:
-            for descriptor, _ in reversed(held):
+            for _, descriptor, _ in reversed(held):
                 os.close(descriptor)
     raw = {
         "schema_version": SCHEMA,
