@@ -310,11 +310,11 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2026-12-26T15:54:40Z",
+  "timestamp": "2026-12-26T17:17:11Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "63f913a021d2c2ee871c6f5b6fe5f63a10f88e32e221eed7d2b6124386fea96c",
+      "sha256": "3fdb9141b1230249527d5ba070ef9ec10c91bb01aa29f0d86193918e1058bfec",
       "size_bytes": 41689
     },
     "combined_manuscript": {
@@ -462,7 +462,7 @@
       },
       "output": {
         "file_count": 127,
-        "sha256": "6ba1725aa514da9d7dd4be66793af5eed904a399d1f013182cfcf2645798b78b"
+        "sha256": "5fdc19f32a669bd25934f4ceece94d89eab24e39fb2b6a63c70427d9b4244b89"
       },
       "source": {
         "file_count": 142,
@@ -470,7 +470,7 @@
       },
       "stage": {
         "file_count": 1879,
-        "sha256": "8e1126d7c92b149185efd6e0ec43a528086d3c04b0db16b190eaea034b3beba9"
+        "sha256": "d46aad475a02ad742089abfb1b9a3ceeff68fcd19d71c02aa80271eeea62753b"
       }
     },
     "project": "templates/template_literature_meta_analysis",

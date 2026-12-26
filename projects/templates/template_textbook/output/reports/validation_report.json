@@ -219,7 +219,7 @@
         "valid": true,
         "warnings": []
       },
-      "total_size_mb": 13.440902709960938
+      "total_size_mb": 13.440898895263672
     },
     "evidence_issues": [
       "appendix_format_gallery.md:327: unsupported number -8",
@@ -256,11 +256,11 @@
         },
         "docx": {
           "files": 2,
-          "size_bytes": 1833092
+          "size_bytes": 1833090
         },
         "epub": {
           "files": 1,
-          "size_bytes": 1938681
+          "size_bytes": 1938679
         },
         "figures": {
           "files": 130,
@@ -285,7 +285,7 @@
       },
       "mode": "stable-shippable-output-v1",
       "total_files": 194,
-      "total_size_bytes": 14093808
+      "total_size_bytes": 14093804
     }
   },
   "recommendations": [],
@@ -296,11 +296,11 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2026-12-26T15:54:40Z",
+  "timestamp": "2026-12-26T17:17:11Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "1f74a78c8d8cb7b3415b3653a5349d34ebe6cc83d79dad763d9ad89ace03421a",
+      "sha256": "c48307fb659665b0d6cd31e81c5dcdeb1e5e011ca3d5236c5932dc4f3e089222",
       "size_bytes": 68522
     },
     "combined_manuscript": {
@@ -616,7 +616,7 @@
       },
       "output": {
         "file_count": 194,
-        "sha256": "dceac7c120c2aff3a0b85635ff471852cd6f67459fb6f66bd4c27b22942c47ae"
+        "sha256": "efd99fd757406206ef4b566d6b1d75eb4c8ced485b0645e8eca36a7a4abf7cf0"
       },
       "source": {
         "file_count": 94,
@@ -624,7 +624,7 @@
       },
       "stage": {
         "file_count": 1879,
-        "sha256": "8e1126d7c92b149185efd6e0ec43a528086d3c04b0db16b190eaea034b3beba9"
+        "sha256": "d46aad475a02ad742089abfb1b9a3ceeff68fcd19d71c02aa80271eeea62753b"
       }
     },
     "project": "templates/template_textbook",

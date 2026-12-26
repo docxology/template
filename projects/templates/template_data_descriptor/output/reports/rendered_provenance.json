@@ -52,7 +52,7 @@
   "evidence_files": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "df844f04caa98f386713a09aa5a47b3f5e8bb0dff03761392773bc0c11e6b7d8",
+      "sha256": "b457b83605115ed83e81c9fc8f5bfa403f059ff63fcd03ffc81fa96d0adf82a4",
       "size_bytes": 11155
     },
     "combined_manuscript": {
@@ -67,7 +67,7 @@
     },
     "validation_report": {
       "path": "output/reports/validation_report.json",
-      "sha256": "5cd4a58d6a4f0b6ae8aff272997cdf3922bc1dd87d3f05b5337eb7294688c65f",
+      "sha256": "c8af90dadf0f8985efdc910c8dcc2d7e66a2787b71947600544b76d9ac4a9cb0",
       "size_bytes": 10371
     }
   },
@@ -79,7 +79,7 @@
     },
     "output": {
       "file_count": 34,
-      "sha256": "dc7ca17d66c6fd20655aea7dcbd6c559bd03c46da973ee7f599f89a690a4def7"
+      "sha256": "87595be8035964470c7212dd47a392ccdd4156a5cf3d94b44097c272a32ebba6"
     },
     "source": {
       "file_count": 31,
@@ -87,7 +87,7 @@
     },
     "stage": {
       "file_count": 1879,
-      "sha256": "8e1126d7c92b149185efd6e0ec43a528086d3c04b0db16b190eaea034b3beba9"
+      "sha256": "d46aad475a02ad742089abfb1b9a3ceeff68fcd19d71c02aa80271eeea62753b"
     }
   },
   "project": "templates/template_data_descriptor",
