@@ -266,7 +266,7 @@ window.MathJax.chtml = Object.assign({}, window.MathJax.chtml, {
 });
 var templateMathOutput = window.MathJax.output || {};
 window.MathJax.output = Object.assign({}, templateMathOutput, {
-  displayOverflow: "scroll",
+  displayOverflow: "scale",
   linebreaks: Object.assign({}, templateMathOutput.linebreaks, {
     inline: false,
     width: "100%",
@@ -353,7 +353,8 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
       window.normalizeTemplateMathJaxAria
     );
     function reflowDisplayMath() {
-      if (reflowQueued || document.documentElement.clientWidth === measuredWidth) return;
+      if (reflowQueued || document.documentElement.clientWidth <= 1) return;
+      if (document.documentElement.clientWidth === measuredWidth) return;
       reflowQueued = true;
       window.templateMathJaxReflowPromise = window.templateMathJaxReflowPromise
         .catch(function () { /* A later resize may retry a failed render. */ })
@@ -875,7 +876,7 @@ f(x) = \frac{1}{2} x^T A x - b^T x
 <li><strong>Python</strong>: 3.14.10</li>
 <li><strong>NumPy</strong>: 2.5.5</li>
 <li><strong>Platform</strong>: Linux x86_64</li>
-<li><strong>Generated</strong>: 2026-12-24T15:41:13Z</li>
+<li><strong>Generated</strong>: 2026-12-26T02:04:29Z</li>
 </ul>
 <h2 data-number="6.6" id="pipeline-ordering"><span class="header-section-number">6.6</span> Pipeline ordering</h2>
 <p>Typical <code>template_code_project</code> analysis order (see <code>scripts/pipeline/stage_02_analysis.py</code> discovery) is:</p>

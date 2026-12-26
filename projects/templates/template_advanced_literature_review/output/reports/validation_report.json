@@ -215,7 +215,7 @@
         "valid": true,
         "warnings": []
       },
-      "total_size_mb": 20.202289581298828
+      "total_size_mb": 20.203661918640137
     },
     "figures": {
       "files": 19,
@@ -224,7 +224,7 @@
     "inventory_mode": "stable-shippable-output-v1",
     "pdf": {
       "files": 1,
-      "size_mb": 5.659520149230957
+      "size_mb": 5.659519195556641
     },
     "stable_inventory": {
       "categories": {
@@ -242,7 +242,7 @@
         },
         "pdf": {
           "files": 1,
-          "size_bytes": 5934437
+          "size_bytes": 5934436
         },
         "reports": {
           "files": 1,
@@ -254,12 +254,12 @@
         },
         "web": {
           "files": 27,
-          "size_bytes": 2824237
+          "size_bytes": 2825677
         }
       },
       "mode": "stable-shippable-output-v1",
       "total_files": 103,
-      "total_size_bytes": 21183636
+      "total_size_bytes": 21185075
     }
   },
   "recommendations": [],
@@ -270,11 +270,11 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2026-12-25T19:01:42Z",
+  "timestamp": "2026-12-26T02:04:29Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "b912424e3e8901f67f51e03b5af55781472635b97b2c859c8edc581b55db9d66",
+      "sha256": "a1237de4d7ca18a69f3f83a1add2ddfe79a67efd42e4a2aa4c8ad036dfb705c2",
       "size_bytes": 34071
     },
     "combined_manuscript": {
@@ -434,7 +434,7 @@
       },
       "output": {
         "file_count": 103,
-        "sha256": "00f0c02a4eebab92a0f575bfccea71bbcc4757a208ec2c922b4cd2d0d8c32032"
+        "sha256": "521202909dba23564d2b30a9ed98bccffd5b8646610acedb964779deffb78ba2"
       },
       "source": {
         "file_count": 101,
@@ -442,7 +442,7 @@
       },
       "stage": {
         "file_count": 1866,
-        "sha256": "603550c92ead806e6efe38513e45d066b3e28c67739d77c0494c4b560b4004d9"
+        "sha256": "9534fc3626a91712177004ce33bb762de4de044db281065284450d54c1832b0a"
       }
     },
     "project": "templates/template_advanced_literature_review",

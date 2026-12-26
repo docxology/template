@@ -2600,7 +2600,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-12-25T18:58:04Z",
+      "checked_at": "2026-12-26T02:04:29Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/data/chart_inputs.json:$.infrastructure_python[0][1]",
@@ -2609,7 +2609,7 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "490"
+      "value": "491"
     }
   ],
   "schema": "template-evidence-registry-report-v1",

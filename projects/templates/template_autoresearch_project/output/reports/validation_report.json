@@ -231,7 +231,7 @@
         "valid": true,
         "warnings": []
       },
-      "total_size_mb": 9.327349662780762
+      "total_size_mb": 9.327677726745605
     },
     "figures": {
       "files": 28,
@@ -240,7 +240,7 @@
     "inventory_mode": "stable-shippable-output-v1",
     "pdf": {
       "files": 1,
-      "size_mb": 1.4529848098754883
+      "size_mb": 1.452901840209961
     },
     "stable_inventory": {
       "categories": {
@@ -258,7 +258,7 @@
         },
         "pdf": {
           "files": 1,
-          "size_bytes": 1523565
+          "size_bytes": 1523478
         },
         "release": {
           "files": 2,
@@ -270,16 +270,16 @@
         },
         "slides": {
           "files": 6,
-          "size_bytes": 1643998
+          "size_bytes": 1644009
         },
         "web": {
           "files": 10,
-          "size_bytes": 2484688
+          "size_bytes": 2485108
         }
       },
       "mode": "stable-shippable-output-v1",
       "total_files": 119,
-      "total_size_bytes": 9780435
+      "total_size_bytes": 9780779
     }
   },
   "recommendations": [],
@@ -290,11 +290,11 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2026-12-25T19:01:42Z",
+  "timestamp": "2026-12-26T02:04:29Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "973aa0fd5adf92ffbdadc36f36a609ff522996c4a1542317e5843851c29dc7aa",
+      "sha256": "8e1dbe34df96bd4afc0deed6decbe00d59165fa11b9ef491fed9ab05858a13a1",
       "size_bytes": 38942
     },
     "combined_manuscript": {
@@ -364,7 +364,7 @@
       },
       "output": {
         "file_count": 119,
-        "sha256": "6d564a4fb5c02830620451ae4bfa6030bf1d9d7ba9c12ce4a5d33787a42da51d"
+        "sha256": "bdb15d9fe94b10da76c49c9ae90de907207ff444353e0cc5b6242c2bbdddd36d"
       },
       "source": {
         "file_count": 89,
@@ -372,7 +372,7 @@
       },
       "stage": {
         "file_count": 1866,
-        "sha256": "603550c92ead806e6efe38513e45d066b3e28c67739d77c0494c4b560b4004d9"
+        "sha256": "9534fc3626a91712177004ce33bb762de4de044db281065284450d54c1832b0a"
       }
     },
     "project": "templates/template_autoresearch_project",

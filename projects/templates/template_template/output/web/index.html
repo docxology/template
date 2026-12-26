@@ -266,7 +266,7 @@ window.MathJax.chtml = Object.assign({}, window.MathJax.chtml, {
 });
 var templateMathOutput = window.MathJax.output || {};
 window.MathJax.output = Object.assign({}, templateMathOutput, {
-  displayOverflow: "scroll",
+  displayOverflow: "scale",
   linebreaks: Object.assign({}, templateMathOutput.linebreaks, {
     inline: false,
     width: "100%",
@@ -353,7 +353,8 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
       window.normalizeTemplateMathJaxAria
     );
     function reflowDisplayMath() {
-      if (reflowQueued || document.documentElement.clientWidth === measuredWidth) return;
+      if (reflowQueued || document.documentElement.clientWidth <= 1) return;
+      if (document.documentElement.clientWidth === measuredWidth) return;
       reflowQueued = true;
       window.templateMathJaxReflowPromise = window.templateMathJaxReflowPromise
         .catch(function () { /* A later resize may retry a failed render. */ })
@@ -916,7 +917,7 @@ mjx-container[display="true"] {
 <li><a href="#infrastructure.benchmark-4-files" id="toc-infrastructure.benchmark-4-files"><span class="toc-section-number">6.4.3</span> <code>infrastructure.benchmark</code> (4 files)</a></li>
 <li><a href="#infrastructure.provenance-9-files" id="toc-infrastructure.provenance-9-files"><span class="toc-section-number">6.4.4</span> <code>infrastructure.provenance</code> (9 files)</a></li>
 <li><a href="#infrastructure.validation-91-files" id="toc-infrastructure.validation-91-files"><span class="toc-section-number">6.4.5</span> <code>infrastructure.validation</code> (91 files)</a></li>
-<li><a href="#infrastructure.reporting-490-files" id="toc-infrastructure.reporting-490-files"><span class="toc-section-number">6.4.6</span> <code>infrastructure.reporting</code> (490 files)</a></li>
+<li><a href="#infrastructure.reporting-491-files" id="toc-infrastructure.reporting-491-files"><span class="toc-section-number">6.4.6</span> <code>infrastructure.reporting</code> (491 files)</a></li>
 </ul></li>
 <li><a href="#rendering-and-distribution" id="toc-rendering-and-distribution"><span class="toc-section-number">6.5</span> Rendering and distribution</a>
 <ul>
@@ -1111,7 +1112,7 @@ mjx-container[display="true"] {
 <hr />
 
 <h1 data-number="6" id="sec:packages"><span class="header-section-number">6</span> Infrastructure Module Reference</h1>
-<p>The inventory counts 1468 Python files under 31 immediate subdirectories of <code>infrastructure/</code>. Discovery skips names starting with a dot or underscore. The 28 directories with an <code>__init__.py</code> file form the package list below. Each count includes Python files in nested directories. The count measures the size of the source tree in files and gives no estimate of execution time.</p>
+<p>The inventory counts 1469 Python files under 31 immediate subdirectories of <code>infrastructure/</code>. Discovery skips names starting with a dot or underscore. The 28 directories with an <code>__init__.py</code> file form the package list below. Each count includes Python files in nested directories. The count measures the size of the source tree in files and gives no estimate of execution time.</p>
 <h2 data-number="6.1" id="planning-and-running-a-study"><span class="header-section-number">6.1</span> Planning and running a study</h2>
 <h3 data-number="6.1.1" id="infrastructure.project-129-files"><span class="header-section-number">6.1.1</span> <code>infrastructure.project</code> (129 files)</h3>
 <p>Discovers project workspaces and checks their layout.</p>
@@ -1160,7 +1161,7 @@ mjx-container[display="true"] {
 <p>Records which sources and runs produced an artifact and which claims it supports.</p>
 <h3 data-number="6.4.5" id="infrastructure.validation-91-files"><span class="header-section-number">6.4.5</span> <code>infrastructure.validation</code> (91 files)</h3>
 <p>Checks Markdown, rendered documents and artifact integrity.</p>
-<h3 data-number="6.4.6" id="infrastructure.reporting-490-files"><span class="header-section-number">6.4.6</span> <code>infrastructure.reporting</code> (490 files)</h3>
+<h3 data-number="6.4.6" id="infrastructure.reporting-491-files"><span class="header-section-number">6.4.6</span> <code>infrastructure.reporting</code> (491 files)</h3>
 <p>Reads test and coverage results and checks publication evidence.</p>
 <h2 data-number="6.5" id="rendering-and-distribution"><span class="header-section-number">6.5</span> Rendering and distribution</h2>
 <h3 data-number="6.5.1" id="infrastructure.metadata-3-files"><span class="header-section-number">6.5.1</span> <code>infrastructure.metadata</code> (3 files)</h3>

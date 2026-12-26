@@ -90,7 +90,7 @@
           "file_count": 7,
           "largest_file": "source-web-fonts.js",
           "largest_file_path": "web/assets/source-web-fonts.js",
-          "size_mb": "2.01"
+          "size_mb": "2.02"
         }
       },
       "file_counts": {
@@ -205,7 +205,7 @@
             "optional": false,
             "readable": true,
             "required": true,
-            "size_mb": 2.01
+            "size_mb": 2.02
           }
         },
         "inventory_mode": "stable-shippable-output-v1",
@@ -215,7 +215,7 @@
         "valid": true,
         "warnings": []
       },
-      "total_size_mb": 5.997674942016602
+      "total_size_mb": 5.997903823852539
     },
     "figures": {
       "files": 5,
@@ -254,12 +254,12 @@
         },
         "web": {
           "files": 7,
-          "size_bytes": 2112859
+          "size_bytes": 2113099
         }
       },
       "mode": "stable-shippable-output-v1",
       "total_files": 70,
-      "total_size_bytes": 6289018
+      "total_size_bytes": 6289258
     }
   },
   "recommendations": [],
@@ -270,11 +270,11 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2026-12-25T19:01:42Z",
+  "timestamp": "2026-12-26T02:04:29Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "aec28bd14ea6015981a31bca360db1679a1cddac0c36908b3514f724f6a209b0",
+      "sha256": "6737e7355716bd9e3e44f20d5265ca77912ade7b3dd6702a5b309ff46f796ca5",
       "size_bytes": 23737
     },
     "combined_manuscript": {
@@ -314,7 +314,7 @@
       },
       "output": {
         "file_count": 70,
-        "sha256": "0bdbc9f81fa9b16a9ac0fa348e7c096eebf08e6759b3735a9d4c4c055aedef6e"
+        "sha256": "334c8b817ea556b68a77f74d8babf20190dc50ee6bb6095949a47e59f2a3b5c6"
       },
       "source": {
         "file_count": 25,
@@ -322,7 +322,7 @@
       },
       "stage": {
         "file_count": 1866,
-        "sha256": "603550c92ead806e6efe38513e45d066b3e28c67739d77c0494c4b560b4004d9"
+        "sha256": "9534fc3626a91712177004ce33bb762de4de044db281065284450d54c1832b0a"
       }
     },
     "project": "templates/template_redacted_report",

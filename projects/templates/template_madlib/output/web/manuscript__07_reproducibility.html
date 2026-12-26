@@ -201,7 +201,7 @@ window.MathJax.chtml = Object.assign({}, window.MathJax.chtml, {
 });
 var templateMathOutput = window.MathJax.output || {};
 window.MathJax.output = Object.assign({}, templateMathOutput, {
-  displayOverflow: "scroll",
+  displayOverflow: "scale",
   linebreaks: Object.assign({}, templateMathOutput.linebreaks, {
     inline: false,
     width: "100%",
@@ -288,7 +288,8 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
       window.normalizeTemplateMathJaxAria
     );
     function reflowDisplayMath() {
-      if (reflowQueued || document.documentElement.clientWidth === measuredWidth) return;
+      if (reflowQueued || document.documentElement.clientWidth <= 1) return;
+      if (document.documentElement.clientWidth === measuredWidth) return;
       reflowQueued = true;
       window.templateMathJaxReflowPromise = window.templateMathJaxReflowPromise
         .catch(function () { /* A later resize may retry a failed render. */ })
@@ -790,7 +791,7 @@ mjx-container[display="true"] {
 <p>The copied root output is therefore a consequence of local source and config. Generated files remain disposable; the durable contract is the ability to regenerate them from the tracked project tree and to observe the same validation gates passing.</p>
 <ul>
 <li>Config hash: <code>23f8f648dc4e6c40</code></li>
-<li>Generated: <code>2026-12-24T15:41:13Z</code> (derived from <code>SOURCE_DATE_EPOCH</code>; an explicit <code>not-recorded</code> marker is emitted when the reproducible timestamp is not supplied)</li>
+<li>Generated: <code>2026-12-26T02:04:29Z</code> (derived from <code>SOURCE_DATE_EPOCH</code>; an explicit <code>not-recorded</code> marker is emitted when the reproducible timestamp is not supplied)</li>
 <li>Python: <code>3.14.10</code></li>
 <li>Platform: <code>Linux x86_64</code></li>
 </ul>

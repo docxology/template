@@ -203,7 +203,7 @@
         "valid": true,
         "warnings": []
       },
-      "total_size_mb": 5.904483795166016
+      "total_size_mb": 5.90488338470459
     },
     "figures": {
       "files": 15,
@@ -212,7 +212,7 @@
     "inventory_mode": "stable-shippable-output-v1",
     "pdf": {
       "files": 2,
-      "size_mb": 1.480116844177246
+      "size_mb": 1.4801158905029297
     },
     "stable_inventory": {
       "categories": {
@@ -226,7 +226,7 @@
         },
         "pdf": {
           "files": 2,
-          "size_bytes": 1552015
+          "size_bytes": 1552014
         },
         "reports": {
           "files": 4,
@@ -238,12 +238,12 @@
         },
         "web": {
           "files": 10,
-          "size_bytes": 2127118
+          "size_bytes": 2127538
         }
       },
       "mode": "stable-shippable-output-v1",
       "total_files": 38,
-      "total_size_bytes": 6191300
+      "total_size_bytes": 6191719
     }
   },
   "recommendations": [],
@@ -254,11 +254,11 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2026-12-25T19:01:42Z",
+  "timestamp": "2026-12-26T02:04:29Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "89f25e10d34ab57787e6ee95cc892d5bb7cbfb427a7066b79eebb0657b735f31",
+      "sha256": "6c24e01124aaf2949acb38cdc2511da4ba5764e319db590644e8b1439946c154",
       "size_bytes": 12668
     },
     "combined_manuscript": {
@@ -316,7 +316,7 @@
       },
       "output": {
         "file_count": 38,
-        "sha256": "ab9feb4863072a0f43c2d34c7b0b4097591faffce1f08010f00eee2f3a4e2aae"
+        "sha256": "f25529d2b80186e06dc3d5470abd5004629dcfe2509b24788abe31b9273999d2"
       },
       "source": {
         "file_count": 35,
@@ -324,7 +324,7 @@
       },
       "stage": {
         "file_count": 1866,
-        "sha256": "603550c92ead806e6efe38513e45d066b3e28c67739d77c0494c4b560b4004d9"
+        "sha256": "9534fc3626a91712177004ce33bb762de4de044db281065284450d54c1832b0a"
       }
     },
     "project": "templates/template_storybook",

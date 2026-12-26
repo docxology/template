@@ -199,7 +199,7 @@
         "valid": true,
         "warnings": []
       },
-      "total_size_mb": 2.9217615127563477
+      "total_size_mb": 2.9223318099975586
     },
     "figures": {
       "files": 4,
@@ -208,7 +208,7 @@
     "inventory_mode": "stable-shippable-output-v1",
     "pdf": {
       "files": 1,
-      "size_mb": 0.20012760162353516
+      "size_mb": 0.20012569427490234
     },
     "stable_inventory": {
       "categories": {
@@ -222,7 +222,7 @@
         },
         "pdf": {
           "files": 1,
-          "size_bytes": 209849
+          "size_bytes": 209847
         },
         "reports": {
           "files": 4,
@@ -234,12 +234,12 @@
         },
         "web": {
           "files": 13,
-          "size_bytes": 2323737
+          "size_bytes": 2324337
         }
       },
       "mode": "stable-shippable-output-v1",
       "total_files": 34,
-      "total_size_bytes": 3063689
+      "total_size_bytes": 3064287
     }
   },
   "recommendations": [],
@@ -250,11 +250,11 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2026-12-25T19:01:42Z",
+  "timestamp": "2026-12-26T02:04:29Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "bb2a6a03408a18ea13bcfdd3ac8961dc6e47f4cfcb3fbf003c77ce6cf26c5430",
+      "sha256": "326bedd0fc8b167021c21dfe904b6bc0bf5ed582a82c43f09da06c86d0eafc66",
       "size_bytes": 11175
     },
     "combined_manuscript": {
@@ -330,7 +330,7 @@
       },
       "output": {
         "file_count": 34,
-        "sha256": "6a98d4c511dbd8d1f3ec86be0ed2f205a0e03f43089e71d9ce2ff0f0f07407bc"
+        "sha256": "6bc00313ff6517b41525efd5fc8ffcfb3b5fa075ca11efad9a2af187bc9363ee"
       },
       "source": {
         "file_count": 39,
@@ -338,7 +338,7 @@
       },
       "stage": {
         "file_count": 1866,
-        "sha256": "603550c92ead806e6efe38513e45d066b3e28c67739d77c0494c4b560b4004d9"
+        "sha256": "9534fc3626a91712177004ce33bb762de4de044db281065284450d54c1832b0a"
       }
     },
     "project": "templates/template_eda_notebook",
