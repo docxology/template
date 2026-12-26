@@ -65,7 +65,7 @@ def collect_original_native_oracle_phase(
         stage = NativeStageChildReaderOperation(
             source,
             reader,
-            owner._stage_children_data(SnapshotReader(reader.root)),
+            list(owner._stage_children_data(SnapshotReader(reader.root))),
             scope=raw["scope"],
             run_id=owner.run_id,
             deadline=deadline,
