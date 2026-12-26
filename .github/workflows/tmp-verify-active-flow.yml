@@ -21,4 +21,4 @@ jobs:
       - name: Verify Linux Chrome flow reference paints match candidate
         run: |
           .venv/bin/python tmp_verify_flow_min.py
-          .venv/bin/python tmp_verify_speech.py
+          .venv/bin/python tmp_verify_css.py
