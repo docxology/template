@@ -27,6 +27,13 @@ claims:
     source_tier: project_source
     freshness: active
     artifact_path: output/data/ablation.json
+  - claim_id: live-experiments-per-arm-max
+    kind: number
+    value: 6
+    source: projects/templates/template_autoscientists/src/template_autoscientists/agents/live_domain.py LiveSettings experiments_per_arm default and upper bound
+    source_tier: project_source
+    freshness: active
+    artifact_path: src/template_autoscientists/agents/live_domain.py
   - claim_id: redundancy-baseline
     kind: number
     value: 36

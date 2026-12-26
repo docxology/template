@@ -235,13 +235,14 @@ def _repository_links(
     sources: tuple[tuple[str, bytes], ...],
     reader: SnapshotReader,
     deadline: float,
-) -> tuple[tuple[str, str, str, str], ...]:
-    """Resolve repository files and public project roots from authored paths."""
+) -> tuple[tuple[tuple[str, str, str, str], ...], dict[str, str]]:
+    """Resolve repository files, public project roots and manuscript pages."""
     from yaml import safe_load
 
     from infrastructure.project.public_scope import PUBLIC_PROJECT_NAMES
 
     bindings: list[tuple[str, str, str, str]] = []
+    manuscript_documents: dict[str, str] = {}
     repository = None
     documents = {name for name, _ in sources if name.endswith(".md")}
     for name in tuple(documents):
@@ -298,7 +299,8 @@ def _repository_links(
         else:
             target = reader.read(relative)
         if relative in documents:
-            # Rendered manuscript-to-manuscript links have page destinations.
+            # Rendered manuscript-to-manuscript links have split-page destinations.
+            manuscript_documents[identity] = relative
             continue
         if repository is None:
             citation = safe_load(reader.read("CITATION.cff", max_bytes=1024 * 1024).content)
@@ -315,7 +317,7 @@ def _repository_links(
         if parsed.fragment:
             deployed += "#" + parsed.fragment
         bindings.append((identity, deployed, target.relative, target.sha256))
-    return tuple(bindings)
+    return tuple(bindings), manuscript_documents
 
 
 def bind_section_links(
@@ -337,10 +339,11 @@ def bind_section_links(
         raise ValueError("invalid section source roster")
     from infrastructure.reporting.native_format_semantic_source import semantic_contract_ast
 
-    contract = replace(contract, repository_links=_repository_links(contract, artifact, sources, reader, deadline))
+    repository_links, manuscript_documents = _repository_links(contract, artifact, sources, reader, deadline)
+    contract = replace(contract, repository_links=repository_links)
     wanted = _targets(full_ast, deadline)
     split_notes = section and bool(contract.footnote_sources)
-    if not wanted and not split_notes:
+    if not wanted and not split_notes and not manuscript_documents:
         if section and any(target.startswith("#") for _, target in contract.link_sources):
             raise ValueError("section fragment has no complete source context")
         return contract
@@ -359,8 +362,10 @@ def bind_section_links(
     for path, body in sources:
         if reader.read(path).content != body:
             raise ValueError("section source bytes changed")
-        relative = (root / path).relative_to(manuscript)
-        page = index if is_transmission_bookend(relative) else by_id.get(f"section:{relative.as_posix()}:html")
+        page_relative = (root / path).relative_to(manuscript)
+        page = (
+            index if is_transmission_bookend(page_relative) else by_id.get(f"section:{page_relative.as_posix()}:html")
+        )
         if page is None:
             raise ValueError("section source has no declared edition member")
         pages.append(page)
@@ -377,7 +382,7 @@ def bind_section_links(
         if tag.startswith("h") and not label
     )
     contract = replace(contract, section_destinations=destinations, blockers=contract.blockers + unresolved)
-    if not fragments and not split_notes:
+    if not fragments and not split_notes and not manuscript_documents:
         return contract
     deployed = {}
     for target, keys in fragments.items():
@@ -387,7 +392,15 @@ def bind_section_links(
         page = matches[0]
         prefix = "" if page == artifact else quote(Path(page.path).name, safe="-._~")
         deployed[target] = prefix + target
+    page_by_source = {(root / path).resolve(): page for (path, _), page in zip(sources, pages, strict=True)}
+    manuscript_links = []
+    for identity, relative in manuscript_documents.items():
+        target_page = page_by_source.get((root / relative).resolve())
+        if target_page is None:
+            raise ValueError("local manuscript link resolution lost its admitted page")
+        manuscript_links.append((identity, quote(Path(target_page.path).name, safe="-._~")))
     links = tuple((identity, deployed[target]) for identity, target in contract.link_sources if target in deployed)
+    links += tuple(manuscript_links)
     bound = replace(contract, section_links=links)
     note_numbers: tuple[int, ...] = ()
     if split_notes:

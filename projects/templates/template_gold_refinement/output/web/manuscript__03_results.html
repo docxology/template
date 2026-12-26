@@ -266,7 +266,7 @@ window.MathJax.chtml = Object.assign({}, window.MathJax.chtml, {
 });
 var templateMathOutput = window.MathJax.output || {};
 window.MathJax.output = Object.assign({}, templateMathOutput, {
-  displayOverflow: "scroll",
+  displayOverflow: "scale",
   linebreaks: Object.assign({}, templateMathOutput.linebreaks, {
     inline: false,
     width: "100%",
@@ -353,7 +353,8 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
       window.normalizeTemplateMathJaxAria
     );
     function reflowDisplayMath() {
-      if (reflowQueued || document.documentElement.clientWidth === measuredWidth) return;
+      if (reflowQueued || document.documentElement.clientWidth <= 1) return;
+      if (document.documentElement.clientWidth === measuredWidth) return;
       reflowQueued = true;
       window.templateMathJaxReflowPromise = window.templateMathJaxReflowPromise
         .catch(function () { /* A later resize may retry a failed render. */ })
@@ -773,6 +774,14 @@ mjx-container[display="true"] {
   max-width: 100%;
   overflow-x: auto;
   padding-bottom: 0.25rem;
+}
+
+/* MathJax's empty speech overlay is transparent and noninteractive. Keeping
+   it in normal stacking order avoids a negative-z-index paint layer that
+   shifts Chromium's scaled-image resampling phase. */
+mjx-speech {
+  z-index: 0 !important;
+  pointer-events: none;
 }
 
 .figure {
@@ -1265,7 +1274,7 @@ mjx-container[display="true"] {
 </figure>
 <h2 data-number="5.13" id="evidence-tier-ladder"><span class="header-section-number">5.13</span> Evidence-tier ladder</h2>
 <p>The evidence-tier ladder in fig. <a href="#fig:evidence_tier_ladder">12</a> summarizes the evidence surfaces available to the shared template evidence registry or, before that gate has run, the fallback source tiers from the integrity model. It gives a quick view of whether the manuscript is leaning on generated metrics, claim-ledger facts, bibliography records, source code, or disposable artifacts.</p>
-<p>The ladder complements the risk matrix by counting source tiers rather than plotting risks. When the shared evidence registry is available, the manuscript can report 954 source-tiered facts to the validation surface. When that registry is not available, the same figure falls back to the integrity model’s configured tiers. Either way, the reader sees the evidentiary mix instead of receiving an undifferentiated assurance that evidence exists.</p>
+<p>The ladder complements the risk matrix by counting source tiers rather than plotting risks. When the shared evidence registry is available, the manuscript can report 902 source-tiered facts to the validation surface. When that registry is not available, the same figure falls back to the integrity model’s configured tiers. Either way, the reader sees the evidentiary mix instead of receiving an undifferentiated assurance that evidence exists.</p>
 <p>This matters because evidence balance is itself an integrity signal. A manuscript that leans only on generated artifacts may be reproducible but weakly grounded in source rationale. A manuscript that leans only on bibliography may be well-cited but not locally executable. A manuscript that leans only on tests may catch regressions while still failing to explain claim boundaries to readers. The ladder gives a compact audit of that mix, while tbl. <a href="#tbl:evidence_tiers">4</a> keeps the counts visible in tabular form. Together they close the figure sequence by showing not only that the 12 public figures render, but also which source tiers make their claims inspectable.</p>
 <figure id="fig:evidence_tier_ladder">
 <a class="figure-full-size-link" href="../figures/evidence_tier_ladder.png" target="_blank" rel="noopener" aria-label="Open full-size Figure 12, Evidence-tier ladder summarizing source tiers available to the shared template evidence…"><img src="../figures/evidence_tier_ladder.png" alt="Ordered horizontal bars form a ladder from weaker to stronger evidence-source tiers, with each bar annotated by its registry count and percentage." /><span class="figure-full-size-label" aria-hidden="true">Open full-size figure</span></a>
@@ -1283,7 +1292,7 @@ mjx-container[display="true"] {
 <tbody>
 <tr>
 <td>generated_metric</td>
-<td>718</td>
+<td>666</td>
 <td>Numbers regenerated from project analysis</td>
 </tr>
 <tr>
@@ -1448,7 +1457,7 @@ mjx-container[display="true"] {
 </table></div>
 <p>The project-local claim-support assay reports 9 supported claims out of 9 total claims, for 100.00% support. Unsupported claims: 0. The generated project report path is <code>output/reports/claim_support_registry.json</code>; the shared template evidence report remains <code>output/reports/evidence_registry.json</code>.</p>
 <h2 data-number="5.16" id="shared-evidence-registry-summary"><span class="header-section-number">5.16</span> Shared evidence registry summary</h2>
-<p>When the template evidence gate has run, the shared registry supplies source-tiered facts used by the evidence validator. Current fact count available to this variable pass: 954.</p>
+<p>When the template evidence gate has run, the shared registry supplies source-tiered facts used by the evidence validator. Current fact count available to this variable pass: 902.</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Scrollable table: Table 6: Shared evidence-registry fact kinds when available."><table id="tbl:shared_evidence_kinds" data-responsive-table="true">
 <caption>Table 6: Shared evidence-registry fact kinds when available.</caption>
 <thead>
@@ -1476,7 +1485,7 @@ mjx-container[display="true"] {
 </tr>
 <tr>
 <td>number</td>
-<td>781</td>
+<td>729</td>
 </tr>
 <tr>
 <td>section</td>
@@ -1526,9 +1535,9 @@ mjx-container[display="true"] {
 <td><code>evidence_tier_ladder</code></td>
 <td>yes</td>
 <td>yes</td>
-<td>3419x1447</td>
-<td>0.114</td>
-<td>0.04049899</td>
+<td>3301x1447</td>
+<td>0.118</td>
+<td>0.04158314</td>
 <td>pass</td>
 </tr>
 <tr>

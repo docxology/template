@@ -266,7 +266,7 @@ window.MathJax.chtml = Object.assign({}, window.MathJax.chtml, {
 });
 var templateMathOutput = window.MathJax.output || {};
 window.MathJax.output = Object.assign({}, templateMathOutput, {
-  displayOverflow: "scroll",
+  displayOverflow: "scale",
   linebreaks: Object.assign({}, templateMathOutput.linebreaks, {
     inline: false,
     width: "100%",
@@ -353,7 +353,8 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
       window.normalizeTemplateMathJaxAria
     );
     function reflowDisplayMath() {
-      if (reflowQueued || document.documentElement.clientWidth === measuredWidth) return;
+      if (reflowQueued || document.documentElement.clientWidth <= 1) return;
+      if (document.documentElement.clientWidth === measuredWidth) return;
       reflowQueued = true;
       window.templateMathJaxReflowPromise = window.templateMathJaxReflowPromise
         .catch(function () { /* A later resize may retry a failed render. */ })
@@ -775,6 +776,14 @@ mjx-container[display="true"] {
   padding-bottom: 0.25rem;
 }
 
+/* MathJax's empty speech overlay is transparent and noninteractive. Keeping
+   it in normal stacking order avoids a negative-z-index paint layer that
+   shifts Chromium's scaled-image resampling phase. */
+mjx-speech {
+  z-index: 0 !important;
+  pointer-events: none;
+}
+
 .figure {
   text-align: center;
   margin: 30px 0;
@@ -919,7 +928,7 @@ mjx-container[display="true"] {
 <li>Yes — <code>src/template_methods_paper/manuscript_variables.py::generate_variables</code> recompiles every example method twice at manuscript-build time and compares hashes live, so this guarantee is checked on every build, not merely asserted once in a test.</li>
 </ul>
 <h2 data-number="7.4" id="verification-no-hand-transcribed-numbers"><span class="header-section-number">7.4</span> Verification (no hand-transcribed numbers)</h2>
-<p>Every quantitative claim in sec. <a href="manuscript__03_results.html#sec:results">4</a> is either a generated variable sourced from a live analysis output or registered in <code>data/claim_ledger.yaml</code> for evidence-registry validation. The manuscript intentionally does not hand-transcribe volatile values, so prose and artifacts cannot disagree. Configuration provenance is itself injected: <code>c4c6c688e76f5289</code> is the SHA-256 of <code>manuscript/config.yaml</code> at build time, and <code>2026-12-24T15:41:13Z</code> records when the variables were generated (honoring <code>SOURCE_DATE_EPOCH</code> for byte-reproducible builds).</p>
+<p>Every quantitative claim in sec. <a href="manuscript__03_results.html#sec:results">4</a> is either a generated variable sourced from a live analysis output or registered in <code>data/claim_ledger.yaml</code> for evidence-registry validation. The manuscript intentionally does not hand-transcribe volatile values, so prose and artifacts cannot disagree. Configuration provenance is itself injected: <code>c4c6c688e76f5289</code> is the SHA-256 of <code>manuscript/config.yaml</code> at build time, and <code>2026-12-26T04:20:49Z</code> records when the variables were generated (honoring <code>SOURCE_DATE_EPOCH</code> for byte-reproducible builds).</p>
 </main>
 </body>
 </html>

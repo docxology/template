@@ -595,15 +595,41 @@ def build_source_shaped_scene(
         for entry in line:
             entry["reference_line"] = line_number
             glyphs.append(entry)
+    inline_boxes: list[tuple[float, float]] = []
+    for key in ("math", "images"):
+        for item in dom.get(key) or []:
+            inline_box = item.get("box") if isinstance(item, dict) else None
+            if (
+                isinstance(inline_box, list)
+                and len(inline_box) == 4
+                and all(type(value) in {int, float} and math.isfinite(value) for value in inline_box)
+                and inline_box[2] > 0
+                and inline_box[3] > 0
+            ):
+                inline_boxes.append((float(inline_box[1]), float(inline_box[1] + inline_box[3])))
+    line_tops: list[list[float]] = []
+    for line in lines:
+        content_top = min(entry["box"][1] for entry in line)
+        content_bottom = max(entry["box"][1] + entry["box"][3] for entry in line)
+        line_tops.append(
+            sorted(
+                {
+                    inline_top
+                    for inline_top, inline_bottom in inline_boxes
+                    if inline_top < content_bottom and inline_bottom > content_top
+                }
+            )
+        )
     markup = "".join(
         line_markup(
             line,
             prefix=line[0].get("line_prefix", ""),
-            target=line[0].get("line_target"),
+            target=[line[0]["box"][0], line[0]["box"][1]],
             leading_context=line[0].get("leading_context"),
             layer=line[0].get("line_layer"),
+            inline_tops=tops,
         )
-        for line in lines
+        for line, tops in zip(lines, line_tops, strict=True)
     )
     body = (
         f'<!doctype html><html><head><meta charset="utf-8"><style>'

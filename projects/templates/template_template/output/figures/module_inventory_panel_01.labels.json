@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "png_sha256": "fce30cf0dbd2b109fac5a6a9558c90a1eeaf9d149181beb1091810fe33734650",
+  "png_sha256": "2a8f75771395068692ab64804d985bd057489878de7e08b787e6428a41fd6d5a",
   "width_px": 1700,
   "height_px": 1100,
   "dpi": 200,
@@ -29,7 +29,7 @@
       "minimum_label_px": 94.44444444444434
     },
     {
-      "text": "490",
+      "text": "491",
       "bbox_px": [
         1130.0,
         862.777778,
@@ -84,18 +84,18 @@
       "minimum_label_px": 94.44444444444434
     },
     {
-      "text": "rendering",
+      "text": "project",
       "bbox_px": [
         24.0,
         654.777778,
-        481.921875,
+        351.921875,
         749.222222
       ],
       "font_pixels": 94.44444444444444,
       "minimum_label_px": 94.44444444444434
     },
     {
-      "text": "135",
+      "text": "141",
       "bbox_px": [
         1130.0,
         654.777778,
@@ -117,18 +117,18 @@
       "minimum_label_px": 94.44444444444434
     },
     {
-      "text": "project",
+      "text": "rendering",
       "bbox_px": [
         24.0,
         550.777778,
-        351.921875,
+        481.921875,
         645.222222
       ],
       "font_pixels": 94.44444444444444,
       "minimum_label_px": 94.44444444444434
     },
     {
-      "text": "129",
+      "text": "135",
       "bbox_px": [
         1130.0,
         550.777778,

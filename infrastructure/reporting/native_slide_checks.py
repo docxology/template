@@ -32,6 +32,59 @@ def _subsequence(wanted: tuple[str, ...], actual: tuple[str, ...]) -> bool:
     return index == len(wanted)
 
 
+def _attach_slide_marked_content_layouts(pdf_document: Any) -> None:
+    """Parse marked layouts with the marked-content stack carried across pages.
+
+    Beamer can split a fragile code block across physical pages. TeX writes the
+    opening BDC on the first page and its closing EMC on the last, while
+    pdfplumber parses each page stream independently and drops the open MCID.
+    Carry the native stack so continuation glyphs remain source-owned paint.
+    """
+
+    from pdfminer.pdfinterp import PDFPageInterpreter
+    from pdfplumber.page import PDFPageAggregatorWithMarkedContent, PdfminerException
+    from pdfplumber.utils import decode_text
+
+    class CarriedMarkedContent(PDFPageAggregatorWithMarkedContent):
+        def __init__(self, *args: Any, stack: list[tuple[str | None, int | None]], **kwargs: Any) -> None:
+            super().__init__(*args, **kwargs)
+            self._marked_stack = stack
+            self._sync_marked()
+
+        def _sync_marked(self) -> None:
+            if self._marked_stack:
+                self.cur_tag, self.cur_mcid = self._marked_stack[-1]
+            else:
+                self.cur_tag, self.cur_mcid = None, None
+
+        def begin_tag(self, tag: Any, props: Any = None) -> None:
+            value = props["MCID"] if isinstance(props, dict) and "MCID" in props else None
+            self._marked_stack.append((decode_text(tag.name), value if type(value) is int else None))
+            self._sync_marked()
+
+        def end_tag(self) -> None:
+            if self._marked_stack:
+                self._marked_stack.pop()
+            self._sync_marked()
+
+    stack: list[tuple[str | None, int | None]] = []
+    for page in pdf_document.pages:
+        if hasattr(page, "_layout"):
+            continue
+        device = CarriedMarkedContent(
+            pdf_document.rsrcmgr,
+            pageno=page.page_number,
+            laparams=pdf_document.laparams,
+            stack=stack,
+        )
+        interpreter = PDFPageInterpreter(pdf_document.rsrcmgr, device)
+        try:
+            interpreter.process_page(page.page_obj)
+        except Exception as error:
+            raise PdfminerException(error) from error
+        page._layout = device.get_result()
+
+
 def inspect_slide_source_paint(
     marked_pdf: bytes,
     rasters: tuple[bytes, ...],
@@ -83,6 +136,7 @@ def inspect_slide_source_paint(
     with pdfplumber.open(BytesIO(marked_pdf)) as paint_document:
         if not paint_document.pages or len(paint_document.pages) > 500 or len(paint_document.pages) != len(rasters):
             raise ValueError("slide source paint requires every original page raster")
+        _attach_slide_marked_content_layouts(paint_document)
         for ordinal, (page, data) in enumerate(zip(paint_document.pages, rasters, strict=True), 1):
             if time.monotonic() >= deadline:
                 raise TimeoutError("slide source paint exhausted original deadline")
@@ -138,10 +192,11 @@ def inspect_slide_source_paint(
                     aggregate = totals.setdefault(
                         mcid, {"tokens": [], "glyphs": 0, "vectors": 0, "images": 0, "pages": []}
                     )
-                    glyph_text = "".join(str(g.get("text", "")) for g in group["glyph"])
-                    if occurrence.kind == "code" and any(char.isspace() for char in occurrence.source):
+                    glyph_text = ""
+                    if group["glyph"]:
                         # XeTeX emits interword glue as a glyph advance. Preserve
-                        # word boundaries in multiword code from its native gaps.
+                        # word boundaries from native glyph gaps for prose, code,
+                        # references and citations alike.
                         glyph_text = pdfplumber.utils.extract_text(
                             group["glyph"], x_tolerance_ratio=0.20, use_text_flow=True
                         )

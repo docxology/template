@@ -33,7 +33,7 @@
       "id": "generated-004",
       "path": "output/data/benchmark_scores.json",
       "required": true,
-      "sha256": "4a1692d5ff3fbc7bbfbc8a208559dac9c823ec8e9f9926fb175f7e56657afa99",
+      "sha256": "6fc221b1c4f72e3eb5db0c43cedf3411877d676b967f290d3b0f9963ece7df57",
       "size_bytes": 621
     },
     {
@@ -41,7 +41,7 @@
       "id": "generated-005",
       "path": "output/data/idea_ledger.json",
       "required": true,
-      "sha256": "169520aa9c037452c486505b5cfb4da9800f5a1b21fa8676e43b077848efd00b",
+      "sha256": "0e039a61028ad2acf9bb3d560f2759eb40aa5b8f1544f40000afa85798f7faaa",
       "size_bytes": 5306
     },
     {
@@ -81,7 +81,7 @@
       "id": "generated-010",
       "path": "output/data/ml_candidate_ledger.json",
       "required": true,
-      "sha256": "23be423e925d4a56316591ade5d1e70b2c905cdefdf64d34fdfa7eaeea40cdfc",
+      "sha256": "4836d6ffa5b753fbfe87f0e1e3e33b21981eca89e6007ccdedbe5484931a6bd1",
       "size_bytes": 570872
     },
     {
@@ -225,7 +225,7 @@
       "id": "generated-028",
       "path": "output/data/review_decisions.json",
       "required": true,
-      "sha256": "8527fb2f46a084874a28a71543df851cce4e329165690ac977967fbfce75f5ab",
+      "sha256": "ccbe927c9d5255742041e03805ef887ca453b605631e8230280f83bc8ea42515",
       "size_bytes": 669
     },
     {
@@ -261,7 +261,7 @@
       "size_bytes": 1687
     }
   ],
-  "generated_at": "2026-12-24T15:41:13+00:00",
+  "generated_at": "2026-12-26T04:20:49+00:00",
   "inputs": [
     {
       "exists": true,
@@ -276,8 +276,8 @@
       "id": "root_uv_lock",
       "path": "<home>/work/template/template/uv.lock",
       "required": false,
-      "sha256": "588aba5940590bb4918d0e4585dd920f1c86469273d8024803a76968337625bb",
-      "size_bytes": 701988
+      "sha256": "209719f3152bfdcb1f66f751946771c8581cc237f08696f5e39ba4d9c68bddc7",
+      "size_bytes": 702065
     },
     {
       "exists": true,

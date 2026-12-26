@@ -104,7 +104,7 @@
           "file_count": 25,
           "largest_file": "source-web-fonts.js",
           "largest_file_path": "web/assets/source-web-fonts.js",
-          "size_mb": "2.65"
+          "size_mb": "2.66"
         }
       },
       "file_counts": {
@@ -237,7 +237,7 @@
             "optional": false,
             "readable": true,
             "required": true,
-            "size_mb": 2.65
+            "size_mb": 2.66
           }
         },
         "inventory_mode": "stable-shippable-output-v1",
@@ -247,7 +247,7 @@
         "valid": true,
         "warnings": []
       },
-      "total_size_mb": 41.60340690612793
+      "total_size_mb": 41.610350608825684
     },
     "figures": {
       "files": 22,
@@ -256,7 +256,7 @@
     "inventory_mode": "stable-shippable-output-v1",
     "pdf": {
       "files": 1,
-      "size_mb": 6.732503890991211
+      "size_mb": 6.7325029373168945
     },
     "stable_inventory": {
       "categories": {
@@ -278,7 +278,7 @@
         },
         "pdf": {
           "files": 1,
-          "size_bytes": 7059542
+          "size_bytes": 7059541
         },
         "release": {
           "files": 2,
@@ -294,12 +294,12 @@
         },
         "web": {
           "files": 25,
-          "size_bytes": 2777638
+          "size_bytes": 2784920
         }
       },
       "mode": "stable-shippable-output-v1",
       "total_files": 127,
-      "total_size_bytes": 43624334
+      "total_size_bytes": 43631615
     }
   },
   "recommendations": [],
@@ -310,11 +310,11 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2026-12-25T19:01:42Z",
+  "timestamp": "2026-12-26T04:20:49Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "71db3dded91d573667a742dcdc9e081087d5c2bcc8d641ff3b9f017e5f6107c2",
+      "sha256": "c1907e79034514110a73e2e35ac0c67053239bdff350c865fd2b23e23725ba86",
       "size_bytes": 41689
     },
     "combined_manuscript": {
@@ -462,15 +462,15 @@
       },
       "output": {
         "file_count": 127,
-        "sha256": "05bb30f854abcd7851cd9d2907df7def892d88d28865ab90060dc6d4d7da1b88"
+        "sha256": "8123c047d84d3d4bff99d3e98bb2015472a1e330aab0672a53948c499d9a1c62"
       },
       "source": {
         "file_count": 142,
         "sha256": "69c8c0122d12c7792e63772c084585f68ab2eff0762b54268d6716ea75159435"
       },
       "stage": {
-        "file_count": 1866,
-        "sha256": "603550c92ead806e6efe38513e45d066b3e28c67739d77c0494c4b560b4004d9"
+        "file_count": 1879,
+        "sha256": "1b151cc96f3e3eb9f32c008337cf12960d3fbfa0f4cfa08a54567618e0975eef"
       }
     },
     "project": "templates/template_literature_meta_analysis",

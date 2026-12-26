@@ -130,7 +130,7 @@ addEventListener('load', async () => {
      e.getAttribute('aria-hidden')?.toLowerCase()==='true')||i.tabIndex>=0||i.isContentEditable||
      [i,f].some(e=>e&&e.getAttributeNames().some(a=>
       (a.startsWith('aria-')&&!(e===i&&a==='aria-details'))||
-      ['role','tabindex','usemap','contenteditable','longdesc','title'].includes(a))),
+      ['role','tabindex','usemap','contenteditable','longdesc'].includes(a))),
     complete:i.complete,width:i.naturalWidth,height:i.naturalHeight,
     decoded_png:decoded,box:[b.x,b.y,b.width,b.height],
     layout:{style:i.getAttribute('style'),dimension_attributes:i.hasAttribute('width')||i.hasAttribute('height'),

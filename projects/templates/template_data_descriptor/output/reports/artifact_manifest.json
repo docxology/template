@@ -7,7 +7,7 @@
       "size_bytes": 3542,
       "stage_name": "current-output-snapshot",
       "stage_num": 0,
-      "timestamp": "2026-12-24T15:41:13+00:00"
+      "timestamp": "2026-12-26T04:20:49+00:00"
     },
     {
       "contract_match": true,
@@ -16,7 +16,7 @@
       "size_bytes": 22735,
       "stage_name": "current-output-snapshot",
       "stage_num": 0,
-      "timestamp": "2026-12-24T15:41:13+00:00"
+      "timestamp": "2026-12-26T04:20:49+00:00"
     },
     {
       "contract_match": true,
@@ -25,7 +25,7 @@
       "size_bytes": 3096,
       "stage_name": "current-output-snapshot",
       "stage_num": 0,
-      "timestamp": "2026-12-24T15:41:13+00:00"
+      "timestamp": "2026-12-26T04:20:49+00:00"
     },
     {
       "contract_match": true,
@@ -34,7 +34,7 @@
       "size_bytes": 19893,
       "stage_name": "current-output-snapshot",
       "stage_num": 0,
-      "timestamp": "2026-12-24T15:41:13+00:00"
+      "timestamp": "2026-12-26T04:20:49+00:00"
     },
     {
       "contract_match": true,
@@ -43,7 +43,7 @@
       "size_bytes": 16931,
       "stage_name": "current-output-snapshot",
       "stage_num": 0,
-      "timestamp": "2026-12-24T15:41:13+00:00"
+      "timestamp": "2026-12-26T04:20:49+00:00"
     },
     {
       "contract_match": true,
@@ -52,7 +52,7 @@
       "size_bytes": 24047,
       "stage_name": "current-output-snapshot",
       "stage_num": 0,
-      "timestamp": "2026-12-24T15:41:13+00:00"
+      "timestamp": "2026-12-26T04:20:49+00:00"
     },
     {
       "contract_match": true,
@@ -61,16 +61,16 @@
       "size_bytes": 33636,
       "stage_name": "current-output-snapshot",
       "stage_num": 0,
-      "timestamp": "2026-12-24T15:41:13+00:00"
+      "timestamp": "2026-12-26T04:20:49+00:00"
     },
     {
       "contract_match": true,
       "path": "output/pdf/template_data_descriptor_combined.pdf",
-      "sha256": "3e8e19c7bf86b3d5ad017d5242f5a3a007ee404df7cffa8aa095b78f6f7cde61",
+      "sha256": "a682ba04ea0e885c060d9f9c563371d8fa8f83c524b17cef954611aab133b230",
       "size_bytes": 225085,
       "stage_name": "current-output-snapshot",
       "stage_num": 0,
-      "timestamp": "2026-12-24T15:41:13+00:00"
+      "timestamp": "2026-12-26T04:20:49+00:00"
     },
     {
       "contract_match": true,
@@ -79,7 +79,7 @@
       "size_bytes": 195,
       "stage_name": "current-output-snapshot",
       "stage_num": 0,
-      "timestamp": "2026-12-24T15:41:13+00:00"
+      "timestamp": "2026-12-26T04:20:49+00:00"
     },
     {
       "contract_match": true,
@@ -88,7 +88,7 @@
       "size_bytes": 1200,
       "stage_name": "current-output-snapshot",
       "stage_num": 0,
-      "timestamp": "2026-12-24T15:41:13+00:00"
+      "timestamp": "2026-12-26T04:20:49+00:00"
     },
     {
       "contract_match": true,
@@ -97,7 +97,7 @@
       "size_bytes": 2085,
       "stage_name": "current-output-snapshot",
       "stage_num": 0,
-      "timestamp": "2026-12-24T15:41:13+00:00"
+      "timestamp": "2026-12-26T04:20:49+00:00"
     },
     {
       "contract_match": true,
@@ -106,7 +106,7 @@
       "size_bytes": 2005,
       "stage_name": "current-output-snapshot",
       "stage_num": 0,
-      "timestamp": "2026-12-24T15:41:13+00:00"
+      "timestamp": "2026-12-26T04:20:49+00:00"
     },
     {
       "contract_match": true,
@@ -115,7 +115,7 @@
       "size_bytes": 608,
       "stage_name": "current-output-snapshot",
       "stage_num": 0,
-      "timestamp": "2026-12-24T15:41:13+00:00"
+      "timestamp": "2026-12-26T04:20:49+00:00"
     },
     {
       "contract_match": true,
@@ -124,79 +124,79 @@
       "size_bytes": 290,
       "stage_name": "current-output-snapshot",
       "stage_num": 0,
-      "timestamp": "2026-12-24T15:41:13+00:00"
+      "timestamp": "2026-12-26T04:20:49+00:00"
     },
     {
       "contract_match": true,
       "path": "output/slides/00_abstract_slides.pdf",
-      "sha256": "4b75b3521a7d4736282178c5a80034aa72bb6917dab3788feb074aa4c3ba724d",
+      "sha256": "52e242cae247fb305ff706bb1ce86b2f826a31c686f846d7e30b47fd7802727c",
       "size_bytes": 19478,
       "stage_name": "current-output-snapshot",
       "stage_num": 0,
-      "timestamp": "2026-12-24T15:41:13+00:00"
+      "timestamp": "2026-12-26T04:20:49+00:00"
     },
     {
       "contract_match": true,
       "path": "output/slides/01_introduction_slides.pdf",
-      "sha256": "d0c375d4c3497c812249722b9063d694cce88fa67286d9ee0acd1c2909f669da",
+      "sha256": "2320b3828ae6900d6b5b1b16c82b4afe4d6413e456c7e823715489fa7daf436d",
       "size_bytes": 31176,
       "stage_name": "current-output-snapshot",
       "stage_num": 0,
-      "timestamp": "2026-12-24T15:41:13+00:00"
+      "timestamp": "2026-12-26T04:20:49+00:00"
     },
     {
       "contract_match": true,
       "path": "output/slides/02_data_description_slides.pdf",
-      "sha256": "9bab98999e96db27d7dd138e69aa5eb4b668fa5e32fbeb4f667242cdb6f3b488",
+      "sha256": "9b2f6bfcd1680d2bdc200a7c540bd9d3bb8e0ac80220ae4be432fdda25296dd0",
       "size_bytes": 54094,
       "stage_name": "current-output-snapshot",
       "stage_num": 0,
-      "timestamp": "2026-12-24T15:41:13+00:00"
+      "timestamp": "2026-12-26T04:20:49+00:00"
     },
     {
       "contract_match": true,
       "path": "output/slides/03_schema_slides.pdf",
-      "sha256": "17063ac814b1a3e86b2cf9c70ad29581e465b10ee705bfbf8f44cfb78d12b6cc",
+      "sha256": "9244dccedc8fe7759c7057f3f9f24606c1ac3c1e1e55658caf13ae76ef0b0e11",
       "size_bytes": 75164,
       "stage_name": "current-output-snapshot",
       "stage_num": 0,
-      "timestamp": "2026-12-24T15:41:13+00:00"
+      "timestamp": "2026-12-26T04:20:49+00:00"
     },
     {
       "contract_match": true,
       "path": "output/slides/04_provenance_slides.pdf",
-      "sha256": "17dd31571dd4d09ba4f58c463ea4c6800e3894b00e3a7cadeaf1ea3947003d8f",
+      "sha256": "6f132fcbb94827b5454953cb66f9e80449f08de94005c932f5cdce602e1d05bc",
       "size_bytes": 51907,
       "stage_name": "current-output-snapshot",
       "stage_num": 0,
-      "timestamp": "2026-12-24T15:41:13+00:00"
+      "timestamp": "2026-12-26T04:20:49+00:00"
     },
     {
       "contract_match": true,
       "path": "output/slides/05_quality_validation_slides.pdf",
-      "sha256": "b0f94d75256df5ca02024c04b17f56ebd786c918bcbbd19816202792d5dc5f37",
+      "sha256": "eed37ccbd1a535a4e06da9e0142a17edf9db79db6ca604254627011e133dcf1e",
       "size_bytes": 80451,
       "stage_name": "current-output-snapshot",
       "stage_num": 0,
-      "timestamp": "2026-12-24T15:41:13+00:00"
+      "timestamp": "2026-12-26T04:20:49+00:00"
     },
     {
       "contract_match": true,
       "path": "output/slides/06_usage_notes_slides.pdf",
-      "sha256": "b2951ff5bb6e775109d44db89c4852f185b93faa9ddb31e02b5be3654f6ee6cc",
+      "sha256": "2523de7a7113c8b94b7158eb109cfa5cdcd416028813b97e51fc9f1a17cefddc",
       "size_bytes": 27738,
       "stage_name": "current-output-snapshot",
       "stage_num": 0,
-      "timestamp": "2026-12-24T15:41:13+00:00"
+      "timestamp": "2026-12-26T04:20:49+00:00"
     },
     {
       "contract_match": true,
       "path": "output/slides/99_references_slides.pdf",
-      "sha256": "fb0d929cac9bff3ef9a996da28990d744f12425be40763f141d788236172ceb7",
+      "sha256": "6e4b36f2a22d59177044b13e9682301e7d994a749a08cc47570fe703812f1e68",
       "size_bytes": 17546,
       "stage_name": "current-output-snapshot",
       "stage_num": 0,
-      "timestamp": "2026-12-24T15:41:13+00:00"
+      "timestamp": "2026-12-26T04:20:49+00:00"
     },
     {
       "contract_match": true,
@@ -205,7 +205,7 @@
       "size_bytes": 18457,
       "stage_name": "current-output-snapshot",
       "stage_num": 0,
-      "timestamp": "2026-12-24T15:41:13+00:00"
+      "timestamp": "2026-12-26T04:20:49+00:00"
     },
     {
       "contract_match": true,
@@ -214,7 +214,7 @@
       "size_bytes": 1975181,
       "stage_name": "current-output-snapshot",
       "stage_num": 0,
-      "timestamp": "2026-12-24T15:41:13+00:00"
+      "timestamp": "2026-12-26T04:20:49+00:00"
     },
     {
       "contract_match": true,
@@ -223,88 +223,88 @@
       "size_bytes": 121,
       "stage_name": "current-output-snapshot",
       "stage_num": 0,
-      "timestamp": "2026-12-24T15:41:13+00:00"
+      "timestamp": "2026-12-26T04:20:49+00:00"
     },
     {
       "contract_match": true,
       "path": "output/web/index.html",
-      "sha256": "82db2c5f1a635be4b034dfea3dadd4dad824782173097b25c66e1f73758c0e5a",
-      "size_bytes": 53044,
+      "sha256": "47d7014337eea11b904d680bb931659dcd6a6d002b39b70cf6b94dc7835f58bd",
+      "size_bytes": 53375,
       "stage_name": "current-output-snapshot",
       "stage_num": 0,
-      "timestamp": "2026-12-24T15:41:13+00:00"
+      "timestamp": "2026-12-26T04:20:49+00:00"
     },
     {
       "contract_match": true,
       "path": "output/web/manuscript__00_abstract.html",
-      "sha256": "75b8152fa26a241dff87e6daa2f9a8d91d1c15b7429c3d039b3f0522584117fa",
-      "size_bytes": 23697,
+      "sha256": "40e67f18bbb844ee1c905aa5a887823242f6903ae0fc0f96c2a139ab01aa90ec",
+      "size_bytes": 24028,
       "stage_name": "current-output-snapshot",
       "stage_num": 0,
-      "timestamp": "2026-12-24T15:41:13+00:00"
+      "timestamp": "2026-12-26T04:20:49+00:00"
     },
     {
       "contract_match": true,
       "path": "output/web/manuscript__01_introduction.html",
-      "sha256": "58d479e3922ff7204bbc52290127838b33af23d320f6757eb08ae948b9227c29",
-      "size_bytes": 25409,
+      "sha256": "e1d8b34a5fbf158e719454581eef459729d71081f3117f522bdc4c5a333eea25",
+      "size_bytes": 25740,
       "stage_name": "current-output-snapshot",
       "stage_num": 0,
-      "timestamp": "2026-12-24T15:41:13+00:00"
+      "timestamp": "2026-12-26T04:20:49+00:00"
     },
     {
       "contract_match": true,
       "path": "output/web/manuscript__02_data_description.html",
-      "sha256": "31f1a536ee94ac3d24e48af08d8254028b6b43fc7a274cb172df7fc0eff6cfbb",
-      "size_bytes": 25602,
+      "sha256": "8a03b6ce73c1807c51495f81ca5216de7b6ea81af3252e9a7d78f24fcbdd6864",
+      "size_bytes": 25933,
       "stage_name": "current-output-snapshot",
       "stage_num": 0,
-      "timestamp": "2026-12-24T15:41:13+00:00"
+      "timestamp": "2026-12-26T04:20:49+00:00"
     },
     {
       "contract_match": true,
       "path": "output/web/manuscript__03_schema.html",
-      "sha256": "29eb0876b01e6dd7ba0ca7c81728dad688b875c928a287670494ff9fa9271b20",
-      "size_bytes": 26615,
+      "sha256": "b45d63b4ac8c72380b44becc82898789863a439f350e8101aa5e89cfcad2f642",
+      "size_bytes": 26946,
       "stage_name": "current-output-snapshot",
       "stage_num": 0,
-      "timestamp": "2026-12-24T15:41:13+00:00"
+      "timestamp": "2026-12-26T04:20:49+00:00"
     },
     {
       "contract_match": true,
       "path": "output/web/manuscript__04_provenance.html",
-      "sha256": "ef5032f72ee4831b8f9ff7af33e17bcbef110674901c66cce2a41186dbf381de",
-      "size_bytes": 25652,
+      "sha256": "e6b13c6b7184b7b6cfaa0fed1901cfe53f332e03abf455285590fb2c5dcc5fbf",
+      "size_bytes": 25983,
       "stage_name": "current-output-snapshot",
       "stage_num": 0,
-      "timestamp": "2026-12-24T15:41:13+00:00"
+      "timestamp": "2026-12-26T04:20:49+00:00"
     },
     {
       "contract_match": true,
       "path": "output/web/manuscript__05_quality_validation.html",
-      "sha256": "b24eb78da2076c63fe9e14dcf8aa6adb0694518e4c41fed074f0f3d245bf6003",
-      "size_bytes": 28088,
+      "sha256": "c2eb5909072dc5714292f0bc86017d21e91cfa4fcf1775d03fda9a4068a77cd9",
+      "size_bytes": 28419,
       "stage_name": "current-output-snapshot",
       "stage_num": 0,
-      "timestamp": "2026-12-24T15:41:13+00:00"
+      "timestamp": "2026-12-26T04:20:49+00:00"
     },
     {
       "contract_match": true,
       "path": "output/web/manuscript__06_usage_notes.html",
-      "sha256": "0ed1a2f4084b868aa159b746792fa68251121454724396e60c2707367ac9b11d",
-      "size_bytes": 25374,
+      "sha256": "47d3ea39226dab64d9765a56d2d900dc6f66771cf7138beb8456c835e37761bd",
+      "size_bytes": 25705,
       "stage_name": "current-output-snapshot",
       "stage_num": 0,
-      "timestamp": "2026-12-24T15:41:13+00:00"
+      "timestamp": "2026-12-26T04:20:49+00:00"
     },
     {
       "contract_match": true,
       "path": "output/web/manuscript__99_references.html",
-      "sha256": "de721878d7dd4293634ca3858b3f626a0189b928f98c186462bcc680330eb94d",
-      "size_bytes": 24356,
+      "sha256": "4110b4e7f832ec97c2e299177d1bec7dd9d7609a20ef1599fd5eca84b269194b",
+      "size_bytes": 24687,
       "stage_name": "current-output-snapshot",
       "stage_num": 0,
-      "timestamp": "2026-12-24T15:41:13+00:00"
+      "timestamp": "2026-12-26T04:20:49+00:00"
     }
   ],
   "inventory_mode": "stable-shippable-output-v1",

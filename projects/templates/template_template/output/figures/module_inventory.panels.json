@@ -3,8 +3,8 @@
   "panels": [
     {
       "src": "../output/figures/module_inventory_panel_01.png",
-      "alt": "Infrastructure inventory, largest first: reporting: 490 Python files, [ARS]; core: 209 Python files, [ARS]; rendering: 135 Python files, [ARS]; project: 129 Python files, [ARS]; publishing: 98 Python files, [ARS]; validation: 91 Python files, [ARS]",
-      "sha256": "fce30cf0dbd2b109fac5a6a9558c90a1eeaf9d149181beb1091810fe33734650",
+      "alt": "Infrastructure inventory, largest first: reporting: 491 Python files, [ARS]; core: 209 Python files, [ARS]; project: 141 Python files, [ARS]; rendering: 135 Python files, [ARS]; publishing: 98 Python files, [ARS]; validation: 91 Python files, [ARS]",
+      "sha256": "2a8f75771395068692ab64804d985bd057489878de7e08b787e6428a41fd6d5a",
       "minimum_label_px": 94.44444444444434
     },
     {

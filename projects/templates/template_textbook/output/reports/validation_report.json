@@ -92,7 +92,7 @@
           "file_count": 53,
           "largest_file": "source-web-fonts.js",
           "largest_file_path": "web/assets/source-web-fonts.js",
-          "size_mb": "3.90"
+          "size_mb": "3.92"
         }
       },
       "file_counts": {
@@ -209,7 +209,7 @@
             "optional": false,
             "readable": true,
             "required": true,
-            "size_mb": 3.9
+            "size_mb": 3.92
           }
         },
         "inventory_mode": "stable-shippable-output-v1",
@@ -219,7 +219,7 @@
         "valid": true,
         "warnings": []
       },
-      "total_size_mb": 11.387147903442383
+      "total_size_mb": 11.402932167053223
     },
     "evidence_issues": [
       "appendix_format_gallery.md:327: unsupported number -8",
@@ -260,7 +260,7 @@
         },
         "epub": {
           "files": 1,
-          "size_bytes": 1522126
+          "size_bytes": 1522127
         },
         "figures": {
           "files": 130,
@@ -280,12 +280,12 @@
         },
         "web": {
           "files": 53,
-          "size_bytes": 4088950
+          "size_bytes": 4105500
         }
       },
       "mode": "stable-shippable-output-v1",
       "total_files": 194,
-      "total_size_bytes": 11940290
+      "total_size_bytes": 11956841
     }
   },
   "recommendations": [],
@@ -296,11 +296,11 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2026-12-25T19:01:42Z",
+  "timestamp": "2026-12-26T04:20:49Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "ee78a1e9464c192840c235bf638514747984bb5f972a6cf1f51d5cb76c63a46e",
+      "sha256": "2c23bd747ad63f6ee85845e3835b24a9300596584e2314b8b51e56d80e1b9a5a",
       "size_bytes": 68522
     },
     "combined_manuscript": {
@@ -616,15 +616,15 @@
       },
       "output": {
         "file_count": 194,
-        "sha256": "50af7b9843c6e270aaaa8a2461ec5d5e3414ec257169be41c9572722abf72235"
+        "sha256": "a70c0e0ac47faa0bb0ee8336512b974c09b8af93565da5d08222c56287fdd4a4"
       },
       "source": {
         "file_count": 94,
         "sha256": "66db47b9ca27d5c023b65eff1d48b18ce39f1c551bf7902a5f2f17e000b2fb03"
       },
       "stage": {
-        "file_count": 1866,
-        "sha256": "603550c92ead806e6efe38513e45d066b3e28c67739d77c0494c4b560b4004d9"
+        "file_count": 1879,
+        "sha256": "1b151cc96f3e3eb9f32c008337cf12960d3fbfa0f4cfa08a54567618e0975eef"
       }
     },
     "project": "templates/template_textbook",

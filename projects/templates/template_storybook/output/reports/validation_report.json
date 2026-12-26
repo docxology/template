@@ -203,7 +203,7 @@
         "valid": true,
         "warnings": []
       },
-      "total_size_mb": 5.904483795166016
+      "total_size_mb": 5.9066925048828125
     },
     "figures": {
       "files": 15,
@@ -212,7 +212,7 @@
     "inventory_mode": "stable-shippable-output-v1",
     "pdf": {
       "files": 2,
-      "size_mb": 1.480116844177246
+      "size_mb": 1.4801158905029297
     },
     "stable_inventory": {
       "categories": {
@@ -226,7 +226,7 @@
         },
         "pdf": {
           "files": 2,
-          "size_bytes": 1552015
+          "size_bytes": 1552014
         },
         "reports": {
           "files": 4,
@@ -238,12 +238,12 @@
         },
         "web": {
           "files": 10,
-          "size_bytes": 2127118
+          "size_bytes": 2129435
         }
       },
       "mode": "stable-shippable-output-v1",
       "total_files": 38,
-      "total_size_bytes": 6191300
+      "total_size_bytes": 6193616
     }
   },
   "recommendations": [],
@@ -254,11 +254,11 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2026-12-25T19:01:42Z",
+  "timestamp": "2026-12-26T04:20:49Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "89f25e10d34ab57787e6ee95cc892d5bb7cbfb427a7066b79eebb0657b735f31",
+      "sha256": "ed83d1b0b4ac736d8dd4b892fb41ac62c19892cdda21e4a5ed81653a2c3cec9d",
       "size_bytes": 12668
     },
     "combined_manuscript": {
@@ -316,15 +316,15 @@
       },
       "output": {
         "file_count": 38,
-        "sha256": "ab9feb4863072a0f43c2d34c7b0b4097591faffce1f08010f00eee2f3a4e2aae"
+        "sha256": "7f54b957709f964c0889c74cdec688aa6c6837d798a5ded3de3359d87c670637"
       },
       "source": {
         "file_count": 35,
         "sha256": "143a6a5ac78d20285c39e92ac82c027771a21f798de2bdccdd5ab1d568444192"
       },
       "stage": {
-        "file_count": 1866,
-        "sha256": "603550c92ead806e6efe38513e45d066b3e28c67739d77c0494c4b560b4004d9"
+        "file_count": 1879,
+        "sha256": "1b151cc96f3e3eb9f32c008337cf12960d3fbfa0f4cfa08a54567618e0975eef"
       }
     },
     "project": "templates/template_storybook",

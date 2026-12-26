@@ -178,11 +178,12 @@ def inspect_local_paint(dom: dict[str, Any], pixels: bytes, indices: list[int]) 
                 if leaf.get("hidden") or leaf.get("clipped"):
                     findings.append({"code": "html.math.leaf-hidden", **owner})
                 roi = _region(leaf.get("box"), page)
+                leaf_text = leaf.get("text")
                 if (
                     leaf["tag"] != "mjx-line"
-                    and (leaf["box"][2] <= 0 or leaf["box"][3] <= 0)
-                    and isinstance(leaf.get("text"), str)
-                    and all(unicodedata.category(char) in {"Cf", "Cc", "Zs", "Zl", "Zp"} for char in leaf["text"])
+                    and isinstance(leaf_text, str)
+                    and leaf_text
+                    and all(unicodedata.category(char) in {"Cf", "Cc", "Zs", "Zl", "Zp"} for char in leaf_text)
                 ):
                     continue
                 if leaf["tag"] == "mjx-line" and 1 <= leaf["box"][3] < 2 and not _outside(leaf["box"], page):
@@ -204,6 +205,16 @@ def inspect_local_paint(dom: dict[str, Any], pixels: bytes, indices: list[int]) 
                         )
                     continue
                 low, high = cast(tuple[int, int], gray.crop(roi).getextrema())
+                if high - low < 32:
+                    x, y, width, height = leaf["box"]
+                    painted = (
+                        max(0, math.floor(x)),
+                        max(0, math.floor(y)),
+                        min(page.width, math.ceil(x + width)),
+                        min(page.height, math.ceil(y + height)),
+                    )
+                    if painted[0] < painted[2] and painted[1] < painted[3]:
+                        low, high = cast(tuple[int, int], gray.crop(painted).getextrema())
                 regions.append({**owner, "box_px": list(roi), "luminance_range": high - low})
                 if high - low < 32:
                     findings.append({"code": "html.math.leaf-invisible", **owner})

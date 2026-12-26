@@ -43,7 +43,7 @@ window.MathJax.chtml = Object.assign({{}}, window.MathJax.chtml, {{
 }});
 var templateMathOutput = window.MathJax.output || {{}};
 window.MathJax.output = Object.assign({{}}, templateMathOutput, {{
-  displayOverflow: "linebreak",
+  displayOverflow: "scale",
   linebreaks: Object.assign({{}}, templateMathOutput.linebreaks, {{
     inline: false,
     width: "100%",

@@ -266,7 +266,7 @@ window.MathJax.chtml = Object.assign({}, window.MathJax.chtml, {
 });
 var templateMathOutput = window.MathJax.output || {};
 window.MathJax.output = Object.assign({}, templateMathOutput, {
-  displayOverflow: "scroll",
+  displayOverflow: "scale",
   linebreaks: Object.assign({}, templateMathOutput.linebreaks, {
     inline: false,
     width: "100%",
@@ -353,7 +353,8 @@ window.MathJax.startup = Object.assign({}, window.MathJax.startup, {
       window.normalizeTemplateMathJaxAria
     );
     function reflowDisplayMath() {
-      if (reflowQueued || document.documentElement.clientWidth === measuredWidth) return;
+      if (reflowQueued || document.documentElement.clientWidth <= 1) return;
+      if (document.documentElement.clientWidth === measuredWidth) return;
       reflowQueued = true;
       window.templateMathJaxReflowPromise = window.templateMathJaxReflowPromise
         .catch(function () { /* A later resize may retry a failed render. */ })
@@ -775,6 +776,14 @@ mjx-container[display="true"] {
   padding-bottom: 0.25rem;
 }
 
+/* MathJax's empty speech overlay is transparent and noninteractive. Keeping
+   it in normal stacking order avoids a negative-z-index paint layer that
+   shifts Chromium's scaled-image resampling phase. */
+mjx-speech {
+  z-index: 0 !important;
+  pointer-events: none;
+}
+
 .figure {
   text-align: center;
   margin: 30px 0;
@@ -857,7 +866,7 @@ mjx-container[display="true"] {
 <ul>
 <li><strong>Seed:</strong> 431</li>
 <li><strong>Config hash:</strong> 3043eb9292b38a5c</li>
-<li><strong>Generation timestamp:</strong> 2026-12-24T22:04:19Z</li>
+<li><strong>Generation timestamp:</strong> 2026-12-26T04:20:49Z</li>
 <li><strong>Python version:</strong> 3.14.10</li>
 </ul>
 <h2 data-number="8.2" id="artifact-inventory"><span class="header-section-number">8.2</span> Artifact inventory</h2>
