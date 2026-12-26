@@ -141,6 +141,38 @@ def digest_file(path: Path, parent: int, name: str, original: os.stat_result, *,
         os.close(descriptor)
 
 
+def digest_and_read_file(
+    path: Path, parent: int, name: str, original: os.stat_result, *, max_bytes: int | None = None
+) -> tuple[str, bytes]:
+    """Hash and retain one fresh bounded regular file under its held parent."""
+    if not stat.S_ISREG(original.st_mode):
+        raise ValueError(f"Content identity requires a regular file: {path}")
+    if max_bytes is not None and original.st_size > max_bytes:
+        raise ValueError("Fingerprint file exceeds its read budget")
+    expected = observation(original)
+    descriptor = os.open(name, _FILE_FLAGS, dir_fd=parent)
+    try:
+        if observation(os.fstat(descriptor)) != expected:
+            raise ValueError(f"Content changed before fingerprint read: {path}")
+        chunks: list[bytes] = []
+        size = 0
+        while chunk := os.read(
+            descriptor, 1024 * 1024 if max_bytes is None else min(1024 * 1024, max_bytes + 1 - size)
+        ):
+            size += len(chunk)
+            if max_bytes is not None and size > max_bytes:
+                raise ValueError("Fingerprint file exceeds its read budget")
+            chunks.append(chunk)
+        if size != original.st_size or observation(os.fstat(descriptor)) != expected:
+            raise ValueError(f"Content changed during fingerprint read: {path}")
+        if observation(os.stat(name, dir_fd=parent, follow_symlinks=False)) != expected:
+            raise ValueError(f"Content changed during fingerprint observation: {path}")
+        content = b"".join(chunks)
+        return hashlib.sha256(content).hexdigest(), content
+    finally:
+        os.close(descriptor)
+
+
 def digest_path(root: Path, path: Path, *, max_bytes: int) -> str:
     """Digest fresh bounded file bytes with no-follow ancestry and closing checks."""
     if type(max_bytes) is not int or max_bytes < 0:

@@ -24,6 +24,8 @@ from infrastructure.core.pipeline.fingerprint_files import (
     _ANCESTOR_FLAGS,
     _relative_name,
     anchored_parent,
+    digest_and_read_file,
+    digest_file,
     verify_directory,
 )
 from infrastructure.project.public_reference import (
@@ -49,6 +51,7 @@ from infrastructure.reporting.readiness_receipts import (
     _public_roots,
 )
 from infrastructure.reporting.release_readiness_snapshot import (
+    ArtifactSnapshot,
     SnapshotReader,
     json_object_from_bytes,
 )
@@ -220,6 +223,24 @@ def _pure_source_records(
             relative + "/.reference-directory-policy" if path in declared_roots and path.is_dir() else relative
         )
 
+    captured: dict[str, ArtifactSnapshot] = {}
+
+    def capture_digest(current: Path, parent: int, name: str, metadata: os.stat_result) -> str:
+        if current in reader.snapshots:
+            return digest_file(current, parent, name, metadata)
+        digest, content = digest_and_read_file(current, parent, name, metadata, max_bytes=MAX_REFERENCE_BYTES)
+        relative = _relative_name(current, root)
+        if current != root / relative:
+            raise ValueError("native mirror source capture escaped its lexical root")
+        captured[relative] = ArtifactSnapshot(
+            current,
+            relative,
+            content,
+            digest,
+            (metadata.st_ino, metadata.st_size, metadata.st_mtime_ns, metadata.st_ctime_ns),
+        )
+        return digest
+
     records: list[tuple[str, str, str]] = []
     total_bytes = 0
     for base in roots:
@@ -230,6 +251,7 @@ def _pure_source_records(
             excluded_roots=excluded,
             excluded_names=_READINESS_SOURCE_METADATA_NAMES,
             path_admission=admit_path,
+            file_digest=capture_digest,
         ):
             remaining(deadline)
             path = base if name == "." else base / name
@@ -245,7 +267,12 @@ def _pure_source_records(
                 # result; the digest and final physical snapshot guard follow.
                 snapshot = reader.snapshots.get(path)
                 if snapshot is None:
-                    snapshot = reader.read(relative)
+                    snapshot = captured.get(relative)
+                    if snapshot is None:
+                        raise ValueError("native mirror source capture omitted a canonical file")
+                    if snapshot.path != path or snapshot.sha256 != digest:
+                        raise ValueError("native mirror source capture differs from its fresh digest")
+                    reader.snapshots[path] = snapshot
                 if len(snapshot.content) > 64 * 1024 * 1024:
                     raise ValueError("held snapshot exceeds the admitted byte ceiling")
                 total_bytes += len(snapshot.content)
@@ -279,7 +306,6 @@ def _verify_current_source_modes(
         metadata = (root / relative).lstat()
         if not stat.S_ISREG(metadata.st_mode) or bool(metadata.st_mode & 0o111) != executable:
             raise ValueError("native current mirror source type/mode differs from its admitted source")
-    fixtures.verify(deadline)
     return fixtures
 
 

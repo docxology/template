@@ -59,15 +59,19 @@ def collect_original_native_oracle_phase(
         office_cohorts=cohorts,
         source_census=source_census,
     )
-    stage = NativeStageChildReaderOperation(
-        source,
-        reader,
-        list(owner.stage_children),
-        scope=raw["scope"],
-        run_id=owner.run_id,
-        deadline=deadline,
-    )
-    stage_reader = SnapshotReader(reader.root, native_producer_operation=owner, native_control_operation=stage)
+    from infrastructure.reporting.native_stage_child_custody import live_stage_source_interval
+
+    with live_stage_source_interval(owner, reader, run_id=owner.run_id, deadline=deadline):
+        stage = NativeStageChildReaderOperation(
+            source,
+            reader,
+            owner._stage_children_data(SnapshotReader(reader.root)),
+            scope=raw["scope"],
+            run_id=owner.run_id,
+            deadline=deadline,
+        )
+        stage_reader = SnapshotReader(reader.root, native_producer_operation=owner, native_control_operation=stage)
+        stage.verify(stage_reader)
     renderer_rows, section_rows, mermaid_rows = _scope_renderers(
         stage_reader, stage, raw["hydration_reconstruction"], pdf_body
     )

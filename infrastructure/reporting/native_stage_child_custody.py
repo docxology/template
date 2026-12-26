@@ -4,7 +4,11 @@ from __future__ import annotations
 
 import copy
 import json
+import math
 from collections import deque
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -29,6 +33,11 @@ from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot
 
 if TYPE_CHECKING:
     from infrastructure.reporting.native_print_child_custody import _SourceControlReaderOperation
+
+
+_LIVE_STAGE_GUARD: ContextVar[tuple[object, object] | None] = ContextVar(
+    "template_live_stage_source_guard", default=None
+)
 
 
 @dataclass(frozen=True)
@@ -333,6 +342,7 @@ def _verify_child_readers(
             raise ValueError("native child current reader differs from independently admitted Source")
 
     check_readers()
+    active = _LIVE_STAGE_GUARD.get()
     if parent is not None:
         if (
             type(owner) is not NativeStageChildReaderOperation
@@ -346,13 +356,19 @@ def _verify_child_readers(
             raise ValueError("native stage nested reader differs from its genuine enclosing stage role")
         parent.verify(enclosing)
         owner_deadline = parent.deadline
+        live_guard = False
     elif producer is not None and operation is None:
         from infrastructure.reporting.native_tool_producer import current_native_producer_operation
 
         current = current_native_producer_operation()
         if current is None or producer is not current or current.source is not source:
             raise ValueError("native child producer differs from actual independently admitted Source")
-        current.verify(enclosing, run_id=run_id, deadline=deadline)
+        if active is not None and active[0] is current and active[1] is source:
+            current._require_live_owner(deadline=deadline)
+            live_guard = True
+        else:
+            live_guard = False
+            current.verify(enclosing, run_id=run_id, deadline=deadline)
         owner_deadline = current.deadline
     else:
         from infrastructure.reporting.native_format_joint_source import (
@@ -360,6 +376,7 @@ def _verify_child_readers(
             require_native_operation,
         )
 
+        live_guard = False
         original_owner = require_native_operation(enclosing)
         owner_deadline = original_owner.deadline
         if (
@@ -371,7 +388,7 @@ def _verify_child_readers(
         original = original_owner.originals.get(scope)
         if original is None or original.run_id != run_id:
             raise ValueError("native child lacks the exact externally held original scope/run")
-    if deadline < owner_deadline:
+    if deadline < owner_deadline and not live_guard:
         source.verify_correspondence(source.reference, reader.root, reader, deadline)
     check_readers()
     remaining(deadline)
@@ -769,7 +786,8 @@ class NativeStageChildReaderOperation:
         check_custody()
         held = SnapshotReader(root)
         results = []
-        with owner._verification_guard(parent, run_id=run_id, deadline=deadline):
+
+        def scan() -> None:
             check_custody()
             if not reader.unchanged():
                 raise ValueError("native stage selected bytes changed before direct lookup")
@@ -806,6 +824,13 @@ class NativeStageChildReaderOperation:
                     raise ValueError("native stage authenticated packet belongs to another scope/globalnative run")
                 results.append({**authority, "operation": self})
             check_custody()
+
+        active = _LIVE_STAGE_GUARD.get()
+        if active is not None and active[0] is owner and active[1] is source:
+            scan()
+        else:
+            with owner._verification_guard(parent, run_id=run_id, deadline=deadline):
+                scan()
         # Git and SDK closing calls can expose changes in ignored evidence directories.
         if not held.unchanged() or not parent.unchanged() or not reader.unchanged():
             raise ValueError("native stage direct evidence changed during final Source closure")
@@ -877,3 +902,73 @@ class NativeStageChildReaderOperation:
             raise ValueError("native stage nested tool custody changed during lookup")
         remaining(deadline)
         return tuple(results)
+
+
+@contextmanager
+def live_stage_source_interval(
+    owner: object,
+    reader: SnapshotReader,
+    *,
+    run_id: str,
+    deadline: float,
+) -> Iterator[None]:
+    """Bracket fixed synchronous live stage DATA checks in one fresh Source guard."""
+    from infrastructure.reporting.native_tool_producer import (
+        NativeProducerOperation,
+        current_native_producer_operation,
+    )
+
+    if type(owner) is not NativeProducerOperation or not isinstance(reader, SnapshotReader):
+        raise ValueError("live stage Source interval requires the actual producer owner and held reader")
+    source = owner.source
+    if (
+        current_native_producer_operation() is not owner
+        or reader.root != source.bindings.current_root
+        or reader.native_operation is not None
+        or reader.native_producer_operation is not owner
+        or run_id != owner.run_id
+        or type(deadline) not in (int, float)
+        or not math.isfinite(deadline)
+        or not deadline <= owner.deadline
+    ):
+        raise ValueError("live stage Source interval differs from its actual owner, reader, run or clock")
+    if _LIVE_STAGE_GUARD.get() is not None:
+        raise ValueError("live stage Source intervals cannot nest")
+    with owner._verification_guard(reader, run_id=run_id, deadline=deadline):
+        token = _LIVE_STAGE_GUARD.set((owner, source))
+        try:
+            yield
+        finally:
+            _LIVE_STAGE_GUARD.reset(token)
+
+
+@contextmanager
+def stage_live_source_interval(
+    stage: NativeStageChildReaderOperation,
+    reader: SnapshotReader,
+) -> Iterator[None]:
+    """Bracket fixed live stage DATA checks across repeated authenticated lookups."""
+    from infrastructure.reporting.native_tool_producer import current_native_producer_operation
+
+    if type(stage) is not NativeStageChildReaderOperation or not isinstance(reader, SnapshotReader):
+        raise ValueError("stage Source interval requires the actual stage role and held reader")
+    owner = current_native_producer_operation()
+    enclosing = stage.parent_reader
+    if (
+        owner is None
+        or enclosing.native_producer_operation is not owner
+        or enclosing.native_operation is not None
+        or enclosing.native_control_operation is not None
+        or owner.source is not stage.source
+        or owner.run_id != stage.run_id
+        or owner.deadline != stage.deadline
+        or reader.root != stage.source.bindings.current_root
+        or reader.native_producer_operation is not owner
+        or reader.native_operation is not None
+        or reader.native_control_operation is not stage
+    ):
+        raise ValueError("stage Source interval differs from its actual live producer, role, reader or clock")
+    with live_stage_source_interval(owner, enclosing, run_id=stage.run_id, deadline=stage.deadline):
+        stage.verify(reader)
+        yield
+        stage.verify(reader)

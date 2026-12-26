@@ -127,7 +127,11 @@ class NativeProducerOperation:
         """Observe the actual owner and Source anew at each separate tool boundary."""
         check_owner = self._owner_check(reader, run_id=run_id, deadline=deadline)
         check_owner()
-        self.source.verify_correspondence(self.source.reference, reader.root, reader, self.deadline)
+        active = _SOURCE_INTERVAL.get()
+        if active is not None and active[0] is self and active[1] is self.source:
+            self._require_live_owner(deadline=deadline)
+        else:
+            self.source.verify_correspondence(self.source.reference, reader.root, reader, self.deadline)
         check_owner()
 
     def _owner_check(self, reader: SnapshotReader, *, run_id: str, deadline: float) -> Callable[[], None]:
@@ -177,6 +181,29 @@ class NativeProducerOperation:
             finally:
                 check_owner()
         check_owner()
+        remaining(deadline)
+
+    @contextmanager
+    def source_interval(self, reader: SnapshotReader, *, run_id: str, deadline: float) -> Iterator[None]:
+        """Bracket a synchronous control roster with one fresh Source boundary.
+
+        Independent children still admit and verify Source themselves; this
+        interval removes only the enclosing process's duplicate point checks
+        around each already-bracketed child launch.
+        """
+        if _SOURCE_INTERVAL.get() is not None:
+            raise ValueError("native producer Source intervals cannot nest")
+        check_owner = self._owner_check(reader, run_id=run_id, deadline=deadline)
+        check_owner()
+        with self._verification_guard(reader, run_id=run_id, deadline=deadline):
+            token = _SOURCE_INTERVAL.set((self, self.source))
+            try:
+                yield
+            finally:
+                _SOURCE_INTERVAL.reset(token)
+        check_owner()
+        if not reader.unchanged():
+            raise ValueError("native producer Source interval reader changed before closure")
         remaining(deadline)
 
     def stage_scope_directory(self, scope: str) -> Path:
@@ -374,6 +401,9 @@ class NativeProducerOperation:
 
 
 _CURRENT: ContextVar[NativeProducerOperation | None] = ContextVar("template_native_producer", default=None)
+_SOURCE_INTERVAL: ContextVar[tuple[NativeProducerOperation, object] | None] = ContextVar(
+    "template_native_producer_source_interval", default=None
+)
 
 
 class _NativeRenderLaunchers:

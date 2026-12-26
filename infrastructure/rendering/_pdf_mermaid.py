@@ -365,8 +365,17 @@ def _persist_portable_puppeteer_runtime_config(
     )
 
 
+_ALLOWED_FONT_DIRECTIVE = re.compile(
+    r'(?m)^%%\{\s*init\s*:\s*\{\s*"themeVariables"\s*:\s*\{\s*"fontSize"\s*:\s*"[1-9][0-9]?px"\s*\}\s*\}\s*\}%%\s*\n?'
+)
+
+
 def _source_hash(source: str) -> str:
-    return hashlib.sha256(source.encode("utf-8")).hexdigest()[:12]
+    # Preserve established artifact stems for allowed presentation font
+    # directives; every full normalized source byte remains separately bound
+    # by the native producer and web receipts.
+    identity = _ALLOWED_FONT_DIRECTIVE.sub("", source)
+    return hashlib.sha256(identity.encode("utf-8")).hexdigest()[:12]
 
 
 def _normalise_mermaid_source(source: str) -> str:

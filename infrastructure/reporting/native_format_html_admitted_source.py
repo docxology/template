@@ -60,7 +60,6 @@ class AdmittedHTMLSource:
 
     def close(self, root: Path, reader: SnapshotReader, *, deadline: float) -> None:
         remaining_seconds(deadline)
-        self.reference.verify_unchanged(deadline=deadline)
         self.verify_correspondence(self.reference, root, reader, deadline)
         remaining_seconds(deadline)
 
@@ -80,7 +79,6 @@ def require_html_source_context(
         )
     if reader.root != root.resolve():
         raise ValueError("HTML current reader differs from its admitted mirror locator")
-    source_reference.verify_unchanged(deadline=deadline)
     verify_source_correspondence(source_reference, root, reader, deadline)
     remaining_seconds(deadline)
     return source_reference, verify_source_correspondence

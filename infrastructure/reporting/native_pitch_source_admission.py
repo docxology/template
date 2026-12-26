@@ -44,7 +44,6 @@ def compile_admitted_pitch_projection(
         raise ProjectionSourceUnsupported("Pitch requires independent immutable source and current-mirror admission")
     if current_reader.root != current_root.resolve():
         raise ValueError("Pitch current-mirror reader differs from its admitted locator")
-    source_reference.verify_unchanged(deadline=deadline)
     verify_source_correspondence(source_reference, current_root, current_reader, deadline)
     tracked_paths = tuple(sorted(row.path for row in (*source_reference.git.files, *source_reference.git.gitlinks)))
     pages = compile_scope_projection_contract(
@@ -56,5 +55,4 @@ def compile_admitted_pitch_projection(
         deadline=deadline,
     )
     verify_source_correspondence(source_reference, current_root, current_reader, deadline)
-    source_reference.verify_unchanged(deadline=deadline)
     return pages
