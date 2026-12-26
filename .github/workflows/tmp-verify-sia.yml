@@ -16,5 +16,5 @@ jobs:
         with:
           python-version: "3.14"
       - uses: ./.github/actions/check-browser
-      - name: Verify Linux SIA glyph clip
-        run: .venv/bin/python tmp_sia/probe.py
+      - name: Verify active caption observer alignment
+        run: .venv/bin/python tmp_sia/probe_active.py
