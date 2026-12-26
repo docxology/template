@@ -49,10 +49,14 @@ with tempfile.TemporaryDirectory() as td:
                 diff = ImageChops.difference(crop, target); outv[name] = (sum(ImageChops.lighter(diff.split()[0], ImageChops.lighter(diff.split()[1], diff.split()[2])).histogram()[3:]), max(hi for lo, hi in diff.getextrema()))
             print(label, val, outv, flush=True)
         cap("baseline")
-        ev("document.querySelectorAll('mjx-speech').forEach(e=>e.style.display='none'); 1"); time.sleep(0.3); cap("speech_display_none")
-        ev("document.querySelectorAll('mjx-speech').forEach(e=>e.style.visibility='hidden'); 1"); time.sleep(0.3); cap("speech_visibility_hidden")
-        ev("document.querySelectorAll('mjx-speech').forEach(e=>e.remove()); 1"); time.sleep(0.3); cap("speech_removed")
-        ev("document.body.offsetHeight; 1"); time.sleep(0.3); cap("after_layout_read")
+        ev("document.querySelectorAll('mjx-speech').forEach(e=>e.style.display='none'); 1"); time.sleep(0.3); cap("A_speech_none")
+        ev("document.querySelectorAll('mjx-speech').forEach(e=>e.style.display=''); 1"); time.sleep(0.3); cap("B_speech_restore")
+        ev("(()=>{const d=document.createElement('div');d.style.cssText='position:absolute;left:0;top:0;width:1px;height:1px';document.body.appendChild(d);d.remove();return 1})()"); time.sleep(0.3); cap("C_add_remove_div")
+        ev("document.body.style.backgroundColor='rgb(248, 248, 248)'; 1"); time.sleep(0.3); cap("D_body_bg")
+        ev("document.body.style.outline='0 solid transparent'; 1"); time.sleep(0.3); cap("E_body_outline")
+        ev("document.body.style.display='none'; void document.body.offsetHeight; document.body.style.display=''; 1"); time.sleep(0.3); cap("F_body_display_toggle")
+        ev("document.documentElement.style.transform='translateZ(0)'; 1"); time.sleep(0.3); cap("G_html_transform")
+        ev("document.querySelectorAll('mjx-speech').forEach(e=>e.style.visibility='hidden'); 1"); time.sleep(0.3); cap("H_speech_hidden_after")
     finally:
         try: os.killpg(proc.pid, signal.SIGKILL)
         except Exception: pass
