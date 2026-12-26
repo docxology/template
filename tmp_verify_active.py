@@ -4,11 +4,12 @@ from pathlib import Path
 from PIL import Image, ImageChops
 sys.path.insert(0, str(Path.cwd()))
 from infrastructure.reporting.native_format_browser_driver import DevTools, _browser_endpoint
+from infrastructure.reporting.native_format_browser_oracles import OBSERVER_SCRIPT
 root = Path.cwd(); chrome = os.environ["CHROME_EXECUTABLE_PATH"]; out = root / "projects/templates/template_active_inference/output"
 rows = json.loads((root / "tmp_active_verify.json").read_text()); row = next(r for r in rows if r["index"] == 25)
 with tempfile.TemporaryDirectory() as td:
     td = Path(td); (td / "web").mkdir(); os.symlink(out / "figures", td / "figures"); os.symlink(out / "web" / "assets", td / "web" / "assets"); shutil.copy(out / "web" / "favicon.ico", td / "web" / "favicon.ico")
-    mjx = (out / "web" / "index.html").read_text().replace("https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js", "mjx.js").replace(' integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"', "").replace('displayOverflow: "scale"', 'displayOverflow: "linebreak"')
+    mjx = (out / "web" / "index.html").read_text().replace("https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-chtml.js", "mjx.js").replace(' integrity="sha384-2BWc4dVaHADUocwKrUrK9u3iDwHxVMKXWEcoRmUkXYSFKhAsgVAYClu9ydNuo5Oz" crossorigin="anonymous"', "").replace('displayOverflow: "linebreak"', 'displayOverflow: "scale"')
     (td / "web" / "mjx.js").write_text(Path("/tmp/mjx.js").read_text()); page = td / "web" / "index.html"; page.write_text(mjx)
     prof = td / "prof"; prof.mkdir(); err = open(td / "err.log", "wb")
     proc = subprocess.Popen([chrome, "--headless=new", "--disable-gpu", "--no-first-run", "--disable-extensions", "--remote-debugging-port=0", f"--user-data-dir={prof}", "about:blank"], stdout=subprocess.DEVNULL, stderr=err, start_new_session=True)
@@ -22,12 +23,13 @@ with tempfile.TemporaryDirectory() as td:
         client.call("Emulation.setDeviceMetricsOverride", {"width": 1280, "height": 900, "deviceScaleFactor": 1, "mobile": False}, session=session)
         client.call("Emulation.setScrollbarsHidden", {"hidden": True}, session=session)
         client.call("Page.navigate", {"url": page.as_uri()}, session=session)
-        for i in range(30):
-            time.sleep(2)
-            r = client.call("Runtime.evaluate", {"expression": "JSON.stringify({ready:document.readyState,mj:window.MathJax?.startup?.document?.math?.length||0,ver:window.MathJax?.version||null,mjx:document.querySelectorAll('mjx-container').length,h:document.documentElement.scrollHeight,errs:window.__errs})", "returnByValue": True}, session=session)["result"].get("value")
-            print(i, r, flush=True)
-            if '"mj":' in r and not r.split('"mj":')[1].startswith('0,'):
+        for i in range(90):
+            time.sleep(1)
+            r = client.call("Runtime.evaluate", {"expression": "document.querySelector('#native-browser-observation') ? 'done' : ''", "returnByValue": True}, session=session)["result"].get("value")
+            if r == "done":
                 break
+        print("obs_ready", i, r, flush=True)
+        time.sleep(1)
         expr = '''(()=>{const img=[...document.images].find(i=>i.getAttribute('src')==='../figures/si_tmaze_actions.png'&&i.getAttribute('alt')==='');const r=img.getBoundingClientRect();return {box:[r.x,r.y+scrollY,r.width,r.height],docH:document.documentElement.scrollHeight,mj:window.MathJax?.startup?.document?.math?.length||0};})()'''
         val = client.call("Runtime.evaluate", {"expression": expr, "returnByValue": True}, session=session)["result"]["value"]
         print("val", val, flush=True)
