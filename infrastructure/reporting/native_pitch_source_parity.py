@@ -85,7 +85,7 @@ def inspect_pitch_package(
                 findings.append({"code": "pitch.package.layout.crop", "page": ordinal, "shape_id": shape.shape_id})
             if shape.has_text_frame:
                 for paragraph in shape.text_frame.paragraphs:
-                    text = "".join(run.text for run in paragraph.runs)
+                    text = paragraph.text
                     if text_tokens(text):
                         texts.extend(text_tokens(text))
                         run_floor: list[tuple[str, float]] = []

@@ -24,6 +24,12 @@ from infrastructure.reporting.native_pdf_stream_bounds import preflight_pdf_stre
 MAX_BYTES = 250 * 1024 * 1024
 MAX_OPERATIONS = 2_000_000
 MAX_HEIGHT_PT = 4.2 * 72
+# LibreOffice writes page/content coordinates on its native twip grid
+# (1/20 pt). A source image's placement matrix and surrounding clip rectangle
+# can therefore round independently by up to a few twips without changing any
+# visible source ink; keep both checks tightly bounded to that native grid.
+OFFICE_TWIP_PT = 1 / 20
+CLIP_QUANTIZATION_PT = 2.5 * OFFICE_TWIP_PT
 IDENTITY = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
 
 
@@ -340,7 +346,12 @@ def inspect_diagram_pdf_geometry(
                             )
                         if matrix[1] != 0 or matrix[2] != 0 or min(matrix[0], matrix[3]) <= 0:
                             findings.append({"code": "office.diagram.geometry", "occurrence": ordinal})
-                        if box[0] < clip[0] or box[1] < clip[1] or box[2] > clip[2] or box[3] > clip[3]:
+                        if (
+                            box[0] < clip[0] - CLIP_QUANTIZATION_PT
+                            or box[1] < clip[1] - CLIP_QUANTIZATION_PT
+                            or box[2] > clip[2] + CLIP_QUANTIZATION_PT
+                            or box[3] > clip[3] + CLIP_QUANTIZATION_PT
+                        ):
                             findings.append(
                                 {
                                     "code": "office.diagram.clipped",
@@ -364,8 +375,14 @@ def inspect_diagram_pdf_geometry(
                                     "maximum_pt": MAX_HEIGHT_PT,
                                 }
                             )
+                        # Each physical extent may round to the nearest twip; the
+                        # cross-product error is bounded by half a twip per
+                        # source-pixel dimension.
                         if not math.isclose(
-                            physical_width * height, physical_height * width, rel_tol=1e-6, abs_tol=1e-6
+                            physical_width * height,
+                            physical_height * width,
+                            rel_tol=0.0,
+                            abs_tol=OFFICE_TWIP_PT * (width + height) / 2 + 1e-6,
                         ):
                             findings.append({"code": "office.diagram.aspect", "occurrence": ordinal})
                         native_font = min(

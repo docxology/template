@@ -2,9 +2,9 @@
 
 Machine-checkable conformance audit for standalone `docxology/*` repositories
 (public and private variants). It implements the contract documented in
-[`docs/reference/standalone-repo-checklist.md`](../../../docs/reference/standalone-repo-checklist.md)
+[`docs/reference/standalone-repo-checklist.md`](https://github.com/docxology/template/blob/main/docs/reference/standalone-repo-checklist.md)
 and is run by the thin CLI
-[`scripts/audit/check_standalone_conformance.py`](../../../scripts/audit/check_standalone_conformance.py).
+[`scripts/audit/check_standalone_conformance.py`](https://github.com/docxology/template/blob/main/scripts/audit/check_standalone_conformance.py).
 
 ## Modules
 
@@ -47,5 +47,5 @@ uv run python scripts/audit/check_standalone_conformance.py --repo /path/to/repo
 
 - [`README.md`](README.md)
 - [`../AGENTS.md`](../AGENTS.md)
-- [`docs/reference/standalone-repo-checklist.md`](../../../docs/reference/standalone-repo-checklist.md)
-- [`docs/guides/standalone-repo-conformance.md`](../../../docs/guides/standalone-repo-conformance.md)
+- [`docs/reference/standalone-repo-checklist.md`](https://github.com/docxology/template/blob/main/docs/reference/standalone-repo-checklist.md)
+- [`docs/guides/standalone-repo-conformance.md`](https://github.com/docxology/template/blob/main/docs/guides/standalone-repo-conformance.md)
