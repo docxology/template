@@ -26,9 +26,10 @@ from infrastructure.project.standalone_conformance.remote import parse_github_sl
 _HTTP_URL_RE = re.compile(r"^https?://\S+$", re.IGNORECASE)
 _INLINE_CODE_RE = re.compile(r"`([^`\n]+)`")
 _CLAIM_RE = re.compile(
-    r"\b(?:ship(?:s|ped)?|track(?:s|ed)?|commit(?:s|ted)?|bundle(?:s|d)?|distribut(?:e|es|ed))\b",
+    r"\b(?:ship(?:s|ped)?|commit(?:s|ted)?|bundle(?:s|d)?|distribut(?:e|es|ed))\b",
     re.IGNORECASE,
 )
+_CLAIM_WINDOW_WORDS = 6
 _NEGATION_RE = re.compile(
     r"\b(?:not|never|no|cannot|without|avoid|avoids|exclude|excludes|excluded|omit|omits|omitted|excluding|except)\b"
     r"|\b(?:isn|aren|wasn|weren|don|doesn|didn|won|wouldn|shouldn|mustn|couldn|can|haven|hasn|hadn)['’]t\b",
@@ -49,7 +50,7 @@ _TOKEN_PLACEHOLDER_RE = re.compile(
     r"\{\{|<<|<[A-Za-z0-9_. -]+>|filename\.(?:png|jpe?g|svg|pdf)|\.\.\.|\b(?:TODO|TBD)\b"
 )
 _MARKER_RE = re.compile(r"\x01(\d+)\x01")
-_CLAUSE_SPLIT_RE = re.compile(r"[.;!?]")
+_CLAUSE_SPLIT_RE = re.compile(r"[,.;!?]")
 
 
 def _project_context(root: Path) -> tuple[dict[str, Any] | None, str | None]:
@@ -329,20 +330,8 @@ def _render_formats_check(config_info: dict[str, Any]) -> Check:
     )
 
 
-def _has_positive_claim(text: str) -> bool:
-    for match in _CLAIM_RE.finditer(text):
-        prefix = text[: match.start()]
-        boundary = -1
-        for separator in (";", ".", "!", "?", ":", ","):
-            boundary = max(boundary, prefix.rfind(separator))
-        if _NEGATION_RE.search(prefix[boundary + 1 :]):
-            continue
-        return True
-    return False
-
-
 def _line_claimed_paths(line: str) -> list[str]:
-    """Return normalized inline-code path tokens claimed by the same clause."""
+    """Return normalized inline-code paths directly claimed by a nearby shipping verb."""
     if not _INLINE_CODE_RE.search(line):
         return []
     tokens: list[str] = []
@@ -355,13 +344,22 @@ def _line_claimed_paths(line: str) -> list[str]:
     claimed_paths: list[str] = []
     seen: set[str] = set()
     for segment in _CLAUSE_SPLIT_RE.split(marked):
-        indices = [int(match.group(1)) for match in _MARKER_RE.finditer(segment)]
-        if not indices:
+        markers = [(match.start(), match.end(), int(match.group(1))) for match in _MARKER_RE.finditer(segment)]
+        if not markers:
             continue
-        claim_text = _MARKER_RE.sub(" ", segment)
-        if not _has_positive_claim(claim_text):
-            continue
-        for index in indices:
+        masked = _MARKER_RE.sub(lambda match: " " * len(match.group(0)), segment)
+        attributed: set[int] = set()
+        for claim in _CLAIM_RE.finditer(masked):
+            if _NEGATION_RE.search(masked[: claim.start()]):
+                continue
+            for start, _end, index in markers:
+                if start <= claim.end():
+                    continue
+                if len(masked[claim.end() : start].split()) <= _CLAIM_WINDOW_WORDS:
+                    attributed.add(index)
+        for _start, _end, index in markers:
+            if index not in attributed:
+                continue
             claimed = _normalize_claim_path(tokens[index])
             if claimed is None or claimed in seen:
                 continue

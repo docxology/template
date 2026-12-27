@@ -322,6 +322,41 @@ def test_ignored_shipped_paths_flags_gitignored_claims_and_allows_benign_narrati
     assert "docs/release.md:4 claims ignored path build" in item["detail"]
 
 
+def test_ignored_shipped_paths_ignores_distant_or_unrelated_claims_and_flags_direct_shipping(tmp_path: Path) -> None:
+    repo = make_conforming_repo(tmp_path)
+    (repo / ".gitignore").write_text(
+        "# local artifacts\ndist/\noutput/\noutput/manuscript/\noutput/reports/\ncache/wfz-release/\n",
+        encoding="utf-8",
+    )
+    narrative = repo / "docs/real-world-notes.md"
+    narrative.write_text(
+        "# Notes\n\n"
+        "Static claims in Blakean_Federalism come from tracked facts, and the renderer rebuilds "
+        "`output/manuscript/` deterministically.\n"
+        "The bond-cli notes summarize committed source files, with generated reports under "
+        "`output/reports/`.\n"
+        "ant_stack keeps the retained `cache/wfz-release/bundle.json` reference before this change "
+        "was committed here.\n"
+        "bond-spectre regenerates `output/manuscript/paper.pdf` then refreshes the tracked hydrated path.\n",
+        encoding="utf-8",
+    )
+    report = audit_repo(repo, as_of=AS_OF)
+    assert _check(report, "docs.ignored-shipped-paths")["status"] == "pass"
+
+    narrative.write_text(
+        narrative.read_text(encoding="utf-8") + "\n"
+        "This repository ships `output/manuscript/`.\n"
+        "Release commits `dist/release.tar.gz`.\n",
+        encoding="utf-8",
+    )
+    report = audit_repo(repo, as_of=AS_OF)
+    item = _check(report, "docs.ignored-shipped-paths")
+    assert item["status"] == "fail"
+    assert "docs/real-world-notes.md:8" in item["detail"]
+    assert "output/manuscript" in item["detail"]
+    assert "docs/real-world-notes.md:9 claims ignored path dist/release.tar.gz" in item["detail"]
+
+
 def test_ignored_shipped_paths_respects_gitignore_negation_and_token_filters(tmp_path: Path) -> None:
     repo = make_conforming_repo(tmp_path)
     (repo / ".gitignore").write_text(
