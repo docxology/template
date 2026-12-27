@@ -357,6 +357,33 @@ def test_ignored_shipped_paths_ignores_distant_or_unrelated_claims_and_flags_dir
     assert "docs/real-world-notes.md:9 claims ignored path dist/release.tar.gz" in item["detail"]
 
 
+def test_ignored_shipped_paths_ignores_git_refs_and_noun_commit_prose(tmp_path: Path) -> None:
+    repo = make_conforming_repo(tmp_path)
+    (repo / ".gitignore").write_text(
+        "/*\n!/README.md\n/Local/*\n",
+        encoding="utf-8",
+    )
+    notes = repo / "docs/gitvault-notes.md"
+    notes.write_text(
+        "# GitVault notes\n\n"
+        "The exporter keeps committed local `refs/heads/main` history.\n"
+        "The original child branch commit under `Local/source-history/`. They remain local and uncommitted.\n",
+        encoding="utf-8",
+    )
+    report = audit_repo(repo, as_of=AS_OF)
+    assert _check(report, "docs.ignored-shipped-paths")["status"] == "pass"
+
+    (repo / "docs/release.md").write_text(
+        "# Release\n\nRelease commits `dist/release.tar.gz`.\nThis repository ships `output/manuscript/`.\n",
+        encoding="utf-8",
+    )
+    report = audit_repo(repo, as_of=AS_OF)
+    item = _check(report, "docs.ignored-shipped-paths")
+    assert item["status"] == "fail"
+    assert "docs/release.md:3 claims ignored path dist/release.tar.gz" in item["detail"]
+    assert "docs/release.md:4 claims ignored path output/manuscript" in item["detail"]
+
+
 def test_ignored_shipped_paths_respects_gitignore_negation_and_token_filters(tmp_path: Path) -> None:
     repo = make_conforming_repo(tmp_path)
     (repo / ".gitignore").write_text(

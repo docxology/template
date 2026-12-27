@@ -26,7 +26,7 @@ from infrastructure.project.standalone_conformance.remote import parse_github_sl
 _HTTP_URL_RE = re.compile(r"^https?://\S+$", re.IGNORECASE)
 _INLINE_CODE_RE = re.compile(r"`([^`\n]+)`")
 _CLAIM_RE = re.compile(
-    r"\b(?:ship(?:s|ped)?|commit(?:s|ted)?|bundle(?:s|d)?|distribut(?:e|es|ed))\b",
+    r"\b(?:ship(?:s|ped)?|commit(?:s|ted)|bundle(?:s|d)?|distribut(?:e|es|ed))\b",
     re.IGNORECASE,
 )
 _CLAIM_WINDOW_WORDS = 6
@@ -383,7 +383,10 @@ def _normalize_claim_path(raw: str) -> str | None:
     token = token.rstrip("/")
     if not token:
         return None
-    if any(segment in {"", ".", ".."} for segment in token.split("/")):
+    segments = token.split("/")
+    if any(segment in {"", ".", ".."} for segment in segments):
+        return None
+    if segments[0] in {"refs", ".git"}:
         return None
     return token
 
