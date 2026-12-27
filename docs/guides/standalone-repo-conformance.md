@@ -54,7 +54,12 @@ Treat required `files.*`, `dirs.*`, and `docs.*` findings as the first batch:
 3. Replace placeholder API docs (`TODO`, `TBD`, `placeholder`, `coming soon`,
    lorem ipsum, or sub-40-character content) with real module/function
    documentation and a reproducible generated `docs/api/index.md`.
-4. Move legacy root `manuscript/` sources to `docs/manuscript/` and keep
+4. Remove shipped-path claims for ignored files: `docs.ignored-shipped-paths`
+   (required) fails when tracked Markdown using ship/track/commit/bundle/
+   distribute wording claims via inline code that a path is shipped while that
+   path is gitignored and untracked. Either commit the artifact or stop
+   claiming it is shipped.
+5. Move legacy root `manuscript/` sources to `docs/manuscript/` and keep
    rendered output under ignored `output/`. If a repository genuinely has no
    manuscript, declare it in `compliance_profile.yaml`:
 
@@ -74,6 +79,18 @@ package `__version__`, `CITATION.cff` `version`, `codemeta.json`,
 sources in the same change. For public repositories, populate all
 `CITATION.cff` fields required by the checklist (`cff-version`, `title`,
 `authors`, `license`, `repository-code`, `version`, `date-released`).
+
+Also address the metadata and lockfile rules:
+
+- `versioning.pyproject-metadata` (recommended) — when `[project]` exists,
+  validate the license field and http(s) entries under `[project.urls]`.
+- `versioning.repository-url` (required when comparable GitHub URLs exist) —
+  `CITATION.cff` `repository-code` and `pyproject.toml` `Repository`/`Source`
+  URLs must match the GitHub origin/profile `repository_url`; `Homepage` and
+  `Upstream` are ignored.
+- `versioning.uv-lock` (recommended) — a `pyproject.toml` with `[project]`
+  warns when `uv.lock` is missing; when present, it is verified offline with
+  `uv lock --check --offline`.
 
 ## Phase 4 — Repair docs links and manuscript sources
 
@@ -95,12 +112,15 @@ Manuscript sources listed in `docs/manuscript/config.yaml` `files:` must exist
 inside `docs/manuscript/`, be non-empty, and contain no `{{TOKEN}}` or
 `<<TOKEN>>` placeholders. `references.bib` must contain BibTeX entries (`@`).
 Recommended config fields are `manuscript_dir`, `publication.release_status`,
-and `docs/manuscript/figures/`.
+and `docs/manuscript/figures/`. A non-empty `render.formats` mapping whose
+values are all `false` fails `manuscript.render-formats` (required).
 
 ## Phase 5 — Harden CI and workflow metadata
 
 Required: at least one `.github/workflows/*.yml` workflow that invokes the test
-suite (Dependabot-only or tag-release-only is not enough). Recommended and
+suite (Dependabot-only or tag-release-only is not enough). Use the published
+[`standalone-ci-template.yml`](../reference/standalone-ci-template.yml) as the
+starting workflow and copy it into the repository. Recommended and
 `--strict`-enforced:
 
 - SHA-pin third-party Actions (`actions/checkout@<40-hex-sha>`) instead of
@@ -111,6 +131,16 @@ suite (Dependabot-only or tag-release-only is not enough). Recommended and
 - Re-enable disabled workflows (for example `disabled_manually`) and verify
   with `--check-gh`, which queries the GitHub Actions API through `gh`.
 
+Additional required CI checks:
+
+- `ci.inherited-workflows` — inherited auto-close-on-open issue workflows
+  (issues opened trigger, `issues: write`, `issues.update` closing) fail; remove
+  them after provenance review.
+- `ci.actions-enabled` — with `--check-gh`, repository-level GitHub Actions
+  permissions must report `enabled=true`; this check is skipped offline and for
+  local-only repositories. Disabled workflow states remain
+  `ci.workflow-enabled`.
+
 Repositories with a documented local-only CI policy declare it rather than
 failing:
 
@@ -119,6 +149,27 @@ ci:
   local_only: true
   local_only_reason: "Data-only repository; checks run manually via docs/verification.md"
 ```
+
+### No-CI / Actions enablement / branch-protection checklist
+
+- Enable Actions at the repository level and confirm `ci.actions-enabled`
+  reports `enabled=true` with `--check-gh`.
+- Require SHA-pinned Actions for every third-party workflow step.
+- Require status checks and pull-request review on the default branch; never
+  grant admin bypass for routine changes.
+- A `local_only` declaration requires a non-empty reason and documented
+  verification commands in `docs/verification.md`.
+- Actions budget blocks (spending limits or quota failures) must be reported
+  explicitly, not hidden or silently converted to `local_only`.
+
+### Archive-only repositories
+
+Archived repositories follow
+[`ADR 007 — archive-only standalone repositories`](../architecture/adrs/007-archive-only-standalone-repositories.md):
+declare `ci.local_only: true` and `manuscript.not_planned: true`, each with a
+non-empty reason, in `compliance_profile.yaml`; retain the required rights and
+documentation metadata (`LICENSE`, `README.md`, citation/rights records); and
+have the repository owner archive the repository on GitHub.
 
 ## Phase 6 — Generate non-destructive stubs and wire the gate
 
@@ -148,9 +199,12 @@ steps:
 ```
 
 The template's own CI runs the checker contract tests
-(`tests/infra_tests/project/test_standalone_conformance.py` and
+(`tests/infra_tests/project/test_standalone_conformance.py`,
+`tests/infra_tests/project/test_standalone_conformance_runtime.py`,
+`tests/infra_tests/project/test_standalone_conformance_repository.py`, and
 `tests/infra_tests/audit/test_check_standalone_conformance_cli.py`) so the
-profile, rule engine, link checker, and CLI cannot regress silently.
+profile, rule engine, links/CI/repository checks, and CLI cannot regress
+silently.
 
 ## Phase 7 — Declare justified exceptions and verify
 
@@ -189,4 +243,6 @@ uv run pytest -q
 - [`docs/reference/standalone-repo-checklist.md`](../reference/standalone-repo-checklist.md) — rule and profile reference
 - [`scripts/audit/README.md`](../../scripts/audit/README.md) — audit CLI inventory
 - [`infrastructure/project/standalone_conformance/AGENTS.md`](../../infrastructure/project/standalone_conformance/AGENTS.md) — implementation module map
+- [`docs/reference/standalone-ci-template.yml`](../reference/standalone-ci-template.yml) — published CI workflow template
+- [`docs/architecture/adrs/007-archive-only-standalone-repositories.md`](../architecture/adrs/007-archive-only-standalone-repositories.md) — archive-only repository policy
 - [`docs/guides/publishing-guide.md`](publishing-guide.md) — release and publication workflow

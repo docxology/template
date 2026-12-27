@@ -29,6 +29,7 @@ Each ADR follows this structure:
 | [004](004-zero-mock-testing-policy.md) | Zero-Mock Testing Policy | Accepted |
 | [005](005-decision-memory-and-adversarial-validation.md) | Decision Memory and Adversarial Validation Discipline | Accepted |
 | [006](006-independent-publication-verification.md) | Independent publication verification | Proposed |
+| [007](007-archive-only-standalone-repositories.md) | Archive-only standalone repositories | Accepted |
 
 > **Note:** ADR 003 was previously withdrawn (its original scope was absorbed into ADR 002); the slot is now reused for the 2026-05-20 multi-format rendering decision.
 

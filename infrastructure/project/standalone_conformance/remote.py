@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 import subprocess
 from pathlib import Path
@@ -21,15 +22,29 @@ def parse_github_slug(remote_url: str) -> str | None:
 
 
 def repository_slug(root: Path, repository_url: str | None = None) -> str | None:
-    """Resolve ``owner/repo`` from an explicit URL or ``git remote get-url origin``."""
+    """Resolve ``owner/repo`` from an explicit URL or the top-level repository's ``origin``."""
     if repository_url:
         slug = parse_github_slug(repository_url)
         if slug:
             return slug
+    resolved_root = Path(root).resolve()
+    try:
+        top_level = subprocess.run(
+            ["git", "-C", str(resolved_root), "rev-parse", "--show-toplevel"],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=15,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if top_level.returncode != 0:
+        return None
+    if Path(top_level.stdout.strip()).resolve() != resolved_root:
+        return None
     try:
         proc = subprocess.run(
-            ["git", "remote", "get-url", "origin"],
-            cwd=Path(root),
+            ["git", "-C", str(resolved_root), "remote", "get-url", "origin"],
             capture_output=True,
             text=True,
             check=False,
@@ -65,6 +80,39 @@ def workflow_states_from_payload(payload: Any) -> dict[str, dict[str, str]]:
     return states
 
 
+def actions_permissions_from_payload(payload: Any) -> dict[str, Any] | None:
+    """Normalize repository Actions permissions from a GitHub API payload."""
+    if not isinstance(payload, dict):
+        return None
+    return {
+        "enabled": payload.get("enabled") is True,
+        "allowed_actions": str(payload.get("allowed_actions", "")),
+        "sha_pinning_required": payload.get("sha_pinning_required") is True,
+    }
+
+
+def fetch_actions_permissions(slug: str) -> tuple[dict[str, Any] | None, str | None]:
+    """Query ``gh api`` for repository Actions permissions; return ``(permissions, error)``."""
+    try:
+        proc = subprocess.run(
+            ["gh", "api", f"repos/{slug}/actions/permissions"],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=30,
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        return None, f"gh invocation failed: {exc}"
+    if proc.returncode != 0:
+        detail = (proc.stderr or proc.stdout).strip().splitlines()
+        return None, f"gh api failed for {slug}: {detail[0] if detail else 'unknown error'}"
+    try:
+        payload = json.loads(proc.stdout)
+    except json.JSONDecodeError as exc:
+        return None, f"gh api returned invalid JSON: {exc}"
+    return actions_permissions_from_payload(payload), None
+
+
 def fetch_workflow_states(slug: str) -> tuple[dict[str, dict[str, str]] | None, str | None]:
     """Query ``gh api`` for workflow states; return ``(states, error)``."""
     try:
@@ -80,8 +128,6 @@ def fetch_workflow_states(slug: str) -> tuple[dict[str, dict[str, str]] | None, 
     if proc.returncode != 0:
         detail = (proc.stderr or proc.stdout).strip().splitlines()
         return None, f"gh api failed for {slug}: {detail[0] if detail else 'unknown error'}"
-    import json
-
     try:
         payload = json.loads(proc.stdout)
     except json.JSONDecodeError as exc:
@@ -109,6 +155,8 @@ def workflow_file_texts(root: Path) -> list[tuple[str, str]]:
 
 
 __all__ = [
+    "actions_permissions_from_payload",
+    "fetch_actions_permissions",
     "fetch_workflow_states",
     "parse_github_slug",
     "repository_slug",

@@ -6,6 +6,8 @@ import re
 from pathlib import Path
 from typing import Any
 
+import yaml
+
 from infrastructure.project.standalone_conformance.links import find_link_issues
 from infrastructure.project.standalone_conformance.metadata import read_text, tracked_markdown_files
 from infrastructure.project.standalone_conformance.models import (
@@ -16,6 +18,7 @@ from infrastructure.project.standalone_conformance.models import (
     skipped,
 )
 from infrastructure.project.standalone_conformance.remote import (
+    fetch_actions_permissions,
     fetch_workflow_states,
     repository_slug,
     workflow_file_texts,
@@ -41,6 +44,10 @@ _UV_SYNC_RE = re.compile(r"\buv\s+sync\b")
 _UVX_RE = re.compile(r"\buvx\s+[A-Za-z0-9_.-]+(?:\s|$)")
 
 _LOCAL_PATH_RE = re.compile(r"(?<![\w.])/(?:Users|home)/[A-Za-z0-9._-]+/")
+
+_ISSUES_UPDATE_RE = re.compile(r"\b(?:github\.rest\.)?issues\.update\b")
+
+_CLOSED_STATE_RE = re.compile(r"\bstate\b\s*[:=]\s*['\"]?closed\b", re.IGNORECASE)
 
 _TEST_SUFFIXES: tuple[str, ...] = (".test.js", ".test.ts", ".test.tsx", ".spec.js", ".spec.ts", ".spec.tsx")
 
@@ -163,6 +170,83 @@ def _locked_uv_issues(workflows: list[tuple[str, str]]) -> list[str]:
     return issues
 
 
+def _workflow_triggers_opened_issues(workflow: dict[Any, Any]) -> bool:
+    on_value = workflow.get("on", workflow.get(True))
+    if not isinstance(on_value, dict):
+        return False
+    issues = on_value.get("issues")
+    if not isinstance(issues, dict):
+        return False
+    types = issues.get("types")
+    if isinstance(types, str):
+        return types.strip().lower() == "opened"
+    if isinstance(types, list):
+        return any(str(item).strip().lower() == "opened" for item in types)
+    return False
+
+
+def _permissions_allow_issues_write(permissions: Any) -> bool:
+    if isinstance(permissions, str):
+        return permissions.strip().lower() == "write-all"
+    if isinstance(permissions, dict):
+        return str(permissions.get("issues", "")).strip().lower() == "write"
+    return False
+
+
+def _workflow_grants_issues_write(workflow: dict[Any, Any]) -> bool:
+    top = workflow.get("permissions")
+    jobs = workflow.get("jobs")
+    if isinstance(jobs, dict) and jobs:
+        for job in jobs.values():
+            if not isinstance(job, dict):
+                continue
+            if _permissions_allow_issues_write(job.get("permissions", top)):
+                return True
+        return False
+    return _permissions_allow_issues_write(top)
+
+
+def _workflow_closes_opened_issues(text: str) -> bool:
+    try:
+        workflow: Any = yaml.safe_load(text)
+    except yaml.YAMLError:
+        return False
+    if not isinstance(workflow, dict):
+        return False
+    if not _workflow_triggers_opened_issues(workflow):
+        return False
+    if not _workflow_grants_issues_write(workflow):
+        return False
+    active_text = "\n".join(line for line in text.splitlines() if not line.lstrip().startswith("#"))
+    return bool(_ISSUES_UPDATE_RE.search(active_text) and _CLOSED_STATE_RE.search(active_text))
+
+
+def _inherited_issue_closers(workflows: list[tuple[str, str]]) -> list[str]:
+    return [rel for rel, text in workflows if _workflow_closes_opened_issues(text)]
+
+
+def _inherited_workflows_check(workflows: list[tuple[str, str]]) -> Check:
+    closers = _inherited_issue_closers(workflows)
+    if closers:
+        names = ", ".join(closers)
+        return make_check(
+            "ci.inherited-workflows",
+            "ci",
+            REQUIRED,
+            False,
+            f"inherited issue auto-closers in: {names}; remove upstream issue auto-closers after provenance review",
+            f"Please remove upstream issue auto-closers after provenance review: {names}.",
+        )
+    return make_check(
+        "ci.inherited-workflows",
+        "ci",
+        REQUIRED,
+        True,
+        "no workflow auto-closes newly opened issues",
+        "",
+    )
+
+
 def _ci_checks(
     root: Path,
     profile: dict[str, Any],
@@ -187,12 +271,14 @@ def _ci_checks(
             )
         )
         if local_reason:
+            checks.append(_inherited_workflows_check(workflow_file_texts(root)))
             for check_id, level in (
                 ("ci.workflows", REQUIRED),
                 ("ci.runs-tests", REQUIRED),
                 ("ci.checks-manuscript", RECOMMENDED),
                 ("ci.pinned-actions", RECOMMENDED),
                 ("ci.locked-uv", RECOMMENDED),
+                ("ci.actions-enabled", REQUIRED),
                 ("ci.workflow-enabled", REQUIRED),
             ):
                 checks.append(skipped(check_id, "ci", level, f"CI local-only: {local_reason}"))
@@ -262,7 +348,16 @@ def _ci_checks(
             "Use uv sync --locked and pin uvx tool versions (@x.y.z).",
         )
     )
+    checks.append(_inherited_workflows_check(workflows))
     if not check_gh:
+        checks.append(
+            skipped(
+                "ci.actions-enabled",
+                "ci",
+                REQUIRED,
+                "offline audit; pass --check-gh to query GitHub repository Actions permissions",
+            )
+        )
         checks.append(
             skipped(
                 "ci.workflow-enabled",
@@ -274,18 +369,44 @@ def _ci_checks(
         return
     slug = repository_slug(root, str(profile.get("repository_url") or profile.get("repository") or ""))
     if slug is None:
+        detail = "cannot determine GitHub owner/repo from origin remote or profile repository_url"
+        remediation = "Set repository_url in compliance_profile.yaml or add a GitHub origin remote."
+        checks.append(make_check("ci.actions-enabled", "ci", REQUIRED, False, detail, remediation))
+        checks.append(make_check("ci.workflow-enabled", "ci", REQUIRED, False, detail, remediation))
+        return
+    permissions, permissions_error = fetch_actions_permissions(slug)
+    states, states_error = fetch_workflow_states(slug)
+    if permissions is None:
         checks.append(
             make_check(
-                "ci.workflow-enabled",
+                "ci.actions-enabled",
                 "ci",
                 REQUIRED,
                 False,
-                "cannot determine GitHub owner/repo from origin remote or profile repository_url",
-                "Set repository_url in compliance_profile.yaml or add a GitHub origin remote.",
+                permissions_error or "gh repository Actions permissions query failed",
+                "Authenticate gh CLI and retry with --check-gh, or omit --check-gh for an offline audit.",
             )
         )
-        return
-    states, error = fetch_workflow_states(slug)
+    else:
+        enabled = permissions.get("enabled") is True
+        allowed_actions = permissions.get("allowed_actions", "")
+        sha_pinning_required = permissions.get("sha_pinning_required") is True
+        state_label = "enabled" if enabled else "disabled"
+        detail = (
+            f"repository Actions {state_label} "
+            f"(allowed_actions={allowed_actions}, sha_pinning_required={str(sha_pinning_required).lower()})"
+        )
+        checks.append(
+            make_check(
+                "ci.actions-enabled",
+                "ci",
+                REQUIRED,
+                enabled,
+                detail,
+                "Enable GitHub Actions for the repository and allow the required actions "
+                "(gh api -X PUT repos/<owner>/<repo>/actions/permissions -f enabled=true).",
+            )
+        )
     if states is None:
         checks.append(
             make_check(
@@ -293,7 +414,7 @@ def _ci_checks(
                 "ci",
                 REQUIRED,
                 False,
-                error or "gh workflow state query failed",
+                states_error or "gh workflow state query failed",
                 "Authenticate gh CLI and retry with --check-gh, or omit --check-gh for an offline audit.",
             )
         )

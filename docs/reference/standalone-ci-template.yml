@@ -1,0 +1,148 @@
+# Copyable standalone Python CI workflow.
+# Copy to .github/workflows/ci.yml in a standalone repository.
+# Keep the SHA pins and read-only permissions; adjust paths, Python version,
+# dependency groups, and coverage floor to match the project's pyproject.toml.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  ci:
+    name: Test, lint, and check links
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with:
+          version: "0.13.12"
+          enable-cache: true
+
+      # Projects: adjust Python version and any OS/target matrix to pyproject.toml.
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: "3.14"
+
+      # Install exactly what uv.lock resolves; never re-resolve or upgrade in CI.
+      - name: Install locked dependencies
+        run: uv sync --locked
+
+      # Projects: adjust the covered package path and the coverage floor.
+      - name: Run tests offline with coverage
+        run: uv run --offline --no-sync pytest -q --cov=src --cov-report=term-missing --cov-fail-under=80
+
+      # Ruff configuration comes from pyproject.toml; adjust the target if needed.
+      - name: Ruff check offline
+        run: uv run --offline --no-sync ruff check .
+
+      - name: Check relative Markdown links
+        run: |
+          python - <<'PY'
+          import re
+          import subprocess
+          import sys
+          from pathlib import Path
+          from urllib.parse import unquote
+
+          ROOT = Path.cwd().resolve()
+          GENERATED_PREFIXES = ("output/",)
+          SKIP_DIRS = {".git", ".venv", "node_modules"}
+          LINK_RE = re.compile(r"!?\[[^\]\n]*\]\(([^)\n]+)\)")
+          FENCE_RE = re.compile(r"^\s*(```|~~~)")
+          INLINE_CODE_RE = re.compile(r"`[^`\n]*`")
+          SCHEME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*:")
+
+          def markdown_files():
+              try:
+                  result = subprocess.run(
+                      ["git", "-c", "core.quotepath=off", "ls-files", "-z", "*.md"],
+                      cwd=ROOT,
+                      capture_output=True,
+                      text=True,
+                      check=True,
+                  )
+                  tracked = [item for item in result.stdout.split("\0") if item]
+                  if tracked:
+                      return tracked
+              except (OSError, subprocess.CalledProcessError):
+                  pass
+              return sorted(
+                  path.relative_to(ROOT).as_posix()
+                  for path in ROOT.rglob("*.md")
+                  if path.is_file()
+                  and not any(part in SKIP_DIRS for part in path.relative_to(ROOT).parts)
+              )
+
+          errors = []
+          for rel in markdown_files():
+              path = ROOT / rel
+              try:
+                  lines = path.read_text(encoding="utf-8").splitlines()
+              except (OSError, UnicodeDecodeError):
+                  errors.append(f"{rel}: unreadable Markdown file")
+                  continue
+              in_fence = False
+              fence_marker = ""
+              for line_no, line in enumerate(lines, start=1):
+                  fence = FENCE_RE.match(line)
+                  if fence:
+                      marker = fence.group(1)
+                      if not in_fence:
+                          in_fence, fence_marker = True, marker
+                      elif marker == fence_marker:
+                          in_fence, fence_marker = False, ""
+                      continue
+                  if in_fence:
+                      continue
+                  for match in LINK_RE.finditer(INLINE_CODE_RE.sub("", line)):
+                      raw = match.group(1).strip()
+                      if raw.startswith("<") and ">" in raw:
+                          target = raw[1 : raw.index(">")].strip()
+                      else:
+                          target = raw.split()[0] if raw else ""
+                      if not target or target.startswith("#") or target.startswith("//") or SCHEME_RE.match(target):
+                          continue
+                      if target.startswith("/"):
+                          errors.append(f"{rel}:{line_no}: root-relative link is not portable: {target}")
+                          continue
+                      cleaned = unquote(target.split("#", 1)[0].split("?", 1)[0])
+                      if not cleaned:
+                          continue
+                      try:
+                          candidate = (path.parent / cleaned).resolve()
+                      except (OSError, RuntimeError, ValueError):
+                          errors.append(f"{rel}:{line_no}: unreadable link target: {target}")
+                          continue
+                      try:
+                          resolved = candidate.relative_to(ROOT).as_posix()
+                      except ValueError:
+                          errors.append(f"{rel}:{line_no}: link escapes repository root: {target}")
+                          continue
+                      if any(resolved.startswith(prefix) for prefix in GENERATED_PREFIXES):
+                          continue
+                      if not candidate.exists():
+                          errors.append(f"{rel}:{line_no}: broken link: {target}")
+
+          if errors:
+              print(f"{len(errors)} Markdown link problem(s):")
+              for error in errors:
+                  print(f"  {error}")
+              sys.exit(1)
+          print("All tracked Markdown relative links resolve.")
+          PY

@@ -56,7 +56,31 @@ def make_conforming_repo(root: Path, name: str = "demo") -> Path:
         "- Never hand-edit generated artifacts.\n",
     )
     _write(repo, "CONTRIBUTING.md", "# Contributing\n\nRun tests and open a pull request.\n")
-    _write(repo, "pyproject.toml", '[project]\nname = "demo"\nversion = "0.1.0"\n')
+    _write(
+        repo,
+        "pyproject.toml",
+        "[project]\n"
+        'name = "demo"\n'
+        'version = "0.1.0"\n'
+        'requires-python = ">=3.11"\n'
+        'license = "Apache-2.0"\n'
+        "\n"
+        "[project.urls]\n"
+        'Homepage = "https://github.com/docxology/demo"\n'
+        'Repository = "https://github.com/docxology/demo"\n',
+    )
+    _write(
+        repo,
+        "uv.lock",
+        "version = 1\n"
+        "revision = 5\n"
+        'requires-python = ">=3.11"\n'
+        "\n"
+        "[[package]]\n"
+        'name = "demo"\n'
+        'version = "0.1.0"\n'
+        'source = { virtual = "." }\n',
+    )
     _write(repo, "src/demo/__init__.py", '"""Demo package."""\n\n__version__ = "0.1.0"\n')
     _write(repo, "codemeta.json", json.dumps({"name": "demo", "version": "0.1.0"}) + "\n")
     _write(repo, "compliance_profile.yaml", "visibility: public\n")

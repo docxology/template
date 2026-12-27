@@ -13,6 +13,7 @@ from infrastructure.project.standalone_conformance.checks_content import (
     _layout_checks,
 )
 from infrastructure.project.standalone_conformance.checks_manuscript import manuscript_checks, versioning_checks
+from infrastructure.project.standalone_conformance.checks_repository import repository_checks
 from infrastructure.project.standalone_conformance.checks_runtime import (
     _ci_checks,
     _hygiene_checks,
@@ -148,6 +149,7 @@ def audit_repo(
     checks.extend(versioning_checks(resolved, profile, config_info))
     _links_checks(resolved, profile, checks)
     _hygiene_checks(resolved, profile, checks)
+    repository_checks(resolved, profile, config_info, checks)
     rules, exemption_errors = parse_exemptions(profile)
     checks, records = _apply_exemptions(checks, rules, exemption_errors, audit_date)
     return report_dict(
