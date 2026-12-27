@@ -361,110 +361,111 @@ def _supervise_controls(
     if verified is not None and (type(verified) is not list or verified):
         raise ValueError("native fixture prefix must be empty on entry")
     records = verified if verified is not None else []
-    for ordinal, (name, finding) in enumerate(selected_roster):
-        remaining(deadline)
-        # A full EPUB replay discovers and binds the packaged reader twice.
-        child_deadline = (
-            office_control_phase_deadline(deadline, now=time.monotonic())
-            if kind == "epub"
-            else _child_deadline(deadline)
-        )
-        leaf = directory / _control_leaf(kind, ordinal, name)
-        create_private_native_directory(root, leaf)
-        create_private_native_directory(root, leaf / "closure")
-        identity = (leaf / "closure").stat()
-        implementation_path = leaf / "implementation.json"
-        atomic_write_bytes_confined(
-            root, implementation_path, source.bindings.expected_implementation_bytes, mode=0o600
-        )
-        implementation = parent.read(implementation_path.relative_to(root).as_posix())
-        expected = int(finding is not None)
-        spec = write_json(
-            root,
-            leaf / "specification.json",
-            {
-                "schema_version": role.schema,
-                "scope": scope,
-                **({"kind": kind, "epub_arguments": arguments} if role is FIXTURE_ROLE else {}),
-                "name": name,
-                "run_id": run_id,
-                "directory": leaf.relative_to(root).as_posix(),
-                "source": json.loads(source._descriptor_data(scope, deadline=child_deadline)),
-                "implementation": {"path": implementation.relative, "sha256": implementation.sha256},
-                "expected_exit": expected,
-                "parent_pid": os.getpid(),
-                "parent_platform": platform.system(),
-                "deadline_monotonic": child_deadline,
-                "caller_deadline_monotonic": deadline,
-                "closure_identity": [identity.st_dev, identity.st_ino],
-            },
-        )
-        # descriptor() checked Source. Recheck the parent observations held
-        # across earlier controls before this child can start.
-        current_role, current_roster = _producer_role(kind)
-        if current_role is not role or tuple(current_roster.items()) != selected_roster or not parent.unchanged():
-            raise ValueError("producer inputs changed before launching the next control")
-        bootstrap = format_selected_sdk_native_bootstrap(
-            hook,
-            source.bindings.selected_sdk_package_root,
-            (),
-            implementation_path,
-            implementation.sha256,
-            leaf / "closure",
-            (identity.st_dev, identity.st_ino),
-            child_deadline,
-            required_worker_module=role.worker,
-        )
-        process = native_tool_record(
-            root,
-            leaf,
-            str(interpreter),
-            [
-                "-I",
-                "-c",
-                bootstrap,
-                "--root",
-                str(root),
-                "--specification",
-                spec["path"],
-                "--specification-sha256",
-                spec["sha256"],
-                "--implementation-sha256",
+    with owner.source_interval(parent, run_id=run_id, deadline=deadline):
+        for ordinal, (name, finding) in enumerate(selected_roster):
+            remaining(deadline)
+            # A full EPUB replay discovers and binds the packaged reader twice.
+            child_deadline = (
+                office_control_phase_deadline(deadline, now=time.monotonic())
+                if kind == "epub"
+                else _child_deadline(deadline)
+            )
+            leaf = directory / _control_leaf(kind, ordinal, name)
+            create_private_native_directory(root, leaf)
+            create_private_native_directory(root, leaf / "closure")
+            identity = (leaf / "closure").stat()
+            implementation_path = leaf / "implementation.json"
+            atomic_write_bytes_confined(
+                root, implementation_path, source.bindings.expected_implementation_bytes, mode=0o600
+            )
+            implementation = parent.read(implementation_path.relative_to(root).as_posix())
+            expected = int(finding is not None)
+            spec = write_json(
+                root,
+                leaf / "specification.json",
+                {
+                    "schema_version": role.schema,
+                    "scope": scope,
+                    **({"kind": kind, "epub_arguments": arguments} if role is FIXTURE_ROLE else {}),
+                    "name": name,
+                    "run_id": run_id,
+                    "directory": leaf.relative_to(root).as_posix(),
+                    "source": json.loads(source._descriptor_data(scope, deadline=child_deadline)),
+                    "implementation": {"path": implementation.relative, "sha256": implementation.sha256},
+                    "expected_exit": expected,
+                    "parent_pid": os.getpid(),
+                    "parent_platform": platform.system(),
+                    "deadline_monotonic": child_deadline,
+                    "caller_deadline_monotonic": deadline,
+                    "closure_identity": [identity.st_dev, identity.st_ino],
+                },
+            )
+            # descriptor() checked Source. Recheck the parent observations held
+            # across earlier controls before this child can start.
+            current_role, current_roster = _producer_role(kind)
+            if current_role is not role or tuple(current_roster.items()) != selected_roster or not parent.unchanged():
+                raise ValueError("producer inputs changed before launching the next control")
+            bootstrap = format_selected_sdk_native_bootstrap(
+                hook,
+                source.bindings.selected_sdk_package_root,
+                (),
+                implementation_path,
                 implementation.sha256,
-                "--deadline",
-                repr(child_deadline),
-                "--run-id",
-                run_id,
-            ],
-            env=env,
-            deadline=child_deadline,
-            phase_deadline=child_deadline,
-            run_id=run_id,
-            purpose=role.purpose,
-            preserve_nominated_launcher=True,
-        )
-        if role is FIXTURE_ROLE and process["original_exit_code"] == 75:
-            raise NativeToolUnavailable(f"actual {kind} fixture {name} requires its native engine")
-        if process["exit_code"] != expected or process["original_exit_code"] != expected:
-            raise ValueError(f"actual {kind} fixture {name} did not preserve its intended native exit")
-        observation = parent.read((leaf / _OBSERVATION).relative_to(root).as_posix())
-        closure = parent.read((leaf / "closure/receipt.json").relative_to(root).as_posix())
-        item = {
-            "name": name,
-            "artifact": {"path": observation.relative, "sha256": observation.sha256},
-            "process_artifact": process["artifact"],
-            "specification_artifact": spec,
-            "closure_artifact": {"path": closure.relative, "sha256": closure.sha256},
-            "original_exit_code": process["original_exit_code"],
-        }
-        _verify_produced_control(
-            item, parent, leaf, scope, role, name, fixture=(kind, ordinal), run_id=run_id, deadline=deadline
-        )
-        closing_role, closing_roster = _producer_role(kind)
-        if closing_role is not role or tuple(closing_roster.items()) != selected_roster:
-            raise ValueError("producer roster changed while running a control")
-        # Retain only records whose complete closing checks also succeeded.
-        records.append(item)
+                leaf / "closure",
+                (identity.st_dev, identity.st_ino),
+                child_deadline,
+                required_worker_module=role.worker,
+            )
+            process = native_tool_record(
+                root,
+                leaf,
+                str(interpreter),
+                [
+                    "-I",
+                    "-c",
+                    bootstrap,
+                    "--root",
+                    str(root),
+                    "--specification",
+                    spec["path"],
+                    "--specification-sha256",
+                    spec["sha256"],
+                    "--implementation-sha256",
+                    implementation.sha256,
+                    "--deadline",
+                    repr(child_deadline),
+                    "--run-id",
+                    run_id,
+                ],
+                env=env,
+                deadline=child_deadline,
+                phase_deadline=child_deadline,
+                run_id=run_id,
+                purpose=role.purpose,
+                preserve_nominated_launcher=True,
+            )
+            if role is FIXTURE_ROLE and process["original_exit_code"] == 75:
+                raise NativeToolUnavailable(f"actual {kind} fixture {name} requires its native engine")
+            if process["exit_code"] != expected or process["original_exit_code"] != expected:
+                raise ValueError(f"actual {kind} fixture {name} did not preserve its intended native exit")
+            observation = parent.read((leaf / _OBSERVATION).relative_to(root).as_posix())
+            closure = parent.read((leaf / "closure/receipt.json").relative_to(root).as_posix())
+            item = {
+                "name": name,
+                "artifact": {"path": observation.relative, "sha256": observation.sha256},
+                "process_artifact": process["artifact"],
+                "specification_artifact": spec,
+                "closure_artifact": {"path": closure.relative, "sha256": closure.sha256},
+                "original_exit_code": process["original_exit_code"],
+            }
+            _verify_produced_control(
+                item, parent, leaf, scope, role, name, fixture=(kind, ordinal), run_id=run_id, deadline=deadline
+            )
+            closing_role, closing_roster = _producer_role(kind)
+            if closing_role is not role or tuple(closing_roster.items()) != selected_roster:
+                raise ValueError("producer roster changed while running a control")
+            # Retain only records whose complete closing checks also succeeded.
+            records.append(item)
     return records
 
 

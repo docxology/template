@@ -13,7 +13,7 @@ from typing import Any
 
 from infrastructure.core.implementation_custody import capture_implementation_custody, verify_implementation_custody
 from infrastructure.core.pipeline.artifacts._inventory import collect_stable_output_inventories
-from infrastructure.core.pipeline.fingerprint_files import _relative_name, digest_file
+from infrastructure.core.pipeline.fingerprint_files import _relative_name, digest_and_read_file, digest_file
 from infrastructure.core.pipeline.fingerprints import canonical_digest
 from infrastructure.core.project_paths import resolve_source_manuscript_dir
 from infrastructure.project.public_reference_git import (
@@ -29,7 +29,7 @@ from infrastructure.project.public_source_body_admission import (
 )
 from infrastructure.project.public_template_contract import validate_public_template_contract
 from infrastructure.reporting.readiness_receipts import _deliverable_fingerprint, _public_roots, _public_source_trees
-from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
+from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot, SnapshotReader
 
 MAX_REFERENCE_BYTES = 512 * 1024 * 1024
 _BINDING_KEYS = (
@@ -90,6 +90,7 @@ def _observe_reference(
     fingerprint: bool,
     reader: SnapshotReader | None = None,
     reuse_verified_snapshots: bool = False,
+    capture_snapshots: bool = False,
 ) -> tuple[tuple[tuple[str, str, str], ...], str | None]:
     """Derive the roster and optional fingerprint from the same fresh Source census."""
     reader = SnapshotReader(root) if reader is None else reader
@@ -110,6 +111,17 @@ def _observe_reference(
                 metadata.st_ctime_ns,
             ):
                 return snapshot.sha256
+        if capture_snapshots:
+            digest, content = digest_and_read_file(current, parent, name, metadata, max_bytes=MAX_REFERENCE_BYTES)
+            relative = _relative_name(current, root)
+            identity = (metadata.st_ino, metadata.st_size, metadata.st_mtime_ns, metadata.st_ctime_ns)
+            existing = held.get(current)
+            if existing is not None:
+                if existing.sha256 != digest or existing.content != content:
+                    raise ValueError("public source DATA changed during snapshot capture")
+            else:
+                held[current] = ArtifactSnapshot(current, relative, content, digest, identity)
+            return digest
         return digest_file(current, parent, name, metadata)
 
     observed = []
@@ -194,7 +206,7 @@ class PublicReference:
         observes the same implementation before and after this reference check.
         """
         remaining(deadline)
-        if _identity(self.root)[:2] != self.root_identity or not self.reader.unchanged():
+        if _identity(self.root)[:2] != self.root_identity:
             raise ValueError("public source DATA changed after admission")
         for relative, expected in self.directories:
             if _identity(_directory(self.reader, relative)) != expected:
@@ -258,7 +270,9 @@ def admit_public_reference(
 
     if getattr(infrastructure, "__version__", None) != metadata["project"]["version"]:
         raise ValueError("public reference requires the actual selected SDK to match admitted Source metadata")
-    records, observed_source_identity = _observe_reference(root, fingerprint=True)
+    records, observed_source_identity = _observe_reference(
+        root, fingerprint=True, reader=reader, capture_snapshots=True
+    )
     if observed_source_identity != expected_source_identity:
         raise ValueError("public reference source differs from its external admitted fingerprint")
     files = {relative for relative, kind, _ in records if kind in {"file", "deliverable"}}
@@ -281,7 +295,9 @@ def admit_public_reference(
         if kind == "directory":
             directories.append((relative, _identity(_directory(reader, relative))))
             continue
-        actual = reader.read(relative)
+        actual = reader.snapshots.get(root / relative)
+        if actual is None or actual.path != root / relative or actual.relative != relative:
+            raise ValueError("complete public source DATA lacks its held admitted body")
         total += len(actual.content)
         if total > MAX_REFERENCE_BYTES:
             raise ValueError("complete public source DATA exceeds its held-byte bound")

@@ -191,26 +191,33 @@ def current_native_analysis_scope(
             mermaid, source, deadline=deadline, directory=runtime_directory, env=env
         )
         failure_packets: dict[str, Any] = {}
+        previous_environment = dict(os.environ)
+        os.environ.clear()
+        os.environ.update(env)
         try:
-            with source_mermaid_runtime_operation(runtime, source=source, deadline=deadline):
-                try:
-                    yield directory
-                except BaseException as error:
-                    for name in ("native_current_pipeline", "native_project_domain_attempt"):
-                        packet = getattr(error, name, None)
-                        if isinstance(packet, dict):
-                            failure_packets[name] = packet
-                    code = getattr(error, "native_project_domain_exit_code", getattr(error, "code", None))
-                    if type(code) is int and "native_project_domain_attempt" in failure_packets:
-                        failure_packets["native_project_domain_exit_code"] = code
-                    raise
-        except BaseException as error:
-            # A closing Source/runtime check can refuse after an already
-            # observed failed core. Preserve those direct facts separately;
-            # they cannot authorize successful completion or any Original.
-            for name, packet in failure_packets.items():
-                setattr(error, name, packet)
-            raise
+            try:
+                with source_mermaid_runtime_operation(runtime, source=source, deadline=deadline):
+                    try:
+                        yield directory
+                    except BaseException as error:
+                        for name in ("native_current_pipeline", "native_project_domain_attempt"):
+                            packet = getattr(error, name, None)
+                            if isinstance(packet, dict):
+                                failure_packets[name] = packet
+                        code = getattr(error, "native_project_domain_exit_code", getattr(error, "code", None))
+                        if type(code) is int and "native_project_domain_attempt" in failure_packets:
+                            failure_packets["native_project_domain_exit_code"] = code
+                        raise
+            except BaseException as error:
+                # A closing Source/runtime check can refuse after an already
+                # observed failed core. Preserve those direct facts separately;
+                # they cannot authorize successful completion or any Original.
+                for name, packet in failure_packets.items():
+                    setattr(error, name, packet)
+                raise
+        finally:
+            os.environ.clear()
+            os.environ.update(previous_environment)
 
 
 def preserve_current_attempts(result: dict[str, Any], state: Mapping[str, Any]) -> dict[str, Any]:

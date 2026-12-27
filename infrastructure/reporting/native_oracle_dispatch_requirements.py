@@ -88,7 +88,6 @@ def compile_native_oracle_dispatch_requirements(
             raise ValueError("native Source requirements selected an unsupported target-plan interface")
         if selected:
             targets[suite.id] = selected
-    source.reference.verify_unchanged(deadline=deadline)
     source.verify_correspondence(source.reference, root, reader, deadline)
     if not reader.unchanged():
         raise ValueError("native Source requirements/target plan changed during complete compilation")

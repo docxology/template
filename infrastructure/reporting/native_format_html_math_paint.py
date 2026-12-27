@@ -110,9 +110,12 @@ def equation_scene(
         or dom.get("source_math") != [row["tex"] for row in equations]
     ):
         return "", "", [], ["complete ordered Source math placement is unavailable"]
-    head = local_mathjax_urls(
-        _MATHJAX_CONFIG_SCRIPT
-        + f'<script data-source-mathjax defer src="{MATHJAX_URL}" integrity="{MATHJAX_INTEGRITY}" crossorigin="anonymous"></script>'
+    head = (
+        local_mathjax_urls(
+            _MATHJAX_CONFIG_SCRIPT
+            + f'<script data-source-mathjax defer src="{MATHJAX_URL}" integrity="{MATHJAX_INTEGRITY}" crossorigin="anonymous"></script>'
+        )
+        + "<style>mjx-speech{z-index:0!important;pointer-events:none}</style>"
     )
     tags: list[str] = []
     plan: list[dict[str, Any]] = []

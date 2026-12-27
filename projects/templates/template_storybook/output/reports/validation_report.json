@@ -40,7 +40,7 @@
           "file_count": 15,
           "largest_file": "storybook_contact_sheet.png",
           "largest_file_path": "figures/storybook_contact_sheet.png",
-          "size_mb": "2.30"
+          "size_mb": "2.41"
         },
         "llm": {
           "exists": false,
@@ -138,7 +138,7 @@
             "optional": false,
             "readable": true,
             "required": true,
-            "size_mb": 2.3
+            "size_mb": 2.41
           },
           "llm": {
             "exists": false,
@@ -203,11 +203,11 @@
         "valid": true,
         "warnings": []
       },
-      "total_size_mb": 5.9066925048828125
+      "total_size_mb": 6.02423095703125
     },
     "figures": {
       "files": 15,
-      "size_mb": 2.295124053955078
+      "size_mb": 2.4126625061035156
     },
     "inventory_mode": "stable-shippable-output-v1",
     "pdf": {
@@ -222,7 +222,7 @@
         },
         "figures": {
           "files": 15,
-          "size_bytes": 2406612
+          "size_bytes": 2529860
         },
         "pdf": {
           "files": 2,
@@ -243,7 +243,7 @@
       },
       "mode": "stable-shippable-output-v1",
       "total_files": 38,
-      "total_size_bytes": 6193616
+      "total_size_bytes": 6316864
     }
   },
   "recommendations": [],
@@ -254,12 +254,12 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2026-12-26T08:36:31Z",
+  "timestamp": "2026-12-27T01:04:24Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "ed83d1b0b4ac736d8dd4b892fb41ac62c19892cdda21e4a5ed81653a2c3cec9d",
-      "size_bytes": 12668
+      "sha256": "b1fdacae385e5959d9f8ee4ab056c49b45debebbbee61be7b24b79335d4577e3",
+      "size_bytes": 12671
     },
     "combined_manuscript": {
       "path": "output/web/_combined_manuscript.md",
@@ -316,7 +316,7 @@
       },
       "output": {
         "file_count": 38,
-        "sha256": "7f54b957709f964c0889c74cdec688aa6c6837d798a5ded3de3359d87c670637"
+        "sha256": "8b90a9f893d5ef165e5ada71811abbff6456dcf399a94b90a3483a7da01c649c"
       },
       "source": {
         "file_count": 35,
@@ -324,7 +324,7 @@
       },
       "stage": {
         "file_count": 1879,
-        "sha256": "d49fa0c0ba3596f31d4740eff78fa27377f4df30d272431413286a72bb27c7fb"
+        "sha256": "119bb41516e0011ba600e58d4b08acee29c1e7cc239e99a57e1ecfc8998b6524"
       }
     },
     "project": "templates/template_storybook",

@@ -70,7 +70,6 @@ def replay_native_observer(
             raise ValueError("configured print replay requires genuine original/current Source admission")
         if original_worker_pid is None or original_worker_platform is None:
             raise ValueError("configured print replay requires the admitted original worker PID/platform")
-        source_reference.verify_unchanged(deadline=deadline)
         verify_source_correspondence(source_reference, root, reader, deadline)
         result = replay_print_artifact(
             root,
@@ -89,7 +88,6 @@ def replay_native_observer(
             deadline=deadline,
         )
         verify_source_correspondence(source_reference, root, reader, deadline)
-        source_reference.verify_unchanged(deadline=deadline)
         checked = checked_native_observer_result(scope, artifact, snapshot, run_id, reader, [result])
         checked["source_observer"] = raw
         return checked
@@ -219,7 +217,6 @@ def replay_native_observer(
             raise ValueError("portable complete Office source requires original source and current-mirror admission")
         if reader.root != root.resolve():
             raise ValueError("portable complete Office reader differs from its admitted current mirror")
-        source_reference.verify_unchanged(deadline=deadline)
         verify_source_correspondence(source_reference, root, reader, deadline)
         result = replay_office_full_source(
             root,
@@ -237,7 +234,6 @@ def replay_native_observer(
             mermaid_runtime=office_mermaid_runtime,
         )
         verify_source_correspondence(source_reference, root, reader, deadline)
-        source_reference.verify_unchanged(deadline=deadline)
         observations = (
             [result["spine"], result["observation"]] if artifact.format == "epub" else [result["observation"]]
         )

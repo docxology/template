@@ -74,15 +74,27 @@ def _actual_stage(
     else:
         owner = current_native_producer_operation()
         if owner is not None and reader.native_producer_operation is owner and reader.native_operation is None:
-            owner.verify(reader, run_id=run_id, deadline=owner.deadline)
-            stage = NativeStageChildReaderOperation(
-                owner.source,
-                reader,
-                list(owner.stage_children),
-                scope=scope,
-                run_id=run_id,
-                deadline=owner.deadline,
-            )
+            from infrastructure.reporting.native_stage_child_custody import live_stage_source_interval
+
+            with live_stage_source_interval(owner, reader, run_id=run_id, deadline=owner.deadline):
+                stage = NativeStageChildReaderOperation(
+                    owner.source,
+                    reader,
+                    list(owner._stage_children_data(SnapshotReader(reader.root))),
+                    scope=scope,
+                    run_id=run_id,
+                    deadline=owner.deadline,
+                )
+                stage_reader = SnapshotReader(
+                    reader.root,
+                    native_operation=reader.native_operation,
+                    native_producer_operation=reader.native_producer_operation,
+                    native_control_operation=stage,
+                )
+                if stage.scope != scope or stage.run_id != run_id:
+                    raise ValueError("projected Web semantics requires the exact same render scope and run")
+                stage.verify(stage_reader)
+            return stage, stage_reader
         else:
             operation = require_native_operation(reader)
             original = operation.originals.get(scope)
@@ -138,74 +150,79 @@ def admitted_web_semantic_input(
     writer = reader.read(relative)
     if writer.content == canonical:
         return None  # No Mermaid substitution is requested by this source.
+    from infrastructure.reporting.native_stage_child_custody import stage_live_source_interval
+
     stage, held_reader = _actual_stage(scope, run_id, reader)
     result = None
-    for _, authority in stage._authenticated_descendants(held_reader):
-        original_project = Path(authority["source"]["current_mirror"]["root"]) / "projects" / scope
-        raster_dir = original_project / "output/figures/mermaid_inline" / WEB_MERMAID_RASTER_SUBDIR
-        parsers = None
-        producers: list[dict[str, Any]] = []
-        for binding in authority["event"].json_object()["stage_artifacts"]:
-            selected = _file(binding, held_reader)
-            raw = selected.json_object()
-            schema = raw.get("schema_version")
-            if schema == WEB_PARSER_SCHEMA:
-                if parsers is not None or result is not None:
-                    raise ValueError("semantic Web parser cohort is repeated or follows the declared writer")
-                parsers = replay_source_native_web_mermaid_parsers(binding, held_reader, stage)
-            elif schema == MERMAID_SCHEMA and Path(raw["output_label"]).is_relative_to(raster_dir):
-                if result is not None:
-                    raise ValueError("semantic Web producer cohort follows the declared writer")
-                producers.append(replay_source_native_mermaid_command(binding, held_reader, stage))
-            elif schema == WEB_RENDERER_SCHEMA:
-                if result is not None:
-                    raise ValueError("semantic Web input is declared by more than one writer")
-                actual = stage.authenticate_artifact(
-                    binding,
-                    held_reader,
-                    run_id=run_id,
-                    required_sdk_modules=_WRITER_MODULES,
-                )
-                final_binding = raw["tool_artifacts"][-1]
-                final = _file(final_binding, held_reader).json_object()
-                validate_original_native_tool(
-                    final_binding, final, held_reader, run_id=run_id, required_sdk_modules=_WRITER_MODULES
-                )
-                source = _file(raw["web_source"], held_reader)
-                label = str(original_project / "output" / WEB_MERMAID_WRITER_RELATIVE)
-                inputs = [row for row in final["consumed_input_artifacts"] if row["observation"]["path"] == label]
-                if (
-                    actual["event"] != selected
-                    or raw["writer"] != "html"
-                    or raw["render_inputs"][0] != _binding(writer)
-                    or source.path != selected.path.parent / FROZEN_SOURCE_NAME
-                    or source.content != canonical
-                    or final["tool"] != "pandoc"
-                    or final["purpose"] != "source-renderer"
-                    or final["command"] != raw["command"]
-                    or final["cwd"] != raw["cwd"]
-                    or len(final["command"]) < 2
-                    or final["command"][1] != label
-                    or len(inputs) != 1
-                    or _file(inputs[0]["artifact"], held_reader).content != writer.content
-                ):
-                    raise ValueError("semantic Web evidence differs from actual canonical and consumed Pandoc operands")
-                identity = (final["executable"], final["executable_sha256"])
-                occurrences = reconstruct_web_mermaid_writer(
-                    canonical,
-                    writer,
-                    held_reader,
-                    original_project=original_project,
-                    parsers=parsers,
-                    producers=producers,
-                    pandoc_identity=identity,
-                )
-                if not occurrences:
-                    raise ValueError("changed semantic Web operand omitted a genuine Mermaid transition")
-                result = WebSemanticInput(writer, source, selected, tuple(occurrences), identity)
-    if result is None or not held_reader.unchanged() or not reader.unchanged():
-        raise ValueError("projected semantic Web operand lacks one unchanged genuine render-stage witness")
-    stage.verify(held_reader)
+    with stage_live_source_interval(stage, held_reader):
+        for _, authority in stage._authenticated_descendants(held_reader):
+            original_project = Path(authority["source"]["current_mirror"]["root"]) / "projects" / scope
+            raster_dir = original_project / "output/figures/mermaid_inline" / WEB_MERMAID_RASTER_SUBDIR
+            parsers = None
+            producers: list[dict[str, Any]] = []
+            for binding in authority["event"].json_object()["stage_artifacts"]:
+                selected = _file(binding, held_reader)
+                raw = selected.json_object()
+                schema = raw.get("schema_version")
+                if schema == WEB_PARSER_SCHEMA:
+                    if parsers is not None or result is not None:
+                        raise ValueError("semantic Web parser cohort is repeated or follows the declared writer")
+                    parsers = replay_source_native_web_mermaid_parsers(binding, held_reader, stage)
+                elif schema == MERMAID_SCHEMA and Path(raw["output_label"]).is_relative_to(raster_dir):
+                    if result is not None:
+                        raise ValueError("semantic Web producer cohort follows the declared writer")
+                    producers.append(replay_source_native_mermaid_command(binding, held_reader, stage))
+                elif schema == WEB_RENDERER_SCHEMA:
+                    if result is not None:
+                        raise ValueError("semantic Web input is declared by more than one writer")
+                    actual = stage.authenticate_artifact(
+                        binding,
+                        held_reader,
+                        run_id=run_id,
+                        required_sdk_modules=_WRITER_MODULES,
+                    )
+                    final_binding = raw["tool_artifacts"][-1]
+                    final = _file(final_binding, held_reader).json_object()
+                    validate_original_native_tool(
+                        final_binding, final, held_reader, run_id=run_id, required_sdk_modules=_WRITER_MODULES
+                    )
+                    source = _file(raw["web_source"], held_reader)
+                    label = str(original_project / "output" / WEB_MERMAID_WRITER_RELATIVE)
+                    inputs = [row for row in final["consumed_input_artifacts"] if row["observation"]["path"] == label]
+                    if (
+                        actual["event"] != selected
+                        or raw["writer"] != "html"
+                        or raw["render_inputs"][0] != _binding(writer)
+                        or source.path != selected.path.parent / FROZEN_SOURCE_NAME
+                        or source.content != canonical
+                        or final["tool"] != "pandoc"
+                        or final["purpose"] != "source-renderer"
+                        or final["command"] != raw["command"]
+                        or final["cwd"] != raw["cwd"]
+                        or len(final["command"]) < 2
+                        or final["command"][1] != label
+                        or len(inputs) != 1
+                        or _file(inputs[0]["artifact"], held_reader).content != writer.content
+                    ):
+                        raise ValueError(
+                            "semantic Web evidence differs from actual canonical and consumed Pandoc operands"
+                        )
+                    identity = (final["executable"], final["executable_sha256"])
+                    occurrences = reconstruct_web_mermaid_writer(
+                        canonical,
+                        writer,
+                        held_reader,
+                        original_project=original_project,
+                        parsers=parsers,
+                        producers=producers,
+                        pandoc_identity=identity,
+                    )
+                    if not occurrences:
+                        raise ValueError("changed semantic Web operand omitted a genuine Mermaid transition")
+                    result = WebSemanticInput(writer, source, selected, tuple(occurrences), identity)
+        if result is None or not held_reader.unchanged() or not reader.unchanged():
+            raise ValueError("projected semantic Web operand lacks one unchanged genuine render-stage witness")
+        stage.verify(held_reader)
     return result
 
 

@@ -214,6 +214,8 @@ def launch_python_stage(
                 },
             )
         try:
+            if child.timed_out:
+                raise ValueError("Supervisor timeout refutes any worker completion receipt")
             receipt = json.loads(
                 read_bytes_confined(
                     scratch,
@@ -345,7 +347,8 @@ def launch_python_stage(
         if (
             analysis_runtime is not None
             and admitted is None
-            and (child.original_returncode is not None or child.timed_out or child.custody_refused)
+            and not child.timed_out
+            and (child.original_returncode is not None or child.custody_refused)
         ):
             try:
                 checkpoint = json.loads(read_bytes_confined(scratch, scratch / "original.json", max_bytes=64 * 1024))

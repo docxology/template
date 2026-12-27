@@ -73,6 +73,36 @@ def validate_native_conformance(
     office_font_files: tuple[Path, ...] | None = None,
     current_observer_tools: Mapping[str, Path | None] | None = None,
 ) -> None:
+    """Bracket the complete original replay in one fresh Source correspondence."""
+    operation = require_native_operation(reader)
+    with operation.source.correspondence_interval(reader, operation.deadline):
+        return _validate_native_conformance_guarded(
+            requirement,
+            details,
+            reader,
+            current_source=current_source,
+            current_directory=current_directory,
+            provider_wheels=provider_wheels,
+            pdfium_provider=pdfium_provider,
+            pdfium_runtime=pdfium_runtime,
+            office_font_files=office_font_files,
+            current_observer_tools=current_observer_tools,
+        )
+
+
+def _validate_native_conformance_guarded(
+    requirement: Requirement,
+    details: dict[str, Any],
+    reader: SnapshotReader,
+    *,
+    current_source: NativeSourceContext | None = None,
+    current_directory: Path | None = None,
+    provider_wheels: Mapping[str, Path] | None = None,
+    pdfium_provider: NativePDFiumProvider | None = None,
+    pdfium_runtime: PDFiumRuntimeAdmission | None = None,
+    office_font_files: tuple[Path, ...] | None = None,
+    current_observer_tools: Mapping[str, Path | None] | None = None,
+) -> None:
     """Own genuine fresh current-provider scopes throughout one full readback."""
     from infrastructure.reporting.native_format_pdf_source_decode_bounds import (
         SourceImageDecodeBudget,

@@ -18,6 +18,7 @@ from infrastructure.rendering._pdf_mermaid import (
     _latex_caption,
     _normalise_mermaid_source,
     _source_hash,
+    _source_identity_sha256,
     portable_mermaid_figure_markdown,
 )
 from infrastructure.rendering._pdf_title_page_latex import _latex_graphic_alt_text
@@ -82,7 +83,7 @@ def project_office_mermaid_figures(preprocessed: str, combined_source: str) -> O
                 "ordinal": ordinal,
                 "source_range": [match.start(), match.end()],
                 "original_source_sha256": hashlib.sha256(original.encode()).hexdigest(),
-                "normal_source_sha256": hashlib.sha256(normal.encode()).hexdigest(),
+                "normal_source_sha256": _source_identity_sha256(normal),
                 "production_stem": stem,
                 "image_target": target,
                 "caption": visible,

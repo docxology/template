@@ -442,6 +442,34 @@ def _scope_renderers(
     hydration: dict[str, Any],
     pdf_body: bytes | None,
 ) -> tuple[list[dict[str, Any]], list[dict[str, str]], list[dict[str, Any]]]:
+    from infrastructure.reporting.native_stage_child_custody import stage_live_source_interval
+    from infrastructure.reporting.native_tool_producer import current_native_producer_operation
+
+    owner = current_native_producer_operation()
+    enclosing = stage.parent_reader
+    if (
+        owner is not None
+        and enclosing.native_producer_operation is owner
+        and enclosing.native_operation is None
+        and enclosing.native_control_operation is None
+        and owner.source is stage.source
+        and owner.run_id == stage.run_id
+        and owner.deadline == stage.deadline
+        and reader.native_producer_operation is owner
+        and reader.native_control_operation is stage
+        and reader.native_operation is None
+    ):
+        with stage_live_source_interval(stage, reader):
+            return _scope_renderers_inner(reader, stage, hydration, pdf_body)
+    return _scope_renderers_inner(reader, stage, hydration, pdf_body)
+
+
+def _scope_renderers_inner(
+    reader: SnapshotReader,
+    stage: NativeStageChildReaderOperation,
+    hydration: dict[str, Any],
+    pdf_body: bytes | None,
+) -> tuple[list[dict[str, Any]], list[dict[str, str]], list[dict[str, Any]]]:
     from infrastructure.reporting.native_mermaid_production_output import production_consumer
     from infrastructure.reporting.native_mermaid_production_roles import replay_stage_productions
 

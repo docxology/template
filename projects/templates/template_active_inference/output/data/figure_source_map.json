@@ -1068,7 +1068,7 @@
         "width": 2367
       },
       "figure_id": "sheaf_layers_overview",
-      "image_sha256": "0ef8bf967cfe7670bf4a5b88e8580ba37abe23048c390b771974a1a3e24cd128",
+      "image_sha256": "30bdadc95fdfa73c866681029d536eb515ab3b0e98e81d723b3e90bbea562454",
       "mapped": true,
       "pixel_provenance_ok": true,
       "renderer": "visualizations.figures.generate_all_figures",

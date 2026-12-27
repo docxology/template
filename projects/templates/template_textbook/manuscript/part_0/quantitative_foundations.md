@@ -118,6 +118,7 @@ own explicitly stated inputs, not evidence collected from the opening scenario.
 This summary describes the supplied finite collection using the population divisor. It is not automatically an estimator of uncertainty in a larger population. Missing, censored or dependent observations require an explicit handling rule before summary statistics become interpretable. Keep that rule with the input data rather than silently discarding awkward observations.
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "48px"}}}%%
 flowchart LR
   Q[Question and observation rule] --> I[Declared inputs and units]
   I --> M[Tested model]

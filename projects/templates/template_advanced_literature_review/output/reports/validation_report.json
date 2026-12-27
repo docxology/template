@@ -40,7 +40,7 @@
           "file_count": 19,
           "largest_file": "word_cloud.png",
           "largest_file_path": "figures/word_cloud.png",
-          "size_mb": "5.42"
+          "size_mb": "5.98"
         },
         "llm": {
           "exists": false,
@@ -64,7 +64,7 @@
           "file_count": 1,
           "largest_file": "template_advanced_literature_review_combined.pdf",
           "largest_file_path": "pdf/template_advanced_literature_review_combined.pdf",
-          "size_mb": "5.66"
+          "size_mb": "5.69"
         },
         "reports": {
           "exists": true,
@@ -83,7 +83,7 @@
           "file_count": 23,
           "largest_file": "03c_results_text_analytics_slides.pdf",
           "largest_file_path": "slides/03c_results_text_analytics_slides.pdf",
-          "size_mb": "6.24"
+          "size_mb": "6.27"
         },
         "web": {
           "exists": true,
@@ -114,7 +114,7 @@
           "combined_pdf": {
             "exists": true,
             "readable": true,
-            "size_mb": 5.66
+            "size_mb": 5.69
           },
           "data": {
             "exists": true,
@@ -144,7 +144,7 @@
             "optional": false,
             "readable": true,
             "required": true,
-            "size_mb": 5.42
+            "size_mb": 5.98
           },
           "llm": {
             "exists": false,
@@ -174,7 +174,7 @@
             "optional": false,
             "readable": true,
             "required": true,
-            "size_mb": 5.66
+            "size_mb": 5.69
           },
           "reports": {
             "exists": true,
@@ -197,7 +197,7 @@
             "optional": false,
             "readable": true,
             "required": true,
-            "size_mb": 6.24
+            "size_mb": 6.27
           },
           "web": {
             "exists": true,
@@ -215,16 +215,16 @@
         "valid": true,
         "warnings": []
       },
-      "total_size_mb": 20.209864616394043
+      "total_size_mb": 20.83938503265381
     },
     "figures": {
       "files": 19,
-      "size_mb": 5.424299240112305
+      "size_mb": 5.983858108520508
     },
     "inventory_mode": "stable-shippable-output-v1",
     "pdf": {
       "files": 1,
-      "size_mb": 5.659519195556641
+      "size_mb": 5.694500923156738
     },
     "stable_inventory": {
       "categories": {
@@ -234,7 +234,7 @@
         },
         "figures": {
           "files": 19,
-          "size_bytes": 5687790
+          "size_bytes": 6274530
         },
         "manuscript": {
           "files": 29,
@@ -242,7 +242,7 @@
         },
         "pdf": {
           "files": 1,
-          "size_bytes": 5934436
+          "size_bytes": 5971117
         },
         "reports": {
           "files": 1,
@@ -250,7 +250,7 @@
         },
         "slides": {
           "files": 23,
-          "size_bytes": 6541967
+          "size_bytes": 6578646
         },
         "web": {
           "files": 27,
@@ -259,7 +259,7 @@
       },
       "mode": "stable-shippable-output-v1",
       "total_files": 103,
-      "total_size_bytes": 21191579
+      "total_size_bytes": 21851679
     }
   },
   "recommendations": [],
@@ -270,11 +270,11 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2026-12-26T08:36:31Z",
+  "timestamp": "2026-12-27T01:04:24Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "5319f7d01db9d33f8b361d7489c66ac8c48e600db924584624b4ee0d456715a9",
+      "sha256": "45efec40f6c6798361256f9e25f91f8827134b0ed3810ab3d9973c9b14a25634",
       "size_bytes": 34071
     },
     "combined_manuscript": {
@@ -434,7 +434,7 @@
       },
       "output": {
         "file_count": 103,
-        "sha256": "f36b69bd2e1da642865c197e2a03160f040d34321bcca05e9bed0b38f4163aec"
+        "sha256": "46aa2e833d1609db9b8373efccc4a502148fd71c077dde71ad058766a0397fae"
       },
       "source": {
         "file_count": 101,
@@ -442,7 +442,7 @@
       },
       "stage": {
         "file_count": 1879,
-        "sha256": "d49fa0c0ba3596f31d4740eff78fa27377f4df30d272431413286a72bb27c7fb"
+        "sha256": "119bb41516e0011ba600e58d4b08acee29c1e7cc239e99a57e1ecfc8998b6524"
       }
     },
     "project": "templates/template_advanced_literature_review",

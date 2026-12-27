@@ -271,7 +271,6 @@ def observe_scientific_pdf_source(
             assets={identity: (row["path"], reader.read(row["path"]).content) for identity, row in assets.items()},
             deadline=deadline,
         )
-    reference.verify_unchanged(deadline=deadline)
     verify(reference, root, reader, deadline)
     _budget(deadline)
     return {
@@ -413,7 +412,6 @@ def replay_scientific_pdf_source(
         )
     if raw["assets"] != assets or raw["observation"] != scientific_pdf_source_observation(witness, inputs.blockers):
         raise ValueError("scientific PDF source/native observations conceal unsupported obligations")
-    reference.verify_unchanged(deadline=deadline)
     verify(reference, root, reader, deadline)
     _budget(deadline)
     return {

@@ -116,6 +116,7 @@ dose–response model could saturate (recall the
 approached a ceiling. The fixture does not establish which mechanism applies.
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "56px"}}}%%
 graph LR
   A[Raw measurements] --> B[Group + average]
   B --> C[Fit a trend]

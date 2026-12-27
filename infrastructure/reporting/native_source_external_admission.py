@@ -14,6 +14,7 @@ import re
 import stat
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -24,6 +25,8 @@ from infrastructure.core.pipeline.fingerprint_files import (
     _ANCESTOR_FLAGS,
     _relative_name,
     anchored_parent,
+    digest_and_read_file,
+    digest_file,
     verify_directory,
 )
 from infrastructure.project.public_reference import (
@@ -49,6 +52,7 @@ from infrastructure.reporting.readiness_receipts import (
     _public_roots,
 )
 from infrastructure.reporting.release_readiness_snapshot import (
+    ArtifactSnapshot,
     SnapshotReader,
     json_object_from_bytes,
 )
@@ -56,6 +60,7 @@ from infrastructure.reporting.release_readiness_snapshot import (
 DESCRIPTOR_SCHEMA = "template-native-external-source-observation-v2"
 SourceRecords = tuple[tuple[str, str, str], ...]
 DirectoryIdentities = tuple[tuple[Path, tuple[int, int]], ...]
+_NESTED_SOURCE_INTERVAL: ContextVar[object | None] = ContextVar("template_nested_native_source_interval", default=None)
 
 
 @dataclass(frozen=True)
@@ -220,6 +225,24 @@ def _pure_source_records(
             relative + "/.reference-directory-policy" if path in declared_roots and path.is_dir() else relative
         )
 
+    captured: dict[str, ArtifactSnapshot] = {}
+
+    def capture_digest(current: Path, parent: int, name: str, metadata: os.stat_result) -> str:
+        if current in reader.snapshots:
+            return digest_file(current, parent, name, metadata)
+        digest, content = digest_and_read_file(current, parent, name, metadata, max_bytes=MAX_REFERENCE_BYTES)
+        relative = _relative_name(current, root)
+        if current != root / relative:
+            raise ValueError("native mirror source capture escaped its lexical root")
+        captured[relative] = ArtifactSnapshot(
+            current,
+            relative,
+            content,
+            digest,
+            (metadata.st_ino, metadata.st_size, metadata.st_mtime_ns, metadata.st_ctime_ns),
+        )
+        return digest
+
     records: list[tuple[str, str, str]] = []
     total_bytes = 0
     for base in roots:
@@ -230,6 +253,7 @@ def _pure_source_records(
             excluded_roots=excluded,
             excluded_names=_READINESS_SOURCE_METADATA_NAMES,
             path_admission=admit_path,
+            file_digest=capture_digest,
         ):
             remaining(deadline)
             path = base if name == "." else base / name
@@ -245,7 +269,12 @@ def _pure_source_records(
                 # result; the digest and final physical snapshot guard follow.
                 snapshot = reader.snapshots.get(path)
                 if snapshot is None:
-                    snapshot = reader.read(relative)
+                    snapshot = captured.get(relative)
+                    if snapshot is None:
+                        raise ValueError("native mirror source capture omitted a canonical file")
+                    if snapshot.path != path or snapshot.sha256 != digest:
+                        raise ValueError("native mirror source capture differs from its fresh digest")
+                    reader.snapshots[path] = snapshot
                 if len(snapshot.content) > 64 * 1024 * 1024:
                     raise ValueError("held snapshot exceeds the admitted byte ceiling")
                 total_bytes += len(snapshot.content)
@@ -279,7 +308,6 @@ def _verify_current_source_modes(
         metadata = (root / relative).lstat()
         if not stat.S_ISREG(metadata.st_mode) or bool(metadata.st_mode & 0o111) != executable:
             raise ValueError("native current mirror source type/mode differs from its admitted source")
-    fixtures.verify(deadline)
     return fixtures
 
 
@@ -341,6 +369,9 @@ class NativeSourceContext:
         The final physical mirror census follows the last Git command. Use
         the separate two-sided guard for an interval of work.
         """
+        if _NESTED_SOURCE_INTERVAL.get() is self:
+            remaining(deadline)
+            return
         bindings = self._check_coordinates(reference, current_root, current_reader, deadline)
         _verify_selected_sdk(bindings, self.fresh_pycache_prefix)
         before_git = inventory(current_root, bindings.expected_commit, deadline)
@@ -383,6 +414,10 @@ class NativeSourceContext:
         Each invocation opens and closes the complete original correspondence.
         No verified token, caller-selected callback or reusable result is yielded.
         """
+        if _NESTED_SOURCE_INTERVAL.get() is self:
+            remaining(deadline)
+            yield None
+            return
         bindings = self._check_coordinates(reference, current_root, current_reader, deadline)
         _verify_selected_sdk(bindings, self.fresh_pycache_prefix)
         reference.verify_unchanged(deadline=deadline, verify_implementation=False)
@@ -404,6 +439,25 @@ class NativeSourceContext:
             # No reference/SDK custody or native Git verification call follows.
             # In particular, mutation during the last native Git query is observed.
             self._verify_current_source(current_reader, deadline)
+
+    @contextmanager
+    def correspondence_interval(self, reader: SnapshotReader, deadline: float) -> Iterator[None]:
+        """Bracket fixed synchronous replay DATA checks in one fresh Source guard.
+
+        Nested point checks against this same admitted Source reuse the outer
+        two-sided custody check; distinct Current Source contexts remain fully
+        guarded by their own owners and clocks.
+        """
+        if _NESTED_SOURCE_INTERVAL.get() is not None:
+            raise ValueError("nested native Source correspondence intervals cannot nest")
+        if reader.root != self.bindings.current_root:
+            raise ValueError("native correspondence interval reader differs from its current mirror")
+        with self._correspondence_guard(self.reference, reader.root, reader, deadline):
+            token = _NESTED_SOURCE_INTERVAL.set(self)
+            try:
+                yield
+            finally:
+                _NESTED_SOURCE_INTERVAL.reset(token)
 
     def descriptor(self, scope: str, *, deadline: float) -> bytes:
         """Emit a supervisor-retained observation after actual original admission.

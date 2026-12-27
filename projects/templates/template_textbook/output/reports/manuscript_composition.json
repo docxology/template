@@ -1,6 +1,6 @@
 {
   "algorithm": "shared-combined-markdown-v1",
-  "binding_sha256": "033f3222c0206f6eed3db3e0f3dd661acd3d22ea1b26017664f0f8958193b39f",
+  "binding_sha256": "8ac77a826e2eeba274e684bea8505a6d24b4ceca684cc20abc41ad00d6836b80",
   "combined_path": "output/web/_combined_manuscript.md",
   "combined_sha256": "86d3390c34c81260bec845aed18bc73da935700c3dbc9caaf8e7ad03456c9558",
   "combined_size_bytes": 214336,
@@ -27,20 +27,20 @@
     {
       "ordinal": 4,
       "path": "manuscript/part_0/orientation.md",
-      "sha256": "d6b800c6ca7b5b531614c3d6b1f228712e9420898f8c5d978423ea2ae71a32a6",
-      "size_bytes": 8330
+      "sha256": "a7c65143cdc61c8844efcfe491875075da16baef01922f46e29284c63c659bec",
+      "size_bytes": 8383
     },
     {
       "ordinal": 5,
       "path": "manuscript/part_0/core_methods.md",
-      "sha256": "c081666f88c8d3b539718d36ca2c8ccbad9e26d609b77f4cc75cd54749e6886d",
-      "size_bytes": 8325
+      "sha256": "35911e3fc1f8f5c3c530ff782cdc0177c8b54190f2b5cca4e961134cd50b18a9",
+      "size_bytes": 8378
     },
     {
       "ordinal": 6,
       "path": "manuscript/part_0/quantitative_foundations.md",
-      "sha256": "a2b3bd25ffb297ffb6d7d621f2747d0035cc2fc89a1dc861a7584c80f9f8633e",
-      "size_bytes": 8480
+      "sha256": "c59a460ef591db1be29e3024918b795a3b037f4ed61d57c7e5328d4ab3e18a06",
+      "size_bytes": 8533
     },
     {
       "ordinal": 7,
@@ -57,14 +57,14 @@
     {
       "ordinal": 9,
       "path": "manuscript/part_I/building_blocks.md",
-      "sha256": "63f8cbc630df56046b9b2d578311c33134cc0f152dc8a1ec70470be0128a4d0d",
-      "size_bytes": 8244
+      "sha256": "c5a2586146efe45d48b4969d7d540abee0c8152016c68cd4ea5242db27f0aa3d",
+      "size_bytes": 8297
     },
     {
       "ordinal": 10,
       "path": "manuscript/part_I/structure_and_form.md",
-      "sha256": "52e7dc2d2725b5f4725b2d419ea80aefdc57b5dc0a00a6c6bda65a8a3882ce98",
-      "size_bytes": 8290
+      "sha256": "0c42c4e69711526b8ed4c5c63bab2809606669a7519759d36728c378bece8197",
+      "size_bytes": 8343
     },
     {
       "ordinal": 11,
@@ -75,20 +75,20 @@
     {
       "ordinal": 12,
       "path": "manuscript/part_II/systems_overview.md",
-      "sha256": "6d90c5d16c24e2b2e4f24a626efd2f0636a7d8af435c7f9c7dbe590c9cb924c9",
-      "size_bytes": 8314
+      "sha256": "2e91b471047b0c56e5307100edbc2e29e5b7b6008641efef8c9bc9c23486795c",
+      "size_bytes": 8367
     },
     {
       "ordinal": 13,
       "path": "manuscript/part_II/dynamics_and_change.md",
-      "sha256": "1f5cc6ad9b990c39803bcd60c6fcf3b0ea62f1fe73e5e053974a8709893dbfe5",
-      "size_bytes": 8323
+      "sha256": "6b6e860c6aab3a47b94eb4f8dc4840b840e2fbc3f1ae9ef9f2bdfaabfb8242cd",
+      "size_bytes": 8376
     },
     {
       "ordinal": 14,
       "path": "manuscript/part_II/regulation_and_control.md",
-      "sha256": "9dc037669a073fea624ded4ae6e4fde0d66c14466474862708e67025b2c002a7",
-      "size_bytes": 8436
+      "sha256": "e0e838440a4b72357f23adbe4f82301cf4e363057a9547a297fc8e0815df6326",
+      "size_bytes": 8489
     },
     {
       "ordinal": 15,
@@ -99,20 +99,20 @@
     {
       "ordinal": 16,
       "path": "manuscript/part_III/applied_models.md",
-      "sha256": "eb15140af6ff5202c1b82dfa232418912f666b40e520a6aad9202a5800afa3b7",
-      "size_bytes": 8387
+      "sha256": "fd47dc107ddea1bf0c6e60462fea00cab2ef61b82a8a8e7b8430fe5f8ad1a288",
+      "size_bytes": 8440
     },
     {
       "ordinal": 17,
       "path": "manuscript/part_III/case_studies.md",
-      "sha256": "33f366cde448ef0ac664aa6f0b338fc765d0555f0d778a3660ec89f5b6f2d8ae",
-      "size_bytes": 7275
+      "sha256": "a813c5646d70abecd862164c096c5c0e103d7390ee4faa215283f53ff381ab3f",
+      "size_bytes": 7328
     },
     {
       "ordinal": 18,
       "path": "manuscript/part_III/frontiers.md",
-      "sha256": "6b33d7aa0296fd06649cae623d77346fd1608242a851dfa1d9aced938de8a27f",
-      "size_bytes": 8515
+      "sha256": "00260935b2c14779a2edbb43aa2d771d0f18b4ab0021eb0b3e104e2847937c69",
+      "size_bytes": 8568
     },
     {
       "ordinal": 19,
@@ -301,7 +301,7 @@
       "size_bytes": 2435
     }
   ],
-  "ordered_inputs_sha256": "14874c11dd395704982581dc9ce0fb68f478b6646e57b20b6b9960df82755601",
+  "ordered_inputs_sha256": "e8de58f3a6504d12b1558a19113862c0d54327e9533848aafb8f52dd2b9bfa74",
   "project": "templates/template_textbook",
   "schema_version": "template-manuscript-composition-v1"
 }

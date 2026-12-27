@@ -2,9 +2,9 @@
 
 Machine-checkable conformance audit for standalone docxology repositories.
 
-**Quick Reference:** [Checklist](../../../docs/reference/standalone-repo-checklist.md) |
-[Migration guide](../../../docs/guides/standalone-repo-conformance.md) |
-[CLI](../../../scripts/audit/check_standalone_conformance.py)
+**Quick Reference:** [Checklist](https://github.com/docxology/template/blob/main/docs/reference/standalone-repo-checklist.md) |
+[Migration guide](https://github.com/docxology/template/blob/main/docs/guides/standalone-repo-conformance.md) |
+[CLI](https://github.com/docxology/template/blob/main/scripts/audit/check_standalone_conformance.py)
 
 ## Modules
 

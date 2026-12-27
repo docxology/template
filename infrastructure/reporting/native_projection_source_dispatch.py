@@ -48,7 +48,6 @@ def _admit(
         )
     if reader.root != root.resolve():
         raise ValueError("projection reader differs from its admitted current mirror")
-    reference.verify_unchanged(deadline=deadline)
     correspondence(reference, root, reader, deadline)
     return tuple(sorted(row.path for row in (*reference.git.files, *reference.git.gitlinks)))
 
@@ -63,7 +62,6 @@ def _close(
     if reference is None or correspondence is None:
         raise ValueError("projection lost its original source admission")
     correspondence(reference, root, reader, deadline)
-    reference.verify_unchanged(deadline=deadline)
     if not reader.unchanged():
         raise ValueError("projection current DATA changed during native observation")
 

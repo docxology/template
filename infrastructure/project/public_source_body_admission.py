@@ -111,7 +111,11 @@ def _held_body(
     metadata = path.lstat()
     if not stat.S_ISREG(metadata.st_mode):
         raise ValueError(f"Source body is not a regular file: {relative!r}")
-    held = reader.read(relative, max_bytes=max_bytes)
+    held = reader.snapshots.get(path)
+    if held is None:
+        held = reader.read(relative, max_bytes=max_bytes)
+    elif len(held.content) > max_bytes:
+        raise ValueError("held snapshot exceeds the admitted byte ceiling")
     if held.identity != (metadata.st_ino, metadata.st_size, metadata.st_mtime_ns, metadata.st_ctime_ns) or observation(
         path.lstat()
     ) != observation(metadata):

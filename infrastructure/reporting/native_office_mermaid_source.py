@@ -19,7 +19,12 @@ from infrastructure.reporting.native_office_mermaid_semantics import (
     mermaid_source_semantics,
 )
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader, json_object_from_bytes
-from infrastructure.rendering._pdf_mermaid import _MERMAID_BLOCK_RE, _normalise_mermaid_source, _source_hash
+from infrastructure.rendering._pdf_mermaid import (
+    _MERMAID_BLOCK_RE,
+    _normalise_mermaid_source,
+    _source_hash,
+    _source_identity_sha256,
+)
 
 
 def _svg_observation(data: bytes) -> dict[str, Any]:
@@ -165,7 +170,7 @@ def observe_office_mermaid_source(
                 "ordinal": ordinal,
                 "source_range": [match.start(), match.end()],
                 "original_source_sha256": hashlib.sha256(original.encode()).hexdigest(),
-                "normal_source_sha256": hashlib.sha256(normal.encode()).hexdigest(),
+                "normal_source_sha256": _source_identity_sha256(normal),
                 "production_stem": f"inline_mermaid_{ordinal + 1:04d}_{_source_hash(normal)}",
                 "source": {
                     "path": source_path.relative_to(root).as_posix(),
@@ -256,7 +261,7 @@ def replay_office_mermaid_source(
             row["ordinal"] != ordinal
             or row["source_range"] != [match.start(), match.end()]
             or row["original_source_sha256"] != hashlib.sha256(original.encode()).hexdigest()
-            or row["normal_source_sha256"] != hashlib.sha256(normal.encode()).hexdigest()
+            or row["normal_source_sha256"] != _source_identity_sha256(normal)
             or consumed.path != leaf / "source.mmd"
             or consumed.content != normal.encode()
             or row["production_stem"] != f"inline_mermaid_{ordinal + 1:04d}_{_source_hash(normal)}"

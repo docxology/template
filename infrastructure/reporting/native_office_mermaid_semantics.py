@@ -12,6 +12,8 @@ from typing import Any
 
 from defusedxml.ElementTree import fromstring
 
+from infrastructure.rendering._pdf_mermaid import _source_identity
+
 _ID = r"[A-Za-z][A-Za-z0-9_]*"
 _NODE = rf"({_ID})(?:\[([^\[\]\n]+)\]|\{{([^{{}}\n]+)\}})?"
 
@@ -20,7 +22,7 @@ def mermaid_source_semantics(source: str) -> dict[str, Any]:
     """Preserve every admitted node, member, endpoint, arrow and edge label."""
     if len(source.encode()) > 64 * 1024:
         raise ValueError("Office Mermaid DSL exceeds its finite source budget")
-    lines = [line.strip() for line in source.splitlines() if line.strip()]
+    lines = [line.strip() for line in _source_identity(source).splitlines() if line.strip()]
     if not lines or len(lines) > 1000:
         raise ValueError("Office Mermaid DSL has invalid bounded line count")
     first, *body = lines

@@ -110,7 +110,6 @@ def observe_native_artifact(
             raise NativeToolUnavailable("configured print requires original source and current-mirror admission")
         if reader.root != root.resolve():
             raise ValueError("configured print reader differs from its admitted current mirror")
-        source_reference.verify_unchanged(deadline=deadline)
         verify_source_correspondence(source_reference, root, reader, deadline)
         observed.update(
             observe_print_artifact(
@@ -118,7 +117,6 @@ def observe_native_artifact(
             )
         )
         verify_source_correspondence(source_reference, root, reader, deadline)
-        source_reference.verify_unchanged(deadline=deadline)
         return observed
     if artifact.format == "pdf" and artifact.id.endswith(":slides"):
         from infrastructure.reporting.native_projection_source_dispatch import observe_admitted_manuscript_projection
@@ -301,7 +299,6 @@ def observe_native_artifact(
             )
         if reader.root != root.resolve():
             raise ValueError("complete Office source reader differs from its admitted current mirror")
-        source_reference.verify_unchanged(deadline=deadline)
         verify_source_correspondence(source_reference, root, reader, deadline)
         complete = observe_office_full_source(
             root,
@@ -319,7 +316,6 @@ def observe_native_artifact(
             mermaid_admission=office_mermaid_admission,
         )
         verify_source_correspondence(source_reference, root, reader, deadline)
-        source_reference.verify_unchanged(deadline=deadline)
         observed.update({"office_complete_source": complete, "observation": complete["observation"]})
         if artifact.format == "epub":
             observed["spine"] = complete["spine"]

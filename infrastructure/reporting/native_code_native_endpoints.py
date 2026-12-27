@@ -132,6 +132,25 @@ def _checked_roles(
         # Only the two exact, already checked nonprinting TeX grouping
         # commands can disappear. Every caption, cell and narrative stays.
         selected = [row for row in selected if row["ast_path"] not in controls]
+        if "Figure" in expected:
+            from infrastructure.reporting.native_format_pdf_semantic_plan import exact_figure_caption_alias
+
+            block_parent: Any = document
+            for component in start["ast_path"]:
+                block_parent = block_parent[component]
+            aliases = []
+            for offset, role in enumerate(expected, start["offset"]):
+                if role != "Figure":
+                    continue
+                figure = block_parent[offset]
+                if exact_figure_caption_alias(figure) is not None:
+                    aliases.append((*start["ast_path"], offset, "c", 2, 0, "c", 0, "c", 1))
+            if aliases:
+                selected = [
+                    row
+                    for row in selected
+                    if not any(tuple(row["ast_path"][: len(alias)]) == alias for alias in aliases)
+                ]
     if not selected:
         raise ValueError("selected Source value has no supported containing AST role")
     if mapping.get("boundary_kind") == "containing-table":

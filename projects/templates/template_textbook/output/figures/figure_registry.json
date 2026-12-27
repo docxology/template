@@ -17,7 +17,7 @@
       "source_markdown": "appendices/appendix_format_gallery.md"
     },
     {
-      "alt_text": "Three sinusoidal curves share one time axis, with progressively higher oscillation frequency.",
+      "alt_text": "Line plot with three sinusoidal curves of increasing frequency.",
       "caption": "A multi-series line plot of three sine waves, produced by\n`visualization.gallery.line_plot`.",
       "filename": "gallery/gallery_line.png",
       "generated_by": "scripts/generate_figures.py",
@@ -81,7 +81,7 @@
       "source_markdown": "part_III/applied_models.md"
     },
     {
-      "alt_text": "Six instructional fixture values increase across control, low-treatment, and high-treatment conditions; each point has a supplied error interval.",
+      "alt_text": "Six instructional fixture values increase across control, low-treatment, and high-treatment conditions; each point has a vertical standard-error interval.",
       "caption": "Instructional fixture values with supplied error bars across the control, low-treatment,\nand high-treatment conditions, generated directly from\n`manuscript/assets/data/sample_dataset.csv`.",
       "filename": "part_III_case_studies.png",
       "generated_by": "scripts/generate_figures.py",
@@ -129,7 +129,7 @@
       "source_markdown": "part_I/building_blocks.md"
     },
     {
-      "alt_text": "Three S-shaped logistic-growth curves approach the horizontal carrying-capacity line at 100; higher growth rates rise sooner.",
+      "alt_text": "Three S-shaped curves rising from a small initial value and levelling off at a horizontal asymptote labelled K = 100; steeper curves correspond to larger growth rates.",
       "caption": "A logistic growth curve for three growth rates, approaching the carrying\ncapacity $K = 100$. Produced deterministically by\n`visualization.plots.plot_logistic_growth`.",
       "filename": "logistic_growth.png",
       "generated_by": "scripts/generate_figures.py",

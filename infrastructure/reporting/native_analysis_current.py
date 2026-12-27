@@ -77,11 +77,12 @@ def _binding(value: object, reader: SnapshotReader) -> ArtifactSnapshot:
 
 
 def _plan_meaning(plan: ExecutionPlan) -> dict[str, Any]:
-    # The fresh compiler separately admits its current environment and physical
-    # executable targets. Only that physical environment digest differs here;
-    # the finite budget and every stage/hook/policy/contract remain exact.
+    # The fresh compiler separately admits its current Source root, environment
+    # and physical executable targets. Those root-bound and runtime digests
+    # differ for the independent Current clone; the finite budget and every
+    # stage/hook/policy/contract remain exact.
     body = plan.to_dict()
-    return {key: value for key, value in body.items() if key != "environment_identity"}
+    return {key: value for key, value in body.items() if key not in {"source_identity", "environment_identity"}}
 
 
 def _require_core(plan: ExecutionPlan) -> None:

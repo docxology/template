@@ -17,19 +17,62 @@ from infrastructure.reporting.native_slide_paint_probe import SlidePaintProbe
 from infrastructure.reporting.native_slide_source import SlideSourceContract
 
 
-def _subsequence(wanted: tuple[str, ...], actual: tuple[str, ...]) -> bool:
+def _normalized_slide_token(token: str) -> str:
     from infrastructure.rendering._slides_beamer import _SLIDES_GLYPH_REMAP
 
+    # XeTeX emits the math-italic codepoint for SDK-remapped Greek prose.
+    if len(token) == 1 and unicodedata.name(token, "").startswith("MATHEMATICAL ITALIC "):
+        plain = unicodedata.normalize("NFKC", token)
+        if plain in _SLIDES_GLYPH_REMAP:
+            return plain
+    return token
+
+
+def _subsequence(wanted: tuple[str, ...], actual: tuple[str, ...]) -> bool:
     index = 0
     for token in actual:
-        # XeTeX emits the math-italic codepoint for SDK-remapped Greek prose.
-        if len(token) == 1 and unicodedata.name(token, "").startswith("MATHEMATICAL ITALIC "):
-            plain = unicodedata.normalize("NFKC", token)
-            if plain in _SLIDES_GLYPH_REMAP:
-                token = plain
+        token = _normalized_slide_token(token)
         if index < len(wanted) and wanted[index] == token:
             index += 1
     return index == len(wanted)
+
+
+def _wrapped_subsequence(wanted: tuple[str, ...], lines: list[str]) -> bool:
+    """Match source tokens across native line wraps and word boundaries.
+
+    ``pdfplumber`` emits a newline between visual lines. A TeX line break can
+    replace an ordinary space or split an overlong table-header token between
+    any two characters. Keep both possibilities: each boundary may separate
+    tokens or join the last fragment of one line to the first of the next.
+    """
+    line_tokens = [tuple(text_tokens(line)) for line in lines]
+    line_tokens = [tokens for tokens in line_tokens if tokens]
+    if not line_tokens:
+        return not wanted
+
+    def advance(index: int, tokens: tuple[str, ...]) -> int:
+        for token in tokens:
+            token = _normalized_slide_token(token)
+            if index < len(wanted) and wanted[index] == token:
+                index += 1
+        return index
+
+    first = line_tokens[0]
+    states = {(advance(0, first[:-1]), first[-1])}
+    for current in line_tokens[1:]:
+        next_states = set()
+        for index, pending in states:
+            separated = advance(advance(index, (pending,)), current[:-1])
+            next_states.add((separated, current[-1]))
+            merged = tuple(text_tokens(pending + current[0]))
+            if len(current) == 1:
+                if merged:
+                    next_states.add((advance(index, merged[:-1]), merged[-1]))
+            else:
+                joined = advance(advance(index, merged), current[1:-1])
+                next_states.add((joined, current[-1]))
+        states = next_states
+    return any(advance(index, (pending,)) == len(wanted) for index, pending in states)
 
 
 def _attach_slide_marked_content_layouts(pdf_document: Any) -> None:
@@ -132,6 +175,7 @@ def inspect_slide_source_paint(
             )
         native_images[ordinal] = records
     totals: dict[int, dict[str, Any]] = {}
+    glyph_lines: dict[int, list[str]] = {}
     object_count = 0
     with pdfplumber.open(BytesIO(marked_pdf)) as paint_document:
         if not paint_document.pages or len(paint_document.pages) > 500 or len(paint_document.pages) != len(rasters):
@@ -201,6 +245,8 @@ def inspect_slide_source_paint(
                             group["glyph"], x_tolerance_ratio=0.20, use_text_flow=True
                         )
                     aggregate["tokens"].extend(text_tokens(glyph_text))
+                    if glyph_text:
+                        glyph_lines.setdefault(mcid, []).extend(glyph_text.splitlines())
                     for kind, plural in (("glyph", "glyphs"), ("vector", "vectors"), ("image", "images")):
                         aggregate[plural] += len(group[kind])
                     aggregate["pages"].append(ordinal)
@@ -286,8 +332,8 @@ def inspect_slide_source_paint(
         if actual is None:
             findings.append({"code": "slides.source.paint.missing", "identity": occurrence.identity})
             continue
-        if occurrence.kind in {"text", "code", "reference"} and not _subsequence(
-            occurrence.tokens, tuple(actual["tokens"])
+        if occurrence.kind in {"text", "code", "reference"} and not _wrapped_subsequence(
+            occurrence.tokens, glyph_lines.get(mcid, [])
         ):
             findings.append({"code": "slides.source.text", "identity": occurrence.identity})
         if occurrence.kind == "image":
