@@ -153,6 +153,11 @@ def _pipe_table_carrier(body: bytes, first: int, last: int) -> tuple[int, int, t
     if caption < len(lines) and lines[caption].startswith(b": "):
         high = caption
     end = starts[high] + len(lines[high].rstrip(b"\r\n"))
+    if last > end:
+        line_end = starts[high] + len(lines[high])
+        if last != line_end:
+            raise ValueError("ordinal table carrier no longer contains the actual selected payload")
+        end = line_end
     if not starts[low] <= first < last <= end:
         raise ValueError("ordinal table carrier no longer contains the actual selected payload")
     return starts[low], end, ()
