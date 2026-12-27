@@ -45,12 +45,12 @@ recommended finding.
 | profile | `profile.valid`, `profile.visibility` | `compliance_profile.yaml` must be a valid YAML mapping; visibility is `public` or `private` |
 | files | `files.required.<path>`, `files.recommended.<path>` | Required files exist and are non-empty; `LICENSE` may resolve via `NOTICE.md`/`COPYING`/`LICENSE.*`; recommended files warn |
 | layout | `dirs.required.<path>` | Required directories exist; `docs/manuscript` skipped when not planned; `.github/workflows` skipped for local-only CI |
-| docs | `readme.*`, `docs.guides`, `docs.releases`, `agents.guardrails` | README mentions docs/tests/license(/citation); ≥2 guides; guardrails recommended |
+| docs | `readme.*`, `docs.guides`, `docs.releases`, `agents.guardrails`, `docs.ignored-shipped-paths` | README mentions docs/tests/license(/citation); ≥2 guides; guardrails recommended; tracked Markdown claiming via ship/track/commit/bundle/distribute wording that an inline-code path is shipped fails when that path is gitignored and untracked |
 | api | `api.docs`, `api.placeholder`, `api.index`, `api.agents` | API docs exist and are substantive (no TODO/TBD/placeholder/lorem ipsum); generated index and AGENTS recommended |
-| manuscript | `manuscript.location`, `manuscript.path-convention`, `manuscript.config-parse`, `manuscript.paper.title`, `manuscript.paper.version`, `manuscript.authors`, `manuscript.files`, `manuscript.sources`, `manuscript.placeholders`, `manuscript.bibliography`, `manuscript.publication`, `manuscript.publication.release-status`, `manuscript.dir-field`, `manuscript.figures` | Sources live under `docs/manuscript/`; listed files exist inside it; no `{{token}}`/`<<TOKEN>>`; BibTeX contains `@`; legacy root `manuscript/` flagged; `manuscript_dir` and `release_status` recommended |
+| manuscript | `manuscript.location`, `manuscript.path-convention`, `manuscript.config-parse`, `manuscript.paper.title`, `manuscript.paper.version`, `manuscript.authors`, `manuscript.files`, `manuscript.sources`, `manuscript.placeholders`, `manuscript.bibliography`, `manuscript.publication`, `manuscript.publication.release-status`, `manuscript.dir-field`, `manuscript.figures`, `manuscript.render-formats` | Sources live under `docs/manuscript/`; listed files exist inside it; no `{{token}}`/`<<TOKEN>>`; BibTeX contains `@`; legacy root `manuscript/` flagged; `manuscript_dir` and `release_status` recommended; a non-empty `render.formats` mapping whose values are all `false` fails |
 | tests | `tests.suite`, `tests.location` | At least `tests.minimum_test_files` non-empty tests; stray tests recommended finding |
-| ci | `ci.workflows`, `ci.runs-tests`, `ci.checks-manuscript`, `ci.pinned-actions`, `ci.locked-uv`, `ci.workflow-enabled`, `ci.local-only` | Workflow exists and invokes tests; checks manuscript/version/API/compliance recommended; SHA-pinned Actions and `uv sync --locked`/`--frozen` and pinned `uvx` recommended; disabled workflows detected with `--check-gh` |
-| versioning | `versioning.primary`, `versioning.format`, `versioning.pyproject`, `versioning.package-json`, `versioning.version-file`, `versioning.manuscript`, `versioning.citation`, `versioning.citation.fields`, `versioning.codemeta`, `versioning.zenodo`, `versioning.package`, `versioning.changelog`, `versioning.changelog.unreleased` | One primary version (SemVer `X.Y.Z` or CalVer `YYYY.MM.DD[.N]`); every present source must agree; citation fields required for public |
+| ci | `ci.workflows`, `ci.runs-tests`, `ci.checks-manuscript`, `ci.pinned-actions`, `ci.locked-uv`, `ci.workflow-enabled`, `ci.actions-enabled`, `ci.inherited-workflows`, `ci.local-only` | Workflow exists and invokes tests; checks manuscript/version/API/compliance recommended; SHA-pinned Actions and `uv sync --locked`/`--frozen` and pinned `uvx` recommended; disabled workflows detected with `--check-gh`; inherited auto-close-on-open issue workflows (issues opened trigger, `issues: write`, `issues.update` closing) fail and require removal after provenance review; repository-level GitHub Actions permissions must report `enabled=true` with `--check-gh` (skipped offline/local-only), while disabled workflow states remain `ci.workflow-enabled` |
+| versioning | `versioning.primary`, `versioning.format`, `versioning.pyproject`, `versioning.pyproject-metadata`, `versioning.repository-url`, `versioning.uv-lock`, `versioning.package-json`, `versioning.version-file`, `versioning.manuscript`, `versioning.citation`, `versioning.citation.fields`, `versioning.codemeta`, `versioning.zenodo`, `versioning.package`, `versioning.changelog`, `versioning.changelog.unreleased` | One primary version (SemVer `X.Y.Z` or CalVer `YYYY.MM.DD[.N]`); every present source must agree; citation fields required for public; `[project]` license and `[project.urls]` http(s) metadata recommended; when comparable GitHub URLs exist (required), `CITATION.cff` `repository-code` and `pyproject.toml` Repository/Source URLs must match the GitHub origin/profile `repository_url` (Homepage/Upstream ignored); `pyproject.toml` with `[project]` warns when `uv.lock` is missing and verifies a present lockfile with `uv lock --check --offline` |
 | links | `links.relative`, `links.generated` | Tracked Markdown relative links resolve, stay inside the repo, and are not root-relative or placeholder targets; missing `output/` targets are generated-only warnings |
 | hygiene | `hygiene.local-paths`, `exemptions.valid` | Machine-local `/Users/<name>/` or `/home/<name>/` paths are recommended warnings; exemptions must be valid and unexpired |
 
@@ -155,9 +155,50 @@ or `repository_url` in the profile):
 uv run python scripts/audit/check_standalone_conformance.py --repo /path/to/repo --check-gh
 ```
 
+`--check-gh` adds online-only checks: `ci.workflow-enabled` (disabled workflow
+states) and `ci.actions-enabled` (repository Actions permissions must report
+`enabled=true`). Offline/local-only runs skip `ci.actions-enabled` rather than
+failing it.
+
 Exit codes: `0` all required checks passed (with `--strict`, no recommended
 warnings); `1` required failures (or warnings under `--strict`); `2` invalid
 usage or `--as-of`. An empty fleet is never a vacuous pass (`ok: false`).
+
+## Published CI template
+
+[`standalone-ci-template.yml`](standalone-ci-template.yml) is the published
+workflow template for standalone repositories. It defines the checkout,
+locked `uv` setup, test run, and conformance audit steps with SHA-pinned
+Actions; copy it into a target repository's `.github/workflows/` and replace
+the SHA placeholders and path selectors with the repository's own values rather
+than pinning mutable tags.
+
+### No-CI / Actions enablement / branch protection checklist
+
+- Enable GitHub Actions at the repository level and set Actions permissions so
+  workflows may run; verify with `--check-gh` so `ci.actions-enabled` reports
+  `enabled=true`.
+- Require SHA-pinned third-party Actions (`owner/action@<40-hex-sha>`), not
+  mutable tags or branches.
+- Require status checks and pull-request review on the default branch; do not
+  grant admin bypass for routine changes.
+- If a repository genuinely has no CI, declare `ci.local_only: true` with a
+  non-empty `local_only_reason` and document the manual verification commands
+  in `docs/verification.md`.
+- Report Actions budget blocks (spending limits, quota failures) explicitly
+  rather than hiding them, masking them as local-only, or disabling the
+  conformance gate.
+
+## Archive-only repositories
+
+Archived repositories still satisfy the retained-rights and documentation
+metadata contract. Follow
+[`ADR 007 — archive-only standalone repositories`](../architecture/adrs/007-archive-only-standalone-repositories.md):
+declare `ci.local_only: true` with a reason and `manuscript.not_planned: true`
+with a reason in `compliance_profile.yaml`, retain the required license/rights
+and documentation metadata (`LICENSE`, `README.md`, `CITATION.cff` where
+required, provenance/rights records), and have the repository owner archive the
+repository on GitHub once the archive state is recorded.
 
 ## Migration and adoption
 
@@ -171,4 +212,6 @@ for the audit-first rollout, non-destructive stub generation
 - [`docs/guides/standalone-repo-conformance.md`](../guides/standalone-repo-conformance.md)
 - [`scripts/audit/README.md`](../../scripts/audit/README.md)
 - [`infrastructure/project/standalone_conformance/AGENTS.md`](../../infrastructure/project/standalone_conformance/AGENTS.md)
+- [`docs/reference/standalone-ci-template.yml`](standalone-ci-template.yml)
+- [`ADR 007 — archive-only standalone repositories`](../architecture/adrs/007-archive-only-standalone-repositories.md)
 - [`docxology/template_docxology_public`](https://github.com/docxology/template_docxology_public)

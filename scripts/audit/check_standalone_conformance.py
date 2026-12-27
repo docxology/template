@@ -42,7 +42,11 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         action="store_true",
         help="Create minimal missing stub files without overwriting existing content",
     )
-    parser.add_argument("--check-gh", action="store_true", help="Query GitHub Actions workflow enabled state via gh")
+    parser.add_argument(
+        "--check-gh",
+        action="store_true",
+        help="Query GitHub repository Actions permissions and workflow states via gh",
+    )
     parser.add_argument(
         "--print-default-profile",
         action="store_true",

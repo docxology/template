@@ -76,7 +76,7 @@ jobs:
       # cover public/private profiles, version alignment, manuscript/API rules,
       # relative links, CI pins, exemptions, fleet aggregation, and stubs.
       - name: Standalone repository conformance contract
-        run: uv run pytest -q tests/infra_tests/project/test_standalone_conformance.py tests/infra_tests/audit/test_check_standalone_conformance_cli.py
+        run: uv run pytest -q tests/infra_tests/project/test_standalone_conformance*.py tests/infra_tests/audit/test_check_standalone_conformance_cli.py
 
       # Root tag/notes/artwork identity plus each exemplar's intended-versus-
       # published version agreement across pyproject, CITATION, codemeta and
