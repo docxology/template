@@ -1,8 +1,8 @@
 {
   "algorithm": "web-renderer-source-context-v2",
-  "binding_sha256": "c6b4c9cba34b697017d1b6de62132a21d1330734f2c1c2a1452a3b048331739c",
+  "binding_sha256": "2f0b1e61164a288923b1be2d32fd06e78a0a6bf6c8dd3541bfcac984fa8c7a90",
   "combined_path": "output/web/_combined_manuscript.md",
-  "combined_sha256": "f31c0a054df90706551d161da3a785a1256df08a7d934fb98ebcd229a7afe162",
+  "combined_sha256": "97f9a6d52ca986591cc57680f75d3b18b83e4cddb154e6cda895ee982e05c077",
   "combined_size_bytes": 106867,
   "input_root_kind": "hydrated",
   "ordered_inputs": [
@@ -51,7 +51,7 @@
     {
       "ordinal": 8,
       "path": "output/manuscript/06_reproducibility.md",
-      "sha256": "b04f3866efdb18a8395ada304a718fa37ff93d28ea57848b25100780eabf9189",
+      "sha256": "245584e121f03d4d2eed45d73142c24ae48967797ed56de43568d8d1bf7e9fd6",
       "size_bytes": 5908
     },
     {
@@ -79,7 +79,7 @@
       "size_bytes": 231
     }
   ],
-  "ordered_inputs_sha256": "010507eededfcc99be0d8df536f4bc20cfac01a552fa92b513dc6efaaa1f17b3",
+  "ordered_inputs_sha256": "d5938c112a0381f49ac4057a6aec6127e8489f02312bdc13249c407ea6caa6e2",
   "project": "templates/template_gold_refinement",
   "schema_version": "template-manuscript-composition-v1"
 }

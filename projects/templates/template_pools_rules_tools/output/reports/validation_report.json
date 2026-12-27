@@ -310,11 +310,11 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2026-12-26T20:49:54Z",
+  "timestamp": "2026-12-27T01:04:24Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "e7474cfe98ad90916ba9f2e6ab220d1abcf3f28f9b318df6353f04c4728aa7ce",
+      "sha256": "b14c998221e5604df78792031725ee96c2a58d3b37475a31cff057693b8b2ea6",
       "size_bytes": 19629
     },
     "combined_manuscript": {
@@ -384,7 +384,7 @@
       },
       "output": {
         "file_count": 60,
-        "sha256": "3ae7b75e8c955f2a6bb5dca3e06cb85111bf4712cf597210fda2ec0483ecb1e9"
+        "sha256": "8c96049ebb6e3e25732a332d88e91f152a25c4f3742230f9adf73895b6bd06a1"
       },
       "source": {
         "file_count": 50,
@@ -392,7 +392,7 @@
       },
       "stage": {
         "file_count": 1879,
-        "sha256": "155c111629396894388ef764f05b2adef16de2c86c334d50a60a4a717cd53f7f"
+        "sha256": "119bb41516e0011ba600e58d4b08acee29c1e7cc239e99a57e1ecfc8998b6524"
       }
     },
     "project": "templates/template_pools_rules_tools",
