@@ -3,6 +3,8 @@
 import re
 from pathlib import Path
 
+from markdown_it import MarkdownIt
+
 from infrastructure.core.logging.utils import get_logger
 from infrastructure.publishing.models import PublicationMetadata
 
@@ -53,6 +55,11 @@ def format_authors_mla(authors: list[str]) -> str:
     return f"{authors[0]}, et al."
 
 
+def _publication_year(metadata: PublicationMetadata) -> str:
+    """Read the supplied year without substituting an unrelated edition."""
+    return (metadata.publication_date or "").strip().split("-", 1)[0]
+
+
 def generate_citation_bibtex(metadata: PublicationMetadata) -> str:
     """Generate BibTeX citation format.
 
@@ -64,14 +71,14 @@ def generate_citation_bibtex(metadata: PublicationMetadata) -> str:
     """
     # Create a simple citation key
     first_author = metadata.authors[0].replace(" ", "").lower() if metadata.authors else "unknown"
-    year = metadata.publication_date.split("-")[0] if metadata.publication_date else "2024"
-    citation_key = f"{first_author}{year}"
+    year = _publication_year(metadata)
+    citation_key = f"{first_author}{year or 'nd'}"
+    year_line = f"  year = {{{year}}},\n" if year else ""
 
     bibtex = f"""@software{{{citation_key},
   author = {{{" and ".join(metadata.authors)}}},
   title = {{{metadata.title}}},
-  year = {{{year}}},
-  publisher = {{{metadata.publisher or "Self-published"}}},
+{year_line}  publisher = {{{metadata.publisher or "Self-published"}}},
   url = {{{metadata.repository_url or ""}}},
   license = {{{metadata.license}}},
   abstract = {{{metadata.abstract}}},
@@ -96,9 +103,9 @@ def generate_citation_apa(metadata: PublicationMetadata) -> str:
         APA formatted citation
     """
     authors_text = format_authors_apa(metadata.authors)
-    year = metadata.publication_date.split("-")[0] if metadata.publication_date else "2024"
+    year = _publication_year(metadata)
 
-    citation = f"{authors_text} ({year}). {metadata.title}."
+    citation = f"{authors_text} ({year or 'n.d.'}). {metadata.title}."
 
     if metadata.doi:
         citation += f" https://doi.org/{metadata.doi}"
@@ -116,9 +123,11 @@ def generate_citation_mla(metadata: PublicationMetadata) -> str:
         MLA formatted citation
     """
     authors_text = format_authors_mla(metadata.authors)
-    year = metadata.publication_date.split("-")[0] if metadata.publication_date else "2024"
+    year = _publication_year(metadata)
 
-    citation = f'{authors_text}. "{metadata.title}." {year}.'
+    citation = f'{authors_text}. "{metadata.title}."'
+    if year:
+        citation += f" {year}."
 
     if metadata.repository_url:
         citation += f" {metadata.repository_url}."
@@ -166,7 +175,7 @@ If you use this template in your research, please cite:
 
 ## Plain Text
 
-{format_authors_apa(metadata.authors)}. ({metadata.publication_date.split("-")[0] if metadata.publication_date else "2024"}). {metadata.title}. {metadata.publisher or "Self-published"}.
+{format_authors_apa(metadata.authors)}. ({_publication_year(metadata) or "n.d."}). {metadata.title}. {metadata.publisher or "Self-published"}.
 """
 
     if metadata.doi:
@@ -175,6 +184,35 @@ If you use this template in your research, please cite:
     section += "\n"
 
     return section
+
+
+def manuscript_signals(content: str) -> tuple[set[str], int]:
+    """Collect citation keys and figures from prose, excluding code and link targets."""
+    citations: set[str] = set()
+    figures = 0
+    for block in MarkdownIt("commonmark").parse(content):
+        if block.type != "inline":
+            continue
+        parts: list[str] = []
+        for token in block.children or []:
+            if token.type == "image":
+                figures += 1
+            if token.type == "text":
+                parts.append(token.content)
+            elif token.type in {"softbreak", "hardbreak", "image", "code_inline", "html_inline"}:
+                parts.append(" ")
+        text = "".join(parts)
+        figures += len(re.findall(r"\\includegraphics\b", text))
+        for group in re.findall(r"\\[a-z]*cite[a-z]*\*?(?:\[[^\]]*\]){0,2}\{([^}]+)\}", text):
+            citations.update(key.strip() for key in group.split(",") if key.strip() and key.strip() != "*")
+        for cluster in re.findall(r"\[([^\[\]]*@[^][]*)\]", text):
+            for key in re.findall(r"(?<![\w@])@([\w]+(?:[.:/#$%&+?<>~-]+[\w]+)*)", cluster):
+                if not key.startswith(("fig:", "tbl:", "sec:", "eq:", "lst:", "def:", "thm:")):
+                    citations.add(key)
+        citations.update(re.findall(r"\[(\d+)\]", text))
+        # Keep legacy short numeric citations without treating publication years as keys.
+        citations.update(re.findall(r"\((\d{1,3})\)", text))
+    return citations, figures
 
 
 def extract_citations_from_markdown(markdown_files: list[Path]) -> list[str]:
@@ -193,18 +231,8 @@ def extract_citations_from_markdown(markdown_files: list[Path]) -> list[str]:
             with open(md_file, "r", encoding="utf-8") as f:
                 content = f.read()
 
-            # Find various citation patterns
-            citation_patterns = [
-                r"\\cite\{([^}]+)\}",
-                r"\\[a-z]*cite[a-z]*\{([^}]+)\}",
-                r"\[(\d+)\]",
-                r"\((\d+)\)",
-            ]
-
-            for pattern in citation_patterns:
-                matches = re.findall(pattern, content)
-                citations.update(matches)
-
+            keys, _ = manuscript_signals(content)
+            citations.update(keys)
         except (OSError, UnicodeDecodeError, re.error) as e:
             logger.debug(f"Cannot extract citations from {md_file}: {e}")
             continue

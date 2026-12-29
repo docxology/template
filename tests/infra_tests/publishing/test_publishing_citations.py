@@ -119,9 +119,9 @@ class TestCitationExtraction:
         md_file = tmp_path / "test.md"
         md_file.write_text(
             """
-        See related work \\cite{smith2023} and \\cite{johnson2024}.
+See related work \\cite{smith2023} and \\cite{johnson2024}.
 
-        Also referenced in [1] and (2).
+Also referenced in [1] and (2).
         """
         )
 

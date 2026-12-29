@@ -4,7 +4,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from infrastructure.publishing.citations import extract_citations_from_markdown
+from infrastructure.publishing.citations import manuscript_signals
 
 from infrastructure.core.logging.utils import get_logger
 
@@ -32,10 +32,16 @@ def validate_publication_readiness(markdown_files: list[Path], pdf_files: list[P
 
     # Check document completeness by reading file content
     all_content = ""
+    citations: set[str] = set()
+    figure_count = 0
     for md_file in markdown_files:
         try:
             with open(md_file, "r", encoding="utf-8") as f:
-                all_content += f.read()
+                text = f.read()
+                all_content += text + "\n"
+                keys, figures = manuscript_signals(text)
+                citations.update(keys)
+                figure_count += figures
         except (OSError, UnicodeDecodeError) as e:
             logger.warning(f"Skipping unreadable file {md_file}: {e}")
             readiness["skipped_files"].append(str(md_file))
@@ -81,12 +87,10 @@ def validate_publication_readiness(markdown_files: list[Path], pdf_files: list[P
         readiness["missing_elements"].append("No PDF files generated")
 
     # Check for citations
-    citations = extract_citations_from_markdown(markdown_files)
     if not citations:
         readiness["recommendations"].append("Consider adding citations to related work")
 
     # Check for figures
-    figure_count = len(re.findall(r"\\includegraphics", all_content))
     if figure_count == 0:
         readiness["recommendations"].append("Consider adding figures to illustrate key concepts")
 

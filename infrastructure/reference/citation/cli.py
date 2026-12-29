@@ -12,12 +12,14 @@ Subcommands:
 
 import argparse
 import json
+import stat
 import sys
 from pathlib import Path
 
 from infrastructure.core.cli_scaffold import emit_schema
+from infrastructure.core.files.secure_write import atomic_write_bytes_confined
 from infrastructure.core.logging.utils import get_logger
-from infrastructure.reference.citation.bibtex_parser import BibParseError, parse_bibfile
+from infrastructure.reference.citation.bibtex_parser import BibParseError, format_bibtex_source, parse_bibfile
 from infrastructure.reference.citation.bibtex_writer import render_database, write_bibfile
 from infrastructure.reference.citation.converter import paper_to_bibentry
 from infrastructure.reference.citation.models import BibDatabase, BibEntry
@@ -78,11 +80,20 @@ def _cmd_validate(args: argparse.Namespace) -> int:
 
 
 def _cmd_format(args: argparse.Namespace) -> int:
-    path = Path(args.path)
-    db = parse_bibfile(path)
-    output_path = Path(args.output) if args.output else path
-    write_bibfile(output_path, db)
-    logger.info("Reformatted %d entries → %s", len(db), output_path)
+    path = Path(args.path).absolute()
+    target = Path(args.output).absolute() if args.output else path
+    try:
+        before = path.read_bytes()
+        formatted = format_bibtex_source(before.decode("utf-8")).encode("utf-8")
+        if path.read_bytes() != before:
+            raise BibParseError("Input changed while formatting")
+        if target != path or formatted != before:
+            mode = stat.S_IMODE(target.stat().st_mode) & 0o777 if target.exists() else 0o600
+            atomic_write_bytes_confined(target.parent, target, formatted, mode=mode)
+    except (ValueError, OSError, RuntimeError) as exc:
+        logger.error("Cannot safely format %s (%s)", path, type(exc).__name__)
+        return 1
+    logger.info("Formatted bibliography at %s", target)
     return 0
 
 

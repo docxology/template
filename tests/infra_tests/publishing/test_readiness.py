@@ -118,3 +118,14 @@ class TestValidatePublicationReadiness:
         md.write_bytes(b"\x80\x81\x82")
         result = validate_publication_readiness([md], [])
         assert str(md) in str(result["skipped_files"])
+
+
+def test_readiness_uses_markdown_manuscript_signals(tmp_path):
+    paper = tmp_path / "paper.md"
+    paper.write_text("Text [@sato2025].\n\n![Experiment](figures/experiment.png)\n")
+    result = validate_publication_readiness([paper], [])
+    assert not any("adding citations" in line or "adding figures" in line for line in result["recommendations"])
+    paper.write_text("Released (2023).\n\n~~~\n![](x.png) [@example]\n~~~")
+    result = validate_publication_readiness([paper], [])
+    assert any("adding figures" in line for line in result["recommendations"])
+    assert any("adding citations" in line for line in result["recommendations"])

@@ -38,6 +38,12 @@ flowchart LR
 - **Single-pass LaTeX escape.** `escape_latex` does NOT chain
   `str.replace` calls — that would double-escape inserted commands.
 
+For existing bibliographies, the CLI formats source tokens directly. Keep
+TeX groups, accents, math, identifiers, string directives and concatenated
+values intact. A malformed field or unsupported syntax such as a comment
+inside a field list must stop the operation before either file is written.
+The writer still escapes plain text when converting new records.
+
 ## Editing checklist
 
 - [ ] Touched `bibtex_writer.py` → verify
