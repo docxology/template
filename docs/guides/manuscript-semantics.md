@@ -65,7 +65,17 @@ Stage 02 reads any `analysis.scripts` list from the selected source’s
 to the directory it renders, which can be `output/manuscript/` after
 hydration.
 
-Order the main Markdown sections with numeric prefixes.
+Set `render.use_file_list: true` to use the standalone top-level `files` list
+for native rendering too. Enable it only when authored and hydrated editions
+contain the same declared sections. Otherwise the standalone and native
+editions keep independent inventories.
+Each entry names an existing Markdown file relative to the manuscript directory.
+For example, `files: [overview.md, chapters/02_methods.md, 99_references.md]`
+renders only those sections in that order. The renderer rejects aliases,
+symlinks, traversal, empty lists, and missing entries. Preambles and directory
+guides stay outside the paper. Generated transmission bookends surround the
+listed sections. Without that opt-in, use numeric prefixes or the textbook layout.
+Do not list a compiled copy alongside its source sections.
 Keep `references.bib`, any supplemental bibliography, the optional PDF
 preamble, and authored artwork with the manuscript. `README.md` describes
 the build and `AGENTS.md` records the project-specific editing rules.

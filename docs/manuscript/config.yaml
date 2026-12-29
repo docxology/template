@@ -1,4 +1,5 @@
 paper:
+  version: "5.3.0"
   title: "Reproducible Research Workflows in the Research Project Template"
   subtitle: "Pipeline architecture, manuscript source, and output evidence"
 
@@ -19,9 +20,18 @@ keywords:
   - manuscript rendering
   - provenance
 
+files:
+  - 00_abstract.md
+  - 01_architecture.md
+  - 02_source_and_render.md
+  - 03_verification.md
+  - 04_replay_and_limits.md
+  - 99_references.md
+
 manuscript_dir: "docs/manuscript"
 
 render:
+  use_file_list: true
   formats:
     pdf: true
     html: false

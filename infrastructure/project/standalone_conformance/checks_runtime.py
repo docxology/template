@@ -8,8 +8,8 @@ from typing import Any
 
 import yaml
 
-from infrastructure.project.standalone_conformance.links import find_link_issues
-from infrastructure.project.standalone_conformance.metadata import read_text, tracked_markdown_files
+from infrastructure.project.standalone_conformance.links import link_issues_for_files
+from infrastructure.project.standalone_conformance.metadata import profile_markdown_files, read_text
 from infrastructure.project.standalone_conformance.models import (
     RECOMMENDED,
     REQUIRED,
@@ -449,11 +449,14 @@ def _ci_checks(
     )
 
 
-def _links_checks(root: Path, profile: dict[str, Any], checks: list[Check]) -> None:
+def _links_checks(
+    root: Path, profile: dict[str, Any], checks: list[Check], *, markdown: tuple[Path, ...] | None = None
+) -> None:
+    if markdown is None:
+        markdown = profile_markdown_files(root, profile)
     links_cfg = profile.get("links", {}) if isinstance(profile.get("links"), dict) else {}
-    exclude = tuple(str(item) for item in links_cfg.get("exclude", []) or [])
     generated = tuple(str(item) for item in links_cfg.get("generated_prefixes", []) or [])
-    issues = find_link_issues(root, exclude_prefixes=exclude, generated_prefixes=generated)
+    issues = link_issues_for_files(root, markdown, generated)
     hard = [issue for issue in issues if issue.kind != "generated"]
     generated_only = [issue for issue in issues if issue.kind == "generated"]
     hard_detail = (
@@ -485,11 +488,13 @@ def _links_checks(root: Path, profile: dict[str, Any], checks: list[Check]) -> N
     )
 
 
-def _hygiene_checks(root: Path, profile: dict[str, Any], checks: list[Check]) -> None:
-    links_cfg = profile.get("links", {}) if isinstance(profile.get("links"), dict) else {}
-    exclude = tuple(str(item) for item in links_cfg.get("exclude", []) or [])
+def _hygiene_checks(
+    root: Path, profile: dict[str, Any], checks: list[Check], *, markdown: tuple[Path, ...] | None = None
+) -> None:
+    if markdown is None:
+        markdown = profile_markdown_files(root, profile)
     hits: list[str] = []
-    for path in tracked_markdown_files(root, exclude):
+    for path in markdown:
         text = read_text(path) or ""
         rel = path.relative_to(root).as_posix()
         for line_no, line in enumerate(text.splitlines(), start=1):

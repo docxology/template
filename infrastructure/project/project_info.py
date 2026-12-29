@@ -8,6 +8,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from infrastructure.core.project_paths import resolve_source_manuscript_dir
+
 from infrastructure.project.metadata import get_project_metadata
 
 
@@ -73,7 +75,7 @@ def build_project_info(project_dir: Path, program: str = "") -> "ProjectInfo":
         has_src=(project_dir / "src").exists(),
         has_tests=(project_dir / "tests").exists(),
         has_scripts=(project_dir / "scripts").exists(),
-        has_manuscript=(project_dir / "manuscript").exists(),
+        has_manuscript=resolve_source_manuscript_dir(project_dir).is_dir(),
         metadata=metadata,
         program=program,
     )

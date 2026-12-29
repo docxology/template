@@ -410,3 +410,87 @@ class TestErrorHandling:
             except (OSError, PermissionError):
                 # If we can't restore permissions, that's okay for test cleanup
                 pass
+
+
+def test_docs_config_precedence_and_review_queries(tmp_path):
+    from infrastructure.core.config.queries import get_review_types
+    from infrastructure.core.project_paths import resolve_project_root
+    from infrastructure.project.info import collect_project_info
+    from infrastructure.project.metadata import get_project_metadata
+    from infrastructure.project.project_info import build_project_info
+
+    root = tmp_path / "projects" / "active" / "demo"
+    manuscript = root / "docs" / "manuscript"
+    manuscript.mkdir(parents=True)
+    config = manuscript / "config.yaml"
+    config.write_text(
+        "paper: {title: Test}\nfiles: [body.md]\nllm: {reviews: {enabled: true, types: [quality_review]}}\n"
+    )
+    (manuscript / "body.md").write_text("# Body")
+    assert resolve_project_root(tmp_path, "demo") == root
+    assert find_config_file(tmp_path) == config
+    assert get_project_metadata(root)["title"] == "Test"
+    assert collect_project_info("active/demo", tmp_path)["manuscript"]["title"] == "Test"
+    assert build_project_info(root).has_manuscript
+    conventional = root / "manuscript"
+    conventional.mkdir()
+    legacy = conventional / "config.yaml"
+    legacy.write_text("paper: {title: Old}\n")
+    generated = root / "output" / "manuscript"
+    generated.mkdir(parents=True)
+    (generated / "config.yaml").write_text("paper: {title: Copy}\n")
+    assert find_config_file(tmp_path) == config
+    assert find_config_file(tmp_path, "active/demo") == config
+    assert find_config_file(tmp_path, "demo") == config
+    assert get_review_types(tmp_path, "demo", project_dir=root) == ["quality_review"]
+    (conventional / "section.md").write_text("# Legacy")
+    assert find_config_file(tmp_path, "demo") == legacy
+    legacy.unlink()
+    assert find_config_file(tmp_path, "demo") is None
+
+
+def test_config_preserves_managed_leaf_but_refuses_links_below_it(tmp_path):
+    projects = tmp_path / "projects"
+    target = tmp_path / "provider"
+    (target / "docs" / "manuscript").mkdir(parents=True)
+    config = target / "docs" / "manuscript" / "config.yaml"
+    config.write_text("paper: {title: Test}")
+    working = projects / "working"
+    working.mkdir(parents=True)
+    (working / "demo").symlink_to(target, target_is_directory=True)
+    assert find_config_file(tmp_path, "demo").resolve() == config
+    (projects / "misdirected").symlink_to(working, target_is_directory=True)
+    assert find_config_file(tmp_path, "misdirected/demo") is None
+    other = working / "other"
+    other.mkdir()
+    (other / "docs").symlink_to(target / "docs", target_is_directory=True)
+    assert find_config_file(tmp_path, "other") is None
+    assert find_config_file(tmp_path, "working/other") is None
+
+
+def test_custom_lanes_require_an_unambiguous_source(tmp_path):
+    for lane in ("first", "second"):
+        path = tmp_path / "projects" / lane / "demo" / "docs" / "manuscript"
+        path.mkdir(parents=True)
+        (path / "config.yaml").write_text("paper: {}")
+    assert find_config_file(tmp_path, "demo") is None
+    assert find_config_file(tmp_path, "second/demo") == path / "config.yaml"
+
+
+def test_managed_category_leaves_and_direct_docs_project(tmp_path):
+    projects = tmp_path / "projects"
+    sidecar = tmp_path / "collection"
+    source = tmp_path / "native" / "docs" / "manuscript"
+    source.mkdir(parents=True)
+    config = source / "config.yaml"
+    config.write_text("paper: {}")
+    sidecar.mkdir()
+    (sidecar / "leaf").symlink_to(source.parent.parent, target_is_directory=True)
+    (projects / "ongoing").mkdir(parents=True)
+    (projects / "ongoing/group").symlink_to(sidecar, target_is_directory=True)
+    assert find_config_file(tmp_path, "ongoing/group/leaf").resolve() == config
+    local = projects / "active/docs/manuscript/config.yaml"
+    local.parent.mkdir(parents=True)
+    local.write_text("paper: {}")
+    assert find_config_file(tmp_path) == local
+    assert find_config_file(tmp_path, "docs") == local

@@ -7,6 +7,13 @@ source and contracts; each exemplar retains its own package and publication
 versions. Confidential and local workspaces outside the canonical public roster
 are excluded.
 
+## [Unreleased]
+
+- Resolve both supported manuscript layouts directly in standard project lanes.
+- Allow native builds to adopt the standalone section list explicitly.
+- Reuse one tracked Markdown inventory per repository audit and include the
+  `.github` repository. Add optional calendar version and mirror metadata checks.
+
 ## [5.3.0] - 2026-12-15
 
 See the [5.3.0 notes](docs/releases/v5.3.0.md) and the

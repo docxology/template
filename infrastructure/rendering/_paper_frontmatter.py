@@ -102,14 +102,29 @@ def _regular_confined(path: Path, root: Path) -> tuple[int, int]:
     return info.st_dev, info.st_ino
 
 
-def resolve_paper_layout(manuscript_dir: Path, source_files: tuple[Path, ...]) -> PaperLayout:
-    """Admit the exact supplied input inventory before either combined writer runs."""
+def read_layout_settings(manuscript_dir: Path) -> dict[str, ConfigValue]:
+    """Load one configuration snapshot for section selection and layout."""
     config_file = manuscript_dir / "config.yaml"
+    if config_file.is_symlink():
+        raise RenderingError(f"Refusing linked manuscript config: {config_file}")
     settings = yaml.safe_load(config_file.read_text(encoding="utf-8")) if config_file.is_file() else None
     if settings is None:
         settings = {}
     if not isinstance(settings, dict):
         raise RenderingError("manuscript configuration must be a mapping")
+    return settings
+
+
+def resolve_paper_layout(
+    manuscript_dir: Path,
+    source_files: tuple[Path, ...],
+    *,
+    settings: dict[str, ConfigValue] | None = None,
+) -> PaperLayout:
+    """Admit the exact supplied input inventory before either combined writer runs."""
+    config_file = manuscript_dir / "config.yaml"
+    if settings is None:
+        settings = read_layout_settings(manuscript_dir)
     names = declared_frontmatter(settings)
     if not names:
         return PaperLayout(manuscript_dir, (), source_files)

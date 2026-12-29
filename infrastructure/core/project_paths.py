@@ -84,6 +84,45 @@ def resolve_source_manuscript_dir(
     return conventional
 
 
+def resolve_manuscript_config(project_root: Path, *, strict_links: bool = False) -> Path | None:
+    """Select a config for the actual source without walking unrelated trees.
+
+    A project leaf may be a managed link. The manuscript, docs directory and
+    config beneath that leaf must be real. Config-only projects are valid.
+    A populated source lacking a config never borrows one from the other tree.
+    """
+    conventional = project_root / "manuscript"
+    docs = project_root / "docs"
+    documentation = docs / "manuscript"
+
+    def linked(path: Path) -> bool:
+        if not path.is_symlink():
+            return False
+        if strict_links:
+            raise OSError(f"Refusing linked manuscript configuration: {path}")
+        return True
+
+    if linked(conventional):
+        return None
+    if docs.is_symlink() or documentation.is_symlink():
+        if not conventional.is_dir():
+            linked(docs if docs.is_symlink() else documentation)
+            return None
+        directory = conventional
+    elif conventional.is_dir() and documentation.is_dir():
+        # Only dual layouts need content-based disambiguation.
+        if _has_manuscript_sources(conventional):
+            directory = conventional
+        elif _has_manuscript_sources(documentation):
+            directory = documentation
+        else:
+            directory = conventional if (conventional / "config.yaml").exists() else documentation
+    else:
+        directory = conventional if conventional.is_dir() else documentation
+    config = directory / "config.yaml"
+    return config if not linked(config) and config.is_file() else None
+
+
 def validate_project_name(project_name: str) -> str:
     """Validate and normalize a project-relative name.
 
@@ -159,7 +198,7 @@ def resolve_project_root(repo_root: Path | str, project_name: str) -> Path:
 
     def has_project_markers(path: Path) -> bool:
         """Return True if the directory contains project marker files."""
-        return any((path / marker).exists() for marker in ("src", "tests", "scripts", "manuscript"))
+        return any((path / marker).exists() for marker in ("src", "tests", "scripts", "manuscript", "docs/manuscript"))
 
     # A name that already carries a typed-subfolder prefix (e.g. ``active/demo``,
     # ``working/draft``, ``templates/template_code_project``) is resolved directly
@@ -206,6 +245,7 @@ __all__ = [
     "BARE_PROJECT_LOCATIONS",
     "NON_RENDERED_SUBDIRS",
     "find_repo_root",
+    "resolve_manuscript_config",
     "resolve_project_root",
     "resolve_source_manuscript_dir",
     "validate_project_name",

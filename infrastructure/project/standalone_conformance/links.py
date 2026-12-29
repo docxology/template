@@ -152,9 +152,15 @@ def find_link_issues(
 ) -> list[LinkIssue]:
     """Check all tracked Markdown files under *root* for relative-link issues."""
     resolved_root = Path(root).resolve()
+    files = tuple(tracked_markdown_files(resolved_root, exclude_prefixes))
+    return link_issues_for_files(resolved_root, files, generated_prefixes)
+
+
+def link_issues_for_files(root: Path, files: tuple[Path, ...], generated_prefixes: tuple[str, ...]) -> list[LinkIssue]:
+    """Check a prefiltered inventory without asking Git for it again."""
     issues: list[LinkIssue] = []
-    for markdown_path in tracked_markdown_files(resolved_root, exclude_prefixes):
-        issues.extend(check_markdown_file(resolved_root, markdown_path, generated_prefixes=generated_prefixes))
+    for markdown_path in files:
+        issues.extend(check_markdown_file(root, markdown_path, generated_prefixes=generated_prefixes))
     return sorted(issues, key=lambda item: (item.path, item.line, item.target, item.kind))
 
 
@@ -164,4 +170,5 @@ __all__ = [
     "clean_target",
     "find_link_issues",
     "iter_links",
+    "link_issues_for_files",
 ]

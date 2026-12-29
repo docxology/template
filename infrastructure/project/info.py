@@ -5,6 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from infrastructure.core.project_paths import resolve_manuscript_config, resolve_source_manuscript_dir
+
 import yaml
 
 from infrastructure.core.exceptions import FileNotFoundError
@@ -28,13 +30,13 @@ def collect_project_info(project_name: str, repo_root: Path) -> dict[str, Any]:
         "tests": {},
     }
 
-    manuscript_dir = project_dir / "manuscript"
+    config_file = resolve_manuscript_config(project_dir)
+    manuscript_dir = config_file.parent if config_file else resolve_source_manuscript_dir(project_dir)
     if manuscript_dir.exists():
         info["manuscript"]["location"] = str(manuscript_dir)
         info["manuscript"]["md_files"] = len(list(manuscript_dir.glob("*.md")))
-        config_file = manuscript_dir / "config.yaml"
-        info["manuscript"]["has_config"] = config_file.exists()
-        if config_file.exists():
+        info["manuscript"]["has_config"] = config_file is not None
+        if config_file is not None:
             config = yaml.safe_load(config_file.read_text(encoding="utf-8")) or {}
             if not isinstance(config, dict):
                 config = {}
