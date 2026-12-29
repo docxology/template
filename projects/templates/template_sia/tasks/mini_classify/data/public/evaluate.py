@@ -9,33 +9,40 @@ import json
 from pathlib import Path
 
 
-def load_labels(path: Path) -> dict[str, str]:
-    """Load labels from a file."""
-    labels: dict[str, str] = {}
+def _load_cases(path: Path) -> dict[str, str]:
+    """Read exactly one nonblank label for each unique case."""
+    cases: dict[str, str] = {}
     with path.open(newline="", encoding="utf-8") as handle:
         reader = csv.DictReader(handle)
+        if reader.fieldnames is None or sorted(reader.fieldnames) != ["id", "label"]:
+            raise ValueError("Expected id and label columns")
         for row in reader:
-            labels[row["id"]] = row["label"]
-    return labels
+            key = (row["id"] or "").strip()
+            label = (row["label"] or "").strip()
+            if None in row or not key or not label:
+                raise ValueError("Expected one case ID and label per row")
+            if key in cases:
+                raise ValueError("Duplicate case ID")
+            cases[key] = label
+    return cases
+
+
+def load_labels(path: Path) -> dict[str, str]:
+    """Read the complete set of expected labels."""
+    return _load_cases(path)
 
 
 def load_predictions(path: Path) -> dict[str, str]:
-    """Load predictions from a file."""
-    predictions: dict[str, str] = {}
-    with path.open(newline="", encoding="utf-8") as handle:
-        reader = csv.DictReader(handle)
-        for row in reader:
-            predictions[row["id"]] = row["label"]
-    return predictions
+    """Read predictions without silently collapsing repeated IDs."""
+    return _load_cases(path)
 
 
 def accuracy(truth: dict[str, str], predicted: dict[str, str]) -> tuple[float, int]:
-    """Process accuracy."""
-    common = sorted(set(truth) & set(predicted))
-    if not common:
-        return 0.0, 0
-    correct = sum(1 for key in common if truth[key] == predicted[key])
-    return correct / len(common), len(common)
+    """Score only complete submissions against all expected cases."""
+    if not truth or truth.keys() != predicted.keys():
+        raise ValueError("Predictions must cover the complete set of cases exactly once")
+    correct = sum(predicted[key] == label for key, label in truth.items())
+    return correct / len(truth), len(truth)
 
 
 def main() -> int:

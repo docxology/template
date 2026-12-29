@@ -9,10 +9,18 @@ are excluded.
 
 ## [Unreleased]
 
+- Keep selective output cleanup inside the project when an output child is a
+  directory link. Preserve explicitly protected links without traversing them.
+- Allow the standard PDF Keywords field while retaining checks for sensitive
+  values. Escape XML text in XMP packets and validate hash element names.
+- Require exactly one prediction per case in the mini_classify evaluator.
+
 - Resolve both supported manuscript layouts directly in standard project lanes.
 - Allow native builds to adopt the standalone section list explicitly.
 - Reuse one tracked Markdown inventory per repository audit and include the
   `.github` repository. Add optional calendar version and mirror metadata checks.
+- Let public citations omit the release date for explicit planned calendar
+  versions while retaining the date requirement for published releases.
 
 ## [5.3.0] - 2026-12-15
 

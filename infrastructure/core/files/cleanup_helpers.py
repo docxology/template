@@ -11,6 +11,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from infrastructure.core.exceptions import FileOperationError
 from infrastructure.core.files.git_tracked import tracked_files_under
 from infrastructure.core.logging.utils import get_logger
 
@@ -37,11 +38,13 @@ def clean_dir_preserving(
     Paths in *preserved_relative_paths* are relative to *output_dir*.
     After removing files, any empty directories are cleaned up bottom-up.
     """
+    if dir_path.is_symlink():
+        raise FileOperationError(f"Refusing to clean symlinked output directory: {dir_path}")
     preserved_count = 0
     removed_count = 0
 
     for file_path in list(dir_path.rglob("*")):
-        if not file_path.is_file():
+        if not file_path.is_symlink() and not file_path.is_file():
             continue
         rel = file_path.relative_to(output_dir)
         if rel in preserved_relative_paths:
@@ -53,7 +56,7 @@ def clean_dir_preserving(
 
     # Clean up empty directories bottom-up
     for sub in sorted(dir_path.rglob("*"), key=lambda p: len(p.parts), reverse=True):
-        if sub.is_dir() and not any(sub.iterdir()):
+        if not sub.is_symlink() and sub.is_dir() and not any(sub.iterdir()):
             sub.rmdir()
 
     if preserved_count:
@@ -122,11 +125,22 @@ def clean_output_dir_contents(
     Returns:
         Sorted tracked paths (relative to output_dir) that were skipped.
     """
+    if output_dir.is_symlink():
+        raise FileOperationError(f"Refusing to clean symlinked output directory: {output_dir}")
     tracked = tracked_files_under(output_dir)
     skipped = sorted(rel for rel in tracked if (output_dir / rel).is_file())
     protected = preserved_relative_paths | set(tracked)
 
     for item in output_dir.iterdir():
+        if item.is_symlink():
+            # A protected descendant does not confer ownership of the link target.
+            if (
+                Path(item.name) not in protected
+                and item.name not in preserved_subtree_names
+                and item.name != ".checkpoints"
+            ):
+                item.unlink()
+            continue
         if item.is_dir():
             # Preserve .checkpoints directory to maintain pipeline resume capability
             if item.name == ".checkpoints":

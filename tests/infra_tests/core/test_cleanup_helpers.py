@@ -3,11 +3,49 @@
 import logging
 from pathlib import Path
 
+import pytest
+
+from infrastructure.core.exceptions import FileOperationError
 from infrastructure.core.files.cleanup_helpers import (
     archive_output_logs,
     clean_dir_preserving,
     clean_output_dir_contents,
 )
+
+
+def test_selective_cleanup_never_walks_a_linked_subtree(tmp_path: Path) -> None:
+    external = tmp_path / "external"
+    external.mkdir()
+    sentinel = external / "sentinel.txt"
+    sentinel.write_text("keep")
+    output = tmp_path / "output"
+    output.mkdir()
+    link = output / "data"
+    link.symlink_to(external, target_is_directory=True)
+    protected = {Path("data/corpus.jsonl")}
+    with pytest.raises(FileOperationError):
+        clean_dir_preserving(link, output, protected, logging.getLogger(__name__))
+    clean_output_dir_contents(output, protected)
+    assert sentinel.read_text() == "keep"
+    assert not link.is_symlink()
+
+
+def test_cleanup_preserves_explicit_links_and_skips_nested_targets(tmp_path: Path) -> None:
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    output = tmp_path / "output"
+    data = output / "data"
+    data.mkdir(parents=True)
+    (output / "saved").symlink_to(outside, target_is_directory=True)
+    (data / "nested").symlink_to(outside, target_is_directory=True)
+    (data / "broken").symlink_to(outside / "missing")
+    (data / "keep").write_text("keep")
+    clean_output_dir_contents(output, {Path("saved"), Path("data/keep")})
+    assert (output / "saved").is_symlink()
+    assert not (data / "nested").is_symlink()
+    assert not (data / "broken").is_symlink()
+    assert (data / "keep").read_text() == "keep"
+    assert outside.is_dir()
 
 
 class TestCleanDirPreserving:

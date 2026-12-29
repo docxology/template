@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 import yaml
+from markdown_it import MarkdownIt
 
 _CITATION_HEADING = re.compile(r"^##\s+\[?([^\]\s]+)\]?", re.MULTILINE)
 _PACKAGE_VERSION = re.compile(r'^__version__\s*=\s*["\']([^"\']+)["\']', re.MULTILINE)
@@ -156,6 +157,16 @@ def zenodo_version(root: Path) -> tuple[str | None, str | None, bool]:
     return normalize_version(data.get("version")), None, True
 
 
+def _citation_claims_release(parsed: dict[str, Any]) -> bool:
+    """Check the cited software itself, leaving DOIs of referenced works alone."""
+    if "date-released" in parsed or "doi" in parsed:
+        return True
+    identifiers = parsed.get("identifiers", [])
+    return not isinstance(identifiers, list) or any(
+        not isinstance(item, dict) or str(item.get("type", "")).strip().lower() == "doi" for item in identifiers
+    )
+
+
 def citation_info(root: Path) -> dict[str, Any]:
     """Parse ``CITATION.cff`` fields without requiring a full CFF validator."""
     path = Path(root) / "CITATION.cff"
@@ -203,6 +214,7 @@ def citation_info(root: Path) -> dict[str, Any]:
     return {
         "present": True,
         "parsed": parsed is not None,
+        "claims_release": parsed is None or _citation_claims_release(parsed),
         "error": error,
         "version": version,
         "fields": fields,
@@ -210,18 +222,36 @@ def citation_info(root: Path) -> dict[str, Any]:
     }
 
 
-def changelog_versions(root: Path) -> list[str]:
-    """Return released CHANGELOG ``##`` heading versions, newest first."""
-    text = read_text(Path(root) / "CHANGELOG.md")
-    if text is None:
-        return []
-    versions: list[str] = []
-    for match in _CITATION_HEADING.finditer(text):
-        value = normalize_version(match.group(1))
-        if value is None or value.lower() == "unreleased":
+def _version_headings(text: str) -> list[tuple[str, str]]:
+    """Read top-level version headings, excluding comments and code examples."""
+    lines = text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
+    versions: list[tuple[str, str]] = []
+    for token in MarkdownIt("commonmark").disable("inline").parse(text):
+        if token.type != "heading_open" or token.tag != "h2" or token.level != 0 or not token.map:
             continue
-        versions.append(value)
+        heading = lines[token.map[0]].rstrip()
+        match = _CITATION_HEADING.match(heading.lstrip())
+        if match:
+            value = normalize_version(match.group(1))
+            if value and value.lower() != "unreleased":
+                versions.append((value, heading))
     return versions
+
+
+def changelog_versions(root: Path) -> list[str]:
+    """Return planned and released CHANGELOG versions, newest first."""
+    text = read_text(Path(root) / "CHANGELOG.md")
+    return [version for version, _ in _version_headings(text)] if text else []
+
+
+def planned_calver(changelog: str, primary: str) -> bool:
+    """Require one exact first version heading and no release entry for that edition."""
+    if not is_valid_calver(primary):
+        return False
+    headings = _version_headings(changelog)
+    if not headings or headings[0] != (primary, f"## [{primary}] (planned)"):
+        return False
+    return all(version != primary for version, _ in headings[1:])
 
 
 def package_versions(root: Path) -> list[tuple[str, str]]:
@@ -361,6 +391,7 @@ __all__ = [
     "normalize_version",
     "package_json_info",
     "package_versions",
+    "planned_calver",
     "profile_markdown_files",
     "pyproject_version",
     "read_text",

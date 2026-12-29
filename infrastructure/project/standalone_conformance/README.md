@@ -43,6 +43,12 @@ inventory for links, local paths and shipped file claims. A successful Git
 query with zero results means there are no tracked Markdown files. Standalone
 source directories outside their own Git checkout use filesystem discovery.
 
+The [planned CalVer rule](../../../docs/reference/standalone-repo-checklist.md#version-consistency-rules)
+applies to both audit scopes. The citation must parse as YAML and match the
+primary version. A software DOI, an existing release for the same edition or
+a conflicting publication record keeps the public date requirement in force.
+A DOI in a cited reference belongs to that work.
+
 Both `--repo` and `--fleet` accept these options independently.
 
 - `--require-calver` checks a real calendar date in `YYYY.MM.DD` form with an

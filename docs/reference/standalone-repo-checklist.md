@@ -18,8 +18,8 @@ The default profile is available as JSON (valid YAML) with
 | --- | --- | --- | --- |
 | `README.md` | Required | Required | Must mention `docs/`, tests, license; public adds citation |
 | `LICENSE` | Required | Required | OSI-approved; `NOTICE.md`/`COPYING`/`LICENSE.*` accepted when no `LICENSE` |
-| `CITATION.cff` | Required | Skipped | CFF 1.2.0 fields: `cff-version`, `title`, `authors`, `license`, `repository-code`, `version`, `date-released` |
-| `CHANGELOG.md` | Required | Required | Keep a Changelog; newest released heading matches primary version; `Unreleased` recommended |
+| `CITATION.cff` | Required | Skipped | CFF 1.2.0 fields: `cff-version`, `title`, `authors`, `license`, `repository-code`, `version`, `date-released` (see the planned CalVer rule below) |
+| `CHANGELOG.md` | Required | Required | Keep a Changelog; newest versioned heading matches primary version; `Unreleased` recommended |
 | `AGENTS.md` | Required | Required | Working rules; guardrails for secrets, force-push, tags, generated artifacts recommended |
 | `CONTRIBUTING.md` | Required | Required | Setup, checks, review and release expectations |
 | `pyproject.toml` | Required | Recommended | PEP 621 `[project].version`; `package.json`, `VERSION`, and manuscript `paper.version` are also read |
@@ -65,7 +65,16 @@ The primary version is chosen in this order: `pyproject.toml` `[project].version
 - `codemeta.json` `version`
 - `.zenodo.json` `version`
 - `docs/manuscript/config.yaml` `paper.version`
-- newest released `CHANGELOG.md` `## [x.y.z]` heading (excluding Unreleased)
+- newest versioned `CHANGELOG.md` heading (excluding Unreleased)
+
+For planned calendar versions, use the exact first version heading
+`## [2026.12.29] (planned)`, substituting the primary `YYYY.MM.DD[.N]`
+version. Keep this heading outside examples and HTML comments. A public
+`CITATION.cff` may omit only `date-released` when its version agrees and
+the software has no DOI, release claim or second heading for that version.
+Keep historical releases under their own headings. At publication, replace
+`(planned)` with the actual release date and set `date-released` in the
+citation. Published editions and SemVer versions still require the field.
 
 Normalization strips surrounding whitespace and a leading `v`. Documented
 intended-versus-published differences should stay in the estate's
