@@ -33,6 +33,14 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--profile", type=Path, default=None, help="Explicit compliance_profile.yaml path")
     parser.add_argument("--json", action="store_true", dest="as_json", help="Emit machine-readable JSON")
     parser.add_argument("--strict", action="store_true", help="Fail when recommended warnings exist")
+    parser.add_argument(
+        "--require-calver", action="store_true", help="Require YYYY.MM.DD[.N] and aligned version declarations"
+    )
+    parser.add_argument(
+        "--respect-mirror-publications",
+        action="store_true",
+        help="Recognize export-bound historical Zenodo and CodeMeta versions on unreleased mirrors",
+    )
     parser.add_argument("--as-of", default=None, help="Audit date YYYY-MM-DD for exemption expiry (default: today)")
     parser.add_argument("--output", type=Path, default=None, help="Write the report (JSON with --json) to this path")
     parser.add_argument(
@@ -69,7 +77,14 @@ def main(argv: list[str] | None = None) -> int:
         if args.write_stubs:
             print("error: --write-stubs is only supported with --repo/--root", file=sys.stderr)
             return 2
-        fleet = audit_fleet(args.fleet, visibility=args.visibility, as_of=as_of, check_gh=args.check_gh)
+        fleet = audit_fleet(
+            args.fleet,
+            visibility=args.visibility,
+            as_of=as_of,
+            check_gh=args.check_gh,
+            require_calver=args.require_calver,
+            respect_mirror_publications=args.respect_mirror_publications,
+        )
         rendered = json_dump(fleet) if args.as_json else format_fleet_report(fleet)
         if args.output is not None:
             args.output.parent.mkdir(parents=True, exist_ok=True)
@@ -89,6 +104,8 @@ def main(argv: list[str] | None = None) -> int:
         profile_path=args.profile,
         as_of=as_of,
         check_gh=args.check_gh,
+        require_calver=args.require_calver,
+        respect_mirror_publications=args.respect_mirror_publications,
     )
     if args.as_json:
         rendered = json_dump({"stubs": stub_result, "report": report} if stub_result is not None else report)

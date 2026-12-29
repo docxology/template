@@ -161,6 +161,7 @@ class RenderConfig(TypedDict, total=False):
     """YAML schema for the ``render:`` section of config.yaml."""
 
     link_color: str
+    use_file_list: bool
     formats: RenderFormatsConfig
     slides: RenderSlidesConfig
 
@@ -195,6 +196,7 @@ class ManuscriptConfig(TypedDict, total=False):
     analysis: AnalysisConfig
     validation: dict[str, Any]
     manuscript_dir: str
+    files: list[str]
     prose: dict[str, Any]
     bibliography: dict[str, Any]
     report: dict[str, Any]
@@ -279,6 +281,7 @@ def generate_manuscript_config_schema(
         "render": {
             "type": "object",
             "properties": {
+                "use_file_list": {"type": "boolean"},
                 "link_color": {
                     "type": "string",
                     "minLength": 7,
@@ -323,6 +326,7 @@ def generate_manuscript_config_schema(
         },
         "validation": {"type": "object", "additionalProperties": True},
         "manuscript_dir": {"type": "string"},
+        "files": {"type": "array", "items": {"type": "string"}, "minItems": 1, "uniqueItems": True},
         "prose": {"type": "object", "additionalProperties": True},
         "bibliography": {"type": "object", "additionalProperties": True},
         "report": {"type": "object", "additionalProperties": True},

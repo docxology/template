@@ -8,6 +8,8 @@ import tomllib
 from pathlib import Path
 from typing import Any
 
+from infrastructure.core.project_paths import resolve_manuscript_config
+
 try:
     import yaml as _yaml
 except ImportError:
@@ -72,8 +74,8 @@ def get_project_metadata(project_dir: Path) -> dict[str, Any]:
             logger.warning(f"Failed to parse {pyproject_path}: {e}")
 
     # Try manuscript/config.yaml for additional metadata
-    config_path = project_dir / "manuscript" / "config.yaml"
-    if config_path.exists():
+    config_path = resolve_manuscript_config(project_dir)
+    if config_path is not None:
         if _yaml is None:
             logger.debug("PyYAML not available, skipping config.yaml")
         else:

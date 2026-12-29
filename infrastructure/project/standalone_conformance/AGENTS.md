@@ -13,6 +13,7 @@ and is run by the thin CLI
 | `models.py` | Stable report schema (`docxology-standalone-conformance/v1`), `Check`, `ExemptionRecord`, status and score helpers |
 | `profile.py` | Default public/private profiles, `compliance_profile.yaml` merge, exemption parsing and expiry |
 | `metadata.py` | Read-only readers for `pyproject.toml`, `package.json`, `VERSION`, `CITATION.cff`, `codemeta.json`, `.zenodo.json`, `CHANGELOG.md`, package `__version__`, manuscript config, and tracked Markdown discovery |
+| `published_sidecars.py` | Offline checks of the last published edition on exported mirrors |
 | `checks.py` | Repository orchestration: profile, exemption application, single-repo and fleet audits |
 | `checks_content.py` | File, layout, docs (including `docs.ignored-shipped-paths`), API, and placeholder content checks |
 | `checks_runtime.py` | Tests, CI (workflows, pins, locked uv, `ci.inherited-workflows`, `ci.actions-enabled`, remote state), links, and hygiene checks |
@@ -38,9 +39,14 @@ and is run by the thin CLI
 - `manuscript.render-formats` (required): a non-empty `render.formats` mapping whose values are all `false` fails.
 - CI template: [`docs/reference/standalone-ci-template.yml`](https://github.com/docxology/template/blob/main/docs/reference/standalone-ci-template.yml); archive-only policy: [`ADR 007`](https://github.com/docxology/template/blob/main/docs/architecture/adrs/007-archive-only-standalone-repositories.md).
 
+- Keep the Markdown inventory local to one `audit_repo` call. Empty Git indexes and missing Git checkouts have different discovery semantics.
+- `--require-calver` enables `versioning.calver` and checks any declared `publication.intended_version` through `versioning.intended`. Preserve the default SemVer route.
+- `--respect-mirror-publications` only recognizes exact exported historical CodeMeta and Zenodo bytes under the [release identity contract](../release_versions.py). Preserve checks for unmatched exports, unrelated origins, and the current citation.
+
 ## Usage
 
 ```bash
+uv run python scripts/audit/check_standalone_conformance.py --fleet /path/to/checkouts --require-calver --json
 uv run python scripts/audit/check_standalone_conformance.py --repo /path/to/repo --json
 uv run python scripts/audit/check_standalone_conformance.py --fleet /path/to/checkouts --json
 uv run python scripts/audit/check_standalone_conformance.py --repo /path/to/repo --write-stubs
@@ -48,6 +54,7 @@ uv run python scripts/audit/check_standalone_conformance.py --repo /path/to/repo
 
 ## Tests
 
+- `tests/infra_tests/project/test_standalone_conformance_fleet.py` — inventory reuse, calendar dates, hidden repository discovery and publication evidence.
 - `tests/infra_tests/project/test_standalone_conformance.py` — rule-level positive and negative controls with real `tmp_path` repositories.
 - `tests/infra_tests/project/test_standalone_conformance_runtime.py` — runtime checks: CI workflows, `ci.inherited-workflows`, `ci.actions-enabled`, `docs.ignored-shipped-paths`, links, and hygiene.
 - `tests/infra_tests/project/test_standalone_conformance_repository.py` — repository metadata and manuscript checks: versions, `versioning.pyproject-metadata`, `versioning.repository-url`, `versioning.uv-lock`, and `manuscript.render-formats`.

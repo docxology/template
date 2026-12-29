@@ -10,15 +10,35 @@ from typing import Any
 
 from infrastructure.project.standalone_conformance.metadata import read_text
 
-_GITHUB_REMOTE = re.compile(r"github\.com[:/](?P<slug>[^/\s]+/[^/\s]+?)(?:\.git)?$")
+_GITHUB_REMOTE = re.compile(
+    r"(?:(?:https?|git|ssh|git\+ssh)://)?(?:[^/\s@]+@)?github\.com[:/](?P<slug>[^/\s]+/[^/\s]+?)(?:\.git)?"
+)
 
 
 def parse_github_slug(remote_url: str) -> str | None:
     """Extract ``owner/repo`` from a GitHub remote URL."""
-    match = _GITHUB_REMOTE.search(remote_url.strip())
+    match = _GITHUB_REMOTE.fullmatch(remote_url.strip())
     if not match:
         return None
     return match.group("slug")
+
+
+def is_git_checkout(root: Path) -> bool:
+    """Require an actual checkout root, including a linked Git worktree."""
+    resolved_root = Path(root).resolve()
+    if not (resolved_root / ".git").exists():
+        return False
+    try:
+        top_level = subprocess.run(
+            ["git", "-C", str(resolved_root), "rev-parse", "--show-toplevel"],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=15,
+        )
+        return top_level.returncode == 0 and Path(top_level.stdout.rstrip("\n")).resolve() == resolved_root
+    except (OSError, subprocess.SubprocessError):
+        return False
 
 
 def repository_slug(root: Path, repository_url: str | None = None) -> str | None:
@@ -28,19 +48,7 @@ def repository_slug(root: Path, repository_url: str | None = None) -> str | None
         if slug:
             return slug
     resolved_root = Path(root).resolve()
-    try:
-        top_level = subprocess.run(
-            ["git", "-C", str(resolved_root), "rev-parse", "--show-toplevel"],
-            capture_output=True,
-            text=True,
-            check=False,
-            timeout=15,
-        )
-    except (OSError, subprocess.SubprocessError):
-        return None
-    if top_level.returncode != 0:
-        return None
-    if Path(top_level.stdout.strip()).resolve() != resolved_root:
+    if not is_git_checkout(resolved_root):
         return None
     try:
         proc = subprocess.run(
@@ -158,6 +166,7 @@ __all__ = [
     "actions_permissions_from_payload",
     "fetch_actions_permissions",
     "fetch_workflow_states",
+    "is_git_checkout",
     "parse_github_slug",
     "repository_slug",
     "workflow_file_texts",

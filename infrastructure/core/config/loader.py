@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any, cast
 
 from infrastructure.core.logging.utils import get_logger
-from infrastructure.core.project_paths import BARE_PROJECT_LOCATIONS, validate_project_name
+from infrastructure.core.project_paths import BARE_PROJECT_LOCATIONS, resolve_manuscript_config, validate_project_name
 
 # Re-export all schema types so existing imports continue to work
 from infrastructure.core.config.schema import (  # noqa: F401
@@ -83,6 +83,8 @@ def _declared_project_config_keys(config_path: Path | str) -> frozenset[str]:
     root = manuscript.parent if manuscript.name == "manuscript" else manuscript
     from infrastructure.core.project_pyproject import load_project_pyproject
 
+    if root.name == "docs" and not (root / "pyproject.toml").is_file():
+        root = root.parent
     declared = load_project_pyproject(root)
     return frozenset(declared.declared_config_keys) if declared is not None else frozenset()
 
@@ -325,6 +327,7 @@ def find_config_file(
 
     projects_root = (repo_root / projects_dir).resolve()
 
+    normalized_name: str | None = None
     if project_name:
         try:
             normalized_name = validate_project_name(project_name)
@@ -333,51 +336,52 @@ def find_config_file(
             return None
 
         if "/" in normalized_name:
-            direct = projects_root.joinpath(*normalized_name.split("/"), "manuscript", "config.yaml")
-            return direct if direct.is_file() else None
+            project = projects_root / normalized_name
+            # A lifecycle category may point to a sidecar containing managed
+            # project links. A link replacing the lifecycle directory cannot.
+            parts = normalized_name.split("/")
+            if (projects_root / parts[0]).is_symlink():
+                return None
+            managed_category = (
+                len(parts) == 3 and parts[0] in {"working", "ongoing", "archive", "active"} and project.is_symlink()
+            )
+            if not managed_category and any(
+                parent.is_symlink() for parent in project.parents if parent.is_relative_to(projects_root)
+            ):
+                return None
+            return resolve_manuscript_config(project)
 
-        candidates = {
-            path
-            for path in projects_root.rglob("config.yaml")
-            if path.parent.name == "manuscript" and path.parent.parent.name == normalized_name
-        }
-        # rglob does not descend through managed project-leaf symlinks.
         for location in BARE_PROJECT_LOCATIONS:
             lane = projects_root / location
-            manuscript = lane / normalized_name / "manuscript"
-            if location and (lane.is_symlink() or manuscript.is_symlink()):
+            if lane.is_symlink():
                 continue
-            direct = manuscript / "config.yaml"
-            if direct.is_file():
-                candidates.add(direct)
-        if not candidates:
+            if config := resolve_manuscript_config(lane / normalized_name):
+                return config
+
+    # Nonstandard lanes and unnamed lookups need a uniqueness check. Skip
+    # generated copies, never infer a project from a rendered manuscript.
+    found: Path | None = None
+    for parent, directories, files in projects_root.walk():
+        directories[:] = [name for name in directories if name not in {"output", ".git", ".venv", "node_modules"}]
+        if parent.name != "manuscript" or "config.yaml" not in files:
+            continue
+        project = parent.parent
+        if (
+            project.name == "docs"
+            and project.parent != projects_root
+            and project.parent.name not in {"templates", "active", "working", "published", "archive", "ongoing"}
+        ):
+            project = project.parent
+        if project_name and project.name != normalized_name:
+            continue
+        candidate = parent / "config.yaml"
+        if resolve_manuscript_config(project) != candidate:
+            continue
+        if found is not None:
+            logger.warning("Multiple manuscript configs found under %s; use a qualified project name", projects_root)
             return None
-
-        precedence = {location: index for index, location in enumerate(BARE_PROJECT_LOCATIONS)}
-
-        def priority(path: Path) -> int:
-            parts = path.parent.parent.relative_to(projects_root).parts
-            return precedence.get(parts[0] if len(parts) > 1 else "", len(precedence))
-
-        best_priority = min(priority(path) for path in candidates)
-        best = sorted(path for path in candidates if priority(path) == best_priority)
-        if len(best) == 1:
-            return best[0]
-        logger.warning("Ambiguous config for project %r: %s", project_name, ", ".join(map(str, best)))
-        return None
-
-    # Unqualified discovery is intentionally fail-closed. A repository with
-    # multiple project configs must provide a project name rather than letting
-    # the first glob result select an arbitrary manuscript.
-    unnamed_candidates = sorted(path for path in projects_root.rglob("config.yaml") if path.parent.name == "manuscript")
-    if len(unnamed_candidates) == 1:
-        return unnamed_candidates[0]
-    if unnamed_candidates:
-        logger.warning(
-            "Multiple manuscript configs found under %s; pass project_name explicitly",
-            projects_root,
-        )
-    return None
+        found = candidate
+    return found
 
 
 __all__ = [

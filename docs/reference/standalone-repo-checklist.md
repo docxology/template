@@ -144,9 +144,16 @@ uv run python scripts/audit/check_standalone_conformance.py --repo /path/to/repo
 Fleet directory of checkouts directly under one base:
 
 ```bash
-uv run python scripts/audit/check_standalone_conformance.py --fleet /Volumes/GitVault/Username/docxology/Public --json
+uv run python scripts/audit/check_standalone_conformance.py --fleet /path/to/checkouts --json
 uv run python scripts/audit/check_standalone_conformance.py --fleet /path/to/checkouts --json --output output/fleet-conformance.json
 ```
+
+Use `--require-calver` to check a planned development version against a real
+calendar date in `YYYY.MM.DD[.N]` form. Generic audits still accept semantic
+versions. For an unreleased mirror, `--respect-mirror-publications` can recognize
+exported CodeMeta and Zenodo records bound to the last published version.
+It does not relax package or manuscript version checks. See the
+[auditor documentation](../../infrastructure/project/standalone_conformance/README.md).
 
 Optional remote workflow state (requires authenticated `gh` and a GitHub origin
 or `repository_url` in the profile):

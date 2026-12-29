@@ -563,3 +563,74 @@ class TestDiscoverManuscriptFiles:
 
         assert result[0].name == "00_00_transmission_begin.md"
         assert result[-1].name == "99_zz_transmission_end.md"
+
+
+def test_declared_section_order_takes_precedence_over_numbered_files(tmp_path):
+    (tmp_path / "chapters").mkdir()
+    (tmp_path / "config.yaml").write_text("render: {use_file_list: true}\nfiles: [preamble.md, chapters/02.md, 01.md]")
+    for name in ("preamble.md", "chapters/02.md", "01.md", "03.md", "notes.tex", "complete.md"):
+        (tmp_path / name).write_text("# Source")
+    assert discover_manuscript_files(tmp_path) == [tmp_path / "chapters/02.md", tmp_path / "01.md"]
+    begin = tmp_path / "00_00_transmission_begin.md"
+    end = tmp_path / "99_zz_transmission_end.md"
+    for path in (begin, end):
+        path.write_text("# Generated")
+    assert discover_manuscript_files(tmp_path) == [tmp_path / "chapters/02.md", tmp_path / "01.md"]
+    with (tmp_path / "config.yaml").open("a") as config:
+        config.write("\npublication: {transmission_bookends: {enabled: true}}\n")
+    assert discover_manuscript_files(tmp_path) == [begin, tmp_path / "chapters/02.md", tmp_path / "01.md", end]
+
+
+def test_declared_sections_fail_closed(tmp_path):
+    import pytest
+    import yaml
+
+    from infrastructure.core.exceptions import RenderingError
+
+    manuscript = tmp_path / "manuscript"
+    manuscript.mkdir()
+    section = manuscript / "01.md"
+    section.write_text("# Body")
+    (manuscript / "alias.md").hardlink_to(section)
+    (tmp_path / "other.md").write_text("# Other")
+    (manuscript / "link").symlink_to(tmp_path, target_is_directory=True)
+    for invalid in (
+        None,
+        [],
+        "01.md",
+        [True],
+        ["../other.md"],
+        [str(section)],
+        ["./01.md"],
+        ["link/other.md"],
+        ["missing.md"],
+        ["01.md", "01.md"],
+        ["01.md", "alias.md"],
+        ["config.yaml"],
+    ):
+        (manuscript / "config.yaml").write_text(yaml.safe_dump({"render": {"use_file_list": True}, "files": invalid}))
+        with pytest.raises(RenderingError):
+            discover_manuscript_files(manuscript)
+
+
+def test_standalone_list_does_not_replace_native_render_or_hydrated_edition(tmp_path):
+    import pytest
+
+    from infrastructure.core.exceptions import RenderingError
+
+    for edition in ("docs", "output"):
+        manuscript = tmp_path / edition / "manuscript"
+        manuscript.mkdir(parents=True)
+        section = manuscript / "01_native.md"
+        section.write_text("# Native")
+        config = manuscript / "config.yaml"
+        config.write_text("files: [resolved/standalone.md]")
+        assert discover_manuscript_files(manuscript) == [section]
+        config.write_text("render: {use_file_list: false}\nfiles: [resolved/standalone.md]")
+        assert discover_manuscript_files(manuscript) == [section]
+        config.write_text('render: {use_file_list: "false"}')
+        with pytest.raises(RenderingError, match="boolean"):
+            discover_manuscript_files(manuscript)
+        config.write_text("render: {use_file_list: true}")
+        with pytest.raises(RenderingError, match="files"):
+            discover_manuscript_files(manuscript)

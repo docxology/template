@@ -10,6 +10,7 @@ from infrastructure.project.standalone_conformance.metadata import (
     changelog_versions,
     citation_info,
     codemeta_version,
+    is_valid_calver,
     is_valid_version,
     normalize_version,
     package_json_info,
@@ -26,6 +27,7 @@ from infrastructure.project.standalone_conformance.models import (
     make_check,
     skipped,
 )
+from infrastructure.project.standalone_conformance.published_sidecars import published_sidecars
 
 _PLACEHOLDER_RE = re.compile(r"\{\{[^}]+\}\}|<<[^>]+>>")
 
@@ -342,6 +344,9 @@ def versioning_checks(
     root: Path,
     profile: dict[str, Any],
     config_info: dict[str, Any],
+    *,
+    require_calver: bool = False,
+    respect_mirror_publications: bool = False,
 ) -> list[Check]:
     """Build version-consistency checks across metadata sources."""
     checks: list[Check] = []
@@ -402,10 +407,24 @@ def versioning_checks(
             "Use SemVer (X.Y.Z) or CalVer (YYYY.MM.DD[.N]) for the primary version.",
         )
     )
+    if require_calver:
+        checks.append(
+            make_check(
+                "versioning.calver",
+                "versioning",
+                REQUIRED,
+                is_valid_calver(primary),
+                f"primary version={primary!r}, expected a calendar date YYYY.MM.DD[.N]",
+                "Use a real zero-padded date with an optional numeric revision and align all version sources.",
+            )
+        )
     if primary is None:
         return checks
 
-    checks.append(_version_check("versioning.package-json", "package.json", primary, pkg_json))
+    missing_level = REQUIRED if require_calver else RECOMMENDED
+    checks.append(
+        _version_check("versioning.package-json", "package.json", primary, pkg_json, missing_level=missing_level)
+    )
     checks.append(_version_check("versioning.version-file", "VERSION", primary, ver_file))
 
     if ms_version is not None or config_info.get("present"):
@@ -413,10 +432,24 @@ def versioning_checks(
             make_check(
                 "versioning.manuscript",
                 "versioning",
-                REQUIRED if ms_version is not None else RECOMMENDED,
+                REQUIRED if ms_version is not None else missing_level,
                 ms_version == primary,
                 f"manuscript paper.version={ms_version!r} vs primary {primary!r}",
                 "Align docs/manuscript/config.yaml paper.version with the package version.",
+            )
+        )
+
+    publication = data.get("publication")
+    if require_calver and isinstance(publication, dict) and "intended_version" in publication:
+        intended = normalize_version(publication["intended_version"])
+        checks.append(
+            make_check(
+                "versioning.intended",
+                "versioning",
+                REQUIRED,
+                intended == primary,
+                f"publication.intended_version={intended!r} vs primary {primary!r}",
+                "Align the intended release version with the package version.",
             )
         )
 
@@ -458,19 +491,38 @@ def versioning_checks(
             )
         )
 
-    checks.append(_version_check("versioning.codemeta", "codemeta.json", primary, codemeta_version(root)))
-    checks.append(_version_check("versioning.zenodo", ".zenodo.json", primary, zenodo_version(root)))
+    historical = (
+        published_sidecars(root, data, primary) if respect_mirror_publications and ms_version == primary else {}
+    )
+    for check_id, filename, info in (
+        ("versioning.codemeta", "codemeta.json", codemeta_version(root)),
+        ("versioning.zenodo", ".zenodo.json", zenodo_version(root)),
+    ):
+        if filename in historical and info[0] == historical[filename]:
+            checks.append(
+                make_check(
+                    check_id,
+                    "versioning",
+                    REQUIRED,
+                    True,
+                    f"{filename} matches exported DOI edition {info[0]!r} (pending version {primary!r})",
+                )
+            )
+        else:
+            checks.append(_version_check(check_id, filename, primary, info, missing_level=missing_level))
 
     pkg_versions = package_versions(root)
     if pkg_versions:
-        init_rel, pkg_version = pkg_versions[0]
+        selected = pkg_versions if require_calver else pkg_versions[:1]
+        mismatches = [(path, value) for path, value in selected if value != primary]
+        detail = ", ".join(f"{path} __version__={value!r}" for path, value in mismatches or selected)
         checks.append(
             make_check(
                 "versioning.package",
                 "versioning",
                 REQUIRED,
-                pkg_version == primary,
-                f"{init_rel} __version__={pkg_version!r} vs primary {primary!r}",
+                not mismatches,
+                f"{detail} vs primary {primary!r}",
                 "Align the package __version__ with the primary version.",
             )
         )

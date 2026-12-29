@@ -15,6 +15,7 @@ Machine-checkable conformance audit for standalone docxology repositories.
 | [`models.py`](models.py) | Report schema, `Check` / `ExemptionRecord`, status and score helpers |
 | [`profile.py`](profile.py) | Default public/private profiles, YAML profile merge, exemptions |
 | [`metadata.py`](metadata.py) | Metadata readers for version, citation, codemeta, Zenodo, changelog, manuscript config, tracked Markdown |
+| [`published_sidecars.py`](published_sidecars.py) | Offline checks of the last published edition on exported mirrors |
 | [`checks.py`](checks.py) | Single-repository and fleet audit orchestration |
 | [`checks_content.py`](checks_content.py) | File, layout, docs (including `docs.ignored-shipped-paths`), API, placeholder content checks |
 | [`checks_runtime.py`](checks_runtime.py) | Tests, CI (including `ci.inherited-workflows` and `ci.actions-enabled`), links, and hygiene checks |
@@ -29,10 +30,36 @@ Machine-checkable conformance audit for standalone docxology repositories.
 ```bash
 uv run python scripts/audit/check_standalone_conformance.py --repo . --json
 uv run python scripts/audit/check_standalone_conformance.py --repo . --strict
-uv run python scripts/audit/check_standalone_conformance.py --fleet /Volumes/GitVault/Username/docxology/Public --json
+uv run python scripts/audit/check_standalone_conformance.py --fleet /path/to/checkouts --require-calver --json
 uv run python scripts/audit/check_standalone_conformance.py --repo . --write-stubs
 uv run python scripts/audit/check_standalone_conformance.py --print-default-profile
 ```
+
+### Fleet and release policies
+
+Fleet discovery includes a real Git checkout named `.github` and skips other
+hidden directories and symlinks. Each audit reads one filtered Markdown
+inventory for links, local paths and shipped file claims. A successful Git
+query with zero results means there are no tracked Markdown files. Standalone
+source directories outside their own Git checkout use filesystem discovery.
+
+Both `--repo` and `--fleet` accept these options independently.
+
+- `--require-calver` checks a real calendar date in `YYYY.MM.DD` form with an
+  optional numeric revision, such as `2026.12.29.1`. It checks each supported
+  source package's literal `__version__`, the manuscript edition, any declared
+  intended release version, and present version sidecars against the primary
+  version. The default still supports SemVer.
+- `--respect-mirror-publications` recognizes historical `.zenodo.json` and
+  `codemeta.json` versions for unreleased exemplars with an aligned intended
+  version. The mirror's origin, schema-2 export identity, sidecar digests,
+  last published version, concept DOI and version record must agree.
+  A matching detail in the report identifies the exported DOI edition.
+  This offline check leaves the current `CITATION.cff` requirement in place.
+  It does not verify the remote deposit or establish export authenticity.
+
+The Python API accepts `require_calver=True` and
+`respect_mirror_publications=True` on both `audit_repo` and `audit_fleet`.
 
 ### Optional remote checks
 

@@ -21,7 +21,7 @@ from infrastructure.project.standalone_conformance.checks_runtime import (
     _test_suite,
     _tests_checks,
 )
-from infrastructure.project.standalone_conformance.metadata import manuscript_config
+from infrastructure.project.standalone_conformance.metadata import manuscript_config, profile_markdown_files
 from infrastructure.project.standalone_conformance.models import (
     FLEET_SCHEMA,
     REQUIRED,
@@ -37,6 +37,7 @@ from infrastructure.project.standalone_conformance.profile import (
     load_profile,
     parse_exemptions,
 )
+from infrastructure.project.standalone_conformance.remote import is_git_checkout
 
 
 def parse_as_of(value: str | None) -> date:
@@ -107,6 +108,8 @@ def audit_repo(
     profile_path: Path | str | None = None,
     as_of: date | None = None,
     check_gh: bool = False,
+    require_calver: bool = False,
+    respect_mirror_publications: bool = False,
 ) -> dict[str, Any]:
     """Audit one repository and return the machine-readable report."""
     original = Path(root)
@@ -146,10 +149,19 @@ def audit_repo(
     checks.extend(manuscript_checks(resolved, profile, config_info))
     _tests_checks(resolved, profile, checks, test_suite)
     _ci_checks(resolved, profile, checks, check_gh=check_gh)
-    checks.extend(versioning_checks(resolved, profile, config_info))
-    _links_checks(resolved, profile, checks)
-    _hygiene_checks(resolved, profile, checks)
-    repository_checks(resolved, profile, config_info, checks)
+    checks.extend(
+        versioning_checks(
+            resolved,
+            profile,
+            config_info,
+            require_calver=require_calver,
+            respect_mirror_publications=respect_mirror_publications,
+        )
+    )
+    markdown = profile_markdown_files(resolved, profile)
+    _links_checks(resolved, profile, checks, markdown=markdown)
+    _hygiene_checks(resolved, profile, checks, markdown=markdown)
+    repository_checks(resolved, profile, config_info, checks, markdown=markdown)
     rules, exemption_errors = parse_exemptions(profile)
     checks, records = _apply_exemptions(checks, rules, exemption_errors, audit_date)
     return report_dict(
@@ -176,6 +188,8 @@ def audit_fleet(
     visibility: str | None = None,
     as_of: date | None = None,
     check_gh: bool = False,
+    require_calver: bool = False,
+    respect_mirror_publications: bool = False,
 ) -> dict[str, Any]:
     """Audit every standalone repository directly under *base*."""
     base_path = Path(base).resolve()
@@ -183,10 +197,21 @@ def audit_fleet(
     reports: list[dict[str, Any]] = []
     if base_path.is_dir():
         for child in sorted(base_path.iterdir()):
-            if child.name.startswith(".") or not child.is_dir() or child.is_symlink():
+            if not child.is_dir() or child.is_symlink():
+                continue
+            if child.name.startswith(".") and not (child.name == ".github" and is_git_checkout(child)):
                 continue
             if _looks_like_repo(child):
-                reports.append(audit_repo(child, visibility=visibility, as_of=audit_date, check_gh=check_gh))
+                reports.append(
+                    audit_repo(
+                        child,
+                        visibility=visibility,
+                        as_of=audit_date,
+                        check_gh=check_gh,
+                        require_calver=require_calver,
+                        respect_mirror_publications=respect_mirror_publications,
+                    )
+                )
     passed = sum(1 for report in reports if report["ok"])
     failed = len(reports) - passed
     strict_passed = sum(1 for report in reports if report["strict_ok"])

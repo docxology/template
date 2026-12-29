@@ -6,6 +6,7 @@ import json
 import re
 import subprocess
 import tomllib
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -62,6 +63,17 @@ def normalize_version(value: object) -> str | None:
 def is_valid_version(version: str | None) -> bool:
     """Return True when *version* is SemVer- or CalVer-shaped."""
     return bool(version and VERSION_PATTERN.match(version))
+
+
+def is_valid_calver(version: str | None) -> bool:
+    """Check a normalized YYYY.MM.DD[.N] against the Gregorian calendar."""
+    if not version or not re.fullmatch(r"[0-9]{4}\.[0-9]{2}\.[0-9]{2}(?:\.[0-9]+)?", version):
+        return False
+    try:
+        date.fromisoformat(version[:10].replace(".", "-"))
+    except ValueError:
+        return False
+    return True
 
 
 def pyproject_version(root: Path) -> tuple[str | None, str | None, bool]:
@@ -231,7 +243,6 @@ def package_versions(root: Path) -> list[tuple[str, str]]:
             version = normalize_version(match.group(1))
             if version:
                 found.append((candidate.relative_to(root).as_posix(), version))
-                break
     return found
 
 
@@ -278,26 +289,28 @@ def tracked_markdown_files(root: Path, exclude_prefixes: tuple[str, ...] = ()) -
     """Return tracked Markdown files (or filesystem walk outside Git)."""
     resolved = Path(root).resolve()
     rels: list[str] | None = None
-    try:
-        proc = subprocess.run(
-            ["git", "ls-files", "-z", "--", "*.md"],
-            cwd=resolved,
-            capture_output=True,
-            text=True,
-            check=False,
-            timeout=30,
-        )
-        if proc.returncode == 0:
-            parts = [item for item in proc.stdout.split("\0") if item]
-            if parts:
-                rels = parts
-    except (OSError, subprocess.SubprocessError):
-        rels = None
+    # A directory with its own standalone manifest may live inside a larger
+    # checkout. Do not adopt the enclosing repository's index in that case.
+    if (resolved / ".git").exists():
+        try:
+            proc = subprocess.run(
+                ["git", "ls-files", "-z", "--", "*.md"],
+                cwd=resolved,
+                capture_output=True,
+                text=True,
+                check=False,
+                timeout=30,
+            )
+            if proc.returncode == 0:
+                # A valid empty index must not expose untracked manuscripts.
+                rels = [item for item in proc.stdout.split("\0") if item]
+        except (OSError, subprocess.SubprocessError):
+            rels = None
     candidates: list[Path]
     if rels is not None:
-        candidates = [resolved / rel for rel in sorted(rels)]
+        candidates = [resolved / rel for rel in rels]
     else:
-        candidates = sorted(path for path in resolved.rglob("*.md") if path.is_file())
+        candidates = list(resolved.rglob("*.md"))
     excluded_parts = {
         ".git",
         "node_modules",
@@ -312,11 +325,12 @@ def tracked_markdown_files(root: Path, exclude_prefixes: tuple[str, ...] = ()) -
     files: list[Path] = []
     for path in candidates:
         try:
-            rel = path.relative_to(resolved).as_posix()
+            relative = path.relative_to(resolved)
         except ValueError:
             continue
-        if any(part in excluded_parts for part in path.relative_to(resolved).parts):
+        if any(part in excluded_parts for part in relative.parts):
             continue
+        rel = relative.as_posix()
         if any(
             rel == prefix.rstrip("/") or rel.startswith(prefix if prefix.endswith("/") else prefix + "/")
             for prefix in exclude_prefixes
@@ -327,18 +341,27 @@ def tracked_markdown_files(root: Path, exclude_prefixes: tuple[str, ...] = ()) -
     return sorted(set(files))
 
 
+def profile_markdown_files(root: Path, profile: dict[str, Any]) -> tuple[Path, ...]:
+    """Snapshot one audit's filtered inventory for links, hygiene and shipping checks."""
+    links = profile.get("links", {}) if isinstance(profile.get("links"), dict) else {}
+    exclude = tuple(str(item) for item in links.get("exclude", []) or [])
+    return tuple(tracked_markdown_files(root, exclude))
+
+
 __all__ = [
     "CITATION_REQUIRED_FIELDS",
     "VERSION_PATTERN",
     "changelog_versions",
     "citation_info",
     "codemeta_version",
+    "is_valid_calver",
     "is_valid_version",
     "json_object",
     "manuscript_config",
     "normalize_version",
     "package_json_info",
     "package_versions",
+    "profile_markdown_files",
     "pyproject_version",
     "read_text",
     "tracked_markdown_files",

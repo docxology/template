@@ -13,7 +13,7 @@ from typing import Any
 
 import yaml
 
-from infrastructure.project.standalone_conformance.metadata import read_text, tracked_markdown_files
+from infrastructure.project.standalone_conformance.metadata import profile_markdown_files, read_text
 from infrastructure.project.standalone_conformance.models import (
     RECOMMENDED,
     REQUIRED,
@@ -482,16 +482,18 @@ def _is_false_shipped_claim(
     return True
 
 
-def _ignored_shipped_paths_check(root: Path, profile: dict[str, Any]) -> Check:
+def _ignored_shipped_paths_check(
+    root: Path, profile: dict[str, Any], *, markdown: tuple[Path, ...] | None = None
+) -> Check:
     check_id = "docs.ignored-shipped-paths"
     resolved = Path(root).resolve()
-    links_cfg = profile.get("links", {}) if isinstance(profile.get("links"), dict) else {}
-    exclude = tuple(str(item) for item in links_cfg.get("exclude", []) or [])
+    if markdown is None:
+        markdown = profile_markdown_files(resolved, profile)
     has_git = (resolved / ".git").exists()
     rules = [] if has_git else _parse_gitignore(resolved)
     cache: dict[str, bool] = {}
     hits: list[str] = []
-    for path in tracked_markdown_files(resolved, exclude):
+    for path in markdown:
         text = read_text(path)
         if text is None:
             continue
@@ -534,6 +536,8 @@ def repository_checks(
     profile: dict[str, Any],
     config_info: dict[str, Any],
     checks: list[Check],
+    *,
+    markdown: tuple[Path, ...] | None = None,
 ) -> None:
     """Append repository metadata, lockfile, rendering, and shipped-path checks."""
     root_path = Path(root)
@@ -542,7 +546,7 @@ def repository_checks(
     checks.append(_repository_url_check(root_path, profile, project))
     checks.append(_uv_lock_check(root_path, project, skip_reason))
     checks.append(_render_formats_check(config_info))
-    checks.append(_ignored_shipped_paths_check(root_path, profile))
+    checks.append(_ignored_shipped_paths_check(root_path, profile, markdown=markdown))
 
 
 __all__ = ["repository_checks"]

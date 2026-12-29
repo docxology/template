@@ -16,6 +16,7 @@ from infrastructure.core.config.loader import YAML_AVAILABLE, find_config_file, 
 from infrastructure.core.config.schema import ManuscriptConfig, ResolvedTestingConfig
 from infrastructure.core.files.secure_write import read_text_confined
 from infrastructure.core.logging.utils import get_logger
+from infrastructure.core.project_paths import resolve_manuscript_config
 
 logger = get_logger(__name__)
 
@@ -30,7 +31,9 @@ def _load_review_config(repo_root: Path | str, project_name: str, project_dir: P
     import yaml
 
     root = project_dir.resolve(strict=True)
-    path = root / "manuscript" / "config.yaml"
+    path = resolve_manuscript_config(root, strict_links=True)
+    if path is None:
+        return None
     try:
         config = yaml.safe_load(read_text_confined(root, path))
     except FileNotFoundError:
