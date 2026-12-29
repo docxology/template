@@ -15,6 +15,7 @@ from infrastructure.project.standalone_conformance.metadata import (
     normalize_version,
     package_json_info,
     package_versions,
+    planned_calver,
     pyproject_version,
     read_text,
     version_file_info,
@@ -340,6 +341,20 @@ def _version_check(
     )
 
 
+def _unreleased_publication(publication: object, primary: str) -> bool:
+    """A planned version must not carry a conflicting manuscript release claim."""
+    if publication is None:
+        return True
+    if not isinstance(publication, dict):
+        return False
+    return (
+        publication.get("release_status", "unreleased") in ("unreleased", "source")
+        and not any(publication.get(key) for key in ("doi", "version_doi", "version_record", "date_released"))
+        and normalize_version(publication.get("last_published_version")) != primary
+        and normalize_version(publication.get("intended_version", primary)) == primary
+    )
+
+
 def versioning_checks(
     root: Path,
     profile: dict[str, Any],
@@ -453,19 +468,31 @@ def versioning_checks(
             )
         )
 
+    changelog_path = root / "CHANGELOG.md"
+    changelog_text = read_text(changelog_path) or ""
     if citation["present"]:
         if visibility == "public":
             missing = citation.get("missing", ())
+            planned = (
+                missing == ("date-released",)
+                and citation.get("version") == primary
+                and citation.get("claims_release") is False
+                and _unreleased_publication(publication, primary)
+                and planned_calver(changelog_text, primary)
+            )
+            detail = "CITATION.cff required fields present"
+            if planned:
+                detail = f"Planned CalVer {primary} has no release date yet"
+            elif missing:
+                detail = f"CITATION.cff missing fields: {', '.join(missing)}"
             checks.append(
                 make_check(
                     "versioning.citation.fields",
                     "versioning",
                     REQUIRED,
-                    not missing,
-                    "CITATION.cff required fields present"
-                    if not missing
-                    else f"CITATION.cff missing fields: {', '.join(missing)}",
-                    "Populate cff-version, title, authors, license, repository-code, version, and date-released.",
+                    not missing or planned,
+                    detail,
+                    "Supply all public citation fields. Omit date-released only for a planned CalVer edition.",
                 )
             )
         cited = citation.get("version")
@@ -529,7 +556,6 @@ def versioning_checks(
     else:
         checks.append(skipped("versioning.package", "versioning", RECOMMENDED, "no src package __version__ found"))
 
-    changelog_path = root / "CHANGELOG.md"
     if changelog_path.is_file():
         versions = changelog_versions(root)
         newest = versions[0] if versions else None
@@ -539,11 +565,10 @@ def versioning_checks(
                 "versioning",
                 REQUIRED,
                 newest == primary,
-                f"newest CHANGELOG release {newest!r} vs primary {primary!r}",
-                "Add or update the newest released CHANGELOG heading to match the package version.",
+                f"newest CHANGELOG version {newest!r} vs primary {primary!r}",
+                "Add or update the newest versioned CHANGELOG heading to match the package version.",
             )
         )
-        changelog_text = read_text(changelog_path) or ""
         has_unreleased = "## [Unreleased]" in changelog_text or "## Unreleased" in changelog_text
         checks.append(
             make_check(

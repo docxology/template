@@ -7,6 +7,7 @@ document provenance, hash values, timestamps, and encrypted payloads.
 import re
 from collections.abc import Mapping
 from pathlib import Path
+from xml.sax.saxutils import escape
 
 from infrastructure.core.logging.utils import get_logger
 from infrastructure.steganography.config import (
@@ -55,7 +56,7 @@ def classify_publication_metadata(metadata: Mapping[str, object]) -> dict[str, o
         value = str(raw_value)
         if key_text not in _PUBLIC_METADATA_KEYS:
             issues.append(f"unexpected metadata key: {key_text}")
-        if _SENSITIVE_KEY.search(key_text) and key_text not in {"/DocumentID", "/Hash_SHA256", "/Hash_SHA512"}:
+        if _SENSITIVE_KEY.search(key_text) and key_text not in _PUBLIC_METADATA_KEYS:
             issues.append(f"sensitive metadata key: {key_text}")
         if _SECRET_VALUE.search(value):
             issues.append(f"credential-like value in metadata key: {key_text}")
@@ -196,7 +197,7 @@ def build_xmp_packet(doc: DocumentMetadata) -> str:
 
     authors_xml = ""
     if doc.authors:
-        items = "\n".join(f"            <rdf:li>{a}</rdf:li>" for a in doc.authors)
+        items = "\n".join(f"            <rdf:li>{escape(a)}</rdf:li>" for a in doc.authors)
         authors_xml = f"""
         <dc:creator>
           <rdf:Seq>
@@ -206,7 +207,7 @@ def build_xmp_packet(doc: DocumentMetadata) -> str:
 
     keywords_xml = ""
     if doc.keywords:
-        items = "\n".join(f"            <rdf:li>{k}</rdf:li>" for k in doc.keywords)
+        items = "\n".join(f"            <rdf:li>{escape(k)}</rdf:li>" for k in doc.keywords)
         keywords_xml = f"""
         <dc:subject>
           <rdf:Bag>
@@ -217,7 +218,9 @@ def build_xmp_packet(doc: DocumentMetadata) -> str:
     hash_xml = ""
     if doc.hashes:
         for algo, digest in doc.hashes.items():
-            hash_xml += f"\n        <steg:hash_{algo}>{digest}</steg:hash_{algo}>"
+            if not re.fullmatch(r"[A-Za-z0-9_.-]+", algo):
+                raise ValueError("Invalid XMP hash algorithm name")
+            hash_xml += f"\n        <steg:hash_{algo}>{escape(digest)}</steg:hash_{algo}>"
 
     xmp = f"""<?xpacket begin="\xef\xbb\xbf" id="W5M0MpCehiHzreSzNTczkc9d"?>
 <x:xmpmeta xmlns:x="adobe:ns:meta/">
@@ -228,13 +231,13 @@ def build_xmp_packet(doc: DocumentMetadata) -> str:
         xmlns:steg="http://ns.research-template.org/steganography/1.0/">
         <dc:title>
           <rdf:Alt>
-            <rdf:li xml:lang="x-default">{doc.title}</rdf:li>
+            <rdf:li xml:lang="x-default">{escape(doc.title)}</rdf:li>
           </rdf:Alt>
         </dc:title>{authors_xml}{keywords_xml}
-        <xmp:CreateDate>{timestamp}</xmp:CreateDate>
-        <xmp:ModifyDate>{timestamp}</xmp:ModifyDate>
+        <xmp:CreateDate>{escape(timestamp)}</xmp:CreateDate>
+        <xmp:ModifyDate>{escape(timestamp)}</xmp:ModifyDate>
         <xmp:CreatorTool>Research Template Steganography</xmp:CreatorTool>
-        <steg:document_id>{doc.document_id}</steg:document_id>{hash_xml}
+        <steg:document_id>{escape(doc.document_id)}</steg:document_id>{hash_xml}
     </rdf:Description>
   </rdf:RDF>
 </x:xmpmeta>

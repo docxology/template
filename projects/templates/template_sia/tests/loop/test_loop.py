@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 import shutil
+import subprocess
+import sys
 from collections.abc import Callable
 from pathlib import Path
 
@@ -121,3 +123,38 @@ def test_write_loop_report_standalone(tmp_path: Path, copy_project_sandbox: Copy
     text = report.read_text(encoding="utf-8")
     assert "SIA loop report" in text
     assert "1.0000" in text
+
+
+@pytest.mark.parametrize(
+    ("rows", "valid"),
+    [
+        ("b,positive\na,positive\n", True),
+        ("a,positive\n", False),
+        ("a,positive\nb,negative\nb,negative\n", False),
+        ("a,positive\nb,negative\nc,positive\n", False),
+        ("a,positive\nb,\n", False),
+        ("", False),
+    ],
+)
+def test_mini_classify_scores_only_complete_submissions(tmp_path: Path, rows: str, valid: bool) -> None:
+    data = tmp_path / "task" / "data"
+    script = data / "public" / "evaluate.py"
+    script.parent.mkdir(parents=True)
+    shutil.copyfile(PROJECT_ROOT / "tasks/mini_classify/data/public/evaluate.py", script)
+    (data / "private").mkdir()
+    (data / "private/labels.csv").write_text("id,label\na,positive\nb,negative\n", encoding="utf-8")
+    run = tmp_path / "generation"
+    (run / "working").mkdir(parents=True)
+    (run / "working/predictions.csv").write_text("id,label\n" + rows, encoding="utf-8")
+    result = subprocess.run([sys.executable, str(script), "--gen-dir", str(run)], capture_output=True, timeout=10)
+    output = run / "results.json"
+    if valid:
+        assert result.returncode == 0, result.stderr
+        assert json.loads(output.read_text(encoding="utf-8")) == {
+            "metric_name": "accuracy",
+            "metric_value": 0.5,
+            "n_samples": 2,
+        }
+    else:
+        assert result.returncode != 0
+        assert not output.exists()

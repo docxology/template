@@ -99,6 +99,116 @@ def _calendar_repo(tmp_path: Path) -> Path:
     return repo
 
 
+def _planned_repo(tmp_path: Path) -> Path:
+    repo = _calendar_repo(tmp_path)
+    citation = repo / "CITATION.cff"
+    text = citation.read_text(encoding="utf-8").replace('date-released: "2026-01-01"\n', "")
+    citation.write_text(text, encoding="utf-8")
+    (repo / "CHANGELOG.md").write_text(
+        "# Changelog\n\n## [Unreleased]\n\n## [2026.12.29.1] (planned)\n\n"
+        "- Adopt CalVer.\n\n## [0.1.0] - 2026-01-01\n\n- Initial release.\n",
+        encoding="utf-8",
+    )
+    return repo
+
+
+@pytest.mark.parametrize(
+    "example",
+    [
+        "<!-- notes -->",
+        "<!--\n## [0.1.0]\n-->",
+        "````markdown\n## [0.1.0]\n```\n````",
+        "~~~\n## [2026.12.29.1] - 2026-12-29\n~~~",
+    ],
+)
+def test_examples_before_a_planned_heading_do_not_count_as_releases(tmp_path: Path, example: str) -> None:
+    repo = _planned_repo(tmp_path)
+    changelog = repo / "CHANGELOG.md"
+    changelog.write_text(example + "\n\n" + changelog.read_text(encoding="utf-8"), encoding="utf-8")
+    assert audit_repo(repo, require_calver=True)["ok"]
+
+
+def test_planned_calver_omits_only_the_unpublished_date(tmp_path: Path) -> None:
+    repo = _planned_repo(tmp_path)
+    citation = repo / "CITATION.cff"
+    text = citation.read_text(encoding="utf-8") + "references:\n  - type: article\n    doi: 10.1000/123\n"
+    citation.write_text(text, encoding="utf-8")
+    for strict_calendar in (False, True):
+        report = audit_repo(repo, require_calver=strict_calendar)
+        assert report["ok"]
+        check = next(item for item in report["checks"] if item["id"] == "versioning.citation.fields")
+        assert check["status"] == "pass"
+        assert "Planned CalVer 2026.12.29.1" in check["detail"]
+    citation.write_text(text.replace("license: Apache-2.0\n", ""), encoding="utf-8")
+    assert "versioning.citation.fields" in _failed(audit_repo(repo))
+
+
+@pytest.mark.parametrize(
+    "heading",
+    [
+        "## [2026.12.29.1] - 2026-12-29",
+        "## [2026.12.29.1]",
+        "## [2026.12.29] (planned)",
+        "## [2026.12.29.1] (planned) - released",
+        "## [2026.12.30] - 2026-12-30\n## [2026.12.29.1] (planned)",
+        "## [2026.12.29.1] (planned)\n## [v2026.12.29.1] - 2026-12-29",
+        "```markdown\n## [2026.12.29.1] (planned)\n```",
+        "<!--\n## [2026.12.29.1] (planned)\n-->",
+        "~~~markdown\n## [2026.12.29.1] (planned)",
+        "## [2026.12.29.1] (planned)\n  ## [2026.12.29.1] - 2026-12-29",
+        "## [Unreleased]",
+    ],
+)
+def test_date_exception_needs_one_exact_planned_heading(tmp_path: Path, heading: str) -> None:
+    repo = _planned_repo(tmp_path)
+    (repo / "CHANGELOG.md").write_text(f"# Changelog\n\n{heading}\n", encoding="utf-8")
+    assert "versioning.citation.fields" in _failed(audit_repo(repo))
+
+
+@pytest.mark.parametrize("invalid", ["1.2.3", "2026.02.29"])
+def test_planned_heading_does_not_exempt_non_calendar_versions(tmp_path: Path, invalid: str) -> None:
+    repo = _planned_repo(tmp_path)
+    for name in ("pyproject.toml", "CHANGELOG.md", "CITATION.cff", "docs/manuscript/config.yaml"):
+        path = repo / name
+        path.write_text(path.read_text(encoding="utf-8").replace("2026.12.29.1", invalid), encoding="utf-8")
+    assert "versioning.citation.fields" in _failed(audit_repo(repo))
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        "doi: 10.1000/123",
+        "identifiers:\n  - type: doi\n    value: 10.1000/123",
+        "date-released: null",
+        "malformed: [",
+    ],
+)
+def test_planned_citation_rejects_release_claims_and_invalid_yaml(tmp_path: Path, extra: str) -> None:
+    repo = _planned_repo(tmp_path)
+    with (repo / "CITATION.cff").open("a", encoding="utf-8") as stream:
+        stream.write(extra + "\n")
+    assert "versioning.citation.fields" in _failed(audit_repo(repo))
+
+
+@pytest.mark.parametrize(
+    "claim",
+    [
+        {"release_status": "published"},
+        {"doi": "10.1000/123"},
+        {"version_doi": "10.1000/123"},
+        {"last_published_version": "v2026.12.29.1"},
+        {"intended_version": "2026.12.29.2"},
+    ],
+)
+def test_planned_citation_rejects_conflicting_publication(tmp_path: Path, claim: dict[str, str]) -> None:
+    repo = _planned_repo(tmp_path)
+    config = repo / "docs/manuscript/config.yaml"
+    data = yaml.safe_load(config.read_text(encoding="utf-8"))
+    data["publication"].update(claim)
+    config.write_text(yaml.safe_dump(data), encoding="utf-8")
+    assert "versioning.citation.fields" in _failed(audit_repo(repo, respect_mirror_publications=True))
+
+
 def test_calendar_policy_is_opt_in_for_both_cli_scopes(tmp_path: Path) -> None:
     repo = make_conforming_repo(tmp_path)
     assert audit_repo(repo)["ok"]

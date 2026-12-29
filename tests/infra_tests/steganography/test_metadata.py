@@ -16,6 +16,25 @@ from tests.infra_tests.steganography.conftest import has_pypdf
 
 
 class TestMetadata:
+    def test_keywords_still_screen_values_and_nonstandard_keys(self):
+        assert classify_publication_metadata({"/Keywords": "energy, ecology"})["status"] == "pass"
+        assert classify_publication_metadata({"/Keywords": "token=redacted"})["status"] == "fail"
+        assert classify_publication_metadata({"/ApiKey": "redacted"})["status"] == "fail"
+
+    def test_xmp_round_trips_reserved_characters(self):
+        from xml.etree import ElementTree
+
+        value = "Research & development <notes> 文"
+        doc = DocumentMetadata(
+            title=value, authors=[value], keywords=[value], document_id=value, hashes={"sha256": value}
+        )
+        root = ElementTree.fromstring(build_xmp_packet(doc))
+        assert [node.text for node in root.iter()].count(value) == 5
+
+    def test_xmp_rejects_invalid_element_names(self):
+        with pytest.raises(ValueError, match="algorithm name"):
+            build_xmp_packet(DocumentMetadata(hashes={"bad name": "value"}))
+
     def test_publication_metadata_classifier_allows_public_fields(self):
         result = classify_publication_metadata({"/Title": "Public paper", "/Author": "Author"})
         assert result == {
