@@ -104,12 +104,18 @@ class _Reader:
         """Read quoted."""
         self.expect('"')
         start = self.pos
+        depth = 0
         while not self.eof():
             ch = self.advance()
-            if ch == "\\" and not self.eof():  # escape next char
+            if ch == "\\" and not self.eof():
                 self.pos += 1
-                continue
-            if ch == '"':
+            elif ch == "{":
+                depth += 1
+            elif ch == "}":
+                depth -= 1
+                if depth < 0:
+                    raise BibParseError(f"Unmatched brace in quoted value at pos {self.pos}")
+            elif ch == '"' and depth == 0:
                 return self.text[start : self.pos - 1]
         raise BibParseError(f"Unterminated quoted value starting at pos {start}")
 
@@ -256,3 +262,97 @@ def parse_bibtex(text: str) -> BibDatabase:
 def parse_bibfile(path: Path | str, *, encoding: str = "utf-8") -> BibDatabase:
     """Read and parse a ``.bib`` file from *path*."""
     return parse_bibtex(Path(path).read_text(encoding=encoding))
+
+
+def _skip_layout(reader: _Reader) -> None:
+    """Accept whitespace only between record tokens so no comments can disappear."""
+    while reader.peek().isspace():
+        reader.advance()
+    if reader.peek() == "%":
+        raise BibParseError(f"Cannot safely reformat an inline comment at pos {reader.pos}")
+
+
+def _source_expression(reader: _Reader) -> str:
+    """Keep TeX, bare macros and concatenations in the source language."""
+    _skip_layout(reader)
+    start = reader.pos
+    opening = reader.peek()
+    value = _parse_value(reader)
+    end = reader.pos
+    _skip_layout(reader)
+    if reader.peek() == "#":
+        while reader.peek() == "#":
+            reader.advance()
+            _skip_layout(reader)
+            _parse_value(reader)
+            end = reader.pos
+            _skip_layout(reader)
+        return reader.text[start:end]
+    if opening.isdigit() or (opening == '"' and not any(c in value for c in r"{}\$")):
+        return "{" + value + "}"
+    return reader.text[start:end]
+
+
+def _format_record(reader: _Reader, newline: str) -> str:
+    """Format one record, rejecting any token that would be lost."""
+    start = reader.pos
+    reader.expect("@")
+    name = reader.read_identifier()
+    if not name:
+        raise BibParseError(f"Missing entry type at pos {reader.pos}")
+    _skip_layout(reader)
+    if name.lower() == "comment":
+        reader.read_braced()
+        return reader.text[start : reader.pos]
+    opener = "(" if reader.peek() == "(" else "{"
+    closer = ")" if opener == "(" else "}"
+    reader.expect(opener)
+    _skip_layout(reader)
+    if name.lower() in {"string", "preamble"}:
+        if name.lower() == "string":
+            if not reader.read_identifier():
+                raise BibParseError(f"Missing string macro name at pos {reader.pos}")
+            _skip_layout(reader)
+            reader.expect("=")
+        _source_expression(reader)
+        if reader.peek() == ",":
+            reader.advance()
+            _skip_layout(reader)
+        reader.expect(closer)
+        return reader.text[start : reader.pos]
+    key = reader.read_identifier()
+    if not key:
+        raise BibParseError(f"Missing citation key at pos {reader.pos}")
+    _skip_layout(reader)
+    fields = []
+    while reader.peek() != closer:
+        reader.expect(",")
+        _skip_layout(reader)
+        if reader.peek() == closer:
+            break
+        field = reader.read_identifier()
+        if not field:
+            raise BibParseError(f"Expected field name at pos {reader.pos}")
+        _skip_layout(reader)
+        reader.expect("=")
+        fields.append(f"  {field}={_source_expression(reader)}")
+    reader.expect(closer)
+    if not fields:
+        return reader.text[start : reader.pos]
+    return f"@{name}{opener}{key}," + newline + ("," + newline).join(fields) + newline + closer
+
+
+def format_bibtex_source(text: str) -> str:
+    """Reflow field layout without converting existing BibTeX through plain text."""
+    reader = _Reader(text)
+    newline = "\r\n" if "\r\n" in text else "\n"
+    parts: list[str] = []
+    while not reader.eof():
+        start = reader.pos
+        reader.skip_ws_and_comments()
+        while not reader.eof() and reader.peek() != "@":
+            reader.advance()
+        parts.append(text[start : reader.pos])
+        if not reader.eof():
+            parts.append(_format_record(reader, newline))
+    return "".join(parts)

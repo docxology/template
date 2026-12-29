@@ -102,3 +102,53 @@ def test_build_parser_returns_argparse():
 
     parser = build_parser()
     assert isinstance(parser, argparse.ArgumentParser)
+
+
+def test_format_preserves_source_expressions_and_directives(tmp_path: Path):
+    source = tmp_path / "paper.bib"
+    expressions = [
+        r"{A study of {DNA} and M{\"o}bius maps in $\alpha$-space}",
+        'jan # "~1" # suffix',
+        "journalname",
+        "{2023}",
+    ]
+    directives = '% attribution\r\n@string{journalname = "A journal"}\r\n@preamble{"prefix"}\r\n'
+    fields = ", ".join(f"{k} = {v}" for k, v in zip(("title", "month", "journal", "year"), expressions, strict=True))
+    source.write_bytes((directives + "@article{DNA, " + fields + "}\r\n").encode())
+    source.chmod(0o600)
+    assert main(["format", str(source)]) == 0
+    first = source.read_bytes()
+    assert first.startswith(directives.encode())
+    for expr in expressions:
+        assert expr.encode() in first
+    assert first.endswith(b"  year={2023}\r\n}\r\n")
+    assert source.stat().st_mode & 0o777 == 0o600
+    assert main(["format", str(source)]) == 0
+    assert source.read_bytes() == first
+
+
+def test_format_refuses_partial_parse_before_writing(tmp_path: Path):
+    source, out = tmp_path / "paper.bib", tmp_path / "previous.bib"
+    out.write_bytes(b"previous")
+    for bad in ("title={Hi} year=2020}", "title={Hi}", "title=jan # }", "title={Hi}, % note\nyear=2020}"):
+        original = ("@article{a,title={first}}\n@misc{k," + bad).encode()
+        source.write_bytes(original)
+        assert main(["format", str(source)]) == 1
+        assert main(["format", str(source), "-o", str(out)]) == 1
+        assert source.read_bytes() == original and out.read_bytes() == b"previous"
+
+
+def test_format_validates_directives_and_quoted_groups_before_writing(tmp_path: Path):
+    source, out = tmp_path / "paper.bib", tmp_path / "previous.bib"
+    out.write_bytes(b"previous")
+    for directive in ("@string{journal = }", '@preamble{"broken" # }', '@book{k,title="unclosed {group",author="a"}'):
+        original = (directive + '\n@misc{j,title="ok"}').encode()
+        source.write_bytes(original)
+        assert main(["format", str(source), "-o", str(out)]) == 1
+        assert main(["format", str(source)]) == 1
+        assert source.read_bytes() == original and out.read_bytes() == b"previous"
+    valid = '@string(journal = "A" # other)\n@preamble{prefix # "text"}\n'
+    source.write_text(valid + '@book{k,title="A {DNA} study",journal=journal}')
+    assert main(["format", str(source)]) == 0
+    assert source.read_text().startswith(valid)
+    assert 'title="A {DNA} study"' in source.read_text()

@@ -209,7 +209,11 @@ class TestGenerateCitationBibtexFromCitations:
     def test_no_date(self):
         meta = _make_metadata(publication_date=None)
         result = generate_citation_bibtex(meta)
-        assert "2024" in result
+        assert "year =" not in result
+        assert "@software{alicesmithnd," in result
+        assert "(n.d.)" in generate_citation_apa(meta)
+        assert "2024" not in generate_citations_markdown(meta)
+        assert "2024" not in generate_citation_mla(meta)
 
 
 class TestGenerateCitationApaFromCitations:
@@ -301,3 +305,22 @@ class TestExtractCitationsFromMarkdownFromCitations:
         result = extract_citations_from_markdown([f1, f2])
         assert "alpha" in result
         assert "beta" in result
+
+
+def test_pandoc_prose_and_latex_citation_clusters(tmp_path):
+    md = tmp_path / "paper.md"
+    md.write_text(
+        r"See [@friston2010; -@parr2022, p. 2] and \cite{a, b}. Released (2023)."
+        "\n"
+        "See [@fig:first] and [@sec:foo] and [a@b.org]. `[@code]`\n"
+        "~~~\n[@sample]\n~~~\n"
+    )
+    assert extract_citations_from_markdown([md]) == ["a", "b", "friston2010", "parr2022"]
+
+
+def test_citations_across_inline_markup_and_breaks(tmp_path):
+    md = tmp_path / "paper.md"
+    md.write_text("[@a;\n @b] and [see *also* @c; @d] and \\nocite{*}.\n")
+    assert extract_citations_from_markdown([md]) == ["a", "b", "c", "d"]
+    md.write_text("    [@code] ![](example.png)\n")
+    assert extract_citations_from_markdown([md]) == []
