@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Review, check, apply or roll back coordinated patch/minor metadata.
+"""Review, check, apply or roll back coordinated release metadata.
 
 Plan prints JSON to stdout without writing. Apply/rollback require its reviewed
 canonical SHA256 and a retained private journal outside the checkout. No command
@@ -28,9 +28,9 @@ def main(argv: list[str] | None = None) -> int:
     plan.add_argument("--to-version", required=True)
     plan.add_argument(
         "--release-kind",
-        choices=("patch", "minor"),
+        choices=("patch", "minor", "calendar"),
         default="patch",
-        help="Patch is the default; minor requires exactly the next minor version with patch zero.",
+        help="Patch is the default; minor requires exactly the next minor version with patch zero. Calendar requires YYYY.MM.DD.",
     )
     for name in ("check", "apply"):
         child = commands.add_parser(name)

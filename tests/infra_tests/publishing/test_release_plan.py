@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import date, timedelta
 from pathlib import Path
 import os
 import json
@@ -283,7 +284,8 @@ def test_release_plan_refuses_legacy_or_nonpatch_version_transitions(
         build_release_plan(repository, target, expected_current=current)
 
 
-def test_actual_public_metadata_plan_preserves_every_nonroot_lock_record(tmp_path: Path) -> None:
+@pytest.mark.parametrize("transition", ["next", "next-series", "calendar"])
+def test_actual_public_metadata_plan_preserves_every_nonroot_lock_record(tmp_path: Path, transition: str) -> None:
     """Copy only actual metadata DATA, not the large Source/SDK/output census."""
     source = Path(__file__).resolve().parents[3]
     owned = tmp_path / "actual-metadata-only"
@@ -305,77 +307,47 @@ def test_actual_public_metadata_plan_preserves_every_nonroot_lock_record(tmp_pat
     _git(owned, "commit", "-qm", "Owned actual public metadata DATA")
     old = tomllib.loads((owned / "pyproject.toml").read_text())["project"]["version"]
     major, minor, patch = map(int, old.split("."))
-    plan = build_release_plan(owned, f"{major}.{minor}.{patch + 1}", expected_current=old)
+    if major >= 2000:
+        current_day = date(major, minor, patch)
+        days = {
+            "next": current_day + timedelta(days=1),
+            "next-series": (date(major, minor, 28) + timedelta(days=4)).replace(day=1),
+            "calendar": date(major + 1, 1, 2),
+        }
+        plan = build_release_plan(
+            owned, days[transition].strftime("%Y.%m.%d"), expected_current=old, release_kind="calendar"
+        )
+    elif transition == "calendar":
+        plan = build_release_plan(owned, "2028.02.29", expected_current=old, release_kind="calendar")
+    elif transition == "next-series":
+        plan = build_release_plan(owned, f"{major}.{minor + 1}.0", expected_current=old, release_kind="minor")
+    else:
+        plan = build_release_plan(owned, f"{major}.{minor}.{patch + 1}", expected_current=old)
+    check_release_plan(owned, plan)
     schema = json.loads((source / "infrastructure/publishing/release_plan.schema.json").read_bytes())
     jsonschema.Draft202012Validator.check_schema(schema)
     jsonschema.validate(plan, schema)
-    before = {
-        row["path"]: tomllib.loads((owned / row["path"]).read_text())
-        for row in plan["inputs"]
-        if row["path"].endswith("uv.lock")
-    }
-    publications = {
-        scope: yaml.safe_load((owned / "projects" / scope / "manuscript/config.yaml").read_text())
-        for scope in PUBLIC_PROJECT_NAMES
-    }
-    apply_release_plan(owned, plan, reviewed_sha256=sha256(canonical(plan)), journal=tmp_path / "actual-journal")
-    for scope, original in publications.items():
-        original["publication"]["platform_version"] = plan["root_after"]
-        assert yaml.safe_load((owned / "projects" / scope / "manuscript/config.yaml").read_text()) == original
-    for path, original in before.items():
-        updated = tomllib.loads((owned / path).read_text())
-        expected = original.copy()
-        expected["package"] = [row for row in original["package"] if row["name"] != "research-project-template"]
-        updated["package"] = [row for row in updated["package"] if row["name"] != "research-project-template"]
-        assert updated == expected
+    originals = {path: (owned / path).read_bytes() for path in paths}
+    journal = tmp_path / "actual-journal"
+    review = sha256(canonical(plan))
+    apply_release_plan(owned, plan, reviewed_sha256=review, journal=journal)
+    for scope in PUBLIC_PROJECT_NAMES:
+        path = f"projects/{scope}/manuscript/config.yaml"
+        publication = yaml.safe_load(originals[path])
+        publication["publication"]["platform_version"] = plan["root_after"]
+        assert yaml.safe_load((owned / path).read_bytes()) == publication
+
     uv = shutil.which("uv")
     assert uv is not None, "the declared uv toolchain is required"
     for scope in ("root", *PUBLIC_PROJECT_NAMES):
         base = owned if scope == "root" else owned / "projects" / scope
-        exported = subprocess.run(
-            [
-                uv,
-                "export",
-                "--directory",
-                str(base),
-                "--locked",
-                "--offline",
-                "--no-default-groups",
-                "--no-emit-project",
-                "--no-emit-local",
-                "--no-header",
-                "--no-annotate",
-                "--no-python-downloads",
-                "--python",
-                sys.executable,
-            ],
-            capture_output=True,
-            check=False,
-            timeout=30,
-        )
-        assert exported.returncode == 0, (scope, exported.stderr.decode(errors="replace"))
-    # The actual exporter must accept the existing resolution without rewriting
-    # either authored metadata or lock bytes after the planned transformation.
-    for row in plan["changes"]:
-        assert sha256((owned / row["path"]).read_bytes()) == row["after_sha256"]
-
-    rollback_release_plan(owned, tmp_path / "actual-journal", reviewed_sha256=sha256(canonical(plan)))
-    originals = {path: (owned / path).read_bytes() for path in paths}
-    next_minor = build_release_plan(owned, f"{major}.{minor + 1}.0", expected_current=old, release_kind="minor")
-    check_release_plan(owned, next_minor)
-    jsonschema.validate(next_minor, schema)
-    journal = tmp_path / "actual-minor-journal"
-    apply_release_plan(owned, next_minor, reviewed_sha256=sha256(canonical(next_minor)), journal=journal)
-    for scope in ("root", *PUBLIC_PROJECT_NAMES):
-        base = owned if scope == "root" else owned / "projects" / scope
         updated = tomllib.loads((base / "uv.lock").read_text())
         original = tomllib.loads(originals[(base / "uv.lock").relative_to(owned).as_posix()].decode())
-        assert {key: value for key, value in updated.items() if key != "package"} == {
-            key: value for key, value in original.items() if key != "package"
-        }
-        assert [row for row in updated["package"] if row["name"] != "research-project-template"] == [
-            row for row in original["package"] if row["name"] != "research-project-template"
-        ]
+        for row in original["package"]:
+            if row["name"] == "research-project-template":
+                assert row["version"] == old
+                row["version"] = plan["root_after"]
+        assert updated == original
         exported = subprocess.run(
             [
                 uv,
@@ -398,9 +370,10 @@ def test_actual_public_metadata_plan_preserves_every_nonroot_lock_record(tmp_pat
             timeout=30,
         )
         assert exported.returncode == 0, (scope, exported.stderr.decode(errors="replace"))
-    for row in next_minor["changes"]:
+    # Export must preserve the exact reviewed metadata and lock bytes.
+    for row in plan["changes"]:
         assert sha256((owned / row["path"]).read_bytes()) == row["after_sha256"]
-    rollback_release_plan(owned, journal, reviewed_sha256=sha256(canonical(next_minor)))
+    rollback_release_plan(owned, journal, reviewed_sha256=review)
     assert all((owned / path).read_bytes() == body for path, body in originals.items())
     assert _git(owned, "diff", "--exit-code") == b""
 
@@ -436,3 +409,78 @@ def test_thin_cli_dry_run_and_check_match_library_plan(repository: Path, tmp_pat
     )
     assert refused.returncode != 0 and b"next patch" in refused.stderr
     assert _git(repository, "diff", "--exit-code") == b""
+
+
+def test_calendar_cli_requires_exact_day_and_preserves_padding(repository: Path) -> None:
+    script = Path(__file__).resolve().parents[3] / "scripts/maintenance/coordinated_release.py"
+    command = [sys.executable, str(script), "--repo-root", str(repository)]
+    emitted = subprocess.check_output(
+        [*command, "plan", "--from-version", "4.0.1", "--to-version", "2027.01.02", "--release-kind", "calendar"],
+        timeout=30,
+    )
+    plan = json.loads(emitted)
+    assert plan == build_release_plan(repository, "2027.01.02", expected_current="4.0.1", release_kind="calendar")
+    assert plan["root_after"] == "2027.01.02"
+    with pytest.raises(ValueError, match="calendar"):
+        check_release_plan(repository, dict(plan, root_after="2027.1.2"))
+    assert _git(repository, "diff", "--exit-code") == b""
+
+
+def test_calendar_metadata_transaction(repository: Path, tmp_path: Path) -> None:
+    """The migration is opt-in. Later calendar plans are strictly increasing."""
+    for invalid in ("2027.02.29", "2028.02.30", "2026.01.2", "2026.04.31", "2026.01.02.1", "4.0.2"):
+        with pytest.raises(ValueError, match="calendar"):
+            build_release_plan(repository, invalid, expected_current="4.0.1", release_kind="calendar")
+    with pytest.raises(ValueError, match="next patch"):
+        build_release_plan(repository, "2028.02.29", expected_current="4.0.1")
+    plan = build_release_plan(repository, "2028.02.29", expected_current="4.0.1", release_kind="calendar")
+    check_release_plan(repository, plan)
+    schema = Path(__file__).resolve().parents[3] / "infrastructure/publishing/release_plan.schema.json"
+    jsonschema.validate(plan, json.loads(schema.read_bytes()))
+    assert plan["role"] == "metadata-preparation-only"
+    assert plan["required_followup"] == _plan(repository)["required_followup"]
+    with pytest.raises(ValueError):
+        check_release_plan(repository, dict(plan, release_kind="minor"))
+    journal = tmp_path / "calendar-journal"
+    review = sha256(canonical(plan))
+    apply_release_plan(repository, plan, reviewed_sha256=review, journal=journal)
+    for scope in PUBLIC_PROJECT_NAMES:
+        data = tomllib.loads((repository / "projects" / scope / "pyproject.toml").read_text())
+        assert data["project"]["version"] == "2.1.3"
+        assert data["tool"]["template"]["platform_version"] == "2028.02.29"
+    for kind, target in (
+        ("patch", "2028.2.30"),
+        ("minor", "2028.3.0"),
+        ("calendar", "2028.02.29"),
+        ("calendar", "2027.12.31"),
+        ("calendar", "2028.02.30"),
+    ):
+        with pytest.raises(ValueError, match="calendar"):
+            build_release_plan(repository, target, expected_current="2028.02.29", release_kind=kind)
+    later = build_release_plan(repository, "2028.03.01", expected_current="2028.02.29", release_kind="calendar")
+    check_release_plan(repository, later)
+    rollback_release_plan(repository, journal, reviewed_sha256=review)
+    assert _git(repository, "diff", "--exit-code") == b""
+
+
+def test_repeated_reviews_recheck_lock_and_publication_bytes(repository: Path) -> None:
+    """Equal lengths and timestamps cannot authorize a changed local binding."""
+    plan = _plan(repository)
+    check_release_plan(repository, plan)
+    scope = repository / "projects" / PUBLIC_PROJECT_NAMES[0]
+    for path in (scope / "uv.lock", scope / "manuscript/config.yaml"):
+        original = path.read_bytes()
+        stamp = path.stat()
+        changed = original.replace(b"4.0.1", b"4.0.0", 1)
+        assert changed != original and len(changed) == len(original)
+        path.write_bytes(changed)
+        os.utime(path, ns=(stamp.st_atime_ns, stamp.st_mtime_ns))
+        with pytest.raises(ValueError):
+            check_release_plan(repository, plan)
+        path.write_bytes(original)
+        check_release_plan(repository, plan)
+
+    # The same bytes cannot be used when their path leaves the tracked set.
+    _git(repository, "rm", "--cached", "--", "uv.lock")
+    with pytest.raises(ValueError, match="tracked"):
+        check_release_plan(repository, plan)

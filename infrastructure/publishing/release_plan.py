@@ -1,4 +1,4 @@
-"""Reviewable patch/minor metadata plans; never publication authority.
+"""Reviewable semantic and calendar metadata plans; never publication authority.
 
 No resolver runs here. Parsed before/after objects must differ only in the
 root version, exact SDK requirements and exemplar compatibility bindings.
@@ -16,6 +16,8 @@ import re
 import stat
 import subprocess
 import tomllib
+from datetime import date
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -185,13 +187,23 @@ def _publication(body: bytes, old: str, new: str) -> bytes:
     return result.encode()
 
 
+# A review, its application and its journal verification all transform the
+# same immutable inputs. Keep only bounded, deterministic byte transformations.
+# Keys include the full original bytes and both versions. Lock keys also
+# include the SDK and package paths used for lexical editable-path checks.
+# Git, tracking, custody, permissions and all live reads remain in _prepare.
+_cached_lock = lru_cache(maxsize=32)(_lock)
+_cached_publication = lru_cache(maxsize=32)(_publication)
+
+
 def build_release_plan(
     root: Path, target_version: str, *, expected_current: str, release_kind: str = "patch"
 ) -> dict[str, Any]:
-    """Read-only next-patch or explicitly selected next-minor plan.
+    """Read-only next-patch, next-minor or explicit calendar plan.
 
     Patch remains the default. Minor keeps the major, increments the minor by
-    exactly one and resets patch to zero. Neither grants publication authority.
+    exactly one and resets patch to zero. A calendar plan requires an exact
+    increasing UTC date. No plan grants publication authority.
     """
     return _prepare(root, target_version, expected_current, release_kind=release_kind)[0]
 
@@ -209,6 +221,40 @@ def _verify_tracked_inputs(root: Path, paths: list[str]) -> None:
         raise ValueError("release inputs must be tracked at their exact paths")
 
 
+def _calendar_date(value: str) -> date:
+    """Validate a fixed-width, three-part SDK day without consulting a clock."""
+    if not re.fullmatch(r"[2-9][0-9]{3}\.[0-9]{2}\.[0-9]{2}", value):
+        raise ValueError("calendar versions must use YYYY.MM.DD")
+    try:
+        return date.fromisoformat(value.replace(".", "-"))
+    except ValueError as exc:
+        raise ValueError("calendar versions require a real Gregorian date") from exc
+
+
+def _validate_transition(old: str, target: str, release_kind: str) -> None:
+    """Keep semantic upgrades and the explicit calendar migration disjoint."""
+    if release_kind not in ("patch", "minor", "calendar"):
+        raise ValueError("release kind must be patch, minor or calendar")
+    message = f"release plan supports root 4+ exact next {release_kind} versions only"
+    semantic = r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)"
+    if re.match(r"[2-9][0-9]{3}\.", old):
+        current_day = _calendar_date(old)
+        if release_kind != "calendar" or _calendar_date(target) <= current_day:
+            raise ValueError("a calendar SDK requires an explicitly selected later calendar date")
+        return
+    if not re.fullmatch(semantic, old):
+        raise ValueError(message)
+    major, minor, patch = map(int, old.split("."))
+    if not 4 <= major < 2000:
+        raise ValueError(message)
+    if release_kind == "calendar":
+        _calendar_date(target)
+        return
+    expected = f"{major}.{minor}.{patch + 1}" if release_kind == "patch" else f"{major}.{minor + 1}.0"
+    if target != expected:
+        raise ValueError(message)
+
+
 def _prepare(
     root: Path, target: str, old: str, *, release_kind: str = "patch"
 ) -> tuple[dict[str, Any], dict[str, bytes]]:
@@ -218,20 +264,7 @@ def _prepare(
     commit = git(root, "rev-parse", "HEAD").decode().strip()
     if not re.fullmatch(r"[0-9a-f]{40}", commit):
         raise ValueError("release plan needs an exact committed base")
-    versions = [
-        tuple(map(int, v.split(".")))
-        for v in (old, target)
-        if re.fullmatch(r"(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)", v)
-    ]
-    if release_kind not in ("patch", "minor"):
-        raise ValueError("release kind must be patch or minor")
-    message = f"release plan supports root 4+ exact next {release_kind} versions only"
-    if len(versions) != 2 or versions[0][0] < 4:
-        raise ValueError(message)
-    current = versions[0]
-    expected = (*current[:2], current[2] + 1) if release_kind == "patch" else (current[0], current[1] + 1, 0)
-    if versions[1] != expected:
-        raise ValueError(message)
+    _validate_transition(old, target, release_kind)
     fixed = [CONTRACT, "infrastructure/_version.py", "infrastructure/project/public_scope.py"]
     scopes = ("root", *PUBLIC_PROJECT_NAMES)
     input_paths = [
@@ -271,12 +304,14 @@ def _prepare(
         payload = metadata[scope] = tomllib.loads(inputs[path].decode())
         transformed[path] = _metadata(inputs[path], scope, old, target)
         lock = prefix + "uv.lock"
-        transformed[lock] = _lock(
+        lock_transform = _cached_lock if len(inputs[lock]) <= 1024 * 1024 else _lock
+        transformed[lock] = lock_transform(
             inputs[lock], old, target, root, root if scope == "root" else root / "projects" / scope
         )
         if scope != "root":
             publication = prefix + "manuscript/config.yaml"
-            transformed[publication] = _publication(inputs[publication], old, target)
+            bind = _cached_publication if len(inputs[publication]) <= 64 * 1024 else _publication
+            transformed[publication] = bind(inputs[publication], old, target)
         packages.append(
             {
                 "scope": scope,
@@ -318,9 +353,9 @@ def _prepare(
 CONTRACT_VALUE = {
     "schema_version": "template-release-plan-contract-v2",
     "root_package": ROOT_PACKAGE,
-    "version_rule": "root-4+-next-patch-or-explicit-next-minor-zero; preserve-exemplar-own-versions",
+    "version_rule": "root-4+-next-patch-explicit-minor-zero-or-later-calendar-day; preserve-exemplar-own-versions",
     "default_release_kind": "patch",
-    "release_kinds": ["patch", "minor"],
+    "release_kinds": ["patch", "minor", "calendar"],
     "public_roster_authority": "infrastructure.project.public_scope.PUBLIC_PROJECT_NAMES",
     "lock_rule": "root-editable-version-only; no-resolution-or-third-party-delta",
     "publication_rule": "all-canonical-publication-platform-bindings-only; preserve-intended-and-own-versions",

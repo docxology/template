@@ -225,11 +225,28 @@ For the metadata preparation in step 1, use
 `uv run --no-sync --offline python scripts/maintenance/coordinated_release.py --repo-root . plan --from-version <current> --to-version <next-patch>`.
 Patch remains the default. For an explicit minor release, use
 `... plan --from-version <current> --to-version <next-minor>.0 --release-kind minor`.
-The major stays fixed, the minor increments exactly once and patch becomes zero;
-major transitions and skipped minor versions are refused. The selected kind is
-bound into the reviewed plan and reconstructed by check/apply. Both paths retain
-all exemplar own versions, third-party locks and the same follow-up requirements;
-metadata preparation does not authorize publication.
+For a semantic minor release, the major stays fixed, the minor increments
+once and patch becomes zero. The planner rejects skipped minor versions.
+
+To prepare a calendar edition, explicitly select
+`... plan --from-version <current> --to-version YYYY.MM.DD --release-kind calendar`.
+Supply a real Gregorian day with a four-digit year from 2000 onward and
+two-digit month and day. The planner can move a semantic SDK at major 4
+or later to a calendar edition. Once the SDK uses calendar versions, every
+subsequent plan must select a strictly later day. The planner never infers
+the day from the local clock.
+
+Calendar planning preserves the exact source version. The distribution
+gate still requires a canonical Python package identity. For example,
+Hatchling 1.32.4 records `2027.01.02` in package metadata but uses
+`2027.1.2` in wheel and source archive filenames. A day that requires
+this normalization remains blocked for distribution until filename,
+retrieval and installed-package checks can verify both representations.
+Do not edit the reviewed version or rename built files to bypass a gate.
+
+Each plan binds the selected kind. Check and apply reconstruct the plan,
+preserve exemplar versions and third-party locks, and require the same
+follow-up evidence. Metadata preparation does not authorize publication.
 Review the canonical JSON and its SHA-256. Run `check --plan <plan>`, then run
 `apply --plan <plan> --reviewed-sha256 <sha256> --journal <path>` with a fresh
 private journal outside the checkout.
