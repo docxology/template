@@ -137,7 +137,8 @@
     "release_kind": {
       "enum": [
         "patch",
-        "minor"
+        "minor",
+        "calendar"
       ]
     }
   },
