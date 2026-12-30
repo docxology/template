@@ -24,6 +24,8 @@ _SUPPORTED_ALGORITHMS = {
     "shared-paper-frontmatter-markdown-v1",
     "web-renderer-source-context-v2",
     "web-renderer-paper-source-context-v2",
+    "web-renderer-source-context-v3",
+    "web-renderer-paper-source-context-v3",
 }
 
 

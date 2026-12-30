@@ -13,13 +13,15 @@ import re
 from pathlib import Path
 from html.parser import HTMLParser
 
+from markdown_it import MarkdownIt
+
 from infrastructure.core.exceptions import RenderingError
 from infrastructure.rendering._paper_frontmatter import compose_frontmatter
-from infrastructure.rendering._web_postprocess import _HTML_ATTRIBUTE_TOKEN_RE
+from infrastructure.rendering._web_postprocess import _HTML_ATTRIBUTE_TOKEN_RE, deployed_figure_path
 from infrastructure.rendering.manuscript_hydration_replay import combine_held_manuscripts
 
-WEB_SOURCE_ALGORITHM = "web-renderer-source-context-v2"
-WEB_PAPER_SOURCE_ALGORITHM = "web-renderer-paper-source-context-v2"
+WEB_SOURCE_ALGORITHM = "web-renderer-source-context-v3"
+WEB_PAPER_SOURCE_ALGORITHM = "web-renderer-paper-source-context-v3"
 _VOID = frozenset(
     {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}
 )
@@ -58,11 +60,120 @@ def source_context_tokens(bodies: tuple[bytes, ...]) -> tuple[tuple[str, str], .
     return tuple((f"{prefix}{index}-start", f"{prefix}{index}-end") for index in range(len(bodies)))
 
 
+_FIGURE_PREFIX = re.compile(r"\]\([ \t]*(?:\n[ \t]*)?<?(?P<root>(?:(?:\.\./)*output/|(?:\.\./){2,})figures/)")
+
+
+# Pandoc treats these as opaque, whereas CommonMark can see images inside.
+_OPAQUE = re.compile(
+    r"\A---[ \t]*\n(?![ \t]*\n).*?\n(?:---|\.\.\.)[ \t]*(?=\n|\Z)"
+    r"|(?<![\\`])(?:\\\\)*(?P<ticks>`+)(?!`).*?(?<!`)(?P=ticks)(?!`)"
+    r"|\\begin\{(?P<env>[A-Za-z@]+\*?)\}"
+    r".*?\\end\{(?P=env)\}"
+    r"|\\verb\*?(?P<delimiter>[^\sA-Za-z])[^\n]*?(?P=delimiter)"
+    r"|\\\[.*?\\\]|\\\(.*?\\\)"
+    r"|(?<!\\)\$\$.*?(?<!\\)\$\$|(?<!\\)\$(?!\s)(?:\\.|[^$\\\n])*?(?<!\s)\$(?!\d)"
+    r"|<!--.*?-->|(?i:<(?P<tag>pre|script|style|textarea)\b[^>]*>.*?</(?P=tag)>)",
+    re.DOTALL,
+)
+_BARE_IMAGE_SPACES = re.compile(
+    r"""(?:[^()<>\n]|\([^()<>\n]*\))*?\.(?:png|jpe?g|svg|pdf|webp|gif)(?=\s*(?:\)|["']|\())""", re.IGNORECASE
+)
+_TEX_DEFINITION = re.compile(
+    r"\\(?:newcommand|renewcommand|providecommand|DeclareRobustCommand)\*?\s*"
+    r"(?:\{\s*\\[A-Za-z@]+\s*\}|\\[A-Za-z@]+)(?:\s*\[[^\]\n]*\]){0,2}\s*\{"
+    r"|\\(?:[a-zA-Z@]+)\*?(?:\[[^\]\n]*\])*\{"
+    r"|\\(?:[egx]?def)\s*\\[A-Za-z@]+[^{\n]*\{"
+)
+
+
+def _hide_macro_images(text: str, marker: str) -> str:
+    """Protect braced TeX arguments, including nested macro definitions."""
+    pieces: list[str] = []
+    offset = 0
+    for match in _TEX_DEFINITION.finditer(text):
+        if match.start() < offset:
+            continue
+        depth = 1
+        end = match.end()
+        while end < len(text) and depth:
+            char = text[end]
+            end += 1
+            if char == "\\" and end < len(text):
+                end += 1
+            elif char == "{":
+                depth += 1
+            elif char == "}":
+                depth -= 1
+        if depth:
+            break
+        pieces.append(text[offset : match.end()])
+        pieces.append(text[match.end() : end].replace(marker, "literal-figure-"))
+        offset = end
+    return "".join(pieces) + text[offset:]
+
+
+def _web_figure_destinations(text: str) -> str:
+    """Rebase inline images only, leaving examples, prose and links byte-exact.
+
+    Parse a marked copy so repeated targets in fenced code and real figures
+    can be distinguished. Replace only the directory prefix in the original
+    string. Titles, escapes, attributes and percent encoding belong to Pandoc.
+    """
+    matches = list(_FIGURE_PREFIX.finditer(text))
+    if not matches:
+        return text
+    marker = "web-figure-"
+    while marker in text:
+        marker += "x"
+    replacements = {f"{marker}{m.start()}/": m for m in matches}
+
+    # Mark just the candidate destinations. Pandoc accepts unquoted spaces in
+    # paths. Escape them in the parser copy only, never in the emitted text.
+    parts: list[str] = []
+    cursor = 0
+    for label, match in replacements.items():
+        parts.extend((text[cursor : match.start("root")], label))
+        cursor = match.end("root")
+        if not match[0].removesuffix(match["root"]).endswith("<"):
+            path = _BARE_IMAGE_SPACES.match(text, cursor)
+            if path is not None:
+                parts.append(path[0].replace(" ", "%20"))
+                cursor = path.end()
+    parts.append(text[cursor:])
+    marked = "".join(parts)
+    images: list[re.Match[str]] = []
+
+    def hide(value: re.Match[str]) -> str:
+        return value[0].replace(marker, "literal-figure-")
+
+    marked = _hide_macro_images(_OPAQUE.sub(hide, marked), marker)
+    # In the parser copy, give a footnote the same four-column continuation
+    # as a list item. Deeper code stays literal. Keep normal reference parsing
+    # so image-like examples inside link titles are not treated as figures.
+    marked = re.sub(r"(?m)^ {0,3}\[\^[^\]\s]+\]:[ \t]*", "-   ", marked)
+    parser = MarkdownIt("commonmark").disable("html_block")
+    for token in parser.parse(marked):
+        for child in token.children or ():
+            if child.type == "image":
+                root = str(child.attrGet("src")).partition("/")[0] + "/"
+                if root in replacements:
+                    images.append(replacements[root])
+    chunks: list[str] = []
+    offset = 0
+    for match in images:
+        chunks.append(text[offset : match.start("root")])
+        chunks.append(deployed_figure_path(match["root"]))
+        offset = match.end("root")
+    chunks.append(text[offset:])
+    return "".join(chunks)
+
+
 def compose_web_source_context(
     bodies: tuple[bytes, ...],
     frontmatter_count: int = 0,
     *,
     boundary_bodies: tuple[bytes, ...] | None = None,
+    rebase_figures: bool = True,
 ) -> str:
     """Frame every source while retaining Pandoc's whole-document YAML metadata.
 
@@ -81,6 +192,8 @@ def compose_web_source_context(
     annotated = []
     for body, (start, end) in zip(bodies, tokens, strict=True):
         text = body.decode("utf-8-sig").replace("\r\n", "\n").replace("\r", "\n")
+        if rebase_figures:
+            text = _web_figure_destinations(text)
         prefix = f"```{{=html}}\n<!--{start}-->\n```\n\n"
         annotated.append((prefix + text.rstrip() + f"\n\n```{{=html}}\n<!--{end}-->\n```\n").encode())
     held = tuple(annotated)

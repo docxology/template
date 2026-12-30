@@ -32,7 +32,8 @@ def pdf_small_table(headers: Sequence[str], rows: Sequence[Sequence[str]], capti
     unaffected because paragraph breaks do not close a ``\\begingroup``.
     """
     table = markdown_table(headers, rows, caption)
-    return "\n".join(("\\begingroup\\footnotesize", "", table, "", "\\endgroup"))
+    # Explicit raw blocks prevent Pandoc from painting grouping commands as prose.
+    return "\n\n".join(("```{=tex}\n\\begingroup\\footnotesize\n```", table, "```{=tex}\n\\endgroup\n```"))
 
 
 def artifact_link_label(path: str) -> str:

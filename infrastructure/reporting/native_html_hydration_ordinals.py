@@ -40,6 +40,7 @@ from infrastructure.reporting.native_format_semantic_source import (
     semantic_parser_options,
     semantic_lua_filters,
     semantic_contract_ast,
+    web_context_rebases_figures,
 )
 from infrastructure.validation.output.render_formats import render_config_manuscript_dir
 from infrastructure.reporting.native_hydration_lineage import verified_sites
@@ -73,10 +74,13 @@ def compose_html_ordinal_input(
     *,
     frontmatter_count: int = 0,
     boundary_bodies: tuple[bytes, ...] | None = None,
+    rebase_figures: bool = False,
 ) -> bytes:
     """Reuse canonical whole-context composition with stable ownership markers."""
     return html_safe_markdown(
-        compose_web_source_context(bodies, frontmatter_count, boundary_bodies=boundary_bodies),
+        compose_web_source_context(
+            bodies, frontmatter_count, boundary_bodies=boundary_bodies, rebase_figures=rebase_figures
+        ),
         render_citations=False,
     ).encode()
 
@@ -357,7 +361,11 @@ def observe_html_hydration_ordinals(
         raise ValueError("HTML ordinal requires its actual complete manuscript or Source-relative section")
     bodies = tuple(data for _, data in sources)
     frontmatter_count = _frontmatter_count(reader, scope)
-    if compose_html_ordinal_input(bodies, frontmatter_count=frontmatter_count) != content:
+    rebase_figures = web_context_rebases_figures(hydration["algorithm"], frontmatter_count)
+    if (
+        compose_html_ordinal_input(bodies, frontmatter_count=frontmatter_count, rebase_figures=rebase_figures)
+        != content
+    ):
         raise ValueError("HTML ordinal own held input composition differs from the actual HTMLsafe writer")
     body = html_source["body"]
     web = _web_ordinal_input(scope, artifact, reader, content, body, owner.run_id)
@@ -431,7 +439,10 @@ def observe_html_hydration_ordinals(
                     nomination=runtime.env,
                 )
             annotated = compose_html_ordinal_input(
-                annotated_bodies, frontmatter_count=frontmatter_count, boundary_bodies=bodies
+                annotated_bodies,
+                frontmatter_count=frontmatter_count,
+                boundary_bodies=bodies,
+                rebase_figures=rebase_figures,
             )
             if web is not None:
                 from infrastructure.reporting.native_html_mermaid_ordinals import transport_web_ordinal_markers
@@ -695,8 +706,12 @@ def replay_html_hydration_ordinals(
             )
         indices = _owned_indices(reader.root, scope, artifact, sources, all_anchors)
         anchors = tuple(all_anchors[i] for i in indices)
+        frontmatter_count = _frontmatter_count(reader, scope)
         annotated = compose_html_ordinal_input(
-            bodies, frontmatter_count=_frontmatter_count(reader, scope), boundary_bodies=context_bodies
+            bodies,
+            frontmatter_count=frontmatter_count,
+            boundary_bodies=context_bodies,
+            rebase_figures=web_context_rebases_figures(hydration["algorithm"], frontmatter_count),
         )
         if web is not None:
             from infrastructure.reporting.native_html_mermaid_ordinals import transport_web_ordinal_markers

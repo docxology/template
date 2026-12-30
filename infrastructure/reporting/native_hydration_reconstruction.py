@@ -285,14 +285,19 @@ def _combined_body(
             return html_safe_markdown(
                 compose_frontmatter(bodies, len(names), "\n---\n\n"), render_citations=False
             ).encode()
-        case "web-renderer-source-context-v2":
+        case "web-renderer-source-context-v2" | "web-renderer-source-context-v3":
             if names:
                 raise ValueError("plain web source context cannot label paper.frontmatter bytes")
-            return html_safe_markdown(compose_web_source_context(bodies), render_citations=False).encode()
-        case "web-renderer-paper-source-context-v2":
+            return html_safe_markdown(
+                compose_web_source_context(bodies, rebase_figures=algorithm.endswith("-v3")), render_citations=False
+            ).encode()
+        case "web-renderer-paper-source-context-v2" | "web-renderer-paper-source-context-v3":
             if not names:
                 raise ValueError("paper web source context requires its declared partition")
-            return html_safe_markdown(compose_web_source_context(bodies, len(names)), render_citations=False).encode()
+            return html_safe_markdown(
+                compose_web_source_context(bodies, len(names), rebase_figures=algorithm.endswith("-v3")),
+                render_citations=False,
+            ).encode()
         case "shared-paper-frontmatter-markdown-v1":
             if not names:
                 raise ValueError("paper.frontmatter shared composition requires its declared partition")

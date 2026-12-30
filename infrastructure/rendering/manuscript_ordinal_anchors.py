@@ -67,6 +67,10 @@ def _mixed_table_blocks(body: bytes, first: int, last: int) -> tuple[str, ...]:
         raise ValueError("ordinal occurrence crosses an unsupported pipe-table boundary")
     parts = re.split(rb"(?:\r?\n[ \t]*){2,}", payload)
     wrapped = parts[0] == rb"\begingroup\footnotesize" and parts[-1] == rb"\endgroup"
+    wrapped = wrapped or (
+        parts[0].splitlines() == [b"```{=tex}", rb"\begingroup\footnotesize", b"```"]
+        and parts[-1].splitlines() == [b"```{=tex}", rb"\endgroup", b"```"]
+    )
     if wrapped:
         parts = parts[1:-1]
     roles: list[str] = []
