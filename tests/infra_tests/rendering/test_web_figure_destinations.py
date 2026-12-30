@@ -120,3 +120,49 @@ def test_reference_title_and_literal_examples_survive_adjacent_images() -> None:
     assert _web_figure_destinations(authored + "\n\n" + image) == authored + "\n\n" + edited
     for left, right in (("---\n\n", "\n\n---\n"), (r"\`", r"\`")):
         assert _web_figure_destinations(left + image + right) == left + edited + right
+
+
+def test_original_figure_identity_survives_the_exact_web_rebase() -> None:
+    import shutil
+    import subprocess
+
+    import pytest
+
+    from infrastructure.reporting.native_format_content_contracts import semantic_content_contract_from_ast
+    from infrastructure.reporting.native_format_semantic_original import inspect_original_source
+
+    pandoc = shutil.which("pandoc")
+    if not pandoc:
+        pytest.skip("Real Pandoc parser required")
+    source = "![Plot](../../figures/sub/plot.png)\n\n![Data](../output/figures/data.png)\n"
+    sources = (("section.md", source.encode()),)
+    page = "manuscript:html"
+
+    def parse(text: str) -> bytes:
+        return subprocess.run(
+            [pandoc, "--from=markdown+tex_math_dollars+raw_tex+header_attributes", "--to=json"],
+            input=text.encode(),
+            capture_output=True,
+            check=True,
+            timeout=30,
+        ).stdout
+
+    original = parse(source)
+    current = _web_figure_destinations(source)
+    assert current == "![Plot](../figures/sub/plot.png)\n\n![Data](../figures/data.png)\n"
+    for candidate in (source, current):
+        contract = semantic_content_contract_from_ast(page, sources, parse(candidate))
+        observation = inspect_original_source(page, sources, original, contract)
+        assert observation["status"] == "pass"
+        assert observation["contract"]["image_sources"][0][1] == "../../figures/sub/plot.png"
+
+    for changed in (
+        current.replace("sub/", "elsewhere/"),
+        current.replace("plot.png", "other.png"),
+        current.replace("../figures/sub/", "../../../figures/sub/"),
+        current.replace("../figures/sub/", "https://example.org/figures/sub/"),
+        current.split("\n\n")[0],
+    ):
+        contract = semantic_content_contract_from_ast(page, sources, parse(changed))
+        findings = inspect_original_source(page, sources, original, contract)["findings"]
+        assert "html.original.figure" in {row["code"] for row in findings}
