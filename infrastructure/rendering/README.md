@@ -83,6 +83,12 @@ graph TD
 - **Multiple Outputs**: PDF, Slides (Beamer/HTML), Web.
 - **Title Page Generation**: Automatic title page from `config.yaml`.
 - **Figure Integration**: Automatic figure path resolution and verification.
+  In the combined web Markdown, version 3 of the source context resolves inline
+  figure destinations relative to `output/web/`. The HTML and Markdown editions
+  therefore use the same `../figures/` directory. Authored sections and their
+  boundary hashes stay unchanged. Replay of version 2 receipts keeps the original
+  paths, including any broken destinations in historical Markdown.
+
 - **Quality Control**: Automated compilation checks and logging.
 - **Package Validation**: Pre-flight checks for LaTeX packages.
 

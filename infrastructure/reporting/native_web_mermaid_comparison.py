@@ -8,11 +8,10 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 import yaml
 
 from infrastructure.rendering._paper_frontmatter import declared_frontmatter
-from infrastructure.rendering._web_markdown_preprocess import html_safe_markdown
 from infrastructure.rendering._web_mermaid_source import web_mermaid_parser_arguments
-from infrastructure.rendering._web_source_context import compose_web_source_context
 from infrastructure.reporting.native_format_acceptance_evidence import _file, _tool
 from infrastructure.reporting.native_format_portable_custody import producer_path
+from infrastructure.reporting.native_format_semantic_source import semantic_web_context
 from infrastructure.reporting.native_web_mermaid_semantic_source import WebSemanticInput, authored_mermaid_comparison
 from infrastructure.validation.output.render_formats import render_config_manuscript_dir
 
@@ -52,10 +51,10 @@ def authored_context(
     settings = yaml.safe_load(reader.read(config.relative_to(root).as_posix()).content)
     if settings is not None and not isinstance(settings, dict):
         raise ValueError("Web Mermaid authored source config is not a mapping")
-    context = compose_web_source_context(tuple(data for _, data in sources), len(declared_frontmatter(settings)))
-    if html_safe_markdown(context, render_citations=False).encode() != web.canonical.content:
+    context, content = semantic_web_context(reader, scope, sources, len(declared_frontmatter(settings)))
+    if content != web.canonical.content:
         raise ValueError("Web Mermaid authored context differs from its entire genuine canonical writer input")
-    return context.encode()
+    return context
 
 
 def _held_stdout(

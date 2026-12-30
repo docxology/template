@@ -147,9 +147,9 @@ def test_manuscript_variables_cover_all_source_tokens(
     assert variables["FIGURE_QUALITY_TABLE"].startswith("| Figure |")
     assert variables["PHASE_LEDGER_TABLE"].startswith("| Phase |")
     assert variables["CANDIDATE_SELECTION_AUDIT_TABLE"].startswith("| Rank |")
-    assert variables["DIAGNOSTIC_BOUNDARY_TABLE"].startswith("\\begingroup\\footnotesize")
+    assert variables["DIAGNOSTIC_BOUNDARY_TABLE"].startswith("```{=tex}\n\\begingroup\\footnotesize\n```")
     assert variables["SECURITY_ARTIFACT_TABLE"].startswith("| Security artifact |")
-    assert variables["SECURITY_THREAT_MODEL_TABLE"].startswith("\\begingroup\\footnotesize")
+    assert variables["SECURITY_THREAT_MODEL_TABLE"].startswith("```{=tex}\n\\begingroup\\footnotesize\n```")
     assert variables["SECURITY_INTEGRITY_TABLE"].startswith("| Integrity field |")
     assert variables["SECURITY_PROFILE_MODE"] == "local_deterministic"
     assert variables["SECURITY_NETWORK_POLICY"] == "default_offline"
@@ -158,7 +158,7 @@ def test_manuscript_variables_cover_all_source_tokens(
     assert variables["SECURITY_ATTESTATION_STATUS"] == "passed"
     assert variables["SECURITY_ATTESTATION_MISSING_COUNT"] == "0"
     assert variables["SECURITY_ATTESTATION_MISMATCH_COUNT"] == "0"
-    assert variables["FIGURE_METHOD_TABLE"].startswith("\\begingroup\\footnotesize")
+    assert variables["FIGURE_METHOD_TABLE"].startswith("```{=tex}\n\\begingroup\\footnotesize\n```")
     assert "| Figure | Source | Method | Scope |" in variables["FIGURE_METHOD_TABLE"]
     assert "@fig:ml_candidate_scores" in variables["FIGURE_METHOD_TABLE"]
     assert "[candidate intervals](../data/ml_candidate_intervals.json)" in variables["FIGURE_METHOD_TABLE"]

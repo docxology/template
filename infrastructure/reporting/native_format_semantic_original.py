@@ -142,16 +142,18 @@ def inspect_original_source(
             findings.append({"code": "html.original.math", "source_id": source_id})
         else:
             cursor = position + 1
+    from infrastructure.rendering._web_postprocess import deployed_figure_path
+
     projected_images = [target for _, target, _ in projected.image_sources]
     original_records = {row["source_id"]: row for row in original.registered_images}
     projected_records = {row["source_id"]: row for row in projected.registered_images}
     cursor = 0
     for source_id, target, _ in original.image_sources:
-        # Both contracts compile the same consumed sources; the HTML deployment
-        # rebase (`../output/figures/...` -> `../figures/...`) happens after
-        # Pandoc, in the writer, and is not part of the source projection
-        # compared here.
-        position = next((i for i in range(cursor, len(projected_images)) if projected_images[i] == target), None)
+        # Legacy and reference-style images retain their authored target.
+        # A v3 inline projection can also carry the exact writer destination.
+        # Map only the authored side so other relative spellings stay distinct.
+        destinations = (target, deployed_figure_path(target))
+        position = next((i for i in range(cursor, len(projected_images)) if projected_images[i] in destinations), None)
         if position is None:
             findings.append({"code": "html.original.figure", "source_id": source_id})
         else:

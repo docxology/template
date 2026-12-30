@@ -16,6 +16,7 @@ from infrastructure.reporting.native_format_content_contracts import (
     semantic_content_contract_from_ast,
 )
 from infrastructure.reporting.release_readiness_snapshot import ArtifactSnapshot, SnapshotReader
+from infrastructure.rendering.manuscript_composition import COMPOSITION_RELATIVE_PATH, read_manuscript_composition
 from infrastructure.rendering.manuscript_discovery import discover_manuscript_files
 from infrastructure.validation.output.render_formats import render_config_manuscript_dir
 from infrastructure.validation.publication.rendered_provenance import validate_current_rendered_provenance
@@ -29,11 +30,67 @@ if TYPE_CHECKING:
 BODY_SCHEMA = "template-native-semantic-source-observation-v3"
 
 
+def web_context_rebases_figures(algorithm: str, frontmatter_count: int) -> bool:
+    """Select the recorded plain or paper writer. Never try a second algorithm."""
+    if frontmatter_count:
+        if algorithm == "web-renderer-paper-source-context-v3":
+            return True
+        if algorithm in (
+            "web-renderer-paper-source-context-v2",
+            "web-renderer-paper-frontmatter-v1",
+            "shared-paper-frontmatter-markdown-v1",
+        ):
+            return False
+    else:
+        if algorithm == "web-renderer-source-context-v3":
+            return True
+        if algorithm in ("web-renderer-source-context-v2", "web-renderer-combine-v1", "shared-combined-markdown-v1"):
+            return False
+    raise ValueError("Web composition algorithm does not match the source partition")
+
+
+def semantic_web_context(
+    reader: SnapshotReader,
+    scope: str,
+    sources: tuple[tuple[str, bytes], ...],
+    frontmatter_count: int,
+) -> tuple[bytes, bytes]:
+    """Bind authored and HTML-safe contexts to the same held composition."""
+    from infrastructure.rendering._web_markdown_preprocess import html_safe_markdown
+
+    prefix = f"projects/{scope}/"
+    held = reader.read(prefix + COMPOSITION_RELATIVE_PATH.as_posix())
+    receipt = read_manuscript_composition(held.path)
+    if (
+        receipt.project != scope
+        or receipt.to_dict() != held.json_object()
+        or len(receipt.ordered_inputs) != len(sources)
+        or any(
+            (prefix + row.path, row.size_bytes, row.sha256) != (name, len(data), hashlib.sha256(data).hexdigest())
+            for row, (name, data) in zip(receipt.ordered_inputs, sources, strict=True)
+        )
+    ):
+        raise ValueError("Web composition differs from the held Source inputs")
+    context = compose_web_source_context(
+        tuple(data for _, data in sources),
+        frontmatter_count,
+        rebase_figures=web_context_rebases_figures(receipt.algorithm, frontmatter_count),
+    )
+    content = html_safe_markdown(context, render_citations=False).encode()
+    # Legacy v1 exports do not store ownership markers in their combined bytes.
+    if not receipt.algorithm.endswith("-v1") and (
+        len(content) != receipt.combined_size_bytes
+        or hashlib.sha256(content).hexdigest() != receipt.combined_sha256
+        or reader.read(prefix + receipt.combined_path).content != content
+    ):
+        raise ValueError("Web context differs from its recorded composition")
+    return context.encode(), content
+
+
 def semantic_source_plan(
     root: Path, scope: str, artifact: NativeArtifact, reader: SnapshotReader
 ) -> tuple[bytes, tuple[tuple[str, bytes], ...], tuple[tuple[str, bytes], ...]]:
     """Rebuild exact source transforms and ordering from current consumed bytes."""
-    from infrastructure.rendering._web_markdown_preprocess import html_safe_markdown
     from infrastructure.rendering._bibliography import resolve_bibliography
 
     if artifact.format != "html" or not validate_current_rendered_provenance(root, scope).valid:
@@ -50,17 +107,14 @@ def semantic_source_plan(
     sources = tuple(
         (item.relative, item.content) for item in (reader.read(path.relative_to(root).as_posix()) for path in paths)
     )
-    content = html_safe_markdown(
-        compose_web_source_context(tuple(data for _, data in sources), len(layout.frontmatter)),
-        render_citations=False,
-    )
+    _, content = semantic_web_context(reader, scope, sources, len(layout.frontmatter))
     bibliographies = tuple(
         (item.relative, item.content)
         for item in (reader.read(path.relative_to(root).as_posix()) for path in resolve_bibliography(manuscript))
     )
     if not reader.unchanged():
         raise ValueError("consumed semantic sources changed during reconstruction")
-    return content.encode(), sources, bibliographies
+    return content, sources, bibliographies
 
 
 def semantic_source_index(

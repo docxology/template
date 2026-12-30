@@ -682,7 +682,9 @@ def test_generated_multiblock_table_keeps_caption_and_following_prose(wrapper: b
         pytest.skip("pandoc not available on PATH")
     table = b"| Name | Value |\n| --- | --- |\n| sample | -7 |"
     payload = (
-        b"\\begingroup\\footnotesize\n\n" + table + b"\n\n: Evidence. {#tbl:source}\n\n\\endgroup"
+        b"```{=tex}\n\\begingroup\\footnotesize\n```\n\n"
+        + table
+        + b"\n\n: Evidence. {#tbl:source}\n\n```{=tex}\n\\endgroup\n```"
         if wrapper
         else table + b"\n\n**Narrative moves**\n\n**Methods** and evidence"
     )
@@ -720,6 +722,25 @@ def test_generated_multiblock_table_keeps_caption_and_following_prose(wrapper: b
     if wrapper:
         with pytest.raises(ValueError, match="TeX framing"):
             selected_ast_roles(actual.replace(b"footnotesize", b"othercommand"), mapping)
+
+
+def test_table_grouping_keeps_legacy_roles_and_rejects_foreign_controls() -> None:
+    table = b"| A | B |\n| --- | --- |\n| 1 | 2 |\n\n: Evidence. {#tbl:sample}"
+    legacy = b"\\begingroup\\footnotesize\n\n" + table + b"\n\n\\endgroup"
+    fenced = b"```{=tex}\n\\begingroup\\footnotesize\n```\n\n" + table + b"\n\n```{=tex}\n\\endgroup\n```"
+
+    def mark(body: bytes) -> None:
+        annotate_manuscript_ordinals((body,), ((0, 1, "TABLE", 0, len(body), hashlib.sha256(body).hexdigest()),))
+
+    mark(legacy)
+    mark(fenced)
+    for changed in (
+        fenced.replace(b"footnotesize", b"small"),
+        fenced.replace(b"=tex", b"=html"),
+        fenced.replace(b"endgroup", b"endgroup extra"),
+    ):
+        with pytest.raises(ValueError):
+            mark(changed)
 
 
 def _duplicate_projection(count: int = 2) -> tuple[bytes, bytes, list[dict]]:

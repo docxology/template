@@ -35,6 +35,7 @@ from infrastructure.rendering.manuscript_hydration_replay import (
 )
 from infrastructure.reporting.native_format_acceptance_evidence import _file
 from infrastructure.reporting.native_format_joint_source import require_native_operation
+from infrastructure.reporting.native_format_semantic_source import web_context_rebases_figures
 from infrastructure.reporting.native_hydration_reconstruction import (
     observe_native_pdf_recomposition,
     replay_native_pdf_recomposition,
@@ -252,8 +253,13 @@ def _one_renderer(
         assert web_canonical is not None
         canonical = web_canonical
         canonical_path = Path(binding["path"]).parent / FROZEN_SOURCE_NAME
+        frontmatter_count = len(declared_frontmatter(settings))
         expected_canonical = html_safe_markdown(
-            compose_web_source_context(bodies, len(declared_frontmatter(settings))),
+            compose_web_source_context(
+                bodies,
+                frontmatter_count,
+                rebase_figures=web_context_rebases_figures(hydration["algorithm"], frontmatter_count),
+            ),
             render_citations=False,
         ).encode()
         if canonical.relative != canonical_path.as_posix() or canonical.content != expected_canonical:
