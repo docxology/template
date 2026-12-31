@@ -71,7 +71,7 @@ for dir in infrastructure projects docs; do
         echo "✅ Found ${dir}/"
     else
         echo "❌ Missing ${dir}/"
-        ((ERRORS++))
+        ERRORS=$((ERRORS + 1))
     fi
 done
 
@@ -80,7 +80,7 @@ if [[ -x "./run.sh" ]]; then
     echo "✅ run.sh executable"
 else
     echo "❌ run.sh not found or not executable"
-    ((ERRORS++))
+    ERRORS=$((ERRORS + 1))
 fi
 
 # 10. Verify uv sync succeeded (dependencies installed)
