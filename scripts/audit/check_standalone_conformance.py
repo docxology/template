@@ -39,7 +39,7 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--respect-mirror-publications",
         action="store_true",
-        help="Recognize export-bound historical Zenodo and CodeMeta versions on unreleased mirrors",
+        help="Recognize export-bound historical Zenodo, CodeMeta and eligible public exemplar citations",
     )
     parser.add_argument("--as-of", default=None, help="Audit date YYYY-MM-DD for exemption expiry (default: today)")
     parser.add_argument("--output", type=Path, default=None, help="Write the report (JSON with --json) to this path")

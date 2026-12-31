@@ -181,6 +181,8 @@ def test_planned_heading_does_not_exempt_non_calendar_versions(tmp_path: Path, i
         "identifiers:\n  - type: doi\n    value: 10.1000/123",
         "date-released: null",
         "malformed: [",
+        "date-released: 2026-02-29",
+        'date-released: "2026-01-01"\nmalformed: [',
     ],
 )
 def test_planned_citation_rejects_release_claims_and_invalid_yaml(tmp_path: Path, extra: str) -> None:
@@ -341,3 +343,471 @@ def test_github_substring_is_not_a_github_hostname(tmp_path: Path) -> None:
     _git(repo, "remote", "set-url", "origin", "https://notgithub.com/docxology/template_demo")
     report = audit_repo(repo, respect_mirror_publications=True)
     assert {"versioning.codemeta", "versioning.zenodo"} <= _failed(report)
+
+
+def _index_citation_edition(repo: Path) -> None:
+    """Bind these exact offline fixture bytes to both export and publication destination."""
+    export = repo / ".template-export.json"
+    data = json.loads(export.read_text(encoding="utf-8"))
+    files = {
+        name: hashlib.sha256((repo / name).read_bytes()).hexdigest()
+        for name in ("CITATION.cff", "STANDALONE.md", "codemeta.json", ".zenodo.json")
+    }
+    data["files"] = files
+    export.write_text(json.dumps(data), encoding="utf-8")
+    files[export.name] = hashlib.sha256(export.read_bytes()).hexdigest()
+    inventory = {
+        "schema_version": "template-publication-tree/1",
+        "destination": {"branch": "main", "repository": "https://github.com/docxology/" + data["exported_project"]},
+        "files": {name: {"mode": 0o644, "sha256": digest} for name, digest in files.items()},
+    }
+    (repo / ".template-publication-tree.json").write_text(json.dumps(inventory), encoding="utf-8")
+
+
+def _citation_repo(tmp_path: Path, project: str = "template_madlib") -> Path:
+    repo = _published_repo(tmp_path)
+    _git(repo, "remote", "set-url", "origin", "https://github.com/docxology/" + project)
+    for name in (
+        "pyproject.toml",
+        "CITATION.cff",
+        "docs/manuscript/config.yaml",
+        "codemeta.json",
+        ".template-export.json",
+    ):
+        path = repo / name
+        path.write_text(path.read_text(encoding="utf-8").replace("template_demo", project), encoding="utf-8")
+    citation = repo / "CITATION.cff"
+    content = citation.read_text(encoding="utf-8").replace("2026.12.29.1", "0.2.0")
+    citation.write_text(content + "doi: 10.5281/zenodo.123\n", encoding="utf-8")
+    (repo / "CHANGELOG.md").write_text(
+        "# Changelog\n\n## [Unreleased]\n\n## [2026.12.29.1] (planned)\n", encoding="utf-8"
+    )
+    (repo / "STANDALONE.md").write_text(
+        "<!-- BEGIN:PUBLICATION_INDEX -->\n"
+        f"- Standalone repository: [docxology/{project}](https://github.com/docxology/{project})\n"
+        "- Intended / published version: `0.3.0 pending; last published 0.2.0`\n"
+        "- Stable concept DOI: [10.5281/zenodo.123](https://doi.org/10.5281/zenodo.123)\n"
+        "- Latest deposited version DOI: [10.5281/zenodo.124](https://zenodo.org/records/124)\n"
+        "<!-- END:PUBLICATION_INDEX -->\n",
+        encoding="utf-8",
+    )
+    for name, metadata in (
+        (
+            "codemeta.json",
+            {
+                "name": "demo",
+                "license": "https://spdx.org/licenses/Apache-2.0",
+                "@type": "SoftwareSourceCode",
+                "author": [{"familyName": "Author", "givenName": "Example"}],
+            },
+        ),
+        (
+            ".zenodo.json",
+            {
+                "title": "demo",
+                "license": "Apache-2.0",
+                "upload_type": "software",
+                "creators": [{"name": "Author, Example"}],
+            },
+        ),
+    ):
+        path = repo / name
+        data = json.loads(path.read_text(encoding="utf-8"))
+        path.write_text(json.dumps({**data, **metadata}), encoding="utf-8")
+    _index_citation_edition(repo)
+    return repo
+
+
+def test_citation_for_exact_exported_edition_requires_mirror_policy(tmp_path: Path) -> None:
+    repo = _citation_repo(tmp_path)
+    assert _failed(audit_repo(repo, require_calver=True)) == {
+        "versioning.citation",
+        "versioning.zenodo",
+        "versioning.codemeta",
+    }
+    report = audit_repo(repo, require_calver=True, respect_mirror_publications=True)
+    assert report["ok"], _failed(report)
+    assert sum("exported DOI edition" in item["detail"] for item in report["checks"]) == 3
+    assert audit_fleet(tmp_path, require_calver=True, respect_mirror_publications=True)["reports"][0]["ok"]
+
+
+@pytest.mark.parametrize(
+    ("name", "old", "new"),
+    [
+        ("CITATION.cff", "zenodo.123", "zenodo.124"),
+        ("CITATION.cff", "docxology/template_madlib", "docxology/template_elsewhere"),
+        ("CITATION.cff", 'version: "0.2.0"', 'version: "0.1.9"'),
+        ("CITATION.cff", "2026-01-01", "2026-02-31"),
+        ("CITATION.cff", 'date-released: "2026-01-01"\n', ""),
+        ("CITATION.cff", "license: Apache-2.0\n", ""),
+        ("CITATION.cff", "cff-version: 1.2.0", "cff-version: 0.0.0"),
+        ("codemeta.json", "zenodo.123", "zenodo.222"),
+        (".zenodo.json", "0.2.0", "0.2.1"),
+        ("STANDALONE.md", "zenodo.123", "zenodo.125"),
+        ("STANDALONE.md", "zenodo.124", "zenodo.125"),
+        ("CHANGELOG.md", "(planned)", "- 2026-12-29"),
+        ("docs/manuscript/config.yaml", "last_published_version: 0.2.0", "last_published_version: 0.1.0"),
+        ("docs/manuscript/config.yaml", "unreleased", "published"),
+        ("docs/manuscript/config.yaml", "124", "125"),
+        ("docs/manuscript/config.yaml", "2026.12.29.1", "2026.11.21"),
+    ],
+)
+def test_mixed_publication_rejected_even_with_matching_hashes(tmp_path: Path, name: str, old: str, new: str) -> None:
+    repo = _citation_repo(tmp_path)
+    path = repo / name
+    content = path.read_text(encoding="utf-8")
+    assert old in content
+    path.write_text(content.replace(old, new), encoding="utf-8")
+    _index_citation_edition(repo)
+    assert "versioning.citation" in _failed(audit_repo(repo, respect_mirror_publications=True))
+
+
+@pytest.mark.parametrize(
+    "change",
+    ["unknown", "foreign", "no-export", "no-inventory", "wrong-inventory", "guide", "citation", "export", "zenodo"],
+)
+def test_historical_citation_requires_public_origin_and_local_export_records(tmp_path: Path, change: str) -> None:
+    repo = _citation_repo(tmp_path, "template_unknown" if change == "unknown" else "template_madlib")
+    inventory = repo / ".template-publication-tree.json"
+    if change == "foreign":
+        _git(repo, "remote", "set-url", "origin", "https://github.com/other/template_madlib")
+    elif change == "no-export":
+        (repo / ".template-export.json").unlink()
+    elif change == "no-inventory":
+        inventory.unlink()
+    elif change == "wrong-inventory":
+        data = json.loads(inventory.read_text(encoding="utf-8"))
+        data["destination"]["repository"] = "https://github.com/docxology/template_other"
+        inventory.write_text(json.dumps(data), encoding="utf-8")
+    elif change != "unknown":
+        filename = {
+            "guide": "STANDALONE.md",
+            "citation": "CITATION.cff",
+            "export": ".template-export.json",
+            "zenodo": ".zenodo.json",
+        }[change]
+        path = repo / filename
+        path.write_bytes(path.read_bytes() + b"\n")
+    assert "versioning.citation" in _failed(audit_repo(repo, respect_mirror_publications=True))
+
+
+def test_regular_repository_still_needs_current_citation(tmp_path: Path) -> None:
+    repo = _planned_repo(tmp_path)
+    citation = repo / "CITATION.cff"
+    text = citation.read_text(encoding="utf-8").replace("2026.12.29.1", "0.2.0")
+    citation.write_text(text + 'date-released: "2026-01-01"\n', encoding="utf-8")
+    assert "versioning.citation" in _failed(audit_repo(repo, respect_mirror_publications=True))
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        "missing-guide",
+        "missing-zenodo",
+        "malformed-code",
+        "non-mapping",
+        "bad-date",
+        "schema",
+        "stale-exported-hash",
+        "duplicate-version-link",
+        "unexpected-published-version",
+    ],
+)
+def test_deposit_check_rejects_partial_or_ambiguous_records(tmp_path: Path, change: str) -> None:
+    repo = _citation_repo(tmp_path)
+    guide = repo / "STANDALONE.md"
+    citation = repo / "CITATION.cff"
+    if change == "missing-guide":
+        guide.unlink()
+    elif change == "missing-zenodo":
+        (repo / ".zenodo.json").unlink()
+    elif change in {"schema", "stale-exported-hash"}:
+        export_path = repo / ".template-export.json"
+        data = json.loads(export_path.read_text(encoding="utf-8"))
+        if change == "schema":
+            data["schema_version"] = 1
+        else:
+            data["files"]["CITATION.cff"] = "a" * 64
+        export_path.write_text(json.dumps(data), encoding="utf-8")
+        inventory = repo / ".template-publication-tree.json"
+        records = json.loads(inventory.read_text(encoding="utf-8"))
+        records["files"][export_path.name]["sha256"] = hashlib.sha256(export_path.read_bytes()).hexdigest()
+        inventory.write_text(json.dumps(records), encoding="utf-8")
+    else:
+        if change == "malformed-code":
+            (repo / "codemeta.json").write_text("{", encoding="utf-8")
+        elif change == "non-mapping":
+            citation.write_text("[]\n", encoding="utf-8")
+        elif change == "bad-date":
+            text = citation.read_text(encoding="utf-8").replace("2026-01-01", "20260101")
+            citation.write_text(text, encoding="utf-8")
+        else:
+            line = "- Latest deposited version DOI: [10.5281/zenodo.125](https://zenodo.org/records/125)"
+            text = guide.read_text(encoding="utf-8")
+            if change == "duplicate-version-link":
+                text = text.replace("<!-- END:", line + "\n<!-- END:")
+            else:
+                text = text.replace("last published 0.2.0", "last published 0.2.1")
+            guide.write_text(text, encoding="utf-8")
+        _index_citation_edition(repo)
+    assert "versioning.citation" in _failed(audit_repo(repo, respect_mirror_publications=True))
+
+
+@pytest.mark.parametrize(
+    ("path", "field", "value"),
+    [
+        ("codemeta.json", "datePublished", "2025-02-01"),
+        ("codemeta.json", "@type", "Article"),
+        ("codemeta.json", "author", []),
+        ("codemeta.json", "author", [{"familyName": "Author", "givenName": "Example", "name": "Another Person"}]),
+        ("codemeta.json", "author", [{"familyName": "Author", "givenName": "Example", "@type": "Organization"}]),
+        ("codemeta.json", "author", [{"familyName": "Different", "givenName": "Example"}]),
+        (".zenodo.json", "creators", None),
+        (".zenodo.json", "creators", [6]),
+        (".zenodo.json", "creators", [{"name": "Other, Example"}]),
+        (".zenodo.json", "creators", [{"name": "Author, Example", "orcid": "0000-0000-0000-0001"}]),
+        ("codemeta.json", "name", "A different project"),
+        ("codemeta.json", "license", "https://spdx.org/licenses/MIT"),
+        (".zenodo.json", "publication_date", "2026-01-02"),
+        (".zenodo.json", "doi", "10.5281/zenodo.123"),
+        (".zenodo.json", "upload_type", "publication"),
+        (".zenodo.json", "title", "Another record"),
+        (".zenodo.json", "license", "MIT"),
+        (
+            ".zenodo.json",
+            "related_identifiers",
+            [
+                {"relation": "isVersionOf", "scheme": "doi", "identifier": "10.5281/zenodo.123"},
+                {"relation": "isVersionOf", "scheme": "doi", "identifier": "10.5281/zenodo.125"},
+            ],
+        ),
+        (".zenodo.json", "related_identifiers", ["bad entry"]),
+    ],
+)
+def test_historical_citation_rejects_conflicting_sidecars(tmp_path: Path, path: str, field: str, value: object) -> None:
+    repo = _citation_repo(tmp_path)
+    target = repo / path
+    data = json.loads(target.read_text(encoding="utf-8"))
+    data[field] = value
+    target.write_text(json.dumps(data), encoding="utf-8")
+    _index_citation_edition(repo)
+    assert "versioning.citation" in _failed(audit_repo(repo, respect_mirror_publications=True))
+
+
+@pytest.mark.parametrize(
+    ("path", "before", "after"),
+    [
+        ("CITATION.cff", "2026-01-01", "2026-12-30"),
+        ("CITATION.cff", '"2026-01-01"', "2026-02-29"),
+        ("CITATION.cff", 'title: "demo"', "title: []"),
+        ("CITATION.cff", 'family-names: "Author"', 'family-names: ""'),
+        ("CITATION.cff", 'message: "Cite this repository."', 'message: ""'),
+        ("CITATION.cff", "doi: 10.5281/zenodo.123", "doi: 10.5281/zenodo.125\ndoi: 10.5281/zenodo.123"),
+        ("codemeta.json", '"version":', '"version":"0.1.0","version":'),
+        ("STANDALONE.md", "0.3.0 pending", "not-a-version pending"),
+        ("STANDALONE.md", "0.3.0 pending", "0.2.0 pending"),
+        ("STANDALONE.md", "0.3.0 pending", "0.1.9 pending"),
+        ("STANDALONE.md", "0.3.0 pending", "2026.12.28 pending"),
+        ("STANDALONE.md", "0.3.0 pending", "2026.11.31 pending"),
+        ("STANDALONE.md", "docxology/template_madlib", "other/template_madlib"),
+        ("STANDALONE.md", "<!-- END:", "<!-- BEGIN:PUBLICATION_INDEX -->\n<!-- END:"),
+        (
+            "docs/manuscript/config.yaml",
+            "github_repository:",
+            "repository_url: https://github.com/other/repo\n  github_repository:",
+        ),
+    ],
+)
+def test_reindexed_malformed_publication_is_not_a_historical_citation(
+    tmp_path: Path, path: str, before: str, after: str
+) -> None:
+    repo = _citation_repo(tmp_path)
+    target = repo / path
+    original = target.read_text(encoding="utf-8")
+    assert before in original
+    target.write_text(original.replace(before, after), encoding="utf-8")
+    _index_citation_edition(repo)
+    assert "versioning.citation" in _failed(audit_repo(repo, respect_mirror_publications=True))
+
+
+@pytest.mark.parametrize(
+    ("edition", "released", "eligible"),
+    [
+        ("2026.12.29", "2026-12-29", True),
+        ("2026.12.29.2", "2026-12-29", False),
+        ("2026.02.29", "2026-02-28", False),
+        ("2026.11.31", "2026-11-30", False),
+        ("2026.01.03", "2026-01-02", False),
+        ("2026.12.28", "2026-12-29", True),
+        ("1.2.3", "2026-01-01", True),
+        ("1.2.3.4", "2026-01-01", False),
+    ],
+)
+def test_citation_release_must_precede_the_planned_calendar_position(
+    tmp_path: Path,
+    edition: str,
+    released: str,
+    eligible: bool,
+) -> None:
+    repo = _citation_repo(tmp_path)
+    for name in ("docs/manuscript/config.yaml", "STANDALONE.md", "CITATION.cff", "codemeta.json", ".zenodo.json"):
+        path = repo / name
+        text = path.read_text(encoding="utf-8")
+        text = text.replace("0.3.0 pending", "2026.12.29.1 pending")
+        path.write_text(text.replace("0.2.0", edition).replace("2026-01-01", released), encoding="utf-8")
+    _index_citation_edition(repo)
+    report = audit_repo(repo, require_calver=True, respect_mirror_publications=True)
+    assert ("versioning.citation" not in _failed(report)) is eligible
+    assert report["ok"] is eligible
+
+
+def test_exported_historical_citation_is_public_only(tmp_path: Path) -> None:
+    repo = _citation_repo(tmp_path)
+    report = audit_repo(repo, visibility="private", require_calver=True, respect_mirror_publications=True)
+    assert "versioning.citation" in _failed(report)
+
+
+@pytest.mark.parametrize(
+    "credit, valid",
+    [
+        ({"name": "Demo Group"}, True),
+        ({"name": "Demo Group", "@type": "Organization"}, True),
+        ({"name": "Other Group"}, False),
+        ({"name": "Demo Group", "givenName": "Example"}, False),
+        ({"name": "Demo Group", "familyName": "Author"}, False),
+        ({"name": "Demo Group", "@type": "Person"}, False),
+    ],
+)
+def test_exported_group_credit_must_match(tmp_path: Path, credit: dict[str, str], valid: bool) -> None:
+    repo = _citation_repo(tmp_path)
+    for path, key in (("CITATION.cff", "authors"), ("codemeta.json", "author"), (".zenodo.json", "creators")):
+        record = repo / path
+        data = yaml.safe_load(record.read_text(encoding="utf-8"))
+        data[key] = [credit if path == "codemeta.json" else {"name": "Demo Group"}]
+        record.write_text(json.dumps(data), encoding="utf-8")
+    _index_citation_edition(repo)
+    assert audit_repo(repo, require_calver=True, respect_mirror_publications=True)["ok"] is valid
+
+
+def test_offline_mirror_policy_only_establishes_internal_consistency(tmp_path: Path) -> None:
+    """A second coherent synthetic record set does not require independent release evidence."""
+    repo = _citation_repo(tmp_path)
+    for name in ("docs/manuscript/config.yaml", "STANDALONE.md", "CITATION.cff", "codemeta.json", ".zenodo.json"):
+        path = repo / name
+        text = path.read_text(encoding="utf-8").replace("zenodo.123", "zenodo.323")
+        text = text.replace("zenodo.124", "zenodo.324").replace("records/124", "records/324")
+        path.write_text(text, encoding="utf-8")
+    assert "versioning.citation" in _failed(audit_repo(repo, respect_mirror_publications=True))
+    _index_citation_edition(repo)
+    assert audit_repo(repo, require_calver=True, respect_mirror_publications=True)["ok"]
+    assert "versioning.citation" in _failed(audit_repo(repo, require_calver=True))
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        "identifiers: null",
+        "identifiers: [{type: other, value: 10.5281/zenodo.333}]",
+        "identifiers: [{type: other, value: 10.12345/other-edition}]",
+        "identifiers: [invalid]",
+        "identifiers: [{type: doi}]",
+        "identifiers: [{type: DOI, value: 10.5281/zenodo.333}]",
+        "identifiers: [{type: url, value: 'https://doi.org/10.5281/zenodo.333'}]",
+        "identifiers: [{type: doi, value: 10.5281/zenodo.333, value: 10.5281/zenodo.123}]",
+        "identifiers: &cycle [*cycle]",
+    ],
+)
+def test_software_identifiers_must_belong_to_the_released_edition(tmp_path: Path, extra: str) -> None:
+    repo = _citation_repo(tmp_path)
+    with (repo / "CITATION.cff").open("a", encoding="utf-8") as stream:
+        stream.write(extra + "\n")
+    _index_citation_edition(repo)
+    assert "versioning.citation" in _failed(audit_repo(repo, respect_mirror_publications=True))
+
+
+def test_publication_identity_is_separate_from_references_and_render_defaults(tmp_path: Path) -> None:
+    repo = _citation_repo(tmp_path)
+    with (repo / "CITATION.cff").open("a", encoding="utf-8") as stream:
+        stream.write(
+            "identifiers:\n"
+            "  - {type: doi, value: 10.5281/zenodo.123}\n"
+            "  - {type: doi, value: 10.5281/zenodo.124}\n"
+            "  - {type: other, value: 10.5281/zenodo.124}\n"
+            "  - {type: url, value: 'https://example.org/software'}\n"
+            "  - {type: url, value: 'https://example.org/10.5281/zenodo.333'}\n"
+            "references:\n  - {type: article, title: Prior, doi: 10.0000/unrelated}\n"
+            "preferred-citation:\n  type: article\n  doi: 10.0000/paper\n"
+        )
+    with (repo / "docs/manuscript/config.yaml").open("a", encoding="utf-8") as stream:
+        stream.write("layout: &layout {width: 6}\nfigure: {<<: *layout, width: 7}\n")
+    _index_citation_edition(repo)
+    assert audit_repo(repo, require_calver=True, respect_mirror_publications=True)["ok"]
+
+
+@pytest.mark.parametrize("extra", ['family-names: "Other"', "<<: {family-names: Other}", 'name: "Other Group"'])
+def test_ambiguous_creator_cannot_qualify_a_citation(tmp_path: Path, extra: str) -> None:
+    repo = _citation_repo(tmp_path)
+    path = repo / "CITATION.cff"
+    text = path.read_text(encoding="utf-8")
+    edited = text.replace('family-names: "Author"', extra + '\n    family-names: "Author"')
+    assert text != edited
+    path.write_text(edited, encoding="utf-8")
+    _index_citation_edition(repo)
+    assert "versioning.citation" in _failed(audit_repo(repo, respect_mirror_publications=True))
+
+
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [
+        ("publication:", "publication: {release_status: published}\npublication:"),
+        ("publication:", "publication:\n  <<: {release_status: published}"),
+        ("publication:", "publication:\n  release_status: published"),
+        ("publication:", "publication:\n  issued: 2026-02-29"),
+        ("publication:", "publication: &pub\n  circular: *pub"),
+        ("paper:", "paper:\n  version: 0.1.0"),
+    ],
+)
+def test_invalid_publication_yaml_fails_the_audit_without_stopping_the_fleet(
+    tmp_path: Path, old: str, new: str
+) -> None:
+    repo = _citation_repo(tmp_path)
+    path = repo / "docs/manuscript/config.yaml"
+    data = path.read_text(encoding="utf-8")
+    assert old in data
+    path.write_text(data.replace(old, new), encoding="utf-8")
+    report = audit_fleet(tmp_path, require_calver=True, respect_mirror_publications=True)["reports"][0]
+    assert "manuscript.config-parse" in _failed(report)
+
+
+@pytest.mark.parametrize("tag", ["!!timestamp pending", "!!bool 2026-12-31", "!!int ''"])
+def test_invalid_citation_tag_preserves_later_fleet_results(tmp_path: Path, tag: str) -> None:
+    repo = _citation_repo(tmp_path)
+    path = repo / "CITATION.cff"
+    text = path.read_text(encoding="utf-8")
+    path.write_text(text.replace('"2026-01-01"', tag), encoding="utf-8")
+    _index_citation_edition(repo)
+    healthy = make_conforming_repo(tmp_path, "healthy")
+    _git(healthy, "init", "-q")
+    first, second = audit_fleet(tmp_path, respect_mirror_publications=True)["reports"]
+    assert first["repo"] == repo.name
+    assert "versioning.citation.fields" in _failed(first)
+    assert second["repo"] == healthy.name and second["ok"]
+
+
+@pytest.mark.parametrize("name", ["Example Author", "Author, Example"])
+def test_exported_person_accepts_consistent_display_name(tmp_path: Path, name: str) -> None:
+    repo = _citation_repo(tmp_path)
+    path = repo / "codemeta.json"
+    metadata = json.loads(path.read_text(encoding="utf-8"))
+    metadata["author"][0].update({"@type": "Person", "name": name})
+    path.write_text(json.dumps(metadata), encoding="utf-8")
+    _index_citation_edition(repo)
+    assert audit_repo(repo, respect_mirror_publications=True)["ok"]
+
+
+@pytest.mark.parametrize("value", ["10.5281/zenodo.333", "https://doi.org/10.5281/zenodo.333"])
+def test_pending_citation_cannot_disguise_a_software_doi(tmp_path: Path, value: str) -> None:
+    repo = _planned_repo(tmp_path)
+    with (repo / "CITATION.cff").open("a", encoding="utf-8") as stream:
+        stream.write(f"identifiers: [{{type: other, value: '{value}'}}]\n")
+    assert "versioning.citation.fields" in _failed(audit_repo(repo, require_calver=True))

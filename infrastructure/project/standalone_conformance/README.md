@@ -61,8 +61,24 @@ Both `--repo` and `--fleet` accept these options independently.
   version. The mirror's origin, schema-2 export identity, sidecar digests,
   last published version, concept DOI and version record must agree.
   A matching detail in the report identifies the exported DOI edition.
-  This offline check leaves the current `CITATION.cff` requirement in place.
-  It does not verify the remote deposit or establish export authenticity.
+  On a public Template exemplar with an exact planned CalVer heading, a
+  complete software `CITATION.cff` may cite the same edition as both JSON
+  records. Check the repository, release version, concept DOI, creator list,
+  title and license across those records. A valid release date must be no later
+  than the planned date. A released CalVer must precede the planned revision.
+  The export, all three sidecars and `STANDALONE.md` must match the destination
+  inventory. The guide must name this repository, the same published version,
+  concept DOI and deposited version record. Its frozen pending version may
+  reflect a SemVer plan newer than the SemVer deposit, even after development
+  switches to CalVer. Otherwise the guide must show the current plan.
+  Software DOI identifiers must name the concept or the deposited version.
+  Separate bibliographic references and preferred article citations can
+  have other DOIs. The verifier rejects conflicting YAML keys in publication
+  data and creator records, including collisions introduced by a merge.
+  Other citations must match the package version.
+  The mirror controls all local evidence, including the inventory. Verify the
+  export against its original source and the deposit against an independent
+  release record before publication.
 
 The Python API accepts `require_calver=True` and
 `respect_mirror_publications=True` on both `audit_repo` and `audit_fleet`.
