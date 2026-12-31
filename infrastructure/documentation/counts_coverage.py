@@ -179,7 +179,7 @@ EXEMPLAR_SNAPSHOT: tuple[ExemplarSnapshot, ...] = (
     ExemplarSnapshot("template_prose_project", "91.67 %"),
     ExemplarSnapshot("template_redacted_report", "97.03 %"),
     ExemplarSnapshot("template_registered_report", "95.19 %"),
-    ExemplarSnapshot("template_search_project", "92.00 %"),
+    ExemplarSnapshot("template_search_project", "91.89 %"),
     ExemplarSnapshot("template_sia", "92.77 %"),
     ExemplarSnapshot("template_storybook", "95.39 %"),
     ExemplarSnapshot("template_template", "95.11 %"),

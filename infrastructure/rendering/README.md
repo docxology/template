@@ -577,9 +577,18 @@ presents the full authored caption once on separate continuation frames. Plain
 caption paragraphs paginate only between whole inline nodes at whitespace;
 no caption text is excerpted. Each panel has its own concise `alt`.
 
-Image-free Markdown chapters keep their single Pandoc conversion. The archive
-Figure preparation pass uses a conservative `![` candidate check; inline-code
-and raw examples may cause an extra parse but never become projected images.
+Archive Beamer prepares a bounded Pandoc tree for sections with image
+syntax, a leading `\newpage`, or a possible Mermaid fence during the
+post-PDF refresh. It removes an opening print break only when the next
+block is a heading. For a plain top-level Mermaid block, it reuses the PNG
+from this combined PDF run after checking the complete diagram source,
+the figure directory and the PNG digest. The bound pass preserves tabs
+in fenced code so different source strings keep their own identities.
+A changed or missing bound PNG fails the refresh. The TeX writer looks
+up images under `../figures/` from its slides directory, so the renderer
+also rejects a different sibling root before writing the deck. Standalone decks and diagrams without a current image
+keep their source. Literal examples remain code. The original Markdown
+and accessible slides are unchanged.
 
 Proper archive Figures use isolated image frames measured against the actual
 wrapped title's space, with shrink-only aspect-preserving bounds. Explicit

@@ -14,6 +14,9 @@ import re
 import shutil
 import subprocess
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
@@ -79,6 +82,53 @@ class MermaidReplacementResult:
     portable_content: str | None = None
     diagram_png_sha256: tuple[str, ...] = ()
     web_rasters: tuple[WebMermaidRaster, ...] = ()
+
+
+# Bind only successful rasters from the current combined PDF. Never discover
+# images by scanning another invocation's retained output directory.
+SlideRasters = dict[str, tuple[Path, str]]
+_SLIDE_RASTERS: ContextVar[SlideRasters | None] = ContextVar("slide_rasters", default=None)
+
+
+@contextmanager
+def slide_rasters(images: SlideRasters | None) -> Iterator[None]:
+    """Scope the producer and the subsequent archive refresh to one export."""
+    token = _SLIDE_RASTERS.set(images)
+    try:
+        yield
+    finally:
+        _SLIDE_RASTERS.reset(token)
+
+
+def has_slide_rasters() -> bool:
+    """Whether this export has diagrams to associate by exact source."""
+    return bool(_SLIDE_RASTERS.get())
+
+
+def _slide_digest(figures_dir: Path, path: Path) -> str:
+    try:
+        data = read_bytes_confined(figures_dir, path, max_bytes=16 * 1024 * 1024)
+    except (OSError, ValueError) as exc:
+        raise RenderingError("Cannot read current Mermaid slide figure") from exc
+    if len(data) < 33 or not data.startswith(b"\x89PNG\r\n\x1a\n"):
+        raise RenderingError("Current Mermaid slide figure is not a PNG")
+    return hashlib.sha256(data).hexdigest()
+
+
+def slide_raster_name(source: str, figures_dir: Path) -> str | None:
+    """Resolve a Pandoc diagram against its complete source and current PNG."""
+    images = _SLIDE_RASTERS.get()
+    key = hashlib.sha256(source.strip().encode()).hexdigest()
+    if not images or key not in images:
+        return None
+    path, digest = images[key]
+    if (
+        path.parent != figures_dir / "mermaid_inline"
+        or not re.fullmatch(r"inline_mermaid_[0-9]{4,}_[0-9a-f]{12}\.png", path.name)
+        or _slide_digest(figures_dir, path) != digest
+    ):
+        raise RenderingError("Current Mermaid slide figure differs from the combined PDF")
+    return path.name
 
 
 def _portable_literal_code_ranges(content: str) -> tuple[tuple[int, int], ...]:
@@ -222,6 +272,10 @@ def replace_inline_mermaid(
             )
             portable_cursor = match.end()
             diagram_png_sha256.append(hashlib.sha256(png_bytes).hexdigest())
+        images = _SLIDE_RASTERS.get()
+        if images is not None and web_output is None and not include_portable:
+            key = hashlib.sha256(raw_source.encode()).hexdigest()
+            images[key] = (png_path, _slide_digest(output_dir.parent, png_path))
         diagrams_rendered += 1
         return inline_mermaid_figure_markdown(match, png_path.name)
 

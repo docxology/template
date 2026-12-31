@@ -1,15 +1,15 @@
 {
   "claim_boundary": "Compact evidence summary for manuscript validation; full fact dumps are opt-in debug output.",
-  "fact_count": 573,
+  "fact_count": 574,
   "freshness_warnings": [],
   "kind_counts": {
     "artifact": 163,
     "citation": 4,
     "figure": 9,
-    "number": 390,
+    "number": 391,
     "section": 7
   },
-  "omitted_fact_count": 373,
+  "omitted_fact_count": 374,
   "sample_facts": [
     {
       "active": true,
@@ -2184,7 +2184,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-10-31T02:22:03Z",
+      "checked_at": "2026-12-31T15:51:58Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/data/chart_inputs.json:$.exemplar_coverage[18][2]",
@@ -2193,11 +2193,11 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "92"
+      "value": "91.89"
     },
     {
       "active": true,
-      "checked_at": "2026-10-31T02:22:03Z",
+      "checked_at": "2026-12-31T15:51:58Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/data/chart_inputs.json:$.exemplar_coverage[18][2] (numeric variant)",
@@ -2206,7 +2206,20 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "0.92"
+      "value": "0.9189"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-12-31T15:51:58Z",
+      "kind": "number",
+      "occurrences": [],
+      "source": "output/data/chart_inputs.json:$.exemplar_coverage[18][2] (numeric variant)",
+      "source_field": "$.exemplar_coverage[18][2]",
+      "source_path": "output/data/chart_inputs.json",
+      "source_tier": "generated_metric",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "91.9"
     },
     {
       "active": true,
@@ -2597,19 +2610,6 @@
       "stale": false,
       "tolerance": 0.0,
       "value": "3.83"
-    },
-    {
-      "active": true,
-      "checked_at": "2026-12-24T13:37:31Z",
-      "kind": "number",
-      "occurrences": [],
-      "source": "output/data/chart_inputs.json:$.exemplar_coverage[24][2]",
-      "source_field": "$.exemplar_coverage[24][2]",
-      "source_path": "output/data/chart_inputs.json",
-      "source_tier": "generated_metric",
-      "stale": false,
-      "tolerance": 0.0,
-      "value": "90.15"
     }
   ],
   "schema": "template-evidence-registry-report-v1",
@@ -2617,7 +2617,7 @@
     "artifact": 179,
     "bibliography": 4,
     "configuration": 20,
-    "generated_metric": 354,
+    "generated_metric": 355,
     "project_source": 16
   }
 }

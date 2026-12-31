@@ -25,7 +25,7 @@ from infrastructure.rendering._bibliography import resolve_bibliography
 from infrastructure.rendering._pandoc_args import combined_pandoc_args
 from infrastructure.rendering._pdf_combined_markdown import normalize_combined_markdown, preprocess_combined_markdown
 from infrastructure.rendering._pdf_combined_prevalidate import prevalidate_for_render
-from infrastructure.rendering._pdf_mermaid import replace_inline_mermaid
+from infrastructure.rendering._pdf_mermaid import SlideRasters, replace_inline_mermaid, slide_rasters
 from infrastructure.rendering._pdf_markdown_combine import combine_manuscript_markdown_sections
 from infrastructure.rendering._pdf_title_page_config import _load_render_config, _rendering_options
 from infrastructure.rendering._slides_crossref import COMBINED_AUX_BASENAME
@@ -372,6 +372,7 @@ def render_combined_outputs(
     md_files = list(layout.complete)
     config = manager.config
     combined_pdf_succeeded = False
+    images: SlideRasters | None = {} if config.enable_slides and config.slides_profile == "archive" else None
 
     if config.enable_pdf:
         if config.enable_slides and md_files:
@@ -379,12 +380,15 @@ def render_combined_outputs(
         logger.debug("\n" + "=" * BANNER_WIDTH)
         logger.info("Generating combined PDF manuscript...")
         try:
-            if layout.frontmatter:
-                combined_pdf = manager.render_combined_pdf(md_files, manuscript_dir, project_name, paper_layout=layout)
-            else:
-                combined_pdf = manager.render_combined_pdf(
-                    combined_source_files(md_files), manuscript_dir, project_name
-                )
+            with slide_rasters(images):
+                if layout.frontmatter:
+                    combined_pdf = manager.render_combined_pdf(
+                        md_files, manuscript_dir, project_name, paper_layout=layout
+                    )
+                else:
+                    combined_pdf = manager.render_combined_pdf(
+                        combined_source_files(md_files), manuscript_dir, project_name
+                    )
             logger.info(f"✅ Generated combined PDF: {combined_pdf.name}")
             combined_pdf_succeeded = True
         except RenderingError as rendering_exc:
@@ -424,7 +428,8 @@ def render_combined_outputs(
     # derivatives receive the same current combined-manuscript numbering.
     if config.enable_slides and md_files:
         if combined_pdf_succeeded:
-            _refresh_slides_against_combined_aux(manager, md_files)
+            with slide_rasters(images):
+                _refresh_slides_against_combined_aux(manager, md_files)
         elif config.enable_pdf and config.slides_profile == "accessible":
             # The accessible Beamer/Reveal pair is a canonical derivative of
             # the current combined AUX numbering. A failed combined build

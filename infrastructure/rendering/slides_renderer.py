@@ -174,7 +174,13 @@ class SlidesRenderer:
         temporary_sources: tuple[Path, ...] = ()
         accessible_resource_roots: tuple[Path, ...] = ()
         archive_slide_level = None
-        if self.config.slides_profile == "archive" and output_format == "beamer" and b"![" in source_file.read_bytes():
+        archive = self.config.slides_profile == "archive" and output_format == "beamer"
+        source = source_file.read_bytes() if archive else b""
+        if archive and (
+            b"![" in source
+            or source.lstrip().startswith(b"\\newpage")
+            or (strict_cross_deck_refs and b"```" in source and b"mermaid" in source.lower())
+        ):
             archive_slide_level = self._slide_level_for_source(source_file)
             output_file.unlink(missing_ok=True)
             render_source, temporary_sources = prepare_archive_source(

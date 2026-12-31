@@ -20,12 +20,14 @@ from infrastructure.documentation.publication_standalone import (
     extract_standalone_publication_block,
 )
 from infrastructure.project.public_scope import PUBLIC_PROJECT_NAMES
+from infrastructure.project.standalone_conformance.edition_evidence import EVIDENCE, edition_evidence
 from infrastructure.project.standalone_conformance.metadata import (
     is_valid_calver,
     load_metadata_yaml,
     normalize_version,
-    software_doi,
+    software_identifiers_match,
 )
+from infrastructure.project.standalone_conformance.publication_history import HISTORY, verified_projection
 from infrastructure.project.standalone_conformance.remote import RepositoryIdentity
 
 _ZENODO_DOI = re.compile(r"10\.5281/zenodo\.([1-9][0-9]*)")
@@ -196,23 +198,6 @@ def _authors_match(authors: object, contributors: object, creators: object) -> b
     return True
 
 
-def _software_identifiers_match(citation: dict[str, Any], pub: dict[str, Any]) -> bool:
-    """Only check software identifiers, never DOIs in citations of other works."""
-    identifiers = citation.get("identifiers", [])
-    if not isinstance(identifiers, list):
-        return False
-    for item in identifiers:
-        if not isinstance(item, dict):
-            return False
-        kind, value = item.get("type"), item.get("value")
-        if not isinstance(kind, str) or not kind.strip() or not isinstance(value, str) or not value.strip():
-            return False
-        doi = software_doi(item)
-        if doi is not None and doi not in (pub["doi"], pub["version_doi"]):
-            return False
-    return True
-
-
 def _citation_identity(
     citation: dict[str, Any],
     records: dict[str, dict[str, Any]],
@@ -238,7 +223,7 @@ def _citation_identity(
         and citation.get("version") == code.get("version") == zenodo.get("version") == published
         and citation.get("repository-code") == pub.get("repository_url", repository) == repository
         and citation.get("doi") == pub["doi"]
-        and _software_identifiers_match(citation, pub)
+        and software_identifiers_match(citation, pub)
         and zenodo.get("upload_type") == "software"
         and zenodo.get("license") == citation["license"]
         and zenodo.get("title") == citation["title"]
@@ -259,7 +244,8 @@ def _exported_citation(
     primary: str,
 ) -> bool:
     """Check consistency of local records, without authenticating their publisher."""
-    tree, _ = _record(root / ".template-publication-tree.json")
+    tree, inventory_digest = _record(root / ".template-publication-tree.json")
+    use_history = (root / HISTORY).exists() or (root / HISTORY).is_symlink()
     inventory = tree.get("files")
     if (
         tree.get("schema_version") != "template-publication-tree/1"
@@ -267,7 +253,7 @@ def _exported_citation(
         or not isinstance(inventory, dict)
         or any(
             inventory.get(name) != {"mode": 0o644, "sha256": digests.get(name)}
-            for name in (".template-export.json", "STANDALONE.md", "CITATION.cff", *records)
+            for name in ("STANDALONE.md", "CITATION.cff", *records)
         )
     ):
         return False
@@ -278,8 +264,15 @@ def _exported_citation(
             if path.is_symlink() or not path.is_file():
                 return False
             raw[name] = path.read_bytes()
-            if hashlib.sha256(raw[name]).hexdigest() != digests.get(name):
+            if (not use_history or name != "STANDALONE.md") and hashlib.sha256(raw[name]).hexdigest() != digests.get(
+                name
+            ):
                 return False
+        if use_history:
+            if not verified_projection(root, published, digests, inventory_digest, raw["STANDALONE.md"]):
+                return False
+        elif inventory.get(".template-export.json") != {"mode": 0o644, "sha256": digests[".template-export.json"]}:
+            return False
         text = raw["CITATION.cff"].decode("utf-8")
         citation = load_metadata_yaml(text)
         return (
@@ -331,6 +324,23 @@ def published_sidecars(
         or (identity is not None and identity.root != root)
         or (identity or RepositoryIdentity(root)).origin != slug
     ):
+        return {}
+    if EVIDENCE in files or (root / EVIDENCE).exists() or (root / EVIDENCE).is_symlink():
+        if export["source_project"] not in PUBLIC_PROJECT_NAMES:
+            return {}
+        evidence = edition_evidence(root, slug, published, pub, export_digest)
+        if evidence is None:
+            return {}
+        released, sidecars, guide = evidence
+        try:
+            if (
+                all(_matches_deposit(name, doc, published, pub, slug) for name, doc in sidecars.items())
+                and _citation_identity(released, sidecars, pub, slug, published, primary)
+                and _guide_matches(guide, pub, slug, published, primary)
+            ):
+                return {name: published for name in ("CITATION.cff", *sidecars)}
+        except (ValueError, TypeError, KeyError):
+            return {}
         return {}
     records = {}
     for name in ("codemeta.json", ".zenodo.json"):
