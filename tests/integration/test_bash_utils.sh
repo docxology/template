@@ -51,7 +51,6 @@ test_equal() {
         return 0
     else
         test_fail "Expected '$expected', got '$actual'"
-        return 1
     fi
 }
 
@@ -61,12 +60,13 @@ test_contains() {
     local test_name="$3"
 
     test_start "$test_name"
+    # Compare visible text. Escape sequences are tested separately below.
+    actual=$(printf '%s' "$actual" | sed -E $'s/\033\\[[0-9;]*m//g')
     if [[ "$actual" == *"$expected"* ]]; then
         test_pass
         return 0
     else
         test_fail "Expected '$actual' to contain '$expected'"
-        return 1
     fi
 }
 
@@ -81,7 +81,6 @@ test_matches() {
         return 0
     else
         test_fail "Expected '$actual' to match pattern '$pattern'"
-        return 1
     fi
 }
 
@@ -162,6 +161,7 @@ test_choice_parsing() {
 
     # Test parse_choice_sequence with invalid input
     SHORTHAND_CHOICES=()
+    test_start "parse_choice_sequence rejects invalid input"
     if parse_choice_sequence "abc"; then
         test_fail "parse_choice_sequence should fail on invalid input"
     else
@@ -170,6 +170,7 @@ test_choice_parsing() {
 
     # Test parse_choice_sequence with empty input
     SHORTHAND_CHOICES=()
+    test_start "parse_choice_sequence rejects empty input"
     if parse_choice_sequence ""; then
         test_fail "parse_choice_sequence should fail on empty input"
     else
@@ -182,13 +183,13 @@ test_color_codes() {
     echo "=== Testing Color Codes ==="
 
     # Test that color variables are defined
-    test_equal "0;31m" "$RED" "RED color code"
-    test_equal "0;32m" "$GREEN" "GREEN color code"
-    test_equal "0;34m" "$BLUE" "BLUE color code"
-    test_equal "1;33m" "$YELLOW" "YELLOW color code"
-    test_equal "0;36m" "$CYAN" "CYAN color code"
-    test_equal "1m" "$BOLD" "BOLD color code"
-    test_equal "0m" "$NC" "NC (No Color) code"
+    test_equal '\033[0;31m' "$RED" "RED color code"
+    test_equal '\033[0;32m' "$GREEN" "GREEN color code"
+    test_equal '\033[0;34m' "$BLUE" "BLUE color code"
+    test_equal '\033[1;33m' "$YELLOW" "YELLOW color code"
+    test_equal '\033[0;36m' "$CYAN" "CYAN color code"
+    test_equal '\033[1m' "$BOLD" "BOLD color code"
+    test_equal '\033[0m' "$NC" "NC (No Color) code"
 }
 
 # Test file logging functions (requires temporary files)
@@ -227,9 +228,12 @@ test_log_header() {
     output=$(log_header "Test Header")
 
     # Check that it contains the expected elements
-    test_contains "════════════════════════════════════════════════════════════════" "$output" "log_header top border"
+    local border
+    printf -v border '%66s' ''
+    border=${border// /─}
+    test_contains "┌${border}┐" "$output" "log_header top border"
     test_contains "Test Header" "$output" "log_header text"
-    test_contains "════════════════════════════════════════════════════════════════" "$output" "log_header bottom border"
+    test_contains "└${border}┘" "$output" "log_header bottom border"
 }
 
 # Test press_enter_to_continue (this will require user interaction, so we'll skip it)
@@ -308,7 +312,11 @@ test_log_stage_progress() {
     echo "=== Testing log_stage_progress ==="
 
     local output
-    output=$(log_stage_progress 2 "Test Stage" 5 1000 1005)
+    # The fifth argument is a start timestamp, not an end timestamp.
+    output=$(
+        date() { echo 1010; }
+        log_stage_progress 2 "Test Stage" 5 1000 1005
+    )
     test_contains "[2/5] Test Stage (40% complete)" "$output" "log_stage_progress basic"
     test_contains "Stage elapsed: 5s" "$output" "log_stage_progress elapsed"
 
