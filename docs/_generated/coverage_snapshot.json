@@ -50,8 +50,8 @@
       "source_hash": "c4ecba971c7fea32dfba0a20de313ccdf435d4ddfd66e85187a896b94459509c"
     },
     "template_madlib": {
-      "coverage_pct": "98.34 %",
-      "source_hash": "d18bed504dabf6fe7212f85eaad166399b4c741b4fd250d83f12112d25c5423c"
+      "coverage_pct": "98.94 %",
+      "source_hash": "8cda4b3f800e5f24e3fa46af0b9111c1822588fe6e7c6801284c34ddcc8ae4bc"
     },
     "template_methods_paper": {
       "coverage_pct": "98.21 %",
@@ -86,8 +86,8 @@
       "source_hash": "0d0195c9f3d14dd5aeb794a0b6b3ea202b5f5433d76cd386638ebb3dcccd26e6"
     },
     "template_sia": {
-      "coverage_pct": "92.72 %",
-      "source_hash": "29067bb8dd7bd75dc5a19c37afa671d203dcdd955d42162ff89e91d5b6d26649"
+      "coverage_pct": "92.77 %",
+      "source_hash": "faf10c2339e7ebbda69fea581e7a84361ab41cf6d4d10eada89cb4f0e6d99ee3"
     },
     "template_storybook": {
       "coverage_pct": "95.39 %",
@@ -103,7 +103,7 @@
     }
   },
   "schema_version": 5,
-  "source_commit": "d807d840a78673cc3d205be284e1a9036bc2e8f7",
+  "source_commit": "0747e130c6eda31cc3e81a7ea48688f1e0ca8aa8",
   "source_inventory_mode": "tracked-and-nonignored-coverage-inputs-v3",
   "source_tree_identity": {
     "algorithm": "sha256",
@@ -217,7 +217,7 @@
       "template_formal": "38f56f9a6e39dd68a1aeb13543163dbe0493040082e77ca32a2cf706b5800b24",
       "template_gold_refinement": "20467d3cd8cbe72164a570215c3fe3144609fe2067f8d1d39ad45a6ab6faa7da",
       "template_literature_meta_analysis": "c4ecba971c7fea32dfba0a20de313ccdf435d4ddfd66e85187a896b94459509c",
-      "template_madlib": "d18bed504dabf6fe7212f85eaad166399b4c741b4fd250d83f12112d25c5423c",
+      "template_madlib": "8cda4b3f800e5f24e3fa46af0b9111c1822588fe6e7c6801284c34ddcc8ae4bc",
       "template_methods_paper": "8c8eda6d69e857c50bce964f5b82feb046e1c03f5abb06f8e37158406c09e51c",
       "template_newspaper": "534434893d05284a241d42dd23c34e48f6e0eb86b9fbc3816e766cbcd829ac3d",
       "template_pitch_deck": "6d9500fc752e9a1b17be3486732c9aa10ad841b9d8f5e649f860a40fbb5b3b81",
@@ -226,7 +226,7 @@
       "template_redacted_report": "b59d41c782f7618f0f09abca3bac4188fb06f7bf7e0e7b19ec246a943e3cfb83",
       "template_registered_report": "c5cb1c266c7c8df19c7d966ffcd4125c8ab070e59432227bf1b2d51e788a3835",
       "template_search_project": "0d0195c9f3d14dd5aeb794a0b6b3ea202b5f5433d76cd386638ebb3dcccd26e6",
-      "template_sia": "29067bb8dd7bd75dc5a19c37afa671d203dcdd955d42162ff89e91d5b6d26649",
+      "template_sia": "faf10c2339e7ebbda69fea581e7a84361ab41cf6d4d10eada89cb4f0e6d99ee3",
       "template_storybook": "dd7c831f5fdc729f451e4f8014ff42485fab9aa6aecba93a316e73878da7137d",
       "template_template": "50a38fed1061d315b83943fa562e0160b348861befc3705fb9f495a7a0203ed8",
       "template_textbook": "583313281de99f62206e634714fd3eb47fd2381825ab2ac657af354a8583080b"

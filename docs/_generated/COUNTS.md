@@ -137,7 +137,7 @@ Result: **2131** project-scope infrastructure tests collected and **1435** publi
 | `template_formal` | 383 | 90.15 % |
 | `template_gold_refinement` | 338 | 92.81 % |
 | `template_literature_meta_analysis` | 1258 | 95.51 % |
-| `template_madlib` | 199 | 98.34 % |
+| `template_madlib` | 221 | 98.94 % |
 | `template_methods_paper` | 94 | 98.21 % |
 | `template_newspaper` | 156 | 98.72 % |
 | `template_pitch_deck` | 162 | 96.43 % |
@@ -146,7 +146,7 @@ Result: **2131** project-scope infrastructure tests collected and **1435** publi
 | `template_redacted_report` | 156 | 97.03 % |
 | `template_registered_report` | 87 | 95.19 % |
 | `template_search_project` | 458 | 92.00 % |
-| `template_sia` | 136 | 92.72 % |
+| `template_sia` | 137 | 92.77 % |
 | `template_storybook` | 45 | 95.39 % |
 | `template_template` | 168 | 95.11 % |
 | `template_textbook` | 303 | 96.18 % |
