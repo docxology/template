@@ -13,7 +13,7 @@ Behavior tests are co-located with their subject module's subpackage:
 
 | Directory | Role |
 | --- | --- |
-| [`loop/`](loop/AGENTS.md) | `test_approval.py`, `test_loop.py`, `test_loop_live.py`, `test_reference_agent.py`, `test_src_reference_agent.py` |
+| [`loop/`](loop/AGENTS.md) | `test_approval.py`, `test_live_proposals.py`, `test_loop.py`, `test_loop_live.py`, `test_reference_agent.py`, `test_sia_preflight.py`, `test_src_reference_agent.py` |
 | [`ledger/`](ledger/AGENTS.md) | `test_artifact_manifest.py`, `test_generation_records.py` |
 | [`manuscript/`](manuscript/AGENTS.md) | `test_manuscript_variables.py`, `test_reports.py` |
 
