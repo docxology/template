@@ -9,6 +9,9 @@ are excluded.
 
 ## [Unreleased]
 
+- Distinguish API examples, identifiers and backlog links from unfinished
+  documentation. Keep unresolved tokens visible and flag empty API pages
+  alongside populated ones.
 - Recognize CFF 1.2.0 license URLs for nonstandard licenses during standalone
   citation checks. Release dates and historical publication rules are unchanged.
 

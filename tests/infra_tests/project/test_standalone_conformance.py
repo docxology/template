@@ -236,6 +236,94 @@ def test_api_placeholder_and_recommended_artifacts(tmp_path: Path) -> None:
     assert not report["strict_ok"]
 
 
+_API_PROSE = "# Reference\n\nRead a worksheet and return the selected rows in document order.\n\n"
+
+
+@pytest.mark.parametrize(
+    "example",
+    [
+        "Consult the [documentation backlog](../TODO.md).",
+        "Consult [pending work](../TODO.md#api).",
+        "Read [maintenance notes][work].\n\n[work]: ../TODO.md",
+        "The syntax `<<TOKEN>>` identifies a field.",
+        "Call `standardize_placeholders` to normalize a row.",
+        "The `placeholder_overview` function lists input cells.",
+        "Create `{{TOKEN}}` values for the manuscript.",
+        "Hydrate `{{TOKEN}}` templates from generated JSON.",
+        "The literal `{{TOKEN}}` denotes a field.",
+        "Use synthetic placeholders for examples.",
+        "Select any entry apart from the placeholder option.",
+        "The mask is `1 << bit`, with bits numbered from zero.",
+        "Get the high bit with `1 << (width - 1)`.",
+        "Compute the masked result with `(x << 4) >> 2`.",
+        "The `__placeholder_overview__` method takes a table.",
+        "Read __standardize_placeholders__ before calling the renderer.",
+        "```python\nmask = flags << 1\n```",
+    ],
+)
+def test_api_marker_examples_are_documentation(tmp_path: Path, example: str) -> None:
+    repo = make_conforming_repo(tmp_path)
+    (repo / "docs/TODO.md").write_text("# API\n\nPending tasks.\n", encoding="utf-8")
+    index = repo / "docs/api/index.md"
+    index.write_text(_API_PROSE + example + "\n", encoding="utf-8")
+    report = audit_repo(repo, as_of=date(2026, 12, 25))
+    assert _check(report, "api.placeholder")["status"] == "pass"
+    assert _check(report, "api.index")["status"] == "pass"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "",
+        "# API\n\nTiny.",
+        "# A very long heading with no details, arguments or usage example",
+        _API_PROSE + "ToDo: document the return type.",
+        _API_PROSE + "[TODO](../TODO.md)",
+        _API_PROSE + "TBD",
+        _API_PROSE + "Placeholder",
+        _API_PROSE + "Coming soon.",
+        _API_PROSE + "Lorem ipsum",
+        _API_PROSE + "To be written.",
+        _API_PROSE + "![example](filename.png)",
+        _API_PROSE + "Deterministic {{TOKEN}} generation.",
+        _API_PROSE + "Result: `{{RESULT}}`",
+        _API_PROSE + "Result: `{{TOKEN}}`",
+        _API_PROSE + "Create `{{TOKEN}}` values, then fill in {{RESULT}}.",
+        _API_PROSE + "Result: <<MISSING>>",
+        _API_PROSE + "`value <<RESULT>>`",
+        _API_PROSE + "`value <<session.user>>`",
+        _API_PROSE + "`1 << (width - 1)`, followed by `left <<field>>`.",
+        _API_PROSE + "`(x << 4) >> 2` and <<MISSING>>",
+        _API_PROSE + "`value << FIRST NAME >>`",
+        _API_PROSE + "Use `mask << bit` here. Result: <<VALUE>>.",
+        _API_PROSE + "```text\n<<VALUE>>\n```",
+        _API_PROSE + "Unfinished {{",
+        _API_PROSE + "Unfinished <<",
+        _API_PROSE + "`TODO` in a code span",
+        _API_PROSE + '[notes](../TODO.md "TODO")',
+        _API_PROSE + "```python\n# TODO: describe the shift\nmask = flags << 1\n```",
+        _API_PROSE + "`standardize_placeholders` — TODO",
+        _API_PROSE + "[pending work](../TODO.md) and TBD",
+    ],
+)
+def test_api_marker_unfinished_pages_fail(tmp_path: Path, text: str) -> None:
+    repo = make_conforming_repo(tmp_path)
+    (repo / "docs/api/index.md").write_text(text, encoding="utf-8")
+    report = audit_repo(repo, as_of=date(2026, 12, 25))
+    assert "api.placeholder" in _failed_ids(report)
+    assert "api.index" in _warn_ids(report)
+
+
+@pytest.mark.parametrize("page", ["README.md", "index.md"])
+@pytest.mark.parametrize("marker", ["__TODO__", "_TBD_", "__Placeholder__", "__TODO: finish this__"])
+def test_api_marker_emphasis_cannot_hide_stubs(tmp_path: Path, page: str, marker: str) -> None:
+    repo = make_conforming_repo(tmp_path)
+    (repo / "docs/api" / page).write_text(_API_PROSE + marker, encoding="utf-8")
+    report = audit_repo(repo, as_of=date(2026, 12, 25))
+    assert "api.placeholder" in _failed_ids(report)
+    assert ("api.index" in _warn_ids(report)) == (page == "index.md")
+
+
 def test_tests_suite_alternate_layout_and_stray_files(tmp_path: Path) -> None:
     repo = make_conforming_repo(tmp_path)
     (repo / "tests/test_demo.py").write_text("", encoding="utf-8")
