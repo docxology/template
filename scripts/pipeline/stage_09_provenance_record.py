@@ -162,9 +162,7 @@ def main() -> int:
                     logger.error("Unsafe output path: symlinks are not recorded: %s", p)
                     return 1
                 try:
-                    confined_project_path(
-                        project_dir, p.relative_to(project_dir).as_posix(), label="output"
-                    )
+                    confined_project_path(project_dir, p.relative_to(project_dir).as_posix(), label="output")
                 except ValueError as exc:
                     logger.error("Unsafe output path: %s", exc)
                     return 1

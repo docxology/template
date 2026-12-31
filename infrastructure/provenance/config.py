@@ -10,9 +10,7 @@ from pathlib import PurePosixPath
 from typing import Any
 
 
-def _validated_relative_path(
-    value: str, *, label: str, filename: bool = False, trim: bool = True
-) -> Path:
+def _validated_relative_path(value: str, *, label: str, filename: bool = False, trim: bool = True) -> Path:
     """Return a normalized project-relative path or reject an escape."""
     if not isinstance(value, str) or not value or "\x00" in value or "\\" in value:
         raise ValueError(f"provenance.{label} must be a non-empty relative POSIX path")
