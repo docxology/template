@@ -37,7 +37,7 @@ from infrastructure.project.standalone_conformance.profile import (
     load_profile,
     parse_exemptions,
 )
-from infrastructure.project.standalone_conformance.remote import is_git_checkout
+from infrastructure.project.standalone_conformance.remote import RepositoryIdentity, is_git_checkout
 
 
 def parse_as_of(value: str | None) -> date:
@@ -149,6 +149,7 @@ def audit_repo(
     checks.extend(manuscript_checks(resolved, profile, config_info))
     _tests_checks(resolved, profile, checks, test_suite)
     _ci_checks(resolved, profile, checks, check_gh=check_gh)
+    identity = RepositoryIdentity(resolved)
     checks.extend(
         versioning_checks(
             resolved,
@@ -156,12 +157,13 @@ def audit_repo(
             config_info,
             require_calver=require_calver,
             respect_mirror_publications=respect_mirror_publications,
+            identity=identity,
         )
     )
     markdown = profile_markdown_files(resolved, profile)
     _links_checks(resolved, profile, checks, markdown=markdown)
     _hygiene_checks(resolved, profile, checks, markdown=markdown)
-    repository_checks(resolved, profile, config_info, checks, markdown=markdown)
+    repository_checks(resolved, profile, config_info, checks, markdown=markdown, identity=identity)
     rules, exemption_errors = parse_exemptions(profile)
     checks, records = _apply_exemptions(checks, rules, exemption_errors, audit_date)
     return report_dict(

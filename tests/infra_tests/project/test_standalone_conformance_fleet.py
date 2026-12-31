@@ -333,9 +333,22 @@ def test_exported_published_sidecars_require_opt_in_and_exact_bytes(tmp_path: Pa
 
 
 @pytest.mark.parametrize("change", ["origin", "doi", "edition", "intended", "status", "record", "source"])
-def test_mirror_rejects_unrelated_or_stale_publication_evidence(tmp_path: Path, change: str) -> None:
+def test_mirror_rejects_unrelated_or_stale_publication_evidence(
+    tmp_path: Path, change: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
     repo = _published_repo(tmp_path)
     if change == "origin":
+        trace = tmp_path / "origin-trace.jsonl"
+        with monkeypatch.context() as env:
+            env.setenv("GIT_TRACE2_EVENT", str(trace))
+            assert audit_repo(repo, respect_mirror_publications=True)["ok"]
+        events = [json.loads(line) for line in trace.read_text(encoding="utf-8").splitlines()]
+        lookups = [
+            item
+            for item in events
+            if item["event"] == "start" and item.get("argv", [])[-3:] == ["remote", "get-url", "origin"]
+        ]
+        assert len(lookups) == 1
         _git(repo, "remote", "set-url", "origin", "https://github.com/other/template_demo")
     elif change == "source":
         export = repo / ".template-export.json"
@@ -359,6 +372,13 @@ def test_mirror_rejects_unrelated_or_stale_publication_evidence(tmp_path: Path, 
     if change == "origin":
         failures.add("versioning.repository-url")
     assert _failed(report) == failures
+    if change == "origin":
+        # A configured URL can satisfy metadata but cannot grant a historical edition.
+        profile = repo / "compliance_profile.yaml"
+        profile.write_text("repository_url: https://github.com/docxology/template_demo\n", encoding="utf-8")
+        assert _failed(audit_repo(repo, respect_mirror_publications=True)) == failures - {"versioning.repository-url"}
+        _git(repo, "remote", "set-url", "origin", "https://github.com/docxology/template_demo")
+        assert audit_repo(repo, respect_mirror_publications=True)["ok"]
 
 
 def test_standalone_source_tree_does_not_borrow_a_parent_git_index(tmp_path: Path) -> None:

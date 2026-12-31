@@ -29,6 +29,7 @@ from infrastructure.project.standalone_conformance.models import (
     skipped,
 )
 from infrastructure.project.standalone_conformance.published_sidecars import published_sidecars
+from infrastructure.project.standalone_conformance.remote import RepositoryIdentity
 
 _PLACEHOLDER_RE = re.compile(r"\{\{[^}]+\}\}|<<[^>]+>>")
 
@@ -362,6 +363,7 @@ def versioning_checks(
     *,
     require_calver: bool = False,
     respect_mirror_publications: bool = False,
+    identity: RepositoryIdentity | None = None,
 ) -> list[Check]:
     """Build version-consistency checks across metadata sources."""
     checks: list[Check] = []
@@ -471,7 +473,9 @@ def versioning_checks(
     changelog_path = root / "CHANGELOG.md"
     changelog_text = read_text(changelog_path) or ""
     historical = (
-        published_sidecars(root, data, primary) if respect_mirror_publications and ms_version == primary else {}
+        published_sidecars(root, data, primary, identity=identity)
+        if respect_mirror_publications and ms_version == primary
+        else {}
     )
     if citation["present"]:
         if visibility == "public":
