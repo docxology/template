@@ -11,7 +11,6 @@ Options:
     --output OUTPUT_FILE    Save report to specified file (default: docs/audit/filepath-audit-report.md)
     --format FORMAT         Output format: 'markdown' or 'json' (default: markdown)
     --verbose              Show detailed progress information
-    --project PROJECT      Audit specific project only (default: all projects)
 
 Examples:
     python scripts/audit/audit_filepaths.py
@@ -46,14 +45,13 @@ logger = get_logger(__name__)
 def main() -> None:
     """Main entry point for the audit script."""
     parser = argparse.ArgumentParser(
-        description="Comprehensive audit of filepaths and references in documentation",
+        description="Repository-wide audit of filepaths and references in documentation",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:
   python scripts/audit/audit_filepaths.py
   python scripts/audit/audit_filepaths.py --output docs/audit/my_audit.md --verbose
   python scripts/audit/audit_filepaths.py --format json --output audit_results.json
-  python scripts/audit/audit_filepaths.py --project project
         """,
     )
 
@@ -74,8 +72,6 @@ Examples:
     )
 
     parser.add_argument("--verbose", "-v", action="store_true", help="Show detailed progress information")
-
-    parser.add_argument("--project", help="Audit specific project only (default: all projects)")
 
     args = parser.parse_args()
 
