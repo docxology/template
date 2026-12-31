@@ -1,23 +1,24 @@
 """Programmatic builder for ``pytest`` invocations.
 
-Agents (and orchestrators) previously had to hand-construct strings like
-``pytest tests/integration -m "not requires_ollama and not slow"``. If a marker
-name changed, that string broke silently. This builder exposes paths and markers
-as *data* and emits a validated ``pytest`` argv list, reusing the canonical
-marker-expression builder in
-:func:`infrastructure.core.pytest_marker_exprs.build_pytest_marker_expression`.
+An explicit ``-m`` replaces pytest's configured expression. Reapply the
+repository defaults from
+:func:`infrastructure.core.testing.pytest_marker_exprs.repository_marker_expression`
+and the selected suite's exclusions whenever a marker filter is requested.
+Pass an individual marker name in ``markers`` to opt into that marker.
+Compound expressions are grouped and retain the default exclusions.
 
 Example::
 
     from tests._test_selector import TestSelector
-    TestSelector(suite="integration", exclude_markers=["requires_ollama"]).build()
-    # -> ["tests/integration", "-m", "not requires_ollama"]
+    TestSelector(suite="integration", exclude_markers=["gpu"]).build()
+    # -> ["tests/integration", "-m", "not requires_ollama and ... and not gpu"]
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from infrastructure.core.testing.pytest_marker_exprs import repository_marker_expression
 from tests._suite_registry import SUITE_REGISTRY
 
 __all__ = ["TestSelector", "select_tests"]
@@ -30,7 +31,7 @@ class TestSelector:
     Attributes:
         suite: Optional registered suite name (resolves to its path).
         paths: Explicit test paths (combined with the suite path if both given).
-        markers: Marker expressions to require (each becomes a ``and <marker>``).
+        markers: Marker names or expressions to require together.
         exclude_markers: Markers to exclude (each becomes ``and not <marker>``).
         extra_args: Extra raw pytest args appended verbatim (e.g. ``-q``).
     """
@@ -51,10 +52,24 @@ class TestSelector:
         return resolved
 
     def _marker_expression(self) -> str | None:
-        parts: list[str] = []
-        parts.extend(self.markers)
-        parts.extend(f"not {m}" for m in self.exclude_markers)
-        return " and ".join(parts) if parts else None
+        if not self.markers and not self.exclude_markers:
+            return None  # Let pytest apply addopts unchanged.
+
+        required = [marker.strip() for marker in self.markers]
+        excluded = [marker.strip() for marker in self.exclude_markers]
+        if "" in required or "" in excluded:
+            raise ValueError("marker filters cannot be empty")
+
+        def grouped(marker: str) -> str:
+            return marker if marker.isidentifier() else f"({marker})"
+
+        defaults = repository_marker_expression().split(" and ")
+        if self.suite is not None:
+            defaults.extend(f"not {name}" for name in SUITE_REGISTRY[self.suite].default_markers_excluded)
+        parts = [grouped(marker) for marker in required]
+        parts.extend(term for term in defaults if term.removeprefix("not ") not in required)
+        parts.extend(f"not {grouped(marker)}" for marker in excluded)
+        return " and ".join(dict.fromkeys(parts))
 
     def build(self) -> list[str]:
         """Return a ``pytest`` argv list (paths, ``-m EXPR`` if any, extra args)."""

@@ -52,7 +52,7 @@ number: 1                  # page number (prints in the folio)
 section: "A"               # section letter (folio: A1, A2, ...)
 department: "Front Page"   # printed in the section banner (inside pages)
 template: "front"          # front | standard | opinion | feature | classified
-columns: 4                 # number of MAIN columns (rail is extra)
+columns: 4                 # optional, overrides render.columns_default (rail is extra)
 rail_enabled: true         # optional; usually implied by presence of `rail:`
 
 rail:                      # optional — items for the narrow left rail
@@ -68,6 +68,10 @@ main:                      # ordered list of items flowed through the columns
   - { box: briefs, ... }       # a Box
   - { figure: { ... } }        # a standalone Figure
 ```
+
+Page `columns` and `render.columns_default` accept positive integers, including
+quoted whole numbers. Omit `columns` to inherit the default. Nulls, booleans and
+fractional values are invalid.
 
 ### Story
 

@@ -7,6 +7,7 @@ from pathlib import Path
 
 import yaml
 
+from infrastructure.core._exceptions_domains import RenderingError
 from infrastructure.rendering.manuscript_discovery import discover_manuscript_files
 from infrastructure.validation.content.manuscript_config import (
     GENERATED_ORDERING_MARKER,
@@ -153,6 +154,6 @@ def declared_generated_manuscript_inputs(project_root: Path) -> tuple[Path, ...]
         config.resolve(strict=True).relative_to(root)
         for path in paths:
             path.resolve(strict=True).relative_to(root)
-    except (OSError, UnicodeError, ValueError, yaml.YAMLError) as exc:
+    except (OSError, UnicodeError, ValueError, yaml.YAMLError, RenderingError) as exc:
         raise RenderedSnapshotError("GENERATED_MANUSCRIPT_INVALID", str(exc)) from exc
     return paths

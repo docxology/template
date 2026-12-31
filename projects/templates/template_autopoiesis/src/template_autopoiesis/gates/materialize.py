@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import json
 import shutil
-import textwrap
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -18,6 +17,7 @@ from ..core.expand import Spec
 from ..manuscript.emit_templates import emit_all
 from .integrity import tree_hash_from_content_hashes
 from .custody_paths import confined_path
+from .vendor_sources import include_dependencies, read_source, source_root
 
 PROVENANCE_SCHEMA_VERSION = "autopoiesis/provenance/1"
 
@@ -69,14 +69,18 @@ def _rewrite_kernel_imports(code: str) -> str:
 
 _VENDORABLE_MODULE_PATHS: dict[str, str] = {
     "logging": "infrastructure/core/logging/utils.py",
-    "glossary_gen": "infrastructure/rendering/glossary_gen.py",
-    "figure_manager": "infrastructure/rendering/figure_manager.py",
+    "glossary_gen": "infrastructure/documentation/glossary_gen.py",
+    "figure_manager": "infrastructure/documentation/figure_manager.py",
     "manuscript_injection": "infrastructure/rendering/manuscript_injection.py",
-    "steganography": "infrastructure/rendering/steganography.py",
+    "steganography": "infrastructure/steganography/__init__.py",
 }
 
-_MULTI_FILE_VENDOR_DEPS: dict[str, list[str]] = {
-    # deps that require multiple files (package vs single module)
+_VENDOR_CHECKS = {
+    "logging": 'm.get_logger("child").name == "child"',
+    "glossary_gen": '"`item`" in m.generate_markdown_table([m.ApiEntry("demo", "item", "function", "Example")])',
+    "figure_manager": 'm.FigureMetadata("one", "one.png", "Example", "fig:one").to_dict()["label"] == "fig:one"',
+    "manuscript_injection": 'm.substitute_manuscript_text("{{TITLE}}", {"TITLE": "Example"}) == ("Example", [])',
+    "steganography": 'm.SteganographyConfig.from_dict({"enabled": False}).enabled is False',
 }
 
 
@@ -111,15 +115,14 @@ __all__ = ["PrimitiveSpec", "collect_primitives"]
     return files
 
 
-def _vendor_infra_module(module: str, template_root: Path) -> tuple[str, str]:
-    """Return (relative_dest, content) for a vendored infra module."""
-    rel_path = _VENDORABLE_MODULE_PATHS.get(module, "")
-    src = template_root.parent.parent.parent / rel_path  # repo root relative
-    if src.exists():
-        return (f"vendored/{module}.py", src.read_text())
-    # Generate a stub
-    stub = f'"""Vendored stub for {module}."""\n# Source not found at build time.\n'
-    return (f"vendored/{module}.py", stub)
+def _vendor_infra_module(module: str, template_root: Path, *, resolved_root: Path | None = None) -> tuple[str, str]:
+    """Read an advertised dependency's real entry point, never a placeholder."""
+    if module not in _VENDORABLE_MODULE_PATHS:
+        raise ValueError(f"Unknown vendor dependency {module!r}")
+    root = resolved_root if resolved_root is not None else source_root(template_root)
+    relative = _VENDORABLE_MODULE_PATHS[module]
+    suffix = "/__init__.py" if relative.endswith("/__init__.py") else ".py"
+    return f"vendored/{module}{suffix}", read_source(root, relative)
 
 
 def _template_seam_file(template_modules: list[str]) -> str:
@@ -142,23 +145,23 @@ def _infra_seam_test_file(template_modules: list[str]) -> str:
         lines.append(f"def test_vendored_{mod}_importable():")
         lines.append(f'    """Vendored {mod} must be importable."""')
         lines.append(f'    m = importlib.import_module("vendored.{mod}")')
-        lines.append("    assert m is not None")
+        lines.append(f"    assert {_VENDOR_CHECKS[mod]}")
+        if mod == "steganography":
+            lines.extend(
+                [
+                    "    from xml.etree import ElementTree",
+                    "    from vendored.steganography.config import DocumentMetadata",
+                    "    from vendored.steganography.metadata import build_document_metadata, build_xmp_packet",
+                    "    doc = DocumentMetadata(",
+                    '        title="A & <B>", keywords=["A&B", "two"], timestamp="2026-01-01T00:00:00Z"',
+                    "    )",
+                    '    assert build_document_metadata(doc)["/Keywords"] == "A&B; two"',
+                    "    packet = ElementTree.fromstring(build_xmp_packet(doc))",
+                    '    assert packet.findtext(".//{*}title/{*}Alt/{*}li") == doc.title',
+                ]
+            )
         lines.append("")
     return "\n".join(lines)
-
-
-def _vendor_test_file(module: str) -> str:
-    """Generate a test stub for a vendored module."""
-    return textwrap.dedent(f"""\
-        \"\"\"Stub tests for vendored {module}.\"\"\"
-
-
-        def test_{module}_stub():
-            \"\"\"Vendored {module} module stub exists.\"\"\"
-            import importlib
-            m = importlib.import_module("vendored.{module}")
-            assert m is not None
-        """)
 
 
 def _resolve_deps(spec: Spec, template_root: Path) -> tuple[dict[str, str], dict[str, str]]:
@@ -179,21 +182,7 @@ def _resolve_deps(spec: Spec, template_root: Path) -> tuple[dict[str, str], dict
         raise ValueError(f"Unknown dep_mode '{dep_mode}'. Known: ('vendor', 'template')")
 
     if dep_mode == "template":
-        # SYNTAX.md documents a per-dependency "template" mode ("use template
-        # infrastructure seam") as an alternative to "vendor" ("vendor as
-        # single-file stub"), but that mode has never been implemented: only
-        # a single scalar `dep_mode` selection exists (there is no per-dep
-        # override), and this module's own contract — a materialized child
-        # "can run its own tests, produce figures, and render a manuscript —
-        # all without requiring the parent template infrastructure at
-        # runtime" (see module docstring) — is fundamentally incompatible
-        # with a "seam" mode whose entire point is to import from the parent
-        # repo's infrastructure/ package at runtime instead of vendoring a
-        # standalone copy. Implementing it for real would require either
-        # relaxing that self-containment guarantee or defining a new,
-        # currently-unspecified seam contract. Fail loudly instead of
-        # silently producing zero files/seam so a fork cannot mistake this
-        # for a working feature. See TODO.md for the tracked follow-up.
+        # A runtime import from the parent would break standalone child execution.
         raise NotImplementedError(
             "dep_mode='template' is a documented-but-unimplemented gap in "
             "materialize.py::_resolve_deps — see SYNTAX.md 'Deps Syntax' and "
@@ -202,17 +191,16 @@ def _resolve_deps(spec: Spec, template_root: Path) -> tuple[dict[str, str], dict
             "on this mode."
         )
 
+    root = source_root(template_root)
     for dep in spec.deps:
-        if dep_mode == "vendor":
-            dest, content = _vendor_infra_module(dep, template_root)
-            tree_additions[dest] = content
-            vendoring_manifest[dep] = dest
+        dest, content = _vendor_infra_module(dep, template_root, resolved_root=root)
+        tree_additions[dest] = content
+        vendoring_manifest[dep] = dest
 
-    if vendoring_manifest:
-        # Write the seam __init__
-        mods = list(vendoring_manifest.keys())
-        tree_additions["vendored/__init__.py"] = _template_seam_file(mods)
-
+    include_dependencies(root, tree_additions)
+    mods = list(vendoring_manifest)
+    tree_additions["vendored/__init__.py"] = _template_seam_file(mods)
+    tree_additions["tests/test_vendored.py"] = _infra_seam_test_file(mods)
     return tree_additions, vendoring_manifest
 
 
@@ -281,12 +269,12 @@ def materialize(
     if out_root.is_symlink() or child_root.is_symlink():
         raise ValueError("child materialization directories must not be symlinks")
 
+    # Resolve every dependency before replacing a previous successful child.
+    tree = _build_tree(spec, template_root)
     if clean and child_root.exists():
         shutil.rmtree(child_root)
 
     child_root.mkdir(parents=True, exist_ok=True)
-
-    tree = _build_tree(spec, template_root)
 
     written: dict[str, str] = {}
     for rel_path, content in tree.items():

@@ -18,6 +18,7 @@ logger = get_logger(__name__)
 _FENCE_RE = re.compile(r"^[ \t]*(?P<fence>`{3,}|~{3,}).*?\n.*?\n[ \t]*(?P=fence)", re.MULTILINE | re.DOTALL)
 _DOUBLE_BACKTICK_RE = re.compile(r"``[^`\n]+?``")
 _SINGLE_BACKTICK_RE = re.compile(r"`[^`\n]+?`")
+_TEST_FILE_RE = re.compile(r"(?<![\w./-])tests/(?:[\w-]+/)*test_[\w-]+\.py\b")
 
 __all__ = [
     "LinkCheckResult",
@@ -227,7 +228,7 @@ def _is_declared_make_output(path: Path) -> bool:
 
 
 def validate_file_paths_in_code(content: str, file_path: Path, repo_root: Path) -> list[dict[str, Any]]:
-    """Validate file path references within code blocks.
+    """Validate code-block paths and test references in status and agent guides.
 
     Improved to avoid catching formatting artifacts and better handle multi-line paths.
     """
@@ -242,8 +243,32 @@ def validate_file_paths_in_code(content: str, file_path: Path, repo_root: Path) 
         return []
 
     issues = []
-    code_blocks = extract_code_blocks(content, file_path)
+    if file_path.name in {"STATUS.md", "AGENTS.md"}:
+        # Include prose and inline pytest node IDs. The general code example
+        # policy skips names containing "pipeline", even for real test files.
+        for line_no, line in enumerate(content.splitlines(), 1):
+            for match in _TEST_FILE_RE.finditer(line):
+                target = match.group()
+                # Keep illustrative node IDs and instructions for creating
+                # new tests distinct from commands that verify existing tests.
+                if file_path.name == "AGENTS.md" and (
+                    line[match.start() :].startswith("tests/infra_tests/test_foo.py::TestClass::test_method")
+                    or ("/test_new_" in target and re.search(r"\b(?:Add|Write)\b.*\btests?\b", line[: match.start()]))
+                ):
+                    continue
+                path = _resolve_template_path(target, repo_root, file_path)
+                if path is None or not path.is_file():
+                    issues.append(
+                        {
+                            "file": str(file_path),
+                            "line": line_no,
+                            "target": target,
+                            "issue": f"Referenced test file does not exist: {target}",
+                            "type": "code_block_path",
+                        }
+                    )
 
+    code_blocks = extract_code_blocks(content, file_path)
     path_patterns = [
         r'(?<![\w./-])projects/\{[^}]+\}/[^\'"\s\n\|`\)\]\}]*',
         r'(?<![\w./-])output/\{[^}]+\}/[^\'"\s\n\|`\)\]\}]*',

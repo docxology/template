@@ -10,8 +10,7 @@
 |--------|-------------|
 | [`rotate-logs.sh`](rotate-logs.sh) | Retention helper for local Hermes and project pipeline logs |
 
-Review the archive move issue and preview the retention targets before using
-the helper. [Log rotation procedure](../maintenance.md#log-rotation)
+Preview the retention targets and check the archive before using the helper. [Log rotation procedure](../maintenance.md#log-rotation)
 
 ## See Also
 

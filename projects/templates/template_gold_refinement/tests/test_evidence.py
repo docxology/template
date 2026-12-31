@@ -58,6 +58,18 @@ class TestBuildEvidenceRegistry:
         assert supported is True
         assert notes == ""
 
+    def test_text_evidence_requires_a_complete_literal_symbol(self, tmp_path: Path) -> None:
+        record = tmp_path / "metrics.md"
+        record.write_text("support_rate rate_limit rate2 érate scoreXmean", encoding="utf-8")
+        for symbol in ("rate", "score.mean"):
+            supported, notes = _check_evidence_source(f"metrics.md::{symbol}", tmp_path)
+            assert not supported
+            assert f"Symbol '{symbol}' not found" in notes
+
+        record.write_text("(rate), score.mean.", encoding="utf-8")
+        assert _check_evidence_source("metrics.md::rate", tmp_path) == (True, "")
+        assert _check_evidence_source("metrics.md::score.mean", tmp_path) == (True, "")
+
     def test_missing_dotted_python_symbol_is_not_supported(self):
         project_root = Path(__file__).resolve().parent.parent
         for source in (

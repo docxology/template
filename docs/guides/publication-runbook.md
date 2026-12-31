@@ -204,9 +204,15 @@ commit before the Zenodo upload; then use the existing GitHub release API with
 its actual commit SHA and the exact same final PDF bundle. The frozen accepted
 Root checkout remains separate from these publication-owner writes.
 
-The reserve-first route creates a new draft in the existing series, clears its
-inherited files, reserves the new version DOI, writes the DOI fields and renders
-before creating the upload bundle. It keeps `publication.doi` stable and updates
+The reserve-first route creates a draft in the existing series, reserves the
+new version DOI, writes the DOI fields and renders the upload bundle. Inherited
+files remain in place until the final files pass local checks. Publishing checks
+the draft against the filenames and file IDs recorded at creation. It replaces
+only that set and verifies the final filenames before requesting publication.
+Any unexpected file stops the upload. After an interruption, inspect the draft
+and reconcile partial uploads and supplements before retrying. See the
+[reserved draft contract](../../infrastructure/publishing/zenodo/AGENTS.md#publish_reserved_deposition_to_zenodo).
+The workflow keeps `publication.doi` stable and updates
 `publication.version_doi` plus `publication.version_record`. A live new-version
 reserve-first release requires this explicit GitHub commit when GitHub is enabled
 and refuses `--skip-rerender`. Use `--new-version` to select an existing series.

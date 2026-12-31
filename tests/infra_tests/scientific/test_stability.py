@@ -60,6 +60,18 @@ class TestStabilityTestDataclass:
 class TestCheckNumericalStability:
     """Test check_numerical_stability function."""
 
+    @pytest.mark.parametrize(
+        ("value", "expected_score"),
+        [(1.0, 1.0), (1e10, 1.0), (-1e11, 0.3), (1e-14, 0.3), (np.nan, 0.0), (np.inf, 0.0)],
+    )
+    def test_array_result_scored_across_all_elements(self, value, expected_score):
+        def matrix(x):
+            return np.array([[x, 0.0], [2.0, value]])
+
+        result = check_numerical_stability(matrix, [1.0])
+        assert result.stability_score == expected_score
+        assert not any("invalid inputs" in rec for rec in result.recommendations)
+
     def test_stable_linear_function(self):
         """Test stability of linear function (always stable)."""
 

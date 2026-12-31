@@ -20,19 +20,22 @@ Inspect files subject to the retention settings in
 | Target | Intended action |
 | --- | --- |
 | `.log` files beneath `~/.hermes/logs` matching `-mtime +30` | Compress and move to `~/.hermes/logs/archive/`. |
-| `*/output/logs/*.log` beneath the checkout matching `-mtime +90` | Delete when `projects/` exists. |
+| `*/output/logs/*.log` beneath `projects/` matching `-mtime +90` | Delete expired project logs. |
 
 Preview the targets from the repository root:
 
 ```bash
-find "$HOME/.hermes/logs" -name '*.log' -type f -mtime +30 -print 2>/dev/null
-find . -path '*/output/logs/*.log' -type f -mtime +90 -print
+(cd "$HOME/.hermes/logs" && find . -path ./archive -prune -o -name '*.log' -type f -mtime +30 -print)
+find projects -path '*/output/logs/*.log' -type f -mtime +90 -print
 ```
 
-The helper's `sh -c` child does not receive the local `ARCHIVE_DIR` assignment.
-An archive move can fail or resolve to `/`, and pipeline log deletion can still
-proceed. Use the inventory above to review retention targets before processing
-logs manually.
+Review both lists before running `bash docs/operational/scripts/rotate-logs.sh`.
+The helper skips the archive subtree and refuses a symlinked log directory,
+a symlinked archive or an existing destination. It keeps the original log
+until its compressed copy reaches the archive. If compression or the move
+fails, project cleanup stops.
+Correct the error and rerun the helper to retry the remaining logs. Review
+any `.log.gz` files left beside logs by earlier versions separately.
 
 The separate `infrastructure/logrotate.d/template` configuration applies to
 `~/.template/logs/*.log`, not Hermes or project pipeline logs. Installing it

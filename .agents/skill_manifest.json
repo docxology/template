@@ -577,7 +577,7 @@
       "agent_ref": "docs/prompts/startup/SKILL.md",
       "metadata": {
         "version": "1.0.0",
-        "last_updated": "2026-06-30",
+        "last_updated": "2026-12-29",
         "status": "active",
         "data_access_level": "raw",
         "task_type": "outcome-gradable",

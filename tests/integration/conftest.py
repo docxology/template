@@ -229,7 +229,7 @@ def run_python_script(repo_root: Path):
 @pytest.fixture
 def bash_utils_path(repo_root: Path) -> Path:
     """Get the path to bash_utils.sh script."""
-    return repo_root / "scripts" / "bash_utils.sh"
+    return repo_root / "scripts" / "shell" / "bash_utils.sh"
 
 
 @pytest.fixture

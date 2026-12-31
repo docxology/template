@@ -79,12 +79,12 @@ flowchart LR
 - [ ] Added a new figure → add `plot_<name>(report, output_dir) -> Path`
   in `figures.py`, append to `generate_all_figures`, add a test in
   `tests/figures/test_figures.py`.
-- [ ] Changed report layout → re-run `tests/test_report.py` and verify
-  `tests/test_pipeline_integration.py` still produces the expected
+- [ ] Changed report layout → re-run `tests/manuscript/test_report.py` and verify
+  `tests/pipeline/test_pipeline_integration.py` still produces the expected
   signposts.
 - [ ] Added a substitution variable → add field to
   `ManuscriptVariables`, populate in `compute_variables`, add a test in
-  `tests/test_manuscript_variables.py`, reference the new
+  `tests/manuscript/test_manuscript_variables.py`, reference the new
   `{{UPPER_NAME}}` marker in `manuscript/00_abstract.md`.
 
 ## See also

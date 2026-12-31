@@ -12,7 +12,7 @@ import pathlib
 import sys
 
 _PROJECT_DIR = pathlib.Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(_PROJECT_DIR))
+sys.path.insert(0, str(_PROJECT_DIR / "src"))
 sys.path.insert(0, str(_PROJECT_DIR.parents[2]))
 
 from infrastructure.documentation.generated_figure_registry import (  # noqa: E402

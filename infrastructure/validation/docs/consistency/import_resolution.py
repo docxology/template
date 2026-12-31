@@ -6,6 +6,7 @@ import ast
 import importlib
 import importlib.util
 import re
+from importlib.machinery import PathFinder
 from pathlib import Path
 
 from infrastructure.validation.docs._io import read_markdown
@@ -22,7 +23,7 @@ _ANY_FENCE_RE = re.compile(
     re.MULTILINE | re.DOTALL,
 )
 _CODE_LANGS: frozenset[str] = frozenset({"python", "py", "python3", "", "text", "console", "bash", "sh", "shell"})
-_DASH_M_RE = re.compile(r"-m\s+(?P<mod>infrastructure(?:\.[A-Za-z_]\w*)+)")
+_DASH_M_RE = re.compile(r"\bpython(?:3(?:\.\d+)?)?\s+-m\s+(?P<mod>infrastructure(?:\.[A-Za-z_]\w*)+)")
 _IMPORT_START_RE = re.compile(r"^\s*(?:from\s+infrastructure|import\s+infrastructure)\b")
 
 
@@ -95,6 +96,39 @@ def check_doc_imports_resolve(repo_root: Path) -> list[Inconsistency]:
         raw = read_markdown(md)
         if raw is None:
             continue
+        # Commands also occur in inline examples and YAML run steps. A package
+        # needs an executable __main__ module even when importing it works.
+        changelog = md == repo_root / "CHANGELOG.md"
+        released = False
+        for line_no, line in enumerate(raw.splitlines(), 1):
+            if changelog and line.startswith("## "):
+                released = bool(re.match(r"^## \[\d+\.\d+\.\d+\]", line))
+            if "-m" not in line or line_has_noqa(line) or SHELL_NOQA_RE.search(line):
+                continue
+            for match in _DASH_M_RE.finditer(line):
+                mod = match.group("mod")
+                if mod == "infrastructure.X":  # module placeholder in ISA.md
+                    continue
+                # The 3.8.0 release notes record the former flat publishing shim.
+                # Still check this exact command in current guides and Unreleased.
+                if released and mod == "infrastructure.publishing.metadata_export_cli":
+                    continue
+                try:
+                    spec = importlib.util.find_spec(mod)
+                    if spec is not None and spec.submodule_search_locations is not None:
+                        spec = PathFinder.find_spec(f"{mod}.__main__", spec.submodule_search_locations)
+                except (ImportError, AttributeError, ValueError):
+                    spec = None
+                if spec is None:
+                    issues.append(
+                        Inconsistency(
+                            file=md,
+                            line=line_no,
+                            category="doc-import",
+                            detail=f"`python -m {mod}` has no executable module",
+                        )
+                    )
+
         for fence in _ANY_FENCE_RE.finditer(raw):
             if fence.group("lang").lower() not in _CODE_LANGS:
                 continue
@@ -108,20 +142,6 @@ def check_doc_imports_resolve(repo_root: Path) -> list[Inconsistency]:
                 if line_has_noqa(line) or SHELL_NOQA_RE.search(line):
                     i += 1
                     continue
-                for m in _DASH_M_RE.finditer(line):
-                    mod = m.group("mod")
-                    try:
-                        if importlib.util.find_spec(mod) is None:
-                            raise ModuleNotFoundError(mod)
-                    except BaseException:  # noqa: BLE001
-                        issues.append(
-                            Inconsistency(
-                                file=md,
-                                line=line_no,
-                                category="doc-import",
-                                detail=f"`-m {mod}` is not an importable module",
-                            )
-                        )
                 if _IMPORT_START_RE.match(line):
                     stmt = line
                     j = i

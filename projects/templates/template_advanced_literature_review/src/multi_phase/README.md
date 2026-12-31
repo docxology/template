@@ -15,5 +15,14 @@ from hypothesis scoring; claim-level scores are attached later by the
 knowledge-graph stage when assertions exist. The script only parses CLI options
 and reports results.
 
+During a live search, a failed or empty classifier response (`error`) or missing abstract
+(`no_abstract`) leaves a paper unclassified. Other filters can still reject it.
+The phase reports `completed_with_errors` and lists retained cases for review
+in `phase_metadata.json` under `phases.<phase>.llm_unclassified`, keyed by
+canonical paper ID and filter ID. Only actual classifications count as passes.
+Repeating a phase replaces its prior decisions and preserves the other phases.
+For a shared canonical ID, the earliest surviving discovery supplies the
+paper's metadata, including its abstract. A retry rejoins after those discoveries.
+
 Retarget phases in `../../manuscript/config.yaml`, then run the focused tests in
 `../../tests/test_multi_phase_search.py` before refreshing live evidence.

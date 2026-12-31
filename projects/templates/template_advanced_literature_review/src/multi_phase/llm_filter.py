@@ -51,11 +51,16 @@ class LLMFilterEngine:
                 )
                 response.raise_for_status()
                 result = response.json()
-                answer = str(result.get("response", "")).strip().lower()
+                answer = result.get("response") if isinstance(result, dict) else None
+                if not isinstance(answer, str):
+                    raise ValueError("Missing text classification")
+                answer = answer.strip().lower()
 
                 # Clean up common single-label response punctuation without
                 # altering punctuation inside a legitimate category name.
                 answer = answer.strip(" \t\r\n\"'.")
+                if not answer:
+                    raise ValueError("Empty text classification")
                 return answer
 
             except (requests.RequestException, ValueError, TypeError) as exc:

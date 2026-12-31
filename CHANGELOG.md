@@ -40,6 +40,22 @@ are excluded.
 - Let public citations omit the release date for explicit planned calendar
   versions while retaining the date requirement for published releases.
 
+- Check Zenodo upload lists before changing draft files. Include every PDF
+  extension case, reject ambiguous inputs and preserve literal archive names.
+  Refuse unexpected files on reserved drafts before changing metadata or files.
+  Select credentials for the requested environment, defaulting to the sandbox.
+- Keep suite exclusions when selecting tests, distinguish workflow test runs
+  from installation and discovery, and score numerical arrays elementwise.
+- Confine log rotation archives and project log deletion, keep the original log
+  until archiving succeeds, and propagate rotation failures.
+- Correct setup, core pipeline, import, CLI and split test examples. Identify
+  the Bandit configuration used by the standard scan.
+- Reject invalid descriptor keys and bounds, report unclosed manuscript
+  tokens and match complete evidence symbols. Apply the selected redaction
+  policy and inherit newspaper columns from the edition.
+- Keep unclassified papers visible for review. Vendor real child dependencies
+  and load the local resource integration package from each numbered script.
+
 ## [5.3.0] - 2026-12-15
 
 See the [5.3.0 notes](docs/releases/v5.3.0.md) and the

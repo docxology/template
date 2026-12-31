@@ -4,14 +4,15 @@ Thin orchestrator wrapping infrastructure.publishing module functionality.
 """
 
 import argparse
-import os
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from infrastructure.core.cli_scaffold import emit_schema
 from infrastructure.core.logging.utils import get_logger
+from infrastructure.publishing.release.release_cli import resolve_zenodo_token
 
 from .zenodo import ZenodoClient, ZenodoConfig
+from .zenodo.publish import _discover_upload_files, _validated_upload_paths
 from infrastructure.core.exceptions import PublishingError, UploadError
 from .citations import generate_citation_bibtex
 from .metadata import extract_publication_metadata
@@ -107,18 +108,17 @@ def publish_zenodo_command(
     """Upload and publish research outputs to Zenodo.
 
     Finds all PDF files in the specified output directory and uploads them
-    to Zenodo as a new publication. Requires a valid Zenodo API token either
-    via command-line argument or ZENODO_TOKEN / ZENODO_PROD_TOKEN environment variable.
+    to Zenodo as a new publication. PDF basenames must be unique.
 
     Args:
         args: Argparse namespace containing:
             - output_dir (str): Path to directory containing PDF files to upload.
-            - token (str, optional): Zenodo API token. Falls back to ZENODO_TOKEN, then
-              ZENODO_PROD_TOKEN (for compatibility with CredentialManager naming).
+            - token (str, optional): Explicit token. Otherwise prefer the selected
+              environment's token, with ZENODO_TOKEN as a fallback.
             - title (str, optional): Publication title. Defaults to 'Research Publication'.
             - authors (str, optional): Comma-separated author names.
             - description (str, optional): Publication description text.
-            - sandbox (bool): Use Zenodo sandbox API (default True for safety).
+            - production (bool): Use the live API instead of the default sandbox.
 
     Returns:
         None. Prints the Zenodo record ID on success.
@@ -127,29 +127,21 @@ def publish_zenodo_command(
         SystemExit: If no token is available, directory does not exist,
             no PDF files are found, or the upload fails.
     """
-    # ZENODO_TOKEN is the simple single-token form used by this CLI command.
-    # For environment-specific tokens, CredentialManager uses ZENODO_PROD_TOKEN /
-    # ZENODO_SANDBOX_TOKEN instead. Fall back to ZENODO_PROD_TOKEN so both naming
-    # conventions work for production use.
-    token = args.token or os.getenv("ZENODO_PROD_TOKEN") or os.getenv("ZENODO_TOKEN")
-    if not token:
-        logger.error("Set ZENODO_PROD_TOKEN or ZENODO_TOKEN environment variable")
-        raise SystemExit(1)
-
-    output_dir = Path(args.output_dir)
-    if not output_dir.exists():
-        logger.error(f"Directory not found: {output_dir}")
-        raise SystemExit(1)
-
-    # Find PDFs
-    pdfs = list(output_dir.glob("**/*.pdf"))
-    if not pdfs:
-        logger.error("No PDF files found")
-        raise SystemExit(1)
-
     use_sandbox = not getattr(args, "production", False)
+    token = resolve_zenodo_token(argparse.Namespace(zenodo_token=args.token), sandbox=use_sandbox)
+    if not token:
+        variable = "ZENODO_SANDBOX_TOKEN" if use_sandbox else "ZENODO_PROD_TOKEN"
+        logger.error("Set %s or ZENODO_TOKEN, or supply --token", variable)
+        raise SystemExit(1)
+
+    try:
+        pdfs = _discover_upload_files(Path(args.output_dir), pdf_only=True)
+        paths = _validated_upload_paths(pdfs)
+    except PublishingError as exc:
+        logger.error("Cannot prepare Zenodo upload: %s", exc)
+        raise SystemExit(1) from exc
+
     env_label = "sandbox" if use_sandbox else "production"
-    logger.info(f"Publishing {len(pdfs)} files to Zenodo ({env_label})")
     config = config_factory(access_token=token, sandbox=use_sandbox)
     client = ZenodoClient(config=config)
 
@@ -165,9 +157,10 @@ def publish_zenodo_command(
     }
 
     try:
+        logger.info(f"Publishing {len(paths)} files to Zenodo ({env_label})")
         deposition = client.create_deposition(zenodo_metadata)
         logger.info(f"Created Zenodo deposition: {deposition.deposition_id}")
-        for pdf in pdfs:
+        for pdf in paths:
             client.upload_file(deposition.bucket_url, str(pdf))
             logger.info(f"Uploaded: {pdf.name}")
         doi = client.publish(deposition.deposition_id)
@@ -209,7 +202,9 @@ def build_parser() -> argparse.ArgumentParser:
     # Publish to Zenodo
     zenodo_parser = subparsers.add_parser("publish-zenodo", help="Publish to Zenodo")
     zenodo_parser.add_argument("output_dir", help="Output directory with files")
-    zenodo_parser.add_argument("--token", help="Zenodo API token (or use ZENODO_TOKEN env)")
+    zenodo_parser.add_argument(
+        "--token", help="Override ZENODO_SANDBOX_TOKEN or ZENODO_PROD_TOKEN and the ZENODO_TOKEN fallback"
+    )
     zenodo_parser.add_argument("--title", help="Publication title")
     zenodo_parser.add_argument("--authors", help="Comma-separated author list")
     zenodo_parser.add_argument("--description", help="Publication description")
@@ -218,7 +213,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--sandbox",
         dest="production",
         action="store_false",
-        default=True,
+        default=False,
         help="Use Zenodo sandbox API (default; safe for testing)",
     )
     zenodo_sandbox_group.add_argument(

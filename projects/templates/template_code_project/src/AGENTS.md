@@ -391,7 +391,7 @@ result = gradient_descent(..., verbose=True)
 
 ### core/documentation.py
 
-Markdown API reference builder for public `src/` symbols. Invoked by `scripts/generate_api_docs.py` (AESTHETIC); tested in `tests/test_documentation.py` and subprocess-smoke in `tests/test_scripts_smoke.py`.
+Markdown API reference builder for public `src/` symbols. Invoked by `scripts/generate_api_docs.py` (AESTHETIC); tested in `tests/core/test_documentation.py` and subprocess-smoke in `tests/analysis/test_scripts_smoke.py`.
 
 ## Best Practices
 

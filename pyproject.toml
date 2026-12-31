@@ -513,9 +513,10 @@ module = "infrastructure.rendering.*"
 disallow_untyped_defs = true
 
 [tool.bandit]
-# Exclusions for paths (mirrors `exclude_dirs` in `bandit.yaml`). CI and
-# pre-commit use `-c bandit.yaml`; this block keeps ad-hoc `bandit -c pyproject.toml`
-# runs aligned.
+# Only `bandit.yaml` defines the authoritative CI and pre-commit policy.
+# Reproduce the default CI scan with the following command.
+# uv run bandit -c bandit.yaml -r -ll infrastructure scripts projects
+# This optional TOML profile scans more paths and skips only B101.
 exclude_dirs = [
     "projects/working",
     "projects/published",

@@ -6,9 +6,11 @@ See https://developers.zenodo.org/ for the official REST surface.
 from __future__ import annotations
 
 import re
+import stat
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
 try:
     import requests
@@ -28,6 +30,36 @@ from .config import ZenodoConfig
 from .models import DepositionResult
 
 __all__ = ["REQUEST_TIMEOUT", "ZenodoClient"]
+
+
+def _check_upload_parents(path: Path) -> None:
+    """Inspect each supplied directory component before descending through it."""
+    for parent in reversed(path.parents):
+        if stat.S_ISLNK(parent.lstat().st_mode):
+            raise OSError(f"Zenodo upload refuses a symlink: {parent}")
+
+
+def _draft_files(body: dict[str, Any]) -> dict[str, str]:
+    """Require distinct filenames and safe, unique file IDs in a draft response."""
+    files = body.get("files")
+    if not isinstance(files, list):
+        raise PublishingError("Zenodo draft has no file inventory")
+    inventory: dict[str, str] = {}
+    for item in files:
+        if not isinstance(item, dict):
+            raise PublishingError("Invalid Zenodo file inventory entry")
+        key, file_id = item.get("filename"), item.get("id")
+        if (
+            not isinstance(key, str)
+            or not key
+            or key in inventory
+            or type(file_id) not in (str, int)
+            or not re.fullmatch(r"[A-Za-z0-9_-]+", str(file_id))
+            or str(file_id) in inventory.values()
+        ):
+            raise PublishingError("Invalid or duplicate Zenodo file inventory entry")
+        inventory[key] = str(file_id)
+    return inventory
 
 
 class ZenodoClient:
@@ -92,13 +124,20 @@ class ZenodoClient:
         Args:
             bucket_url: Full bucket URL from ``DepositionResult.bucket_url``.
             file_path: Local file to upload.
-            object_key: Remote object name; defaults to ``file_path.name``.
+            object_key: Raw relative POSIX path. Defaults to ``file_path.name``.
         """
         file_path = Path(file_path)
-        key = object_key if object_key is not None else file_path.name
+        # Encode exactly once. A literal "%23" and a "#" are different names.
+        parts = object_key.split("/") if object_key is not None else [file_path.name]
+        if any(part in {"", ".", ".."} for part in parts):
+            raise UploadError("Zenodo object key must be a relative path without empty or dot segments")
+        key = "/".join(quote(part, safe="") for part in parts)
         url = f"{bucket_url.rstrip('/')}/{key}"
 
         try:
+            _check_upload_parents(file_path)
+            if not file_path.is_file(follow_symlinks=False):
+                raise UploadError(f"File access failed: expected a regular file at {file_path}")
             with file_path.open("rb") as handle:
                 response = self._request(
                     "PUT",
@@ -234,7 +273,12 @@ class ZenodoClient:
                 raise PublishingError("New-version draft identity differs from latest_draft")
             if draft.get("state") not in {"unsubmitted", "inprogress"} or draft.get("submitted") is not False:
                 raise PublishingError("Zenodo latest_draft is not an unpublished deposition")
-            return DepositionResult.from_zenodo_body(draft)
+            result = DepositionResult.from_zenodo_body(draft)
+            # Only the newly created version can establish the inherited set.
+            # An omitted list gives no permission to remove anything later.
+            if "files" not in draft:
+                return result
+            return replace(result, inherited_files=tuple(_draft_files(draft).items()))
         except requests.exceptions.RequestException as exc:
             raise PublishingError(f"Failed to create new version: {exc}") from exc
 
@@ -250,6 +294,21 @@ class ZenodoClient:
             return body
         except requests.exceptions.RequestException as exc:
             raise PublishingError(f"Failed to load deposition {deposition_id}: {exc}") from exc
+
+    def draft_inventory(self, draft: DepositionResult) -> dict[str, str]:
+        """Read an unambiguous filename to file ID mapping from the same unpublished draft."""
+        body = self.get_deposition(draft.deposition_id)
+        links = body.get("links")
+        bucket = links.get("bucket") if isinstance(links, dict) else None
+        if (
+            str(body.get("id")) != draft.deposition_id
+            or not isinstance(bucket, str)
+            or bucket.rstrip("/") != draft.bucket_url.rstrip("/")
+            or body.get("state") not in ("unsubmitted", "inprogress")
+            or body.get("submitted") is not False
+        ):
+            raise PublishingError("Zenodo inventory does not belong to the expected unpublished draft")
+        return _draft_files(body)
 
     def delete_deposition_file(self, deposition_id: str, file_id: str) -> None:
         """Delete one file from an unpublished deposition."""

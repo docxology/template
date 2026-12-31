@@ -1,5 +1,7 @@
 """Test configuration for publishing infrastructure tests."""
 
+import json
+
 import pytest
 from pytest_httpserver import HTTPServer
 
@@ -148,39 +150,36 @@ def zenodo_version_test_server():
         {"id": 54321, "metadata": {"description": "patched after publish"}},
     )
 
-    server.expect_request("/deposit/depositions/54321", method="GET").respond_with_json(
-        {
+    from werkzeug.wrappers import Response
+
+    draft_files = [{"id": "legacy-file-id", "filename": "test_release_combined.pdf"}]
+
+    def inventory(_request):
+        body = {
             "id": 54321,
             "links": {"bucket": f"{base}/files/bucket999"},
             "metadata": {"title": "New version"},
             "state": "unsubmitted",
             "submitted": False,
-            "files": [
-                {
-                    "id": "legacy-file-id",
-                    "filename": "test_release_combined.pdf",
-                    "links": {
-                        "self": f"{base}/deposit/depositions/54321/files/legacy-file-id",
-                    },
-                }
-            ],
+            "files": draft_files,
         }
+        return Response(json.dumps(body), content_type="application/json")
+
+    def remove_legacy(_request):
+        draft_files.clear()
+        return Response("{}", content_type="application/json")
+
+    def upload(request):
+        name = request.path.rsplit("/", 1)[-1]
+        draft_files.append({"id": "uploaded", "filename": name})
+        return Response(json.dumps({"key": name}), content_type="application/json")
+
+    server.expect_request("/deposit/depositions/54321", method="GET").respond_with_handler(inventory)
+    server.expect_request("/deposit/depositions/54321/files/legacy-file-id", method="DELETE").respond_with_handler(
+        remove_legacy
     )
-
-    server.expect_request(
-        "/deposit/depositions/54321/files/legacy-file-id",
-        method="DELETE",
-    ).respond_with_json({})
-
-    server.expect_request(
-        "/files/bucket999/test_release_combined.pdf",
-        method="PUT",
-    ).respond_with_json({"key": "test_release_combined.pdf"})
-
-    server.expect_request(
-        "/files/bucket999/Author_2026_Release_6b134896.pdf",
-        method="PUT",
-    ).respond_with_json({"key": "Author_2026_Release_6b134896.pdf"})
+    for name in ("test_release_combined.pdf", "Author_2026_Release_6b134896.pdf"):
+        server.expect_request(f"/files/bucket999/{name}", method="PUT").respond_with_handler(upload)
 
     server.expect_request(
         "/deposit/depositions/54321/actions/publish",

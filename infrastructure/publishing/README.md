@@ -214,8 +214,8 @@ uv run python -m infrastructure.publishing.cli extract-metadata manuscript/
 # Generate citations (the CLI currently exposes BibTeX only)
 uv run python -m infrastructure.publishing.cli generate-citation manuscript/ --format bibtex
 
-# Publish to Zenodo (sandbox by default; pass --production for zenodo.org)
-uv run python -m infrastructure.publishing.cli publish-zenodo output/ --token $ZENODO_TOKEN
+# Publish PDFs with distinct filenames to the Zenodo sandbox
+uv run python -m infrastructure.publishing.cli publish-zenodo output/
 
 # GitHub release wrapper (expects output/pdf/*.pdf in cwd)
 uv run python -m infrastructure.publishing.publish_cli \
@@ -301,10 +301,21 @@ Pass `only=[...]` to `select_jobs()` to restrict the run to named platforms, and
 
 ## Environment Variables
 
+`publish-zenodo` scans the selected directory recursively. Supply a readable
+tree without symbolic links and at least one PDF. The command matches `.pdf`
+extensions case-insensitively and preserves each original filename on upload.
+PDF filenames must be unique across subdirectories. Discovery errors stop
+the command before it creates a draft.
+
+The command defaults to the sandbox. Use `--production` for a permanent
+publication on zenodo.org. An explicit `--token` takes precedence over the
+selected environment's token. Set `ZENODO_TOKEN` only when the same fallback
+is appropriate for the selected endpoint.
+
 ```bash
 # Academic publishing
-export ZENODO_TOKEN="your-token"          # Zenodo production (cli.py publish-zenodo; publish_project_release.py fallback)
-export ZENODO_SANDBOX_TOKEN="your-token"  # Zenodo sandbox (scripts/publish/publish_project_release.py)
+export ZENODO_PROD_TOKEN="your-token"     # Zenodo production
+export ZENODO_SANDBOX_TOKEN="your-token"  # Zenodo sandbox
 export ZENODO_API_TOKEN="your-token"      # Archival Zenodo provider
 
 # Code hosting / releases

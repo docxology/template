@@ -356,7 +356,7 @@ imports to the appropriate subpackage. Platform discovery belongs in `registry.p
 | `preflight.py` | `publishing_preflight` | — |
 | `release/release_receipts.py` | `ReleaseMetadataReceipt`, `CommandReceipt`, `CleanCheckoutReceipt`, `CoverageGapSnapshot`, `SubprocessPolicyReceipt` | — |
 | `rehearsal.py` | `build_clean_checkout_plan`, `run_clean_checkout_rehearsal` | — |
-| `cli.py` | `main`, `publish_zenodo_command`, `extract_metadata_command`, ... | `--token`, `ZENODO_PROD_TOKEN`, `ZENODO_TOKEN` |
+| `cli.py` | `main`, `publish_zenodo_command`, `extract_metadata_command`, ... | `--token`, `ZENODO_SANDBOX_TOKEN` or `ZENODO_PROD_TOKEN`, then `ZENODO_TOKEN` |
 | `publish_cli.py` | `main` | `--token`, `--repo`, `--tag`, `--name` |
 | `scripts/publish/publish_project_release.py` | `run_release_workflow` (via thin script) | `--project`, `--tag`, `--repo`, GitHub + Zenodo tokens; optional `--alphaxiv` + `ALPHAXIV_API_KEY` |
 | `archival_cli.py` | `main`, `_build_providers` | `--commit` for real deposits |
@@ -616,8 +616,9 @@ Only durable identifiers belong here — never credential presence, which is vol
 
 Environment variables:
 
-- `ZENODO_TOKEN` / `ZENODO_PROD_TOKEN` — Zenodo API (CLI, production release workflow, and direct `publish_to_zenodo` calls)
-- `ZENODO_SANDBOX_TOKEN` — sandbox token for `scripts/publish/publish_project_release.py`
+- `ZENODO_PROD_TOKEN` — production token for the CLI and release workflow
+- `ZENODO_SANDBOX_TOKEN` — sandbox token for the CLI and release workflow
+- `ZENODO_TOKEN` — fallback for the selected environment
 - `ZENODO_API_TOKEN` — archival Zenodo provider
 - `GITHUB_TOKEN` — GitHub releases and GitHub Pages deployment
 - `PYPI_TOKEN` — PyPI production upload (`pypi/` subpackage; `__token__` username)

@@ -36,15 +36,22 @@ When `materialize()` generates a child project, the following are vendored from 
 
 The child project does **not** require the parent `src/` at runtime — it runs entirely from its vendored sources.
 
-Optional infrastructure modules (logging, glossary_gen, figure_manager, etc.) are vendored as single-file stubs if the source is not found in the `infrastructure/` tree.
+For a nonempty [dependency list](SYNTAX.md#deps-syntax), the generator reads
+the selected checkout's `infrastructure/` tree. Standalone forks can supply
+that tree at project root or install the declared SDK wheel. The standalone
+project's exact dependency, platform version, installed wheel and generator
+must agree before vendoring from the wheel. The generated
+`vendored/` package includes the selected entry points, their internal Python
+imports, and the steganography package when selected. Missing source files
+stop materialization before an existing child is replaced. The child's
+`tests/test_vendored.py` exercises a public operation from each dependency.
 
 ---
 
 ## What is NOT vendored
 
-- `infrastructure/rendering` — PDF/HTML rendering pipeline
-- `infrastructure/validation` — prerender validation
-- Multi-file subpackages — only single-file modules are supported
+- The full PDF/HTML rendering pipeline and prerender validation suite
+- Third-party packages and external tools for optional PDF, barcode, or sealing operations
 
 ---
 
@@ -75,7 +82,5 @@ import the parent platform during their standalone tests or analysis.
 
 - **No PDF rendering** of child manuscripts — requires Chrome/Pandoc via infrastructure
 - **Byte-stability** is within-platform only (same Python, same OS)
-- **Multi-file vendor deps** are not supported — single-file stubs only
 - **Grammar config** must be at `manuscript/config.yaml` — path is not configurable at CLI level
-- **Infrastructure deps** (logging, glossary_gen, etc.) will be stubs if infrastructure tree is absent
 - **Current child execution exports** stay under ignored `output/.pipeline/child_realization/exports/`; historical `output/children/` evidence is preserved

@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+import re
+import shlex
 from pathlib import Path
+
+import yaml
 
 from infrastructure.validation.docs.consistency_lint import (
     check_command_conventions,
@@ -10,6 +14,37 @@ from infrastructure.validation.docs.consistency_lint import (
 )
 
 from .conftest import scaffold_repo, write_doc
+
+
+def test_setup_guides_identify_the_ci_uv_pin(repo_root: Path) -> None:
+    action = yaml.safe_load((repo_root / ".github/actions/setup-python-env/action.yml").read_text(encoding="utf-8"))
+    pin = next(
+        step["with"]["version"]
+        for step in action["runs"]["steps"]
+        if step.get("uses", "").startswith("astral-sh/setup-uv@")
+    )
+    for path in ("START_HERE.md", "docs/prompts/startup/SKILL.md"):
+        text = (repo_root / path).read_text(encoding="utf-8")
+        assert any(pin in line for line in text.splitlines() if line.startswith("uv --version")), path
+
+
+def test_documented_core_commands_parse_without_running_a_pipeline(repo_root: Path) -> None:
+    from infrastructure.core.pipeline.multi_project_cli import build_arg_parser
+    from infrastructure.orchestration.parser import build_parser
+
+    command = re.compile(r"(scripts/runner/execute_(?:multi_project|pipeline)\.py|\./secure_run\.sh) (--[^\n`]+)")
+    for path in ("scripts/README.md", "projects/PROJECTS_PARADIGM.md", "docs/streams/inferant-stream-018-1.md"):
+        matches = command.findall((repo_root / path).read_text(encoding="utf-8"))
+        assert matches, path
+        for runner, arguments in matches:
+            argv = shlex.split(arguments)
+            if runner.endswith("execute_multi_project.py"):
+                parsed = build_arg_parser().parse_args(argv)
+            else:
+                subcommand = "secure" if runner.endswith(".sh") else "pipeline"
+                parsed = build_parser().parse_args([subcommand, *argv])
+            if not getattr(parsed, "steganography_only", False):
+                assert parsed.mode == "core", (path, runner, arguments)
 
 
 def test_command_convention_bare_pytest_in_bash_is_flagged(tmp_path: Path) -> None:

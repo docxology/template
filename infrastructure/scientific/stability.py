@@ -37,17 +37,14 @@ def _score_result(result: Any, tolerance: float) -> tuple[str, float]:
     whose magnitude falls below ``tolerance`` (e.g. the residue of catastrophic
     cancellation) is treated as numerically suspect rather than fully stable.
     """
-    has_nan = np.isnan(result).any() if hasattr(result, "any") else np.isnan(result)
-    has_inf = np.isinf(result).any() if hasattr(result, "any") else np.isinf(result)
-    if has_nan:
+    if np.any(np.isnan(result)):
         return "NaN values detected", 0.0
-    if has_inf:
+    if np.any(np.isinf(result)):
         return "Infinite values detected", 0.0
-    if np.abs(result) > 1e10:
-        return "Extremely large values", 0.3
     magnitude = np.abs(result)
-    underflow = (magnitude > 0) & (magnitude < tolerance)
-    if underflow.any() if hasattr(underflow, "any") else underflow:
+    if np.any(magnitude > 1e10):
+        return "Extremely large values", 0.3
+    if np.any((magnitude > 0) & (magnitude < tolerance)):
         return "Near-underflow values", 0.3
     return "Numerically stable", 1.0
 

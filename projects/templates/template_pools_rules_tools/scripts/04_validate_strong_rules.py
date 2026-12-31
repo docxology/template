@@ -12,7 +12,7 @@ import pathlib
 import sys
 
 _PROJECT_DIR = pathlib.Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(_PROJECT_DIR))
+sys.path.insert(0, str(_PROJECT_DIR / "src"))
 
 from template_pools_rules_tools.rules.strong_rule_evaluator import (  # noqa: E402
     evaluate_strong_rules,

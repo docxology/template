@@ -134,6 +134,34 @@ class TestValidateImportPath:
 
 
 class TestValidateFilePathsInCode:
+    def test_status_checks_test_files_without_pytest_node_suffix(self, tmp_path):
+        tests = tmp_path / "tests"
+        tests.mkdir()
+        (tests / "test_live.py").touch()
+        content = (
+            "# Status\n`uv run pytest tests/test_live.py::test_check tests/test_moved.py -m slow`\n"
+            "`uv run pytest tests/test_new_feature.py`"
+        )
+        issues = validate_file_paths_in_code(content, tmp_path / "STATUS.md", tmp_path)
+        assert [(issue["line"], issue["target"]) for issue in issues] == [
+            (2, "tests/test_moved.py"),
+            (3, "tests/test_new_feature.py"),
+        ]
+
+    def test_agents_resolves_project_and_repository_test_paths(self, tmp_path):
+        project = tmp_path / "projects/templates/demo"
+        (project / "tests/pipeline").mkdir(parents=True)
+        (project / "tests/pipeline/test_pipeline.py").touch()
+        (tmp_path / "tests").mkdir()
+        (tmp_path / "tests/test_shared.py").touch()
+        content = (
+            "Run `tests/pipeline/test_pipeline.py` and `tests/test_shared.py`.\n"
+            "```bash\nuv run pytest tests/test_pipeline.py\n```\n"
+            "Add a test in `tests/test_new_feature.py`."
+        )
+        issues = validate_file_paths_in_code(content, project / "src/AGENTS.md", tmp_path)
+        assert [(issue["line"], issue["target"]) for issue in issues] == [(3, "tests/test_pipeline.py")]
+
     def test_no_paths(self, tmp_path):
         content = "```python\nprint('hello')\n```"
         issues = validate_file_paths_in_code(content, tmp_path / "test.md", tmp_path)

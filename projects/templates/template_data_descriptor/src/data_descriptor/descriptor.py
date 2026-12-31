@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import re
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, TypeGuard
 
 _CHECKSUM_RE = re.compile(r"^sha256:[0-9a-f]{64}$")
 _REQUIRED_TOP_LEVEL = ("name", "version", "license", "files", "fields", "provenance")
@@ -110,6 +111,13 @@ def build_descriptor_report(descriptor: dict[str, Any]) -> DescriptorReport:
     )
 
 
+def _is_numeric_bound(value: object) -> TypeGuard[int | float]:
+    """Accept finite numbers without converting arbitrary-size integers to floats."""
+    if isinstance(value, int):
+        return not isinstance(value, bool)
+    return isinstance(value, float) and math.isfinite(value)
+
+
 def summarize_field_constraints(descriptor: dict[str, Any]) -> tuple[FieldConstraintSummary, ...]:
     """Return a compact summary of field-level units, bounds, enumerations, and patterns."""
     summaries: list[FieldConstraintSummary] = []
@@ -122,6 +130,7 @@ def summarize_field_constraints(descriptor: dict[str, Any]) -> tuple[FieldConstr
         constraints = field.get("constraints", {})
         if not isinstance(constraints, dict):
             constraints = {}
+        bounds = [constraints[key] for key in ("minimum", "maximum") if constraints.get(key) is not None]
         allowed_values = constraints.get("allowed_values", ())
         allowed_count = len(allowed_values) if isinstance(allowed_values, list) else 0
         summaries.append(
@@ -129,7 +138,7 @@ def summarize_field_constraints(descriptor: dict[str, Any]) -> tuple[FieldConstr
                 name=str(field.get("name", "")),
                 field_type=str(field.get("type", "")),
                 unit=str(field.get("unit", "")),
-                has_bounds=constraints.get("minimum") is not None or constraints.get("maximum") is not None,
+                has_bounds=bool(bounds) and all(_is_numeric_bound(bound) for bound in bounds),
                 allowed_values_count=allowed_count,
                 has_pattern=bool(constraints.get("pattern")),
             )
@@ -279,6 +288,11 @@ def _check_primary_key(descriptor: dict[str, Any], findings: list[DescriptorFind
     fields = _field_entries(descriptor)
     field_names = {str(field.get("name", "")) for field in fields if isinstance(field, dict)}
     primary = descriptor.get("primary_key", [])
+    if not isinstance(primary, list) or any(not isinstance(key, str) or not key.strip() for key in primary):
+        findings.append(
+            DescriptorFinding("error", "bad_primary_key", "primary_key must be a list of non-empty field names")
+        )
+        return
     if not primary:
         findings.append(DescriptorFinding("warning", "missing_primary_key", "primary_key is recommended"))
         return
@@ -325,14 +339,13 @@ def _check_numeric_bounds(
     upper = constraints.get("maximum")
     if lower is None and upper is None:
         return
+    for key, bound in (("minimum", lower), ("maximum", upper)):
+        if bound is not None and not _is_numeric_bound(bound):
+            findings.append(DescriptorFinding("error", "bad_numeric_bound", f"{name} {key} must be a finite number"))
     if field_type not in _QUANTITATIVE_TYPES:
         findings.append(DescriptorFinding("warning", "bounds_on_non_numeric_field", f"{name} has non-numeric bounds"))
         return
-    if lower is not None and not isinstance(lower, int | float):
-        findings.append(DescriptorFinding("error", "bad_numeric_bound", f"{name} minimum must be numeric"))
-    if upper is not None and not isinstance(upper, int | float):
-        findings.append(DescriptorFinding("error", "bad_numeric_bound", f"{name} maximum must be numeric"))
-    if isinstance(lower, int | float) and isinstance(upper, int | float) and lower > upper:
+    if _is_numeric_bound(lower) and _is_numeric_bound(upper) and lower > upper:
         findings.append(DescriptorFinding("error", "invalid_numeric_range", f"{name} minimum exceeds maximum"))
 
 

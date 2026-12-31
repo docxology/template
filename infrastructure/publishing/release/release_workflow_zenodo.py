@@ -210,6 +210,7 @@ def publish_zenodo_for_release(
             reserved_deposition,
             sandbox=sandbox,
             base_url=zenodo_base_url,
+            replace_files=dict(reserved_deposition.inherited_files),
         )
         if version_doi and publish_result.doi != version_doi:
             raise PublishingError(

@@ -407,7 +407,7 @@ Web preprocessing uses a private temporary directory for each section and the
 confined atomic writer for combined Markdown. Predictable temporary
 paths are never opened or removed; failures propagate without falling back to
 unprocessed source. The real-Pandoc regression probes live in
-`tests/infra_tests/rendering/test_web_renderer.py`.
+`tests/infra_tests/rendering/test_web_renderer_core.py`.
 
 The PDF and slide wrapping headers share the same conditional `seqsplit` loader
 and an unconditional `providecommand` fallback. Do not nest parameterized macro

@@ -35,6 +35,7 @@ class DepositionResult:
     reserved_doi: str | None = None
     concept_doi: str | None = None
     concept_record_id: str | None = None
+    inherited_files: tuple[tuple[str, str], ...] = ()
 
     @classmethod
     def from_zenodo_body(cls, body: dict[str, Any]) -> DepositionResult:

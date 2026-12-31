@@ -63,3 +63,9 @@ def test_resolve_token_map_happy_and_fail_closed():
     assert resolved["wins"] == "Total wins: 1"
     with pytest.raises(KeyError, match="no tree-derived variable backing"):
         resolve_token_map({"bogus": "{{NO_SUCH_TOKEN}}"}, variables)
+
+
+@pytest.mark.parametrize("text", ["{{", "prefix {{UNCLOSED", "{{EXP_WINS}} then {{broken}"])
+def test_unclosed_token_raises_key_error(text: str) -> None:
+    with pytest.raises(KeyError, match="unclosed manuscript token.*summary"):
+        resolve_token_map({"summary": text}, {"exp_wins": 1})

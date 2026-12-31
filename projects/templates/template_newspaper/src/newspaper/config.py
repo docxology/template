@@ -42,6 +42,15 @@ _PAGE_SIZES: dict[str, tuple[float, float]] = {
 }
 
 
+def _column_count(value: object, name: str) -> int:
+    """Preserve whole-number strings without truncating floats or accepting booleans."""
+    if isinstance(value, str) and value.strip().isdecimal():
+        value = int(value)
+    if type(value) is not int or value < 1:
+        raise ValueError(f"{name} must be a positive integer, got {value!r}")
+    return value
+
+
 @dataclass(frozen=True)
 class NewspaperConfig:
     """Production settings for one render."""
@@ -59,7 +68,7 @@ class NewspaperConfig:
     def __post_init__(self) -> None:
         if self.page not in _PAGE_SIZES:
             raise ValueError(f"unknown page size {self.page!r}; allowed: {sorted(_PAGE_SIZES)}")
-        if self.columns_default < 1:
+        if type(self.columns_default) is not int or self.columns_default < 1:
             raise ValueError(f"columns_default must be >= 1, got {self.columns_default}")
         if self.gutter_inches < 0:
             raise ValueError(f"gutter_inches must be >= 0, got {self.gutter_inches}")
@@ -95,7 +104,7 @@ class NewspaperConfig:
         return cls(
             output_basename=str(render.get("output_basename", "the-triplicate")),
             page=str(render.get("page", "tabloid")),
-            columns_default=int(render.get("columns_default", 5)),
+            columns_default=_column_count(render.get("columns_default", 5), "columns_default"),
             gutter_inches=float(render.get("gutter_inches", 0.16)),
             rail_inches=float(render.get("rail_inches", 1.55)),
             figures_dir=str(render.get("figures_dir", "output/figures")),

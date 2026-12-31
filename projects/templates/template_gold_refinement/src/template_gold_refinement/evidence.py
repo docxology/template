@@ -146,7 +146,7 @@ def _symbol_exists(file_path: Path, symbol_part: str) -> bool:
     if file_path.suffix == ".py":
         return _python_symbol_exists(file_path, symbol_name)
     content = file_path.read_text(encoding="utf-8")
-    return re.search(rf"(?<!\\w){re.escape(symbol_name)}(?!\\w)", content) is not None
+    return re.search(rf"(?<!\w){re.escape(symbol_name)}(?!\w)", content) is not None
 
 
 @dataclass(frozen=True)

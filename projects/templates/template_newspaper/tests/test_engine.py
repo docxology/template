@@ -85,6 +85,27 @@ def test_build_and_render_default_path(project_root, tmp_path) -> None:
     assert set(result.to_dict()["layout_audit"]) == {str(page) for page in range(1, 13)}
 
 
+def test_build_and_render_inherits_columns_only_when_omitted(tmp_path: Path) -> None:
+    """The actual grid uses the edition setting unless the page overrides it."""
+    content = tmp_path / "content"
+    pages = content / "pages"
+    pages.mkdir(parents=True)
+    (content / "edition.yaml").write_text(
+        "masthead: {nameplate: News, city: City, state: State, date: Today}\n"
+        "render: {columns_default: 3}\n"
+        "pages: [first.yaml, second.yaml]\n",
+        encoding="utf-8",
+    )
+    (pages / "first.yaml").write_text("number: 1\n", encoding="utf-8")
+    (pages / "second.yaml").write_text("number: 2\ncolumns: 2\n", encoding="utf-8")
+
+    result = build_and_render(tmp_path)
+
+    assert result.all_pages_fit
+    assert result.layout_audit[1]["main_columns"] == 3
+    assert result.layout_audit[2]["main_columns"] == 2
+
+
 def test_build_and_render_auto_output_path(project_root, tmp_path) -> None:
     """build_and_render with output_path=None derives the path from project_root.
 

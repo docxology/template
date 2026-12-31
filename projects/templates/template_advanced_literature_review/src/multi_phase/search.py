@@ -11,7 +11,6 @@ Usage:
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import logging
 import time
@@ -26,6 +25,7 @@ from literature.corpus import Corpus
 from literature.models import Paper
 from literature.search_runner import run_literature_search
 from multi_phase.contracts import (
+    _build_phase_artifact_manifest,
     build_cross_phase_conflict_report,
     validate_phase_artifact_manifest,
     validate_phase_boundaries,
@@ -67,6 +67,9 @@ class MultiPhaseSearchRunner:
         self.search_phases: dict[str, Any] = self.project_config.get("search_phases", {})
         self.llm_filters: dict[str, Any] = self.project_config.get("llm_filters", {})
         self.llm_phase_status: dict[str, str] = {}
+        self.llm_unclassified: dict[str, dict[str, dict[str, str]]] = {}
+        self._phase_passes: dict[str, dict[str, dict[str, str]]] = {}
+        self._phase_papers: dict[str, dict[str, Paper]] = {}
 
         self.phase_metadata: dict[str, PhaseMetadata] = {}
         self.all_phased_papers: dict[str, PhasedPaper] = {}
@@ -107,10 +110,37 @@ class MultiPhaseSearchRunner:
 
         return filtered
 
+    def _reset_run(self) -> None:
+        """Keep live searches and deterministic replays independent on a reused runner."""
+        self.phase_metadata.clear()
+        self.all_phased_papers.clear()
+        self.llm_unclassified.clear()
+        self.llm_phase_status.clear()
+        self._phase_passes.clear()
+        self._phase_papers.clear()
+
+    def _reset_filter_phase(self, phase_id: str) -> None:
+        """Discard a previous attempt without losing any other phase's classifications."""
+        self.llm_unclassified.pop(phase_id, None)
+        self._phase_passes[phase_id] = {}
+        for canonical_id in self._phase_papers.pop(phase_id, {}):
+            record = self.all_phased_papers[canonical_id]
+            record.phases_found_in.remove(phase_id)
+            if not record.phases_found_in:
+                del self.all_phased_papers[canonical_id]
+                continue
+            record.discovered_in_phase = record.phases_found_in[0]
+            record.paper = self._phase_papers[record.discovered_in_phase][canonical_id]
+            record.llm_filters_passed.clear()
+            for other in record.phases_found_in:
+                record.llm_filters_passed.update(self._phase_passes.get(other, {}).get(canonical_id, {}))
+
     def apply_llm_filters(self, papers: list[Paper], phase_id: str) -> list[Paper]:
-        """Apply LLM filters relevant to a specific phase."""
+        """Record retained papers, including unclassified cases that need review."""
+        self._reset_filter_phase(phase_id)
         if not self.llm_engine or not self.llm_filters:
             self.llm_phase_status[phase_id] = "skipped_provider_unavailable" if self.llm_filters else "not_configured"
+            self._record_phase_papers(papers, phase_id)
             return papers
 
         filtered = []
@@ -121,22 +151,25 @@ class MultiPhaseSearchRunner:
         else:
             iterator = tqdm(papers, desc=f"LLM filtering {phase_id}")
 
-        error_count = 0
+        unresolved_count = 0
         applied_count = 0
         for paper in iterator:
             keep_paper = True
             llm_results: dict[str, str] = {}
+            unresolved: dict[str, str] = {}
 
             for filter_id, filter_config in self.llm_filters.items():
                 if phase_id not in filter_config.get("apply_to_phases", []):
                     continue
 
                 result = self.llm_engine.apply_filter(paper, filter_config)
-                llm_results[filter_id] = result
                 applied_count += 1
-                error_count += result == "error"
+                if result in {"error", "no_abstract"}:
+                    unresolved[filter_id] = result
+                    unresolved_count += 1
+                    continue
 
-                # Check if this paper should be kept
+                llm_results[filter_id] = result
                 keep_values = filter_config.get("keep_values", [])
                 keep_categories = filter_config.get("keep_categories", [])
 
@@ -148,16 +181,20 @@ class MultiPhaseSearchRunner:
                     keep_paper = False
                     break
 
-            # Store LLM results
-            canonical_id = paper.canonical_id
-            if canonical_id in self.all_phased_papers:
-                self.all_phased_papers[canonical_id].llm_filters_passed.update(llm_results)
-
             if keep_paper:
                 filtered.append(paper)
+                canonical_id = paper.canonical_id
+                if unresolved:
+                    self.llm_unclassified.setdefault(phase_id, {})[canonical_id] = unresolved
+                self._record_phase_papers([paper], phase_id)
+                if llm_results:
+                    self._phase_passes[phase_id][canonical_id] = llm_results
+                    self.all_phased_papers[canonical_id].llm_filters_passed.update(llm_results)
 
+        if unresolved_count:
+            logger.warning("Phase %s had %d unclassified filter results", phase_id, unresolved_count)
         self.llm_phase_status[phase_id] = (
-            "completed_with_errors" if error_count else ("completed" if applied_count else "not_applicable")
+            "completed_with_errors" if unresolved_count else ("completed" if applied_count else "not_applicable")
         )
         return filtered
 
@@ -175,8 +212,10 @@ class MultiPhaseSearchRunner:
 
     def _record_phase_papers(self, papers: list[Paper], phase_id: str) -> None:
         """Merge retained papers into the cross-phase provenance registry."""
+        observed = self._phase_papers.setdefault(phase_id, {})
         for paper in papers:
             canonical_id = paper.canonical_id
+            observed.setdefault(canonical_id, paper)
             if canonical_id not in self.all_phased_papers:
                 self.all_phased_papers[canonical_id] = PhasedPaper(
                     paper=paper,
@@ -288,9 +327,6 @@ class MultiPhaseSearchRunner:
         llm_filtered_papers = self.apply_llm_filters(filtered_papers, phase_id)
         metadata.papers_after_llm_filters = len(llm_filtered_papers)
         metadata.llm_filter_status = self.llm_phase_status.get(phase_id, "not_configured")
-
-        # Track papers
-        self._record_phase_papers(llm_filtered_papers, phase_id)
 
         metadata.papers_final = len(llm_filtered_papers)
         metadata.end_time = time.time()
@@ -498,63 +534,27 @@ class MultiPhaseSearchRunner:
         execution_mode: str,
     ) -> None:
         """Record which phases contributed to every phase-level artifact."""
-        all_phases = list(phase_ids)
-        artifacts = [
-            {
-                "path": f"{phase_id}_corpus.jsonl",
-                "phases": [phase_id],
-                "paper_count": sum(
-                    1 for phased in self.all_phased_papers.values() if phase_id in phased.phases_found_in
-                ),
-            }
-            for phase_id in phase_ids
-        ]
-        artifacts.extend(
-            [
-                {
-                    "path": "combined_corpus.jsonl",
-                    "phases": all_phases,
-                    "paper_count": len(self.all_phased_papers),
-                },
-                {"path": "phase_metadata.json", "phases": all_phases},
-                {"path": "phase_validation_report.json", "phases": all_phases},
-                {"path": "cross_phase_analysis.json", "phases": all_phases},
-            ]
+        manifest = _build_phase_artifact_manifest(
+            output_dir,
+            phase_ids=phase_ids,
+            execution_mode=execution_mode,
+            phased_papers=self.all_phased_papers,
+            schema_version=PHASE_ARTIFACT_MANIFEST_SCHEMA,
         )
-        for artifact in artifacts:
-            artifact_path = output_dir / str(artifact["path"])
-            if not artifact_path.is_file():
-                raise ValueError(f"phase artifact is missing before manifest write: {artifact_path}")
-            artifact["sha256"] = hashlib.sha256(artifact_path.read_bytes()).hexdigest()
-            artifact["size_bytes"] = artifact_path.stat().st_size
-        provenance: list[dict[str, str]] = []
-        for artifact in artifacts:
-            phases = artifact.get("phases")
-            if not isinstance(phases, list):
-                continue
-            for phase_id in phases:
-                provenance.append(
-                    {
-                        "phase": str(phase_id),
-                        "artifact": str(artifact["path"]),
-                        "producer": "MultiPhaseSearchRunner",
-                        "source": execution_mode,
-                        "producer_revision": "working-tree",
-                    }
-                )
-        manifest = {
-            "schema_version": PHASE_ARTIFACT_MANIFEST_SCHEMA,
-            "execution_mode": execution_mode,
-            "phase_order": all_phases,
-            "artifacts": artifacts,
-            "provenance": provenance,
-        }
         manifest_issues = validate_phase_artifact_manifest(manifest, artifact_root=output_dir)
         if manifest_issues:
             raise ValueError(f"Invalid phase artifact manifest: {manifest_issues}")
         (output_dir / "phase_artifact_manifest.json").write_text(
             json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8"
         )
+
+    def _live_phase_metadata(self) -> dict[str, dict[str, Any]]:
+        """Include unresolved decisions only in the live phase that produced them."""
+        phases = {pid: asdict(meta) for pid, meta in self.phase_metadata.items()}
+        for phase_id, record in phases.items():
+            if phase_id in self.llm_unclassified:
+                record["llm_unclassified"] = self.llm_unclassified[phase_id]
+        return phases
 
     def run(self, specific_phase: str | None = None) -> None:
         """Run the multi-phase search pipeline."""
@@ -566,6 +566,7 @@ class MultiPhaseSearchRunner:
         else:
             phases_to_run = list(self.search_phases.keys())
 
+        self._reset_run()
         # Execute phases in order
         for phase_id in phases_to_run:
             phase_config = self.search_phases[phase_id]
@@ -598,7 +599,7 @@ class MultiPhaseSearchRunner:
         # Save phase metadata
         metadata_summary = {
             "phase_validation": phase_validation,
-            "phases": {pid: asdict(meta) for pid, meta in self.phase_metadata.items()},
+            "phases": self._live_phase_metadata(),
             "citation_validation": citation_validation,
             "conflict_validation": cross_phase_analysis["conflict_validation"],
             "total_papers": len(all_paper_list),
@@ -641,8 +642,7 @@ class MultiPhaseSearchRunner:
         """
         phase_validation = self._ensure_valid_phase_configuration()
         corpus = Corpus.load(corpus_path)
-        self.phase_metadata.clear()
-        self.all_phased_papers.clear()
+        self._reset_run()
 
         if specific_phase is not None and specific_phase not in self.search_phases:
             raise ValueError(f"Phase '{specific_phase}' not found in configuration")

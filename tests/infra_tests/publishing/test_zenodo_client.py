@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -13,6 +14,7 @@ from infrastructure.publishing.zenodo.config import ZenodoConfig
 from infrastructure.publishing.zenodo.models import DepositionResult
 from infrastructure.publishing.zenodo.publish import (
     publish_new_version_to_zenodo,
+    publish_reserved_deposition_to_zenodo,
     publish_to_zenodo,
     reserve_zenodo_deposition,
 )
@@ -269,34 +271,130 @@ class TestZenodoClientDepositFlow:
                 tmp_path / "missing.pdf",
             )
 
-    def test_publish_to_zenodo_skips_missing_file(
-        self,
-        tmp_path: Path,
-        zenodo_test_server,
-        caplog,
-    ) -> None:
-        existing = tmp_path / "paper.pdf"
-        existing.write_bytes(b"%PDF")
-        missing = tmp_path / "missing.pdf"
+    @pytest.mark.parametrize("key", ["", "/paper.pdf", "../paper.pdf", "folder/./paper.pdf", "folder//paper.pdf"])
+    def test_ambiguous_object_keys_refused_before_upload(self, key, tmp_path: Path, zenodo_test_server) -> None:
+        paper = tmp_path / "paper.pdf"
+        paper.write_bytes(b"%PDF")
+        base = zenodo_test_server.url_for("").rstrip("/")
+        client = ZenodoClient(ZenodoConfig(access_token="loopback-only", base_url=base))
+        with pytest.raises(UploadError, match="relative path"):
+            client.upload_file(base + "/files/bucket123", paper, object_key=key)
+        assert zenodo_test_server.log == []
 
-        metadata = PublicationMetadata(
-            title="Skip missing",
-            authors=["Author"],
-            abstract="Abstract.",
-            keywords=["test"],
+    @pytest.mark.parametrize("route", ["first", "reserved", "new-version"])
+    @pytest.mark.parametrize("problem", ["empty", "missing", "directory", "duplicate", "symlink", "linked-parent"])
+    def test_invalid_upload_set_refused_before_http(self, route, problem, tmp_path: Path, zenodo_test_server) -> None:
+        paper = tmp_path / "paper.pdf"
+        paper.write_bytes(b"paper")
+        other = tmp_path / "other"
+        other.mkdir()
+        duplicate = other / "paper.pdf"
+        duplicate.write_bytes(b"other")
+        link = tmp_path / "linked.pdf"
+        linked_parent = tmp_path / "linked-parent"
+        if problem in {"symlink", "linked-parent"}:
+            if os.name == "nt":
+                pytest.skip("POSIX symlink semantics")
+            if problem == "symlink":
+                link.symlink_to(duplicate)
+            else:
+                (other / "appendix.pdf").write_bytes(b"appendix")
+                linked_parent.symlink_to(other, target_is_directory=True)
+        paths = {
+            "empty": [],
+            "missing": [paper, tmp_path / "absent.pdf"],
+            "directory": [paper, other],
+            "duplicate": [paper, duplicate],
+            "symlink": [paper, link],
+            "linked-parent": [paper, linked_parent / "appendix.pdf"],
+        }[problem]
+        metadata = PublicationMetadata("Paper", ["Author"], "Abstract.", [])
+        base = zenodo_test_server.url_for("")
+        with pytest.raises(PublishingError, match="Zenodo upload"):
+            if route == "first":
+                publish_to_zenodo(metadata, paths, "loopback-only", base_url=base)
+            elif route == "reserved":
+                draft = DepositionResult("12345", base + "/files/bucket123")
+                publish_reserved_deposition_to_zenodo(metadata, paths, "loopback-only", draft, base_url=base)
+            else:
+                publish_new_version_to_zenodo(metadata, paths, "loopback-only", "10.5281/zenodo.7", base_url=base)
+        assert zenodo_test_server.log == []
+
+    @pytest.mark.skipif(os.name == "nt", reason="POSIX symlink semantics")
+    def test_bucket_upload_rechecks_the_parent_path(self, tmp_path: Path, zenodo_test_server) -> None:
+        directory = tmp_path / "external"
+        directory.mkdir()
+        (directory / "test.pdf").write_bytes(b"outside")
+        link = tmp_path / "linked"
+        link.symlink_to(directory, target_is_directory=True)
+        base = zenodo_test_server.url_for("").rstrip("/")
+        client = ZenodoClient(ZenodoConfig(access_token="loopback-only", base_url=base))
+        with pytest.raises(UploadError, match="symlink"):
+            client.upload_file(base + "/files/bucket123", link / "test.pdf")
+        assert zenodo_test_server.log == []
+
+    @pytest.mark.parametrize(
+        "files",
+        [
+            None,
+            ["invalid"],
+            [{"id": "existing"}],
+            [{"id": "../other", "filename": "draft.pdf"}],
+            [{"id": "a", "filename": "one.pdf"}, {"id": "a", "filename": "two.pdf"}],
+            [{"id": "a", "filename": "one.pdf"}, {"id": "b", "filename": "one.pdf"}],
+        ],
+    )
+    def test_unusable_draft_inventory_refused_before_replacement(self, tmp_path: Path, httpserver, files) -> None:
+        base = httpserver.url_for("").rstrip("/")
+        draft = DepositionResult("8", base + "/files/new-draft")
+        paper = tmp_path / "paper.pdf"
+        paper.write_bytes(b"paper")
+        httpserver.expect_oneshot_request("/deposit/depositions/8", method="GET").respond_with_json(
+            {
+                "id": 8,
+                "links": {"bucket": draft.bucket_url},
+                "state": "unsubmitted",
+                "submitted": False,
+                "files": files,
+            }
         )
+        metadata = PublicationMetadata("Paper", ["Author"], "Abstract.", [])
+        with pytest.raises(PublishingError, match="inventory"):
+            publish_reserved_deposition_to_zenodo(metadata, [paper], "loopback-only", draft, base_url=base)
+        assert [(request.method, request.path) for request, _ in httpserver.log] == [("GET", "/deposit/depositions/8")]
 
-        with caplog.at_level("WARNING"):
-            result = publish_to_zenodo(
-                metadata,
-                [existing, missing],
-                access_token="test-token",
-                sandbox=True,
-                base_url=zenodo_test_server.url_for(""),
-            )
+    def test_vanished_input_aborts_after_draft_creation(self, tmp_path: Path, httpserver) -> None:
+        import json
 
-        assert result.doi == "10.5281/zenodo.12345"
-        assert "Skipping non-existent file" in caplog.text
+        from werkzeug.wrappers import Response
+
+        paper = tmp_path / "paper.pdf"
+        paper.write_bytes(b"%PDF")
+        metadata = PublicationMetadata("Paper", ["Author"], "Abstract.", [])
+        base = httpserver.url_for("")
+
+        def create_draft(_request):
+            paper.unlink()
+            body = {"id": 12345, "links": {"bucket": base + "/files/bucket123"}}
+            return Response(json.dumps(body), mimetype="application/json")
+
+        httpserver.expect_request("/deposit/depositions", method="POST").respond_with_handler(create_draft)
+        with pytest.raises(UploadError, match="File access failed"):
+            publish_to_zenodo(metadata, [paper], "loopback-only", base_url=base)
+        assert [req.path for req, _ in httpserver.log] == ["/deposit/depositions"]
+
+    def test_distinct_basenames_stay_distinct_url_segments(self, tmp_path: Path, zenodo_test_server) -> None:
+        metadata = PublicationMetadata("Paper", ["Author"], "Abstract.", [])
+        files = [tmp_path / "paper#1.pdf", tmp_path / "paper#2.pdf"]
+        for path in files:
+            path.write_text(path.name)
+            zenodo_test_server.expect_request(f"/files/bucket123/{path.name}", method="PUT").respond_with_data("ok")
+
+        publish_to_zenodo(metadata, files, "loopback-only", base_url=zenodo_test_server.url_for(""))
+        assert [req.path for req, _ in zenodo_test_server.log if req.method == "PUT"] == [
+            "/files/bucket123/paper#1.pdf",
+            "/files/bucket123/paper#2.pdf",
+        ]
 
     def test_publish_raises_when_response_lacks_doi(
         self,
@@ -420,6 +518,7 @@ class TestZenodoVersioning:
         client = ZenodoClient(config)
         result = client.create_new_version("999")
         assert result.deposition_id == "54321"
+        assert result.inherited_files == (("test_release_combined.pdf", "legacy-file-id"),)
         removed = client.clear_deposition_files(result.deposition_id)
         assert removed == ["test_release_combined.pdf"]
         client.update_deposition_metadata(result.deposition_id, {"title": "Updated title"})
@@ -655,6 +754,7 @@ def test_new_version_returns_latest_draft_not_original_action_resource(draft_sta
     client = ZenodoClient(ZenodoConfig(access_token="loopback-only", base_url=base))
     result = client.create_new_version("7")
     assert result.deposition_id == "8" and result.bucket_url == base + "/files/actual-draft"
+    assert result.inherited_files == ()
     assert result.reserved_doi == "10.5281/zenodo.8" and result.concept_doi == "10.5281/zenodo.6"
     zenodo_test_server.check()
     assert [(request.method, request.path) for request, _response in zenodo_test_server.log] == [
@@ -664,16 +764,21 @@ def test_new_version_returns_latest_draft_not_original_action_resource(draft_sta
 
 
 @pytest.mark.parametrize("supplied_date", [None, "", "2026", "2024-02-29"])
-def test_zenodo_date_mapping_preserves_full_date_and_omits_citation_year(supplied_date, zenodo_test_server) -> None:
+def test_zenodo_date_mapping_preserves_full_date_and_omits_citation_year(
+    supplied_date, zenodo_test_server, tmp_path: Path
+) -> None:
     """Exercise the genuine mapper/client and inspect the actual POST payload."""
     metadata = PublicationMetadata(
         title="Date mapping", authors=["Test Author"], abstract="Abstract.", keywords=[], publication_date=supplied_date
     )
-    result = publish_to_zenodo(metadata, [], access_token="loopback-only", base_url=zenodo_test_server.url_for(""))
+    paper = tmp_path / "paper.pdf"
+    paper.write_bytes(b"%PDF")
+    result = publish_to_zenodo(metadata, [paper], access_token="loopback-only", base_url=zenodo_test_server.url_for(""))
     assert result.deposition_id == "12345"
     requests_received = [request for request, _response in zenodo_test_server.log]
     assert [(request.method, request.path) for request in requests_received] == [
         ("POST", "/deposit/depositions"),
+        ("PUT", "/files/bucket123/paper.pdf"),
         ("POST", "/deposit/depositions/12345/actions/publish"),
     ]
     payload = requests_received[0].get_json()["metadata"]

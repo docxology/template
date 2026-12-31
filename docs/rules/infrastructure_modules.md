@@ -79,14 +79,10 @@ from ..reporting import generate_pipeline_report  # DON'T
 
 ```python
 # Good: Use infrastructure exceptions
-from infrastructure.core.exceptions import (  # noqa: docs-lint
-    ReportingError,
-    LLMConnectionError,
-    RenderingError,
-)
+from infrastructure.core.exceptions import RenderingError
 
 # Good: Raise with context
-raise ReportingError("Report generation failed", context={"format": "html", "stage": stage_name})
+raise RenderingError("HTML report rendering failed", context={"format": "html", "stage": "render"})
 ```
 
 ### Logging

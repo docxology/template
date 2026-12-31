@@ -32,6 +32,16 @@ def test_from_dict_rejects_bad_values() -> None:
         NewspaperConfig.from_dict({"render": {"rail_inches": 0}})
 
 
+@pytest.mark.parametrize("columns", [True, False, None, 2.5, "many"])
+def test_default_columns_must_be_an_integer(columns: object) -> None:
+    with pytest.raises(ValueError, match="columns_default"):
+        NewspaperConfig.from_dict({"render": {"columns_default": columns}})
+
+
+def test_quoted_whole_column_counts_remain_supported() -> None:
+    assert NewspaperConfig.from_dict({"render": {"columns_default": "3"}}).columns_default == 3
+
+
 def test_from_dict_rejects_negative_gutter() -> None:
     """gutter_inches < 0 is rejected."""
     with pytest.raises(ValueError, match="gutter_inches"):

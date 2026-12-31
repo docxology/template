@@ -19,7 +19,10 @@ Machine-checkable conformance audit for standalone docxology repositories.
 | [`checks.py`](checks.py) | Single-repository and fleet audit orchestration |
 | [`checks_content.py`](checks_content.py) | File, layout, docs (including `docs.ignored-shipped-paths`), API, placeholder content checks |
 | [`checks_runtime.py`](checks_runtime.py) | Tests, CI (including `ci.inherited-workflows` and `ci.actions-enabled`), links, and hygiene checks |
+| [`checks_repository.py`](checks_repository.py) | Repository metadata, lockfile, rendering, and shipped-path checks |
 | [`checks_manuscript.py`](checks_manuscript.py) | Manuscript contract (`manuscript.render-formats`), version consistency, `versioning.pyproject-metadata`, `versioning.repository-url`, and `versioning.uv-lock` |
+| [`edition_evidence.py`](edition_evidence.py) | Reviewed correction to the software release date in a historical export |
+| [`publication_history.py`](publication_history.py) | Verification of a resource-only projection of a publisher's frozen mirror inventory |
 | [`links.py`](links.py) | Relative Markdown link checks |
 | [`remote.py`](remote.py) | Optional GitHub Actions workflow-state and repository Actions-permissions checks via `gh` |
 | [`formatting.py`](formatting.py) | JSON/Markdown formatters |
@@ -43,7 +46,7 @@ inventory for links, local paths and shipped file claims. A successful Git
 query with zero results means there are no tracked Markdown files. Standalone
 source directories outside their own Git checkout use filesystem discovery.
 
-The [planned CalVer rule](../../../docs/reference/standalone-repo-checklist.md#version-consistency-rules)
+The [planned CalVer rule](https://github.com/docxology/template/blob/main/docs/reference/standalone-repo-checklist.md#version-consistency-rules)
 applies to both audit scopes. The citation must parse as YAML and match the
 primary version. A software DOI, an existing release for the same edition or
 a conflicting publication record keeps the public date requirement in force.
@@ -82,6 +85,12 @@ Both `--repo` and `--fleet` accept these options independently.
 
 The Python API accepts `require_calver=True` and
 `respect_mirror_publications=True` on both `audit_repo` and `audit_fleet`.
+
+`ci.runs-tests` looks for a test command in `jobs.*.steps[].run`. For example,
+`uv run --with pytest pytest` counts. Installation, step names, printed commands,
+help, version queries and pytest collection alone leave this check unsatisfied.
+The offline check recognizes simple shell commands without executing scripts,
+expanding variables or following custom wrappers.
 
 ### Optional remote checks
 

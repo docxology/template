@@ -46,7 +46,7 @@ explicit tool setup. Check and install the tools needed for the selected work.
 ### Check
 
 ```bash
-uv --version        # need 0.4.x or later
+uv --version        # CI and Docker use uv 0.13.12
 pandoc --version    # need 2.x or 3.x
 xelatex --version   # need any version
 git --version       # need any recent version
@@ -57,7 +57,7 @@ git --version       # need any recent version
 **`uv` (Python package manager — required, macOS / Linux):** follow the
 [checksum-verified uv installation instructions](docs/operational/build/dependency-management.md#installing-uv);
 on macOS `brew install uv` (or `brew upgrade uv` for an old install) also works.
-Verify: `uv --version` prints 0.4.x or later.
+For the same Python 3.14 setup as CI, check that `uv --version` reports `uv 0.13.12`.
 
 **`pandoc` + `xelatex` (macOS — BasicTeX, smaller, recommended):**
 ```bash

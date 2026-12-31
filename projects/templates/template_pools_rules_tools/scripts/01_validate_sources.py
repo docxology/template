@@ -14,7 +14,7 @@ import sys
 
 # Ensure src/ is importable when running as a script
 _PROJECT_DIR = pathlib.Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(_PROJECT_DIR))
+sys.path.insert(0, str(_PROJECT_DIR / "src"))
 
 from template_pools_rules_tools.rules.rules_applier import validate_against_rules
 from template_pools_rules_tools.tools.fonds_reader import (

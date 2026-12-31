@@ -59,7 +59,7 @@ from src.term_extraction import TerminologyExtractor
 
 # ✅ ALLOWED: Import from infrastructure
 from infrastructure.core.logging.utils import get_logger
-from infrastructure.figure_manager import FigureManager
+from infrastructure.documentation.figure_manager import FigureManager
 
 # ❌ FORBIDDEN: Import from other projects
 # from projects.other_project.src.module import SomeClass
@@ -410,7 +410,7 @@ All projects can import from `infrastructure/` for common utilities:
 ```python
 # ✅ ALLOWED: All projects can use infrastructure
 from infrastructure.core.logging.utils import get_logger
-from infrastructure.figure_manager import FigureManager
+from infrastructure.documentation.figure_manager import FigureManager
 from infrastructure.validation import validate_pdf_rendering
 from infrastructure.rendering import RenderManager
 ```
@@ -450,7 +450,7 @@ Infrastructure modules are **domain-independent utilities** that benefit all pro
 
 ```bash
 # Infrastructure operates on project independently
-uv run python scripts/runner/execute_pipeline.py --project template_code_project --core-only
+uv run python scripts/runner/execute_pipeline.py --project template_code_project --mode core
 
 # Result: Complete analysis pipeline executed
 # - Tests validate analysis algorithms
