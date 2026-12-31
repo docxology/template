@@ -152,6 +152,55 @@ def _prepared(
     return manifest, edits
 
 
+def _docs_projection(original: Path, admitted: dict[str, Any]) -> dict[str, Any]:
+    """Derive the only permitted layout change from the verified source and provider projection."""
+    from infrastructure.core.project_paths import _has_manuscript_sources
+    from infrastructure.publishing.standalone_mirror import _docs_manuscript_files
+
+    name = ".template-export.json"
+    source = read_bytes_confined(original, original / name, max_bytes=64 * 1024 * 1024)
+    if (
+        hashlib.sha256(source).hexdigest() != admitted["original_manifest_sha256"]
+        or _records(original, _Budget()) != admitted["original_files"]
+    ):
+        raise ValueError("projection original changed before manuscript layout mapping")
+    if not _has_manuscript_sources(original / "manuscript") or any(
+        path == "docs/manuscript" or path.startswith("docs/manuscript/") for path in admitted["original_files"]
+    ):
+        raise ValueError("docs projection requires an unambiguous legacy manuscript source")
+    export = json.loads(source)
+    export["files"] = _docs_manuscript_files(export["files"])
+    digest = hashlib.sha256(_json(export)).hexdigest()
+    projected = _docs_manuscript_files(admitted["projected_files"])
+    projected[name] = {"sha256": digest, "mode": 0o644}
+    return {
+        **admitted,
+        "manuscript_layout": "docs/manuscript",
+        "projected_files": projected,
+        "transformations": {
+            **admitted["transformations"],
+            name: {"original_sha256": admitted["original_manifest_sha256"], "projected_sha256": digest},
+        },
+    }
+
+
+def _receipt_record(manifest: dict[str, Any]) -> dict[str, Any]:
+    return {"sha256": hashlib.sha256(_json(manifest)).hexdigest(), "mode": 0o644}
+
+
+def _check_projection(projected: Path, files: dict[str, Any], receipt: dict[str, Any]) -> None:
+    if _records(projected, _Budget()) != {**files, PROJECTION_NAME: _receipt_record(receipt)}:
+        raise ValueError("installation projection bytes, names, modes or provenance differ from exact admission")
+
+
+def _bind_docs_projection(projected: Path, original: Path, admitted: dict[str, Any]) -> None:
+    """Replace only the verified pre-layout receipt after checking every moved file."""
+    expected = _docs_projection(original, admitted)
+    _check_projection(projected, expected["projected_files"], admitted)
+    atomic_write_bytes_confined(projected, projected / PROJECTION_NAME, _json(expected))
+    _check_projection(projected, expected["projected_files"], expected)
+
+
 def _admit_meta_provider(
     meta: GitInstallProvider, root: GitInstallProvider, platform: dict[str, str], version: str
 ) -> dict[str, str]:
@@ -169,12 +218,16 @@ def _admit_meta_provider(
         manifest, _ = _prepared(
             original, "templates/template_literature_meta_analysis", records, platform, {ROOT_PACKAGE: platform}
         )
-        expected = {
-            **manifest["projected_files"],
-            PROJECTION_NAME: {"sha256": hashlib.sha256(_json(manifest)).hexdigest(), "mode": 0o644},
-        }
         checkout, identity = _root(meta.checkout)
         budget = _Budget()
+        # A mirror can use either exact Root projection. No committed inventory
+        # supplies expected records, even when the manuscript has moved.
+        receipt = _file(checkout, PROJECTION_NAME, identity, budget)
+        if receipt != _receipt_record(manifest):
+            manifest = _docs_projection(original, manifest)
+            if receipt != _receipt_record(manifest):
+                raise ValueError("Meta provider is not the exact reviewed projection of this Root revision")
+        expected = {**manifest["projected_files"], PROJECTION_NAME: _receipt_record(manifest)}
         metadata = tomllib.loads(
             read_bytes_confined(checkout, checkout / "pyproject.toml", max_bytes=4 * 1024 * 1024).decode()
         )
@@ -320,11 +373,13 @@ def validate_standalone_installation(
     *,
     root_provider: GitInstallProvider,
     meta_provider: GitInstallProvider | None = None,
+    adapt_manuscript_layout: bool = False,
 ) -> dict[str, Any]:
-    """Independently rebuild expected transformations from actual source/providers."""
+    """Independently rebuild the selected layout from actual source/providers."""
+    if type(adapt_manuscript_layout) is not bool:
+        raise ValueError("manuscript layout adaptation requires an explicit boolean")
     expected, _ = _expected(original.absolute(), root_provider, meta_provider)
-    records = _records(projected.absolute(), _Budget())
-    manifest_record = {"sha256": hashlib.sha256(_json(expected)).hexdigest(), "mode": 0o644}
-    if records != {**expected["projected_files"], PROJECTION_NAME: manifest_record}:
-        raise ValueError("installation projection bytes, names, modes or provenance differ from exact admission")
+    if adapt_manuscript_layout:
+        expected = _docs_projection(original.absolute(), expected)
+    _check_projection(projected.absolute(), expected["projected_files"], expected)
     return expected

@@ -318,15 +318,12 @@ class TestPublishingEdgeCases:
     def test_extract_citations_from_markdown_various_formats(self, tmp_path):
         """Test citation extraction with various formats."""
         md_file = tmp_path / "test.md"
-        md_file.write_text(
-            r"""
-        References include \cite{ref1}, [2], (Smith, 2024), and \cite{ref3,ref4}.
-        """
-        )
+        prose = r"References include \cite{ref1}, [2], (Smith, 2024), and \cite{ref3,ref4}."
+        md_file.write_text(prose + "\n", encoding="utf-8")
+        assert publishing.extract_citations_from_markdown([md_file]) == ["2", "ref1", "ref3", "ref4"]
 
-        citations = publishing.extract_citations_from_markdown([md_file])
-
-        assert "ref1" in citations
-        assert "2" in citations
-        # Combined citation ref3,ref4 is extracted as a single string
-        assert "ref3,ref4" in citations or ("ref3" in citations and "ref4" in citations)
+    def test_indented_code_does_not_add_citations(self, tmp_path):
+        """Markdown treats a line indented by four spaces as code."""
+        md_file = tmp_path / "example.md"
+        md_file.write_text(r"    Example: \cite{ref1}, [2], and \cite{ref3,ref4}." + "\n", encoding="utf-8")
+        assert publishing.extract_citations_from_markdown([md_file]) == []

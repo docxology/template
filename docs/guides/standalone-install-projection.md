@@ -13,17 +13,26 @@ package blocks, scientific source, manuscripts, resources, and executable modes
 remain exact. Unsupported local source shapes and provider version disagreements
 fail before destination creation.
 
-The projection retains the original schema-2 manifest as immutable source
-provenance. Its `.template-install-projection.json` records original and projected
-file inventories, changed-file hash pairs, the whole original export digest,
-unchanged third-party lock digest, and provider package/version/commit/tree and
-metadata identities. The original schema-2 manifest describes the original
-export; consumers of transformed trees must explicitly validate the projection.
+The default projection retains the original schema-2 manifest byte for byte.
+Its `.template-install-projection.json` records original and projected file
+inventories, changed-file hash pairs, the original export and manifest digests,
+the unchanged third-party lock digest, and provider package, version, commit,
+tree and metadata identities.
+
+If a mirror already uses an active `docs/manuscript/`, synchronization moves
+a legacy `manuscript/` there. Only the paths in the schema-2 inventory change.
+The installation receipt adds `manuscript_layout` set to `docs/manuscript`,
+records both hashes of `.template-export.json` and binds the final paths and
+modes in `projected_files`. The original inventory and both original digests
+still describe the untouched canonical source. The reported installation
+projection hash covers the final receipt after the move.
 
 `validate_standalone_installation` reconstructs the canonical original from the
-actual committed platform checkout and recomputes every transformation. It
-requires exact projected bytes, names, modes, and provenance. A copied or edited
-manifest alone cannot authorize changed scientific bytes or different providers.
+actual committed platform checkout and recomputes every transformation. Supply
+`adapt_manuscript_layout=True` only when verifying this explicit relocation.
+The default verifies the original layout. Both require exact projected bytes,
+names, modes, and provenance. A copied or edited manifest alone cannot authorize
+changed scientific bytes or different providers.
 
 The platform provider must be a clean real checkout of `research-project-template`
 at the version required by the exported project, with its full admitted HEAD,

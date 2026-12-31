@@ -713,6 +713,44 @@ def test_citation_release_must_precede_the_planned_calendar_position(
     assert report["ok"] is eligible
 
 
+@pytest.mark.parametrize(
+    ("edition", "pending", "eligible"),
+    [
+        ("0.1", "0.2.0", True),
+        ("0.1", "0.1.1", True),
+        ("0.10", "0.11.0", True),
+        ("0.1", "2026.12.29.1", True),
+        ("0.1", "0.1.0", False),
+        ("0.10", "0.9.9", False),
+        ("0.1", "0.2", False),
+        ("0.1", "2026.12.28", False),
+        ("0.01", "0.2.0", False),
+        ("00.1", "0.2.0", False),
+        ("2026.12", "2026.12.29.1", False),
+    ],
+)
+def test_two_part_deposit_keeps_its_identity(tmp_path: Path, edition: str, pending: str, eligible: bool) -> None:
+    repo = _citation_repo(tmp_path)
+    config = repo / "docs/manuscript/config.yaml"
+    data = yaml.safe_load(config.read_text(encoding="utf-8"))
+    data["publication"]["last_published_version"] = edition
+    config.write_text(yaml.safe_dump(data), encoding="utf-8")
+    for name in ("STANDALONE.md", "CITATION.cff", "codemeta.json", ".zenodo.json"):
+        path = repo / name
+        text = path.read_text(encoding="utf-8").replace("0.2.0", edition)
+        path.write_text(text.replace("0.3.0 pending", f"{pending} pending"), encoding="utf-8")
+    _index_citation_edition(repo)
+    report = audit_repo(repo, require_calver=True, respect_mirror_publications=True)
+    assert ("versioning.citation" not in _failed(report)) is eligible
+    assert report["ok"] is eligible
+    if eligible:
+        assert "versioning.citation" in _failed(audit_repo(repo, require_calver=True))
+        for different in (float(edition), f"v{edition}", f"{edition}.0"):
+            data["publication"]["last_published_version"] = different
+            config.write_text(yaml.safe_dump(data), encoding="utf-8")
+            assert "versioning.citation" in _failed(audit_repo(repo, respect_mirror_publications=True))
+
+
 def test_exported_historical_citation_is_public_only(tmp_path: Path) -> None:
     repo = _citation_repo(tmp_path)
     report = audit_repo(repo, visibility="private", require_calver=True, respect_mirror_publications=True)

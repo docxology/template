@@ -89,7 +89,8 @@ def _guide_matches(text: str, pub: dict[str, Any], slug: str, published: str, pr
     pending = plan[1]
     if pending != primary:
         # Different CalVer dates are competing plans. Only a prior SemVer plan can coexist.
-        if not (_semver(pending) and _semver(published) and _parts(pending) > _parts(published)):
+        deposited = _edition_position(published)
+        if not (deposited and _semver(pending) and _parts(pending) > deposited):
             return False
     doi = pub["doi"]
     return (
@@ -110,13 +111,23 @@ def _semver(version: str) -> bool:
     )
 
 
+def _edition_position(version: str) -> tuple[int, ...]:
+    """Compare legacy major.minor deposits at patch zero without relabelling the edition."""
+    if _semver(version):
+        return _parts(version)
+    # Reserve year-like prefixes for CalVer. Only a deposit may omit the patch.
+    if re.fullmatch(r"(?:0|[1-9][0-9]{0,2})\.(?:0|[1-9][0-9]*)", version):
+        return (*_parts(version), 0)
+    return ()
+
+
 def _release_order(published: str, primary: str, released: str) -> bool:
     release_day = date.fromisoformat(released)
     if release_day.isoformat() != released or not is_valid_calver(primary):
         return False
     if release_day > date.fromisoformat(primary[:10].replace(".", "-")):
         return False
-    if _semver(published):
+    if _edition_position(published):
         return True
     if not is_valid_calver(published):
         return False
@@ -215,6 +226,9 @@ def _citation_identity(
     if not _authors_match(citation.get("authors"), code.get("author"), zenodo.get("creators")):
         return False
     if not all(isinstance(citation.get(key), str) and citation[key].strip() for key in ("title", "license", "message")):
+        return False
+    # A YAML number can silently collapse a distinct edition such as "0.10" to 0.1.
+    if published.count(".") == 1 and pub.get("last_published_version") != published:
         return False
     released = str(citation.get("date-released"))
     return (
