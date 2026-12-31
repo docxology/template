@@ -45,6 +45,7 @@ def _assert_source_current(
         private = Path(temporary).resolve(strict=True)
         verification = private / "canonical" if install_projection else private
         populate_mirror_tree(repo_root, project_rel, verification, source_revision=revision)
+        installation = None
         if install_projection:
             from infrastructure.publishing.standalone_install_projection import (
                 GitInstallProvider,
@@ -52,15 +53,17 @@ def _assert_source_current(
             )
 
             projected = private / "projected"
-            project_standalone_installation(
+            verified_projection = project_standalone_installation(
                 verification,
                 projected,
                 root_provider=GitInstallProvider(repo_root, revision),
                 meta_provider=meta_provider,
             )
+            installation = (verification, verified_projection)
             verification = projected
         if adapt_manuscript_layout:
-            _map_manuscript_export_to_docs(verification)
+            if not _map_manuscript_export_to_docs(verification, installation=installation):
+                raise ValueError("whole standalone export changed before manuscript layout replay")
         if publication_export_sha256(verification) != export_sha256:
             raise ValueError("whole standalone export changed before promotion")
     clean_source_revision(repo_root, revision)

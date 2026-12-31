@@ -25,6 +25,7 @@ from infrastructure.publishing.standalone_install_projection import (
 )
 from infrastructure.publishing._standalone_mirror_verify import _assert_source_current
 from infrastructure.publishing.standalone_mirror import (
+    _adapt_active_manuscript_layout,
     _git as publication_git,
     populate_mirror_tree,
     sync_exemplar,
@@ -613,6 +614,111 @@ def test_mirror_source_recheck_rebuilds_projection_from_actual_providers(
             tmp_path.resolve(),
             install_projection=True,
         )
+
+
+def _docs_destination(tmp_path):
+    destination = tmp_path.resolve() / "destination"
+    manuscript = destination / "docs/manuscript"
+    manuscript.mkdir(parents=True)
+    (manuscript / "01_results.md").write_text("# Standalone draft\n")
+    return destination
+
+
+@pytest.fixture
+def docs_projection(prepared_meta_projection, tmp_path):
+    original, projected, admitted = prepared_meta_projection
+    assert _adapt_active_manuscript_layout(projected, _docs_destination(tmp_path), installation=(original, admitted))
+    return original, projected, admitted
+
+
+def test_docs_installation_binds_both_layouts(committed_root, docs_projection):
+    original, projected, admitted = docs_projection
+    actual = validate_standalone_installation(
+        original, projected, root_provider=committed_root, adapt_manuscript_layout=True
+    )
+    assert json.loads((projected / PROJECTION_NAME).read_bytes()) == actual
+    for field in ("original_export_sha256", "original_manifest_sha256", "original_files"):
+        assert actual[field] == admitted[field]
+    name = ".template-export.json"
+    assert actual["manuscript_layout"] == "docs/manuscript"
+    assert actual["transformations"][name] == {
+        "original_sha256": hashlib.sha256((original / name).read_bytes()).hexdigest(),
+        "projected_sha256": hashlib.sha256((projected / name).read_bytes()).hexdigest(),
+    }
+    legacy = "manuscript/01_results.md"
+    moved = "docs/" + legacy
+    assert legacy not in actual["projected_files"]
+    assert actual["projected_files"][moved] == admitted["original_files"][legacy]
+    assert json.loads((projected / name).read_bytes())["files"][moved] == admitted["original_files"][legacy]["sha256"]
+
+
+def test_docs_installation_replays_exact_export(committed_root, docs_projection, tmp_path):
+    _, projected, _ = docs_projection
+    _assert_source_current(
+        committed_root.checkout,
+        "projects/templates/template_literature_meta_analysis",
+        committed_root.commit,
+        publication_export_sha256(projected),
+        tmp_path.resolve(),
+        install_projection=True,
+        adapt_manuscript_layout=True,
+    )
+
+
+@pytest.mark.parametrize("fault", ["wrong-layout", "stale-receipt", "forged-inventory"])
+def test_docs_installation_rejects_unverified_layouts(committed_root, docs_projection, fault):
+    original, projected, admitted = docs_projection
+    receipt = projected / PROJECTION_NAME
+    if fault == "stale-receipt":
+        receipt.write_text(json.dumps(admitted, sort_keys=True, indent=2) + "\n")
+    elif fault == "forged-inventory":
+        # Change all three together. Only a reconstruction from Root detects this.
+        moved = "docs/manuscript/01_results.md"
+        (projected / moved).write_bytes(b"Edited results")
+        digest = hashlib.sha256((projected / moved).read_bytes()).hexdigest()
+        manifest = projected / ".template-export.json"
+        export = json.loads(manifest.read_bytes())
+        export["files"][moved] = digest
+        manifest.write_text(json.dumps(export, sort_keys=True, indent=2) + "\n")
+        rewritten = hashlib.sha256(manifest.read_bytes()).hexdigest()
+        actual = json.loads(receipt.read_bytes())
+        actual["projected_files"][moved]["sha256"] = digest
+        actual["projected_files"][manifest.name]["sha256"] = rewritten
+        actual["transformations"][manifest.name]["projected_sha256"] = rewritten
+        receipt.write_text(json.dumps(actual, sort_keys=True, indent=2) + "\n")
+    with pytest.raises(ValueError, match="exact admission"):
+        validate_standalone_installation(
+            original, projected, root_provider=committed_root, adapt_manuscript_layout=fault != "wrong-layout"
+        )
+
+
+@pytest.mark.parametrize("changed", [PROJECTION_NAME, "manuscript/01_results.md"])
+def test_docs_mapping_cannot_adopt_unreviewed_files(prepared_meta_projection, tmp_path, changed):
+    original, projected, admitted = prepared_meta_projection
+    (projected / changed).write_bytes(b"Unreviewed content")
+    before = (projected / PROJECTION_NAME).read_bytes()
+    with pytest.raises(ValueError, match="exact admission"):
+        _adapt_active_manuscript_layout(projected, _docs_destination(tmp_path), installation=(original, admitted))
+    assert (projected / PROJECTION_NAME).read_bytes() == before
+
+
+@pytest.mark.parametrize("changed", [False, True])
+def test_advanced_requires_exact_committed_docs_meta_projection(committed_root, docs_projection, tmp_path, changed):
+    _, projected, _ = docs_projection
+    if changed:
+        (projected / "docs/manuscript/01_results.md").write_text("# Edited manuscript\n")
+    meta = GitInstallProvider(projected, _commit(projected, PROVIDER_URLS[META_PACKAGE]))
+    advanced = _original(committed_root, tmp_path / "advanced-original", "template_advanced_literature_review")
+    destination = tmp_path.resolve() / "advanced"
+    if changed:
+        with pytest.raises(ValueError, match="exact reviewed projection"):
+            project_standalone_installation(advanced, destination, root_provider=committed_root, meta_provider=meta)
+        assert not destination.exists()
+    else:
+        result = project_standalone_installation(
+            advanced, destination, root_provider=committed_root, meta_provider=meta
+        )
+        assert result["install_providers"][META_PACKAGE]["commit"] == meta.commit
 
 
 def test_meta_provider_cannot_be_ignored_in_source_only_mirror_mode(committed_root):
