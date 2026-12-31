@@ -722,7 +722,7 @@ timeseries-bench = [
 
 [[package]]
 name = "template-data-descriptor"
-version = "0.2.0"
+version = "2026.12.31"
 source = { editable = "." }
 dependencies = [
     { name = "matplotlib" },
@@ -734,6 +734,7 @@ dependencies = [
 dev = [
     { name = "pytest" },
     { name = "pytest-cov" },
+    { name = "pyyaml" },
 ]
 
 [package.metadata]
@@ -742,6 +743,7 @@ requires-dist = [
     { name = "pillow", specifier = ">=13.0.0" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=7.4.0" },
     { name = "pytest-cov", marker = "extra == 'dev'", specifier = ">=4.1.0" },
+    { name = "pyyaml", marker = "extra == 'dev'", specifier = ">=6.0" },
     { name = "research-project-template", editable = "../../../" },
 ]
 provides-extras = ["dev"]

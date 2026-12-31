@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "template_data_descriptor"
-version = "0.2.0"
+version = "2026.12.31"
 license = {text = "CC-BY-4.0"}
 description = "FAIR data descriptor and dataset release packet exemplar"
 authors = [{name = "Daniel Ari Friedman", email = "daniel@activeinference.institute"}]
@@ -21,8 +21,12 @@ dependencies = [
     "pillow>=13.0.0",
 ]
 
+[project.urls]
+Repository = "https://github.com/docxology/template_data_descriptor"
+
 [project.optional-dependencies]
 dev = [
+    "pyyaml>=6.0",
     "pytest>=7.4.0",
     "pytest-cov>=4.1.0",
 ]

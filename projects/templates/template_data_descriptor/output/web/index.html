@@ -2,10 +2,10 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="generator" content="pandoc 3.11" />
+  <meta name="generator" content="pandoc 3.14" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <meta name="author" content="Daniel Ari Friedman" />
-  <meta name="description" content="A FAIR-style exemplar for dataset papers" />
+  <meta name="description" content="A FAIR-style exemplar for dataset papers. Unreleased development snapshot 2026.12.31. The DOI identifies the published series." />
   <title>Data Descriptor Template: Schema, Provenance, and Release Readiness</title>
   <style>
     /* Default styles provided by pandoc.
@@ -13,7 +13,10 @@
     */
     html {
       color: #1a1a1a;
+      color: light-dark(#1a1a1a, #fdfdfd);
       background-color: #fdfdfd;
+      background-color: light-dark(#fdfdfd, #1a1a1a);
+      color-scheme: light dark;
     }
     body {
       margin: 0 auto;
@@ -36,30 +39,11 @@
         font-size: 1.8em;
       }
     }
-    @media print {
-      html {
-        background-color: white;
-      }
-      body {
-        background-color: transparent;
-        color: black;
-      }
-      p, h2, h3 {
-        orphans: 3;
-        widows: 3;
-      }
-      h2, h3, h4 {
-        page-break-after: avoid;
-      }
-    }
     p {
       margin: 1em 0;
     }
-    a {
-      color: #1a1a1a;
-    }
-    a:visited {
-      color: #1a1a1a;
+    a, a:visited {
+      color: inherit;
     }
     img {
       max-width: 100%;
@@ -88,8 +72,11 @@
     blockquote {
       margin: 1em 0 1em 1.7em;
       padding-left: 1em;
-      border-left: 2px solid #e6e6e6;
+      border-left: 2px solid;
+      border-color: #e6e6e6;
+      border-color: light-dark(#e6e6e6, #4c4c4c);
       color: #606060;
+      color: light-dark(#606060, #b6b6b6);
     }
     code {
       white-space: pre-wrap;
@@ -113,7 +100,7 @@
     }
     hr {
       border: none;
-      border-top: 1px solid #1a1a1a;
+      border-top: 1px solid currentColor;
       height: 1px;
       margin: 1em 0;
     }
@@ -130,11 +117,11 @@
     }
     tbody {
       margin-top: 0.5em;
-      border-top: 1px solid #1a1a1a;
-      border-bottom: 1px solid #1a1a1a;
+      border-top: 1px solid currentColor;
+      border-bottom: 1px solid currentColor;
     }
     th {
-      border-top: 1px solid #1a1a1a;
+      border-top: 1px solid currentColor;
       padding: 0.25em 0.5em 0.25em 0.5em;
     }
     td {
@@ -157,6 +144,12 @@
       text-decoration: none;
     }
     span.smallcaps{font-variant: small-caps;}
+    em, em em em, em em em em em {
+      font-style: italic;
+    }
+    em em, em em em em {
+      font-style: normal;
+    }
     div.columns{display: flex; gap: 1.5em;}
     div.column{flex: auto;}
     @media screen {
@@ -257,6 +250,26 @@
     }
     div.csl-indent {
       margin-left: 2em;
+    }@media print {
+      html {
+        color-scheme: light only;
+      }
+      html, body, pre, code {
+        background-color: transparent;
+      }
+      body, a, a:visited, blockquote {
+        color: black;
+      }
+      pre, code {
+        padding: 0;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
     }  </style>
   <script data-template-mathjax-config>
 window.MathJax = window.MathJax || {};
@@ -859,7 +872,7 @@ mjx-speech {
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <header id="title-block-header">
 <h1 class="title">Data Descriptor Template: Schema, Provenance, and Release Readiness</h1>
-<p class="subtitle">A FAIR-style exemplar for dataset papers</p>
+<p class="subtitle">A FAIR-style exemplar for dataset papers. Unreleased development snapshot 2026.12.31. The DOI identifies the published series.</p>
 <p class="author">Daniel Ari Friedman</p>
 </header>
 <nav id="TOC" role="doc-toc">
@@ -977,7 +990,7 @@ mjx-speech {
 <ol type="1">
 <li><strong>collect</strong> — a synthetic fixture generator emits the deterministic measurement and subject tables.</li>
 <li><strong>clean</strong> — identifiers are normalized and the measurement range is bounded.</li>
-<li><strong>validate</strong> — the descriptor is checked for schema, constraint, and byte-level agreement; schema mismatches, constraint violations, and byte-level disagreement fail the stage rather than downgrade to warnings. Negative controls pin both halves of that behavior: <code>tests/test_verification.py::TestFileVerification::test_checksum_mismatch_detected</code> and <code>test_row_mismatch_detected</code> mutate real temp files and assert the verifier reports the mismatch instead of passing.</li>
+<li><strong>validate</strong> — the descriptor is checked for schema, constraint, and byte-level agreement. A mismatch fails the stage. Two tests in <code>tests/test_verification.py</code> use temporary CSV files to isolate each failure. <code>test_checksum_mismatch_detected</code> supplies an incorrect checksum with the correct row count. <code>test_row_mismatch_detected</code> keeps the checksum valid and supplies an incorrect row count. Each test checks which value failed.</li>
 <li><strong>package</strong> — the metadata-only release manifest is emitted.</li>
 </ol>
 <h2 data-number="5.2" id="why-depth-matters"><span class="header-section-number">5.2</span> Why depth matters</h2>

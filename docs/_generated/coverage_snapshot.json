@@ -27,7 +27,7 @@
     },
     "template_data_descriptor": {
       "coverage_pct": "96.27 %",
-      "source_hash": "7a7c2c7732b339ba463f7e5e6fb8b25c8465c67dfd19b2a6f11d3a95f416c981"
+      "source_hash": "56bfd38c1c53afa64b65c0997ccff4cc7bf89d95fe0d2e5d8401b9712f1bd6ba"
     },
     "template_eda_notebook": {
       "coverage_pct": "91.01 %",
@@ -103,7 +103,7 @@
     }
   },
   "schema_version": 5,
-  "source_commit": "0747e130c6eda31cc3e81a7ea48688f1e0ca8aa8",
+  "source_commit": "af5301c403d1da72b41e9a56def26a1f4ee280b1",
   "source_inventory_mode": "tracked-and-nonignored-coverage-inputs-v3",
   "source_tree_identity": {
     "algorithm": "sha256",
@@ -211,7 +211,7 @@
       "template_autoresearch_project": "f632f14908a5d00918db7d1cec70b6d07e30b61162f07d18fb9b7ce3ea3c332e",
       "template_autoscientists": "034a148b499c135cda41a4d7a7e704d29e171a5bb207bb70d4536cebf45d64e5",
       "template_code_project": "10035b525339c1cf7e5bbb618a762aebb16a7c136f8632822961b02f1b2e0033",
-      "template_data_descriptor": "7a7c2c7732b339ba463f7e5e6fb8b25c8465c67dfd19b2a6f11d3a95f416c981",
+      "template_data_descriptor": "56bfd38c1c53afa64b65c0997ccff4cc7bf89d95fe0d2e5d8401b9712f1bd6ba",
       "template_eda_notebook": "ab9c658998390f74a70699fd2dda786ebada4a4eb1cfcb528d81e3707855ae72",
       "template_experiment_tree": "6572ba949b67136037880e7d071be7d25c3881f7fb67f477caaeaa5ef289d409",
       "template_formal": "38f56f9a6e39dd68a1aeb13543163dbe0493040082e77ca32a2cf706b5800b24",

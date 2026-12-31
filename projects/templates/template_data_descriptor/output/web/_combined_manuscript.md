@@ -1,5 +1,5 @@
 ```{=html}
-<!--template-web-source-16e227a1f4f5c6614db6d9fb5ac20a8152376b500b80838b21536b2bb3d09f40-0-start-->
+<!--template-web-source-416fd653afb196914eb6d6948402493148da811cf8a3a3af957b6002fb985796-0-start-->
 ```
 
 # Abstract
@@ -22,7 +22,7 @@ demonstration dataset: it makes no scientific claim about the data, only about
 how to describe and release a dataset responsibly.
 
 ```{=html}
-<!--template-web-source-16e227a1f4f5c6614db6d9fb5ac20a8152376b500b80838b21536b2bb3d09f40-0-end-->
+<!--template-web-source-416fd653afb196914eb6d6948402493148da811cf8a3a3af957b6002fb985796-0-end-->
 ```
 
 
@@ -32,7 +32,7 @@ how to describe and release a dataset responsibly.
 
 
 ```{=html}
-<!--template-web-source-16e227a1f4f5c6614db6d9fb5ac20a8152376b500b80838b21536b2bb3d09f40-1-start-->
+<!--template-web-source-416fd653afb196914eb6d6948402493148da811cf8a3a3af957b6002fb985796-1-start-->
 ```
 
 # Introduction {#sec:introduction}
@@ -76,7 +76,7 @@ binds the descriptor to the bytes it names ([@sec:quality]), and close with
 usage and forking notes ([@sec:usage]).
 
 ```{=html}
-<!--template-web-source-16e227a1f4f5c6614db6d9fb5ac20a8152376b500b80838b21536b2bb3d09f40-1-end-->
+<!--template-web-source-416fd653afb196914eb6d6948402493148da811cf8a3a3af957b6002fb985796-1-end-->
 ```
 
 
@@ -86,7 +86,7 @@ usage and forking notes ([@sec:usage]).
 
 
 ```{=html}
-<!--template-web-source-16e227a1f4f5c6614db6d9fb5ac20a8152376b500b80838b21536b2bb3d09f40-2-start-->
+<!--template-web-source-416fd653afb196914eb6d6948402493148da811cf8a3a3af957b6002fb985796-2-start-->
 ```
 
 # Data description {#sec:data}
@@ -127,7 +127,7 @@ bytes are public and small, so they are shipped alongside the descriptor and use
 to demonstrate end-to-end verification.
 
 ```{=html}
-<!--template-web-source-16e227a1f4f5c6614db6d9fb5ac20a8152376b500b80838b21536b2bb3d09f40-2-end-->
+<!--template-web-source-416fd653afb196914eb6d6948402493148da811cf8a3a3af957b6002fb985796-2-end-->
 ```
 
 
@@ -137,7 +137,7 @@ to demonstrate end-to-end verification.
 
 
 ```{=html}
-<!--template-web-source-16e227a1f4f5c6614db6d9fb5ac20a8152376b500b80838b21536b2bb3d09f40-3-start-->
+<!--template-web-source-416fd653afb196914eb6d6948402493148da811cf8a3a3af957b6002fb985796-3-start-->
 ```
 
 # Schema and data dictionary {#sec:schema}
@@ -185,7 +185,7 @@ shipped descriptor none of these fire — the data dictionary above is complete,
 the readiness score is unpenalised (see [@sec:quality]).
 
 ```{=html}
-<!--template-web-source-16e227a1f4f5c6614db6d9fb5ac20a8152376b500b80838b21536b2bb3d09f40-3-end-->
+<!--template-web-source-416fd653afb196914eb6d6948402493148da811cf8a3a3af957b6002fb985796-3-end-->
 ```
 
 
@@ -195,7 +195,7 @@ the readiness score is unpenalised (see [@sec:quality]).
 
 
 ```{=html}
-<!--template-web-source-16e227a1f4f5c6614db6d9fb5ac20a8152376b500b80838b21536b2bb3d09f40-4-start-->
+<!--template-web-source-416fd653afb196914eb6d6948402493148da811cf8a3a3af957b6002fb985796-4-start-->
 ```
 
 # Provenance {#sec:provenance}
@@ -217,12 +217,11 @@ declares four steps:
    measurement and subject tables.
 2. **clean** — identifiers are normalized and the measurement range is bounded.
 3. **validate** — the descriptor is checked for schema, constraint, and
-   byte-level agreement; schema mismatches, constraint violations, and
-   byte-level disagreement fail the stage rather than downgrade to warnings.
-   Negative controls pin both halves of that behavior:
-   `tests/test_verification.py::TestFileVerification::test_checksum_mismatch_detected`
-   and `test_row_mismatch_detected` mutate real temp files and assert the
-   verifier reports the mismatch instead of passing.
+   byte-level agreement. A mismatch fails the stage. Two tests in
+   `tests/test_verification.py` use temporary CSV files to isolate each failure.
+   `test_checksum_mismatch_detected` supplies an incorrect checksum with the
+   correct row count. `test_row_mismatch_detected` keeps the checksum valid
+   and supplies an incorrect row count. Each test checks which value failed.
 4. **package** — the metadata-only release manifest is emitted.
 
 ## Why depth matters
@@ -236,7 +235,7 @@ way they require. For a real dataset, these steps would cite concrete tools,
 versions, and operators rather than the template’s synthetic agents.
 
 ```{=html}
-<!--template-web-source-16e227a1f4f5c6614db6d9fb5ac20a8152376b500b80838b21536b2bb3d09f40-4-end-->
+<!--template-web-source-416fd653afb196914eb6d6948402493148da811cf8a3a3af957b6002fb985796-4-end-->
 ```
 
 
@@ -246,7 +245,7 @@ versions, and operators rather than the template’s synthetic agents.
 
 
 ```{=html}
-<!--template-web-source-16e227a1f4f5c6614db6d9fb5ac20a8152376b500b80838b21536b2bb3d09f40-5-start-->
+<!--template-web-source-416fd653afb196914eb6d6948402493148da811cf8a3a3af957b6002fb985796-5-start-->
 ```
 
 # Quality validation {#sec:quality}
@@ -308,7 +307,7 @@ an integration test that runs the figure script end to end and asserts real PNGs
 are written. Coverage exceeds the 90% project gate with no mocks.
 
 ```{=html}
-<!--template-web-source-16e227a1f4f5c6614db6d9fb5ac20a8152376b500b80838b21536b2bb3d09f40-5-end-->
+<!--template-web-source-416fd653afb196914eb6d6948402493148da811cf8a3a3af957b6002fb985796-5-end-->
 ```
 
 
@@ -318,7 +317,7 @@ are written. Coverage exceeds the 90% project gate with no mocks.
 
 
 ```{=html}
-<!--template-web-source-16e227a1f4f5c6614db6d9fb5ac20a8152376b500b80838b21536b2bb3d09f40-6-start-->
+<!--template-web-source-416fd653afb196914eb6d6948402493148da811cf8a3a3af957b6002fb985796-6-start-->
 ```
 
 # Usage notes {#sec:usage}
@@ -367,7 +366,7 @@ describing a dataset precisely and verifiably, not by over-claiming what the
 dataset shows.
 
 ```{=html}
-<!--template-web-source-16e227a1f4f5c6614db6d9fb5ac20a8152376b500b80838b21536b2bb3d09f40-6-end-->
+<!--template-web-source-416fd653afb196914eb6d6948402493148da811cf8a3a3af957b6002fb985796-6-end-->
 ```
 
 
@@ -377,7 +376,7 @@ dataset shows.
 
 
 ```{=html}
-<!--template-web-source-16e227a1f4f5c6614db6d9fb5ac20a8152376b500b80838b21536b2bb3d09f40-7-start-->
+<!--template-web-source-416fd653afb196914eb6d6948402493148da811cf8a3a3af957b6002fb985796-7-start-->
 ```
 
 # References {#sec:references}
@@ -399,5 +398,5 @@ uv run python -m infrastructure.reference.citation.cli validate \
 ```
 
 ```{=html}
-<!--template-web-source-16e227a1f4f5c6614db6d9fb5ac20a8152376b500b80838b21536b2bb3d09f40-7-end-->
+<!--template-web-source-416fd653afb196914eb6d6948402493148da811cf8a3a3af957b6002fb985796-7-end-->
 ```
