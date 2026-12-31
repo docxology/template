@@ -9,6 +9,11 @@ are excluded.
 
 ## [Unreleased]
 
+- Use 2026.12.31 for SIA and Storybook development. Keep the published
+  SIA 0.1.2 and Storybook 0.1.0 citations and DOIs unchanged.
+- Test SIA preflight and artifact manifest failures. Refresh both exemplars’
+  coverage measurements, the Pitch charts and the publication reports.
+
 - Distinguish API examples, identifiers and backlog links from unfinished
   documentation. Keep unresolved tokens visible and flag empty API pages
   alongside populated ones.

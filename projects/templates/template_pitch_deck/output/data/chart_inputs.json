@@ -16,6 +16,11 @@
       98.21
     ],
     [
+      "template_sia",
+      162,
+      97.2
+    ],
+    [
       "template_redacted_report",
       156,
       97.03
@@ -41,14 +46,14 @@
       96.0
     ],
     [
+      "template_storybook",
+      45,
+      95.57
+    ],
+    [
       "template_literature_meta_analysis",
       1258,
       95.51
-    ],
-    [
-      "template_storybook",
-      45,
-      95.39
     ],
     [
       "template_registered_report",
@@ -84,11 +89,6 @@
       "template_gold_refinement",
       338,
       92.81
-    ],
-    [
-      "template_sia",
-      137,
-      92.77
     ],
     [
       "template_search_project",
