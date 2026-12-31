@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Any
+
+from markdown_it import MarkdownIt
 
 from infrastructure.project.standalone_conformance.metadata import read_text
 from infrastructure.project.standalone_conformance.models import (
@@ -14,17 +17,44 @@ from infrastructure.project.standalone_conformance.models import (
     skipped,
 )
 
-_PLACEHOLDER_TOKENS: tuple[str, ...] = (
-    "lorem ipsum",
-    "placeholder",
-    "coming soon",
-    "to be written",
-    "filename.png",
-    "{{",
-    "<<",
-    "tbd",
-    "todo",
+_API_STUB = re.compile(
+    r"\b(?:todo|tbd|placeholders?|lorem\s+ipsum|coming\s+soon|to\s+be\s+written)\b|filename\.png|\{\{",
+    re.IGNORECASE,
 )
+# Keep scanning the link label, directory, fragment and title.
+_BACKLOG_PATH = re.compile(
+    r"((?:\]\(|^ {0,3}\[[^\]\r\n]+\]:)[ \t]*<?(?:[^\s()<>\[\]]*/)?)TODO\.md(?=[?#>)]|[ \t]|$)",
+    re.IGNORECASE | re.MULTILINE,
+)
+_TOKEN_EXAMPLE = r"`(?:\{\{TOKEN\}\}|<<TOKEN>>)`"
+_API_TERMS = re.compile(
+    rf"\b(?:literal|syntax|pattern)[ \t]+{_TOKEN_EXAMPLE}"
+    rf"|{_TOKEN_EXAMPLE}(?=[ \t]+(?:templates?|values?|syntax|notation|markers?|patterns?)\b)"
+    r"|\b(?:synthetic|sample|example)[ \t]+placeholders?\b"
+    r"|\bplaceholder[ \t]+(?:option|attribute|parameter)\b",
+    re.IGNORECASE,
+)
+# A closing delimiter on the same operand can signal an unresolved
+# <<field>>, but a separate right shift after a parenthesis is independent.
+_SHIFT = re.compile(r"(?<=[\w)\]])[ \t]*<<(?=[ \t]*(?:\w|\())(?![^()<>\r\n]*>>)")
+
+
+def _has_api_stub(text: str) -> bool:
+    """Allow arithmetic shifts only inside code and check rendered emphasis."""
+    if _API_STUB.search(text):
+        return True
+    remaining = text.count("<<")
+    if not remaining and not re.search(r"(?<!\w)_(?=\S)", text):
+        return False
+    for token in MarkdownIt("commonmark").parse(text):
+        if token.type in {"fence", "code_block"}:
+            remaining -= len(_SHIFT.findall(token.content))
+        for child in token.children or ():
+            if child.type == "code_inline":
+                remaining -= len(_SHIFT.findall(child.content))
+            elif child.type == "text" and _API_STUB.search(child.content):
+                return True
+    return remaining != 0
 
 
 def _nonempty(path: Path) -> bool:
@@ -51,8 +81,8 @@ def _is_placeholder_content(text: str) -> bool:
     stripped = text.strip()
     if len("".join(stripped.split())) < 40:
         return True
-    lowered = stripped.lower()
-    if any(token in lowered for token in _PLACEHOLDER_TOKENS):
+    prose = _API_TERMS.sub(" ", _BACKLOG_PATH.sub(r"\1", stripped))
+    if _has_api_stub(prose):
         return True
     body_lines = [line.strip() for line in stripped.splitlines() if line.strip() and not line.strip().startswith("#")]
     return not body_lines
@@ -240,7 +270,7 @@ def _api_checks(root: Path, profile: dict[str, Any], checks: list[Check]) -> Non
             "Add docs/api/README.md describing the API and how it is generated.",
         )
     )
-    placeholders = [rel for rel, text in nonempty_entries if _is_placeholder_content(text)]
+    placeholders = [rel for rel, text in entries if _is_placeholder_content(text)]
     if not nonempty_entries:
         checks.append(
             make_check(
@@ -265,7 +295,7 @@ def _api_checks(root: Path, profile: dict[str, Any], checks: list[Check]) -> Non
                 "Replace placeholder API docs with real module/function documentation.",
             )
         )
-    index_ok = index_text is not None and bool(index_text.strip()) and not _is_placeholder_content(index_text)
+    index_ok = index_text is not None and index_rel not in placeholders
     checks.append(
         make_check(
             "api.index",

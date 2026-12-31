@@ -54,6 +54,21 @@ recommended finding.
 | links | `links.relative`, `links.generated` | Tracked Markdown relative links resolve, stay inside the repo, and are not root-relative or placeholder targets; missing `output/` targets are generated-only warnings |
 | hygiene | `hygiene.local-paths`, `exemptions.valid` | Machine-local `/Users/<name>/` or `/home/<name>/` paths are recommended warnings; exemptions must be valid and unexpired |
 
+### API documentation content
+
+Each Markdown page checked under `docs/api/` needs a body and at least
+40 non-whitespace characters. A blank index fails even if the README is
+complete. Unfinished notes such as `TODO` and `TBD`, stub phrases, and
+unresolved result tokens fail `api.placeholder`.
+
+A link to `TODO.md` can point readers to a backlog. The label and title
+still count as documentation. Identifiers such as `placeholder_overview`,
+descriptions of a placeholder option and synthetic placeholders, and
+code examples of left shifts are valid. To describe the literal `{{TOKEN}}`
+syntax, use inline code and name the notation or the values it represents.
+Bare tokens and unfinished notes still fail, even when a note is emphasized.
+The manuscript and relative link checks run independently.
+
 ## Version consistency rules
 
 The primary version is chosen in this order: `pyproject.toml` `[project].version`,
