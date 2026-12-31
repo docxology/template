@@ -86,12 +86,12 @@
       "source_hash": "6589b98abb11370ed667f9043d31316f3256d67a756e0872a4bcef981c3e31b9"
     },
     "template_sia": {
-      "coverage_pct": "92.77 %",
-      "source_hash": "faf10c2339e7ebbda69fea581e7a84361ab41cf6d4d10eada89cb4f0e6d99ee3"
+      "coverage_pct": "97.20 %",
+      "source_hash": "653eaade4783e747a31cffa7311042952993ab8d3a210ae9b620b7a47bf46f2f"
     },
     "template_storybook": {
-      "coverage_pct": "95.39 %",
-      "source_hash": "dd7c831f5fdc729f451e4f8014ff42485fab9aa6aecba93a316e73878da7137d"
+      "coverage_pct": "95.57 %",
+      "source_hash": "8a9b710854df48818ef9adf8ca4b4c39b75d0c1a3f1ab628f7ddc284aeba7592"
     },
     "template_template": {
       "coverage_pct": "95.11 %",
@@ -103,7 +103,7 @@
     }
   },
   "schema_version": 5,
-  "source_commit": "43f099f538c9c7286d8d0dc9e041460291823ec6",
+  "source_commit": "ec2f9ad5d4350943ab8f579b91985d16935f02bf",
   "source_inventory_mode": "tracked-and-nonignored-coverage-inputs-v3",
   "source_tree_identity": {
     "algorithm": "sha256",
@@ -226,8 +226,8 @@
       "template_redacted_report": "b59d41c782f7618f0f09abca3bac4188fb06f7bf7e0e7b19ec246a943e3cfb83",
       "template_registered_report": "c5cb1c266c7c8df19c7d966ffcd4125c8ab070e59432227bf1b2d51e788a3835",
       "template_search_project": "6589b98abb11370ed667f9043d31316f3256d67a756e0872a4bcef981c3e31b9",
-      "template_sia": "faf10c2339e7ebbda69fea581e7a84361ab41cf6d4d10eada89cb4f0e6d99ee3",
-      "template_storybook": "dd7c831f5fdc729f451e4f8014ff42485fab9aa6aecba93a316e73878da7137d",
+      "template_sia": "653eaade4783e747a31cffa7311042952993ab8d3a210ae9b620b7a47bf46f2f",
+      "template_storybook": "8a9b710854df48818ef9adf8ca4b4c39b75d0c1a3f1ab628f7ddc284aeba7592",
       "template_template": "50a38fed1061d315b83943fa562e0160b348861befc3705fb9f495a7a0203ed8",
       "template_textbook": "583313281de99f62206e634714fd3eb47fd2381825ab2ac657af354a8583080b"
     }

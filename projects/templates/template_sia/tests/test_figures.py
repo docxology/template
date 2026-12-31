@@ -17,7 +17,7 @@ from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
 
 from infrastructure.validation.content.figure_validator import validate_figure_registry
 from template_sia.figures import write_all_figures
-from template_sia.figures.figure_registry import FIGURE_SPECS, write_figure_registry
+from template_sia.figures.figure_registry import FIGURE_SPECS, build_metric_figure_alt_texts, write_figure_registry
 from template_sia.figures.sia_generation_heatmap import write_sia_generation_heatmap
 from template_sia.figures.sia_improvement_delta import write_sia_improvement_delta
 from template_sia.figures.sia_loop_diagram import _loop_figure
@@ -268,4 +268,10 @@ def test_registry_alt_text_handles_empty_generation_history(tmp_path: Path, copy
 
     assert "no generation points" in alt["fig:sia-metric-progression"]
     assert "no metric data" in alt["fig:sia-generation-heatmap"]
+    assert "at least two generations" in alt["fig:sia-improvement-delta"]
+
+
+def test_incomplete_run_does_not_imply_a_trend() -> None:
+    alt = build_metric_figure_alt_texts([{"metric_value": None, "n_samples": 3}])
+    assert "no trend is inferred" in alt["fig:sia-metric-progression"]
     assert "at least two generations" in alt["fig:sia-improvement-delta"]

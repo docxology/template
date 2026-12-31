@@ -1,15 +1,15 @@
 {
   "claim_boundary": "Compact evidence summary for manuscript validation; full fact dumps are opt-in debug output.",
-  "fact_count": 574,
+  "fact_count": 573,
   "freshness_warnings": [],
   "kind_counts": {
     "artifact": 163,
     "citation": 4,
     "figure": 9,
-    "number": 391,
+    "number": 390,
     "section": 7
   },
-  "omitted_fact_count": 374,
+  "omitted_fact_count": 373,
   "sample_facts": [
     {
       "active": true,
@@ -1066,11 +1066,11 @@
     },
     {
       "active": true,
-      "checked_at": "2026-10-30T19:22:57Z",
+      "checked_at": "2026-12-31T18:00:30Z",
       "kind": "number",
       "occurrences": [],
-      "source": "output/data/chart_inputs.json:$.exemplar_coverage[3][1]",
-      "source_field": "$.exemplar_coverage[3][1]",
+      "source": "output/data/chart_inputs.json:$.exemplar_coverage[4][1]",
+      "source_field": "$.exemplar_coverage[4][1]",
       "source_path": "output/data/chart_inputs.json",
       "source_tier": "generated_metric",
       "stale": false,
@@ -1092,11 +1092,11 @@
     },
     {
       "active": true,
-      "checked_at": "2026-10-30T19:22:57Z",
+      "checked_at": "2026-12-31T18:00:30Z",
       "kind": "number",
       "occurrences": [],
-      "source": "output/data/chart_inputs.json:$.exemplar_coverage[3][1] (numeric variant)",
-      "source_field": "$.exemplar_coverage[3][1]",
+      "source": "output/data/chart_inputs.json:$.exemplar_coverage[4][1] (numeric variant)",
+      "source_field": "$.exemplar_coverage[4][1]",
       "source_path": "output/data/chart_inputs.json",
       "source_tier": "generated_metric",
       "stale": false,
@@ -1209,37 +1209,11 @@
     },
     {
       "active": true,
-      "checked_at": "2026-10-30T19:22:57Z",
+      "checked_at": "2026-12-31T18:00:30Z",
       "kind": "number",
       "occurrences": [],
-      "source": "output/data/chart_inputs.json:$.exemplar_coverage[3][2]",
-      "source_field": "$.exemplar_coverage[3][2]",
-      "source_path": "output/data/chart_inputs.json",
-      "source_tier": "generated_metric",
-      "stale": false,
-      "tolerance": 0.0,
-      "value": "97.03"
-    },
-    {
-      "active": true,
-      "checked_at": "2026-10-30T19:22:57Z",
-      "kind": "number",
-      "occurrences": [],
-      "source": "output/data/chart_inputs.json:$.exemplar_coverage[3][2] (numeric variant)",
-      "source_field": "$.exemplar_coverage[3][2]",
-      "source_path": "output/data/chart_inputs.json",
-      "source_tier": "generated_metric",
-      "stale": false,
-      "tolerance": 0.0,
-      "value": "0.9703"
-    },
-    {
-      "active": true,
-      "checked_at": "2026-11-18T18:55:15Z",
-      "kind": "number",
-      "occurrences": [],
-      "source": "output/data/chart_inputs.json:$.exemplar_coverage[4][1]",
-      "source_field": "$.exemplar_coverage[4][1]",
+      "source": "output/data/chart_inputs.json:$.exemplar_coverage[3][1]",
+      "source_field": "$.exemplar_coverage[3][1]",
       "source_path": "output/data/chart_inputs.json",
       "source_tier": "generated_metric",
       "stale": false,
@@ -1248,59 +1222,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-11-18T18:55:15Z",
-      "kind": "number",
-      "occurrences": [],
-      "source": "output/data/chart_inputs.json:$.exemplar_coverage[4][1] (numeric variant)",
-      "source_field": "$.exemplar_coverage[4][1]",
-      "source_path": "output/data/chart_inputs.json",
-      "source_tier": "generated_metric",
-      "stale": false,
-      "tolerance": 0.0,
-      "value": "1.62"
-    },
-    {
-      "active": true,
-      "checked_at": "2026-11-18T18:55:15Z",
-      "kind": "number",
-      "occurrences": [],
-      "source": "output/data/chart_inputs.json:$.exemplar_coverage[4][2]",
-      "source_field": "$.exemplar_coverage[4][2]",
-      "source_path": "output/data/chart_inputs.json",
-      "source_tier": "generated_metric",
-      "stale": false,
-      "tolerance": 0.0,
-      "value": "96.43"
-    },
-    {
-      "active": true,
-      "checked_at": "2026-11-18T18:55:15Z",
-      "kind": "number",
-      "occurrences": [],
-      "source": "output/data/chart_inputs.json:$.exemplar_coverage[4][2] (numeric variant)",
-      "source_field": "$.exemplar_coverage[4][2]",
-      "source_path": "output/data/chart_inputs.json",
-      "source_tier": "generated_metric",
-      "stale": false,
-      "tolerance": 0.0,
-      "value": "0.9643"
-    },
-    {
-      "active": true,
-      "checked_at": "2026-11-18T18:55:15Z",
-      "kind": "number",
-      "occurrences": [],
-      "source": "output/data/chart_inputs.json:$.exemplar_coverage[4][2] (numeric variant)",
-      "source_field": "$.exemplar_coverage[4][2]",
-      "source_path": "output/data/chart_inputs.json",
-      "source_tier": "generated_metric",
-      "stale": false,
-      "tolerance": 0.0,
-      "value": "96.4"
-    },
-    {
-      "active": true,
-      "checked_at": "2026-12-02T06:49:00Z",
+      "checked_at": "2026-12-31T18:00:30Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/data/chart_inputs.json:$.exemplar_coverage[5][1]",
@@ -1309,11 +1231,24 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "85"
+      "value": "162"
     },
     {
       "active": true,
-      "checked_at": "2026-12-02T06:49:00Z",
+      "checked_at": "2026-12-31T18:00:30Z",
+      "kind": "number",
+      "occurrences": [],
+      "source": "output/data/chart_inputs.json:$.exemplar_coverage[3][1] (numeric variant)",
+      "source_field": "$.exemplar_coverage[3][1]",
+      "source_path": "output/data/chart_inputs.json",
+      "source_tier": "generated_metric",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "1.62"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-12-31T18:00:30Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/data/chart_inputs.json:$.exemplar_coverage[5][1] (numeric variant)",
@@ -1322,11 +1257,63 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "0.85"
+      "value": "1.62"
     },
     {
       "active": true,
-      "checked_at": "2026-12-02T06:49:00Z",
+      "checked_at": "2026-12-31T18:00:30Z",
+      "kind": "number",
+      "occurrences": [],
+      "source": "output/data/chart_inputs.json:$.exemplar_coverage[3][2]",
+      "source_field": "$.exemplar_coverage[3][2]",
+      "source_path": "output/data/chart_inputs.json",
+      "source_tier": "generated_metric",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "97.2"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-12-31T18:00:30Z",
+      "kind": "number",
+      "occurrences": [],
+      "source": "output/data/chart_inputs.json:$.exemplar_coverage[3][2] (numeric variant)",
+      "source_field": "$.exemplar_coverage[3][2]",
+      "source_path": "output/data/chart_inputs.json",
+      "source_tier": "generated_metric",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "0.972"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-12-31T18:00:30Z",
+      "kind": "number",
+      "occurrences": [],
+      "source": "output/data/chart_inputs.json:$.exemplar_coverage[4][2]",
+      "source_field": "$.exemplar_coverage[4][2]",
+      "source_path": "output/data/chart_inputs.json",
+      "source_tier": "generated_metric",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "97.03"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-12-31T18:00:30Z",
+      "kind": "number",
+      "occurrences": [],
+      "source": "output/data/chart_inputs.json:$.exemplar_coverage[4][2] (numeric variant)",
+      "source_field": "$.exemplar_coverage[4][2]",
+      "source_path": "output/data/chart_inputs.json",
+      "source_tier": "generated_metric",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "0.9703"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-12-31T18:00:30Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/data/chart_inputs.json:$.exemplar_coverage[5][2]",
@@ -1335,11 +1322,11 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "96.27"
+      "value": "96.43"
     },
     {
       "active": true,
-      "checked_at": "2026-12-02T06:49:00Z",
+      "checked_at": "2026-12-31T18:00:30Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/data/chart_inputs.json:$.exemplar_coverage[5][2] (numeric variant)",
@@ -1348,11 +1335,11 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "0.9627"
+      "value": "0.9643"
     },
     {
       "active": true,
-      "checked_at": "2026-11-18T18:55:15Z",
+      "checked_at": "2026-12-31T18:00:30Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/data/chart_inputs.json:$.exemplar_coverage[5][2] (numeric variant)",
@@ -1361,11 +1348,11 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "96.3"
+      "value": "96.4"
     },
     {
       "active": true,
-      "checked_at": "2026-11-18T18:55:15Z",
+      "checked_at": "2026-12-31T18:00:30Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/data/chart_inputs.json:$.exemplar_coverage[6][1]",
@@ -1374,11 +1361,11 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "303"
+      "value": "85"
     },
     {
       "active": true,
-      "checked_at": "2026-11-18T18:55:15Z",
+      "checked_at": "2026-12-31T18:00:30Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/data/chart_inputs.json:$.exemplar_coverage[6][1] (numeric variant)",
@@ -1387,11 +1374,11 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "3.03"
+      "value": "0.85"
     },
     {
       "active": true,
-      "checked_at": "2026-12-31T10:06:40Z",
+      "checked_at": "2026-12-31T18:00:30Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/data/chart_inputs.json:$.exemplar_coverage[6][2]",
@@ -1400,11 +1387,11 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "96.18"
+      "value": "96.27"
     },
     {
       "active": true,
-      "checked_at": "2026-12-31T10:06:40Z",
+      "checked_at": "2026-12-31T18:00:30Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/data/chart_inputs.json:$.exemplar_coverage[6][2] (numeric variant)",
@@ -1413,11 +1400,11 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "0.9618"
+      "value": "0.9627"
     },
     {
       "active": true,
-      "checked_at": "2026-12-31T10:06:40Z",
+      "checked_at": "2026-12-31T18:00:30Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/data/chart_inputs.json:$.exemplar_coverage[6][2] (numeric variant)",
@@ -1426,11 +1413,11 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "96.2"
+      "value": "96.3"
     },
     {
       "active": true,
-      "checked_at": "2026-11-18T18:55:15Z",
+      "checked_at": "2026-12-31T18:00:30Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/data/chart_inputs.json:$.exemplar_coverage[7][1]",
@@ -1439,11 +1426,11 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "412"
+      "value": "303"
     },
     {
       "active": true,
-      "checked_at": "2026-11-18T18:55:15Z",
+      "checked_at": "2026-12-31T18:00:30Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/data/chart_inputs.json:$.exemplar_coverage[7][1] (numeric variant)",
@@ -1452,15 +1439,80 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "4.12"
+      "value": "3.03"
     },
     {
       "active": true,
-      "checked_at": "2026-12-31T10:06:40Z",
+      "checked_at": "2026-12-31T18:00:30Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/data/chart_inputs.json:$.exemplar_coverage[7][2]",
       "source_field": "$.exemplar_coverage[7][2]",
+      "source_path": "output/data/chart_inputs.json",
+      "source_tier": "generated_metric",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "96.18"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-12-31T18:00:30Z",
+      "kind": "number",
+      "occurrences": [],
+      "source": "output/data/chart_inputs.json:$.exemplar_coverage[7][2] (numeric variant)",
+      "source_field": "$.exemplar_coverage[7][2]",
+      "source_path": "output/data/chart_inputs.json",
+      "source_tier": "generated_metric",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "0.9618"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-12-31T18:00:30Z",
+      "kind": "number",
+      "occurrences": [],
+      "source": "output/data/chart_inputs.json:$.exemplar_coverage[7][2] (numeric variant)",
+      "source_field": "$.exemplar_coverage[7][2]",
+      "source_path": "output/data/chart_inputs.json",
+      "source_tier": "generated_metric",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "96.2"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-12-31T18:00:30Z",
+      "kind": "number",
+      "occurrences": [],
+      "source": "output/data/chart_inputs.json:$.exemplar_coverage[8][1]",
+      "source_field": "$.exemplar_coverage[8][1]",
+      "source_path": "output/data/chart_inputs.json",
+      "source_tier": "generated_metric",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "412"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-12-31T18:00:30Z",
+      "kind": "number",
+      "occurrences": [],
+      "source": "output/data/chart_inputs.json:$.exemplar_coverage[8][1] (numeric variant)",
+      "source_field": "$.exemplar_coverage[8][1]",
+      "source_path": "output/data/chart_inputs.json",
+      "source_tier": "generated_metric",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "4.12"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-12-31T18:00:30Z",
+      "kind": "number",
+      "occurrences": [],
+      "source": "output/data/chart_inputs.json:$.exemplar_coverage[8][2]",
+      "source_field": "$.exemplar_coverage[8][2]",
       "source_path": "output/data/chart_inputs.json",
       "source_tier": "generated_metric",
       "stale": false,
@@ -1482,11 +1534,11 @@
     },
     {
       "active": true,
-      "checked_at": "2026-12-31T10:06:40Z",
+      "checked_at": "2026-12-31T18:00:30Z",
       "kind": "number",
       "occurrences": [],
-      "source": "output/data/chart_inputs.json:$.exemplar_coverage[7][2] (numeric variant)",
-      "source_field": "$.exemplar_coverage[7][2]",
+      "source": "output/data/chart_inputs.json:$.exemplar_coverage[8][2] (numeric variant)",
+      "source_field": "$.exemplar_coverage[8][2]",
       "source_path": "output/data/chart_inputs.json",
       "source_tier": "generated_metric",
       "stale": false,
@@ -1505,71 +1557,6 @@
       "stale": false,
       "tolerance": 0.0,
       "value": "0.96"
-    },
-    {
-      "active": true,
-      "checked_at": "2026-12-31T10:06:40Z",
-      "kind": "number",
-      "occurrences": [],
-      "source": "output/data/chart_inputs.json:$.exemplar_coverage[8][1]",
-      "source_field": "$.exemplar_coverage[8][1]",
-      "source_path": "output/data/chart_inputs.json",
-      "source_tier": "generated_metric",
-      "stale": false,
-      "tolerance": 0.0,
-      "value": "1258"
-    },
-    {
-      "active": true,
-      "checked_at": "2026-12-31T10:06:40Z",
-      "kind": "number",
-      "occurrences": [],
-      "source": "output/data/chart_inputs.json:$.exemplar_coverage[8][1] (numeric variant)",
-      "source_field": "$.exemplar_coverage[8][1]",
-      "source_path": "output/data/chart_inputs.json",
-      "source_tier": "generated_metric",
-      "stale": false,
-      "tolerance": 0.0,
-      "value": "12.58"
-    },
-    {
-      "active": true,
-      "checked_at": "2026-12-31T10:06:40Z",
-      "kind": "number",
-      "occurrences": [],
-      "source": "output/data/chart_inputs.json:$.exemplar_coverage[8][2]",
-      "source_field": "$.exemplar_coverage[8][2]",
-      "source_path": "output/data/chart_inputs.json",
-      "source_tier": "generated_metric",
-      "stale": false,
-      "tolerance": 0.0,
-      "value": "95.51"
-    },
-    {
-      "active": true,
-      "checked_at": "2026-12-31T10:06:40Z",
-      "kind": "number",
-      "occurrences": [],
-      "source": "output/data/chart_inputs.json:$.exemplar_coverage[8][2] (numeric variant)",
-      "source_field": "$.exemplar_coverage[8][2]",
-      "source_path": "output/data/chart_inputs.json",
-      "source_tier": "generated_metric",
-      "stale": false,
-      "tolerance": 0.0,
-      "value": "0.9551"
-    },
-    {
-      "active": true,
-      "checked_at": "2026-12-31T10:06:40Z",
-      "kind": "number",
-      "occurrences": [],
-      "source": "output/data/chart_inputs.json:$.exemplar_coverage[8][2] (numeric variant)",
-      "source_field": "$.exemplar_coverage[8][2]",
-      "source_path": "output/data/chart_inputs.json",
-      "source_tier": "generated_metric",
-      "stale": false,
-      "tolerance": 0.0,
-      "value": "95.5"
     },
     {
       "active": true,
@@ -1599,7 +1586,7 @@
     },
     {
       "active": true,
-      "checked_at": "2026-12-31T10:06:40Z",
+      "checked_at": "2026-12-31T18:00:30Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/data/chart_inputs.json:$.exemplar_coverage[9][2]",
@@ -1608,11 +1595,11 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "95.39"
+      "value": "95.57"
     },
     {
       "active": true,
-      "checked_at": "2026-12-31T10:06:40Z",
+      "checked_at": "2026-12-31T18:00:30Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/data/chart_inputs.json:$.exemplar_coverage[9][2] (numeric variant)",
@@ -1621,11 +1608,11 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "0.9539"
+      "value": "0.9557"
     },
     {
       "active": true,
-      "checked_at": "2026-12-31T10:06:40Z",
+      "checked_at": "2026-12-31T18:00:30Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/data/chart_inputs.json:$.exemplar_coverage[9][2] (numeric variant)",
@@ -1634,11 +1621,11 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "95.4"
+      "value": "95.6"
     },
     {
       "active": true,
-      "checked_at": "2026-12-16T22:37:31Z",
+      "checked_at": "2026-12-31T18:00:30Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/data/chart_inputs.json:$.exemplar_coverage[10][1]",
@@ -1647,11 +1634,11 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "87"
+      "value": "1258"
     },
     {
       "active": true,
-      "checked_at": "2026-12-16T22:37:31Z",
+      "checked_at": "2026-12-31T18:00:30Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/data/chart_inputs.json:$.exemplar_coverage[10][1] (numeric variant)",
@@ -1660,11 +1647,11 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "0.87"
+      "value": "12.58"
     },
     {
       "active": true,
-      "checked_at": "2026-12-16T22:37:31Z",
+      "checked_at": "2026-12-31T18:00:30Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/data/chart_inputs.json:$.exemplar_coverage[10][2]",
@@ -1673,11 +1660,11 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "95.19"
+      "value": "95.51"
     },
     {
       "active": true,
-      "checked_at": "2026-12-16T22:37:31Z",
+      "checked_at": "2026-12-31T18:00:30Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/data/chart_inputs.json:$.exemplar_coverage[10][2] (numeric variant)",
@@ -1686,11 +1673,11 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "0.9519"
+      "value": "0.9551"
     },
     {
       "active": true,
-      "checked_at": "2026-12-16T22:37:31Z",
+      "checked_at": "2026-12-31T18:00:30Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/data/chart_inputs.json:$.exemplar_coverage[10][2] (numeric variant)",
@@ -1699,11 +1686,11 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "95.2"
+      "value": "95.5"
     },
     {
       "active": true,
-      "checked_at": "2026-12-24T13:37:31Z",
+      "checked_at": "2026-12-31T18:00:30Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/data/chart_inputs.json:$.exemplar_coverage[11][1]",
@@ -1712,11 +1699,11 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "168"
+      "value": "87"
     },
     {
       "active": true,
-      "checked_at": "2026-12-24T13:37:31Z",
+      "checked_at": "2026-12-31T18:00:30Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/data/chart_inputs.json:$.exemplar_coverage[11][1] (numeric variant)",
@@ -1725,11 +1712,11 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "1.68"
+      "value": "0.87"
     },
     {
       "active": true,
-      "checked_at": "2026-12-31T10:06:40Z",
+      "checked_at": "2026-12-31T18:00:30Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/data/chart_inputs.json:$.exemplar_coverage[11][2]",
@@ -1738,11 +1725,11 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "95.11"
+      "value": "95.19"
     },
     {
       "active": true,
-      "checked_at": "2026-12-31T10:06:40Z",
+      "checked_at": "2026-12-31T18:00:30Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/data/chart_inputs.json:$.exemplar_coverage[11][2] (numeric variant)",
@@ -1751,11 +1738,11 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "0.9511"
+      "value": "0.9519"
     },
     {
       "active": true,
-      "checked_at": "2026-12-16T22:37:31Z",
+      "checked_at": "2026-12-31T18:00:30Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/data/chart_inputs.json:$.exemplar_coverage[11][2] (numeric variant)",
@@ -1764,11 +1751,11 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "95.1"
+      "value": "95.2"
     },
     {
       "active": true,
-      "checked_at": "2026-11-14T23:54:21Z",
+      "checked_at": "2026-12-31T18:00:30Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/data/chart_inputs.json:$.exemplar_coverage[12][1]",
@@ -1777,11 +1764,11 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "308"
+      "value": "168"
     },
     {
       "active": true,
-      "checked_at": "2026-11-14T23:54:21Z",
+      "checked_at": "2026-12-31T18:00:30Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/data/chart_inputs.json:$.exemplar_coverage[12][1] (numeric variant)",
@@ -1790,11 +1777,11 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "3.08"
+      "value": "1.68"
     },
     {
       "active": true,
-      "checked_at": "2026-11-18T18:55:15Z",
+      "checked_at": "2026-12-31T18:00:30Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/data/chart_inputs.json:$.exemplar_coverage[12][2]",
@@ -1803,11 +1790,11 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "94.67"
+      "value": "95.11"
     },
     {
       "active": true,
-      "checked_at": "2026-11-18T18:55:15Z",
+      "checked_at": "2026-12-31T18:00:30Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/data/chart_inputs.json:$.exemplar_coverage[12][2] (numeric variant)",
@@ -1816,11 +1803,11 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "0.9467"
+      "value": "0.9511"
     },
     {
       "active": true,
-      "checked_at": "2026-10-30T19:22:57Z",
+      "checked_at": "2026-12-31T18:00:30Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/data/chart_inputs.json:$.exemplar_coverage[12][2] (numeric variant)",
@@ -1829,11 +1816,11 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "94.7"
+      "value": "95.1"
     },
     {
       "active": true,
-      "checked_at": "2026-12-16T22:37:31Z",
+      "checked_at": "2026-12-31T18:00:30Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/data/chart_inputs.json:$.exemplar_coverage[13][1]",
@@ -1842,11 +1829,11 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "171"
+      "value": "308"
     },
     {
       "active": true,
-      "checked_at": "2026-12-16T22:37:31Z",
+      "checked_at": "2026-12-31T18:00:30Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/data/chart_inputs.json:$.exemplar_coverage[13][1] (numeric variant)",
@@ -1855,11 +1842,11 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "1.71"
+      "value": "3.08"
     },
     {
       "active": true,
-      "checked_at": "2026-12-16T22:37:31Z",
+      "checked_at": "2026-12-31T18:00:30Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/data/chart_inputs.json:$.exemplar_coverage[13][2]",
@@ -1868,11 +1855,11 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "94.31"
+      "value": "94.67"
     },
     {
       "active": true,
-      "checked_at": "2026-12-16T22:37:31Z",
+      "checked_at": "2026-12-31T18:00:30Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/data/chart_inputs.json:$.exemplar_coverage[13][2] (numeric variant)",
@@ -1881,11 +1868,11 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "0.9431"
+      "value": "0.9467"
     },
     {
       "active": true,
-      "checked_at": "2026-12-16T22:37:31Z",
+      "checked_at": "2026-12-31T18:00:30Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/data/chart_inputs.json:$.exemplar_coverage[13][2] (numeric variant)",
@@ -1894,11 +1881,11 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "94.3"
+      "value": "94.7"
     },
     {
       "active": true,
-      "checked_at": "2026-12-02T06:49:00Z",
+      "checked_at": "2026-12-31T18:00:30Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/data/chart_inputs.json:$.exemplar_coverage[14][1]",
@@ -1907,11 +1894,11 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "299"
+      "value": "171"
     },
     {
       "active": true,
-      "checked_at": "2026-12-02T06:49:00Z",
+      "checked_at": "2026-12-31T18:00:30Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/data/chart_inputs.json:$.exemplar_coverage[14][1] (numeric variant)",
@@ -1920,11 +1907,11 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "2.99"
+      "value": "1.71"
     },
     {
       "active": true,
-      "checked_at": "2026-12-02T06:49:00Z",
+      "checked_at": "2026-12-31T18:00:30Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/data/chart_inputs.json:$.exemplar_coverage[14][2]",
@@ -1933,11 +1920,11 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "93.63"
+      "value": "94.31"
     },
     {
       "active": true,
-      "checked_at": "2026-12-02T06:49:00Z",
+      "checked_at": "2026-12-31T18:00:30Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/data/chart_inputs.json:$.exemplar_coverage[14][2] (numeric variant)",
@@ -1946,11 +1933,11 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "0.9363"
+      "value": "0.9431"
     },
     {
       "active": true,
-      "checked_at": "2026-12-02T06:49:00Z",
+      "checked_at": "2026-12-31T18:00:30Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/data/chart_inputs.json:$.exemplar_coverage[14][2] (numeric variant)",
@@ -1959,11 +1946,11 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "93.6"
+      "value": "94.3"
     },
     {
       "active": true,
-      "checked_at": "2026-11-14T23:54:21Z",
+      "checked_at": "2026-12-31T18:00:30Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/data/chart_inputs.json:$.exemplar_coverage[15][1]",
@@ -1972,11 +1959,11 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "194"
+      "value": "299"
     },
     {
       "active": true,
-      "checked_at": "2026-11-14T23:54:21Z",
+      "checked_at": "2026-12-31T18:00:30Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/data/chart_inputs.json:$.exemplar_coverage[15][1] (numeric variant)",
@@ -1985,11 +1972,11 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "1.94"
+      "value": "2.99"
     },
     {
       "active": true,
-      "checked_at": "2026-11-08T11:03:37Z",
+      "checked_at": "2026-12-31T18:00:30Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/data/chart_inputs.json:$.exemplar_coverage[15][2]",
@@ -1998,11 +1985,11 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "93.39"
+      "value": "93.63"
     },
     {
       "active": true,
-      "checked_at": "2026-11-08T11:03:37Z",
+      "checked_at": "2026-12-31T18:00:30Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/data/chart_inputs.json:$.exemplar_coverage[15][2] (numeric variant)",
@@ -2011,11 +1998,11 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "0.9339"
+      "value": "0.9363"
     },
     {
       "active": true,
-      "checked_at": "2026-11-08T11:03:37Z",
+      "checked_at": "2026-12-31T18:00:30Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/data/chart_inputs.json:$.exemplar_coverage[15][2] (numeric variant)",
@@ -2024,11 +2011,11 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "93.4"
+      "value": "93.6"
     },
     {
       "active": true,
-      "checked_at": "2026-12-16T04:05:21Z",
+      "checked_at": "2026-12-31T18:00:30Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/data/chart_inputs.json:$.exemplar_coverage[16][1]",
@@ -2037,11 +2024,11 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "338"
+      "value": "194"
     },
     {
       "active": true,
-      "checked_at": "2026-12-16T04:05:21Z",
+      "checked_at": "2026-12-31T18:00:30Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/data/chart_inputs.json:$.exemplar_coverage[16][1] (numeric variant)",
@@ -2050,11 +2037,11 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "3.38"
+      "value": "1.94"
     },
     {
       "active": true,
-      "checked_at": "2026-11-08T11:03:37Z",
+      "checked_at": "2026-12-31T18:00:30Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/data/chart_inputs.json:$.exemplar_coverage[16][2]",
@@ -2063,11 +2050,11 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "92.81"
+      "value": "93.39"
     },
     {
       "active": true,
-      "checked_at": "2026-11-08T11:03:37Z",
+      "checked_at": "2026-12-31T18:00:30Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/data/chart_inputs.json:$.exemplar_coverage[16][2] (numeric variant)",
@@ -2076,11 +2063,11 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "0.9281"
+      "value": "0.9339"
     },
     {
       "active": true,
-      "checked_at": "2026-11-08T11:03:37Z",
+      "checked_at": "2026-12-31T18:00:30Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/data/chart_inputs.json:$.exemplar_coverage[16][2] (numeric variant)",
@@ -2089,24 +2076,11 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "92.8"
+      "value": "93.4"
     },
     {
       "active": true,
-      "checked_at": "2026-12-31T10:06:40Z",
-      "kind": "number",
-      "occurrences": [],
-      "source": "output/data/chart_inputs.json:$.exemplar_coverage[17][2] (numeric variant)",
-      "source_field": "$.exemplar_coverage[17][2]",
-      "source_path": "output/data/chart_inputs.json",
-      "source_tier": "generated_metric",
-      "stale": false,
-      "tolerance": 0.0,
-      "value": "92.8"
-    },
-    {
-      "active": true,
-      "checked_at": "2026-12-31T10:06:40Z",
+      "checked_at": "2026-12-31T18:00:30Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/data/chart_inputs.json:$.exemplar_coverage[17][1]",
@@ -2115,11 +2089,11 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "137"
+      "value": "338"
     },
     {
       "active": true,
-      "checked_at": "2026-12-31T10:06:40Z",
+      "checked_at": "2026-12-31T18:00:30Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/data/chart_inputs.json:$.exemplar_coverage[17][1] (numeric variant)",
@@ -2128,11 +2102,11 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "1.37"
+      "value": "3.38"
     },
     {
       "active": true,
-      "checked_at": "2026-12-31T10:06:40Z",
+      "checked_at": "2026-12-31T18:00:30Z",
       "kind": "number",
       "occurrences": [],
       "source": "output/data/chart_inputs.json:$.exemplar_coverage[17][2]",
@@ -2141,7 +2115,20 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "92.77"
+      "value": "92.81"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-12-31T18:00:30Z",
+      "kind": "number",
+      "occurrences": [],
+      "source": "output/data/chart_inputs.json:$.exemplar_coverage[17][2] (numeric variant)",
+      "source_field": "$.exemplar_coverage[17][2]",
+      "source_path": "output/data/chart_inputs.json",
+      "source_tier": "generated_metric",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "0.9281"
     },
     {
       "active": true,
@@ -2154,7 +2141,7 @@
       "source_tier": "generated_metric",
       "stale": false,
       "tolerance": 0.0,
-      "value": "0.9277"
+      "value": "92.8"
     },
     {
       "active": true,
@@ -2610,6 +2597,19 @@
       "stale": false,
       "tolerance": 0.0,
       "value": "3.83"
+    },
+    {
+      "active": true,
+      "checked_at": "2026-12-31T18:00:30Z",
+      "kind": "number",
+      "occurrences": [],
+      "source": "output/data/chart_inputs.json:$.exemplar_coverage[24][2]",
+      "source_field": "$.exemplar_coverage[24][2]",
+      "source_path": "output/data/chart_inputs.json",
+      "source_tier": "generated_metric",
+      "stale": false,
+      "tolerance": 0.0,
+      "value": "90.15"
     }
   ],
   "schema": "template-evidence-registry-report-v1",
@@ -2617,7 +2617,7 @@
     "artifact": 179,
     "bibliography": 4,
     "configuration": 20,
-    "generated_metric": 355,
+    "generated_metric": 354,
     "project_source": 16
   }
 }

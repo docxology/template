@@ -146,8 +146,8 @@ Result: **2162** project-scope infrastructure tests collected and **1445** publi
 | `template_redacted_report` | 156 | 97.03 % |
 | `template_registered_report` | 87 | 95.19 % |
 | `template_search_project` | 458 | 91.89 % |
-| `template_sia` | 137 | 92.77 % |
-| `template_storybook` | 45 | 95.39 % |
+| `template_sia` | 162 | 97.20 % |
+| `template_storybook` | 45 | 95.57 % |
 | `template_template` | 168 | 95.11 % |
 | `template_textbook` | 303 | 96.18 % |
 

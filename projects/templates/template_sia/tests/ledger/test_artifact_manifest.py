@@ -95,3 +95,27 @@ def test_artifact_manifest_rejects_path_traversal_and_duplicate_rows() -> None:
 
     assert any("unsafe path" in issue for issue in issues)
     assert any("duplicates" in issue for issue in issues)
+
+
+def test_manifest_detects_unsafe_paths_duplicates_and_invalid_evidence(tmp_path: Path) -> None:
+    paths = collect_run_artifact_paths(tmp_path, run_id=1)
+    assert all(path.is_relative_to(tmp_path.resolve() / "output") for path in paths)
+    assert not (tmp_path / "output").exists()
+    project = tmp_path / "project"
+    project.mkdir()
+    source = tmp_path / "outside.txt"
+    source.write_bytes(b"external")
+    receipt = write_artifact_manifest(project, [source])
+    data = json.loads(receipt.read_text(encoding="utf-8"))
+    assert data["issues"] == ["entry 0 has an unsafe path"]
+    assert validate_artifact_manifest({}) == ("entries must be a list",)
+    entry = {"path": "out", "size_bytes": 0, "sha256": "0" * 64}
+    assert validate_artifact_manifest(
+        {"entries": [None, entry, entry, {"path": "../out", "size_bytes": 0, "sha256": "0" * 64}, {"path": "report"}]}
+    ) == (
+        "entry 0 must be an object",
+        "entry 2 duplicates path out",
+        "entry 3 has an unsafe path",
+        "entry 4 has an invalid sha256",
+        "entry 4 has an invalid size_bytes",
+    )
