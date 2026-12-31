@@ -128,6 +128,38 @@ def test_examples_before_a_planned_heading_do_not_count_as_releases(tmp_path: Pa
     assert audit_repo(repo, require_calver=True)["ok"]
 
 
+def test_nonstandard_license_url_in_public_citations(tmp_path: Path) -> None:
+    repo = _planned_repo(tmp_path)
+    citation = repo / "CITATION.cff"
+    original = citation.read_text(encoding="utf-8")
+    key = "license: Apache-2.0\n"
+    assert original.count(key) == 1
+    for scheme in ("https", "http", "ftp", "sftp"):
+        field = f'license-url: "{scheme}://example.org/terms%20of%20use"\n'
+        citation.write_text(original.replace(key, field), encoding="utf-8")
+        assert audit_repo(repo, require_calver=True)["ok"], scheme
+
+    for invalid in (
+        "null",
+        "[]",
+        '"LICENSE"',
+        '"file:///LICENSE"',
+        '"https:///LICENSE"',
+        '"https://example.org/bad path"',
+        '"https://[broken"',
+        '"https://example.org:invalid"',
+        '"https://example.org/%GG"',
+        '"https://example.org/terms"\nlicense: null',
+    ):
+        citation.write_text(original.replace(key, f"license-url: {invalid}\n"), encoding="utf-8")
+        assert "versioning.citation.fields" in _failed(audit_repo(repo)), invalid
+
+    # A license URL cannot waive a release date for an already published edition.
+    published = original.replace(key, "license-url: https://example.org/terms\n") + "doi: 10.1000/123\n"
+    citation.write_text(published, encoding="utf-8")
+    assert "versioning.citation.fields" in _failed(audit_repo(repo))
+
+
 def test_planned_calver_omits_only_the_unpublished_date(tmp_path: Path) -> None:
     repo = _planned_repo(tmp_path)
     citation = repo / "CITATION.cff"
