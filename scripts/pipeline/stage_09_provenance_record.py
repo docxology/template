@@ -16,6 +16,7 @@ Exit codes:
 
 from __future__ import annotations
 
+import glob
 import sys
 from pathlib import Path
 from pathlib import PurePosixPath
@@ -133,6 +134,20 @@ def main() -> int:
         logger.error("Invalid provenance store path: %s", exc)
         return 1
 
+    # Resolve declared inputs before writing anything to the store.
+    inputs = []
+    if args.inputs is not None:
+        try:
+            pattern = _validate_relative_pattern(args.inputs, label="inputs")
+            matches = glob.glob(pattern, root_dir=project_dir, recursive=True)
+            for relative in sorted(set(matches)):
+                path = _confined_project_path(project_dir, relative, label="input")
+                if path.is_file() and path != Path(store_path):
+                    inputs.append(path)
+        except ValueError as exc:
+            logger.error("Invalid input: %s", exc)
+            return 1
+
     # Record the run node
     store = Provenance.with_path(Path(store_path).parent, filename=Path(store_path).name)
     run = store.record(
@@ -144,16 +159,25 @@ def main() -> int:
     )
     logger.info(f"Recorded run node: {run.node_id}")
 
+    for path in inputs:
+        artifact = store.record(
+            ArtifactNode.create(
+                label=path.name,
+                path=path.relative_to(project_dir.resolve()).as_posix(),
+                size_bytes=path.stat().st_size,
+            )
+        )
+        # The target of depends_on depends on its source.
+        store.link(artifact.node_id, run.node_id, EdgeRelation.depends_on)
+
     # Record outputs if glob given
     if args.outputs:
-        import glob as glob_mod
-
         try:
             output_pattern = _validate_relative_pattern(args.outputs, label="outputs")
         except ValueError as exc:
             logger.error("Invalid output pattern: %s", exc)
             return 1
-        for path_str in glob_mod.glob(str(project_dir / output_pattern), recursive=True):
+        for path_str in glob.glob(str(project_dir / output_pattern), recursive=True):
             p = Path(path_str)
             if p.is_file():
                 if p.is_symlink():
