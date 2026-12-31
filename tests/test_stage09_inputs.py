@@ -1,4 +1,5 @@
 """Exercise the stage CLI against an isolated, real provenance store."""
+
 import json
 import subprocess
 import sys
@@ -12,9 +13,21 @@ def test_stage_records_both_directions(tmp_path: Path) -> None:
     (project / "output.txt").write_text("output", encoding="utf-8")
     script = Path(__file__).resolve().parents[1] / "scripts/pipeline/stage_09_provenance_record.py"
     subprocess.run(
-        [sys.executable, str(script), "--project", "demo", "--stage", "demo",
-         "--inputs", "in*.txt", "--outputs", "out*.txt"],
-        cwd=tmp_path, check=True, timeout=30,
+        [
+            sys.executable,
+            str(script),
+            "--project",
+            "demo",
+            "--stage",
+            "demo",
+            "--inputs",
+            "in*.txt",
+            "--outputs",
+            "out*.txt",
+        ],
+        cwd=tmp_path,
+        check=True,
+        timeout=30,
     )
     graph = json.loads((project / ".provenance/graph.json").read_text(encoding="utf-8"))
     nodes = {n["node_id"]: n.get("path") or n["kind"] for n in graph["nodes"]}
