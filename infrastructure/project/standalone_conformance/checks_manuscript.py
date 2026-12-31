@@ -470,6 +470,9 @@ def versioning_checks(
 
     changelog_path = root / "CHANGELOG.md"
     changelog_text = read_text(changelog_path) or ""
+    historical = (
+        published_sidecars(root, data, primary) if respect_mirror_publications and ms_version == primary else {}
+    )
     if citation["present"]:
         if visibility == "public":
             missing = citation.get("missing", ())
@@ -481,7 +484,10 @@ def versioning_checks(
                 and planned_calver(changelog_text, primary)
             )
             detail = "CITATION.cff required fields present"
-            if planned:
+            parsed = citation.get("parsed") is True
+            if not parsed:
+                detail = citation.get("error") or "CITATION.cff must be a valid YAML mapping"
+            elif planned:
                 detail = f"Planned CalVer {primary} has no release date yet"
             elif missing:
                 detail = f"CITATION.cff missing fields: {', '.join(missing)}"
@@ -490,20 +496,31 @@ def versioning_checks(
                     "versioning.citation.fields",
                     "versioning",
                     REQUIRED,
-                    not missing or planned,
+                    parsed and (not missing or planned),
                     detail,
                     "Supply all public citation fields. Omit date-released only for a planned CalVer edition.",
                 )
             )
         cited = citation.get("version")
+        exported = (
+            visibility == "public"
+            and not citation.get("missing")
+            and "CITATION.cff" in historical
+            and cited == historical["CITATION.cff"]
+            and planned_calver(changelog_text, primary)
+        )
         checks.append(
             make_check(
                 "versioning.citation",
                 "versioning",
                 REQUIRED,
-                cited == primary,
-                f"CITATION.cff version={cited!r} vs primary {primary!r}",
-                "Align CITATION.cff version with the package version.",
+                cited == primary or exported,
+                f"CITATION.cff matches exported DOI edition {cited!r} (pending version {primary!r})"
+                if exported
+                else f"CITATION.cff version={cited!r} vs primary {primary!r}",
+                "Verify the export inventory, creators and DOI records before changing a historical citation."
+                if respect_mirror_publications and visibility == "public"
+                else "Align CITATION.cff version with the package version.",
             )
         )
     elif visibility == "public":
@@ -518,9 +535,6 @@ def versioning_checks(
             )
         )
 
-    historical = (
-        published_sidecars(root, data, primary) if respect_mirror_publications and ms_version == primary else {}
-    )
     for check_id, filename, info in (
         ("versioning.codemeta", "codemeta.json", codemeta_version(root)),
         ("versioning.zenodo", ".zenodo.json", zenodo_version(root)),

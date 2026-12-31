@@ -11,9 +11,7 @@ import tomllib
 from pathlib import Path
 from typing import Any
 
-import yaml
-
-from infrastructure.project.standalone_conformance.metadata import profile_markdown_files, read_text
+from infrastructure.project.standalone_conformance.metadata import load_metadata_yaml, profile_markdown_files, read_text
 from infrastructure.project.standalone_conformance.models import (
     RECOMMENDED,
     REQUIRED,
@@ -168,8 +166,8 @@ def _repository_url_check(
         citation_text = read_text(citation_path)
         if citation_text is not None:
             try:
-                citation_data = yaml.safe_load(citation_text)
-            except yaml.YAMLError:
+                citation_data = load_metadata_yaml(citation_text)
+            except ValueError:
                 citation_data = None
             if isinstance(citation_data, dict):
                 repository_code = citation_data.get("repository-code")

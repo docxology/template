@@ -41,7 +41,7 @@ and is run by the thin CLI
 
 - Keep the Markdown inventory local to one `audit_repo` call. Empty Git indexes and missing Git checkouts have different discovery semantics.
 - `--require-calver` enables `versioning.calver` and checks any declared `publication.intended_version` through `versioning.intended`. Preserve the default SemVer route.
-- `--respect-mirror-publications` only recognizes exact exported historical CodeMeta and Zenodo bytes under the [release identity contract](../release_versions.py). Preserve checks for unmatched exports, unrelated origins, and the current citation.
+- `--respect-mirror-publications` recognizes exported historical CodeMeta and Zenodo under the [release identity contract](../release_versions.py). Permit a historical citation only for a planned CalVer on a public exemplar with two matching sidecars, a dated prior release, matching creator and DOI records, an exact export, publication inventory and guide. The local audit cannot authenticate a publisher. Preserve the normal current-citation requirement elsewhere.
 
 ## Usage
 

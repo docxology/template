@@ -58,7 +58,7 @@ recommended finding.
 
 The primary version is chosen in this order: `pyproject.toml` `[project].version`,
 `package.json` `version`, `VERSION`, then `docs/manuscript/config.yaml`
-`paper.version`. Every other present source must normalize to the same string:
+`paper.version`. By default, every other present source must normalize to that value.
 
 - package `__version__` in `src/<package>/__init__.py`
 - `CITATION.cff` `version`
@@ -76,10 +76,31 @@ Keep historical releases under their own headings. At publication, replace
 `(planned)` with the actual release date and set `date-released` in the
 citation. Published editions and SemVer versions still require the field.
 
-Normalization strips surrounding whitespace and a leading `v`. Documented
-intended-versus-published differences should stay in the estate's
-release-metadata profile rather than pretending a published DOI version equals
-an unreleased version; for standalone conformance the local metadata must agree.
+Normalization strips surrounding whitespace and a leading `v`. Only the
+explicit `--respect-mirror-publications` policy allows a different released
+version on an unreleased Template mirror. The package, manuscript, intended
+version and changelog must still agree on the development version.
+
+The auditor can recognize exported `codemeta.json` and `.zenodo.json` for
+`publication.last_published_version` when the mirror, export and DOI records
+agree. On a public Template exemplar with the planned CalVer heading above,
+`CITATION.cff` can identify that same released edition only when both JSON
+records qualify. Its actual `date-released` is required and cannot be later
+than the planned date. A released CalVer must precede the development
+version, including its revision. Keep the historical version, release date
+and DOI identities together. Software DOI identifiers must refer to the
+concept or the cited version. A preferred article citation and references
+can have their own DOIs.
+The export, publication inventory and generated
+`STANDALONE.md` must agree with the cited records.
+
+Keep public citation and publication YAML unambiguous. Duplicate identity
+keys, including conflicting values inherited through YAML merges, fail
+validation. Unrelated rendering defaults can still use YAML merges.
+
+Treat this as an offline consistency check. The mirror controls the files
+and their hashes. Verify the original export and deposit independently
+before relying on the publication identity.
 
 ## Machine-readable profile and exemptions
 
@@ -159,9 +180,8 @@ uv run python scripts/audit/check_standalone_conformance.py --fleet /path/to/che
 
 Use `--require-calver` to check a planned development version against a real
 calendar date in `YYYY.MM.DD[.N]` form. Generic audits still accept semantic
-versions. For an unreleased mirror, `--respect-mirror-publications` can recognize
-exported CodeMeta and Zenodo records bound to the last published version.
-It does not relax package or manuscript version checks. See the
+versions. See [version consistency rules](#version-consistency-rules) for the
+`--respect-mirror-publications` exception and the
 [auditor documentation](../../infrastructure/project/standalone_conformance/README.md).
 
 Optional remote workflow state (requires authenticated `gh` and a GitHub origin

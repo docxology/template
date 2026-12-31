@@ -44,6 +44,61 @@ def read_text(path: Path) -> str | None:
         return None
 
 
+def load_metadata_yaml(text: str, *, citation: bool = True) -> object:
+    """Reject ambiguous release fields before PyYAML collapses duplicate keys.
+
+    Check only the software identity or manuscript publication data. Unrelated
+    rendering defaults and bibliographic entries retain normal YAML semantics.
+    """
+    try:
+        loader = yaml.SafeLoader(text)
+    except yaml.YAMLError as exc:
+        raise ValueError("invalid metadata YAML") from exc
+    active: set[yaml.Node] = set()
+    checked: set[yaml.Node] = set()
+
+    def check(node: yaml.Node, *, root: bool = False, paper: bool = False) -> None:
+        if node in active:
+            raise ValueError("recursive YAML alias in release metadata")
+        if not paper and node in checked:
+            return
+        active.add(node)
+        if isinstance(node, yaml.MappingNode):
+            loader.flatten_mapping(node)
+            keys: set[str] = set()
+            for key, child in node.value:
+                name = key.value
+                if (root and not citation and name not in ("paper", "publication")) or (paper and name != "version"):
+                    continue
+                if not isinstance(name, str) or name in keys:
+                    raise ValueError("duplicate or non-scalar release metadata key")
+                keys.add(name)
+                if not root or not citation or name in ("authors", "identifiers"):
+                    check(child, paper=root and not citation and name == "paper")
+        elif isinstance(node, yaml.SequenceNode):
+            for child in node.value:
+                check(child)
+        active.remove(node)
+        if not paper:
+            checked.add(node)
+
+    try:
+        node = loader.get_single_node()
+        if node is None:
+            return None
+        if isinstance(node, yaml.MappingNode):
+            check(node, root=True)
+        try:
+            return loader.construct_document(node)
+        except (AttributeError, KeyError, IndexError) as exc:
+            # Malformed explicit !!timestamp, !!bool and !!int tags can escape PyYAML's error hierarchy.
+            raise ValueError("invalid tagged YAML scalar") from exc
+    except (RecursionError, OverflowError, yaml.YAMLError) as exc:
+        raise ValueError("invalid metadata YAML") from exc
+    finally:
+        loader.dispose()
+
+
 def normalize_version(value: object) -> str | None:
     """Normalize a version scalar to a stripped string without a leading ``v``."""
     if value is None or isinstance(value, bool):
@@ -157,13 +212,26 @@ def zenodo_version(root: Path) -> tuple[str | None, str | None, bool]:
     return normalize_version(data.get("version")), None, True
 
 
+def software_doi(identifier: dict[str, Any]) -> str | None:
+    """Recognize declared DOIs, bare DOI values and DOI links in software identifiers."""
+    value = str(identifier.get("value", "")).strip()
+    doi = re.sub(r"^(?:https?://(?:dx\.)?doi\.org/|doi:)", "", value, flags=re.I)
+    if (
+        str(identifier.get("type", "")).strip().lower() == "doi"
+        or doi != value
+        or re.fullmatch(r"10\.[0-9]{4,9}/\S+", doi)
+    ):
+        return doi
+    return None
+
+
 def _citation_claims_release(parsed: dict[str, Any]) -> bool:
     """Check the cited software itself, leaving DOIs of referenced works alone."""
     if "date-released" in parsed or "doi" in parsed:
         return True
     identifiers = parsed.get("identifiers", [])
     return not isinstance(identifiers, list) or any(
-        not isinstance(item, dict) or str(item.get("type", "")).strip().lower() == "doi" for item in identifiers
+        not isinstance(item, dict) or software_doi(item) is not None for item in identifiers
     )
 
 
@@ -185,12 +253,12 @@ def citation_info(root: Path) -> dict[str, Any]:
     parsed: dict[str, Any] | None = None
     error: str | None = None
     try:
-        loaded = yaml.safe_load(text)
+        loaded = load_metadata_yaml(text)
         if isinstance(loaded, dict):
             parsed = loaded
         else:
             error = "CITATION.cff is not a YAML mapping"
-    except yaml.YAMLError as exc:
+    except ValueError as exc:
         error = f"cannot parse CITATION.cff: {exc}"
     fields: dict[str, bool] = {}
     if parsed is not None:
@@ -293,8 +361,8 @@ def manuscript_config(root: Path, profile: dict[str, Any]) -> dict[str, Any]:
             "missing": False,
         }
     try:
-        loaded = yaml.safe_load(text)
-    except yaml.YAMLError as exc:
+        loaded = load_metadata_yaml(text, citation=False)
+    except ValueError as exc:
         return {
             "present": True,
             "path": config_rel,
