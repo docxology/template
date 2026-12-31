@@ -5,7 +5,25 @@ from __future__ import annotations
 
 import pytest
 
-from infrastructure.provenance.config import ProvenanceConfig, load_provenance_config
+from infrastructure.provenance.config import ProvenanceConfig, confined_project_path, load_provenance_config
+
+
+def test_confined_artifact_path(tmp_path):
+    """New paths may be nested, but a symlink never establishes custody."""
+    project = tmp_path / "project"
+    real = project / "data"
+    real.mkdir(parents=True)
+    assert confined_project_path(project, "data/new.txt", label="input") == real / "new.txt"
+    assert confined_project_path(project, " data.txt ", label="input") == project / " data.txt "
+    for invalid in (" ", ".", "../outside", "/absolute", "bad\\file", "bad\x00name"):
+        with pytest.raises(ValueError):
+            confined_project_path(project, invalid, label="input")
+    for name, target in (("inside", real), ("outside", tmp_path)):
+        (project / name).symlink_to(target, target_is_directory=True)
+        with pytest.raises(ValueError):
+            confined_project_path(project, f"{name}/out.txt", label="output")
+        with pytest.raises(ValueError):
+            ProvenanceConfig(output_dir=name).dag_path(project)
 
 
 class TestProvenanceConfigDefaults:

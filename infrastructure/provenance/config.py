@@ -10,14 +10,17 @@ from pathlib import PurePosixPath
 from typing import Any
 
 
-def _validated_relative_path(value: str, *, label: str, filename: bool = False) -> Path:
+def _validated_relative_path(
+    value: str, *, label: str, filename: bool = False, trim: bool = True
+) -> Path:
     """Return a normalized project-relative path or reject an escape."""
-    if not value or "\x00" in value or "\\" in value:
+    if not isinstance(value, str) or not value or "\x00" in value or "\\" in value:
         raise ValueError(f"provenance.{label} must be a non-empty relative POSIX path")
-    normalized = value.strip()
+    normalized = value.strip() if trim else value
     parts = PurePosixPath(normalized).parts
     if (
-        not parts
+        not normalized.strip()
+        or not parts
         or normalized.startswith("/")
         or any(part in {"", ".", ".."} for part in parts)
         or (filename and len(parts) != 1)
@@ -25,6 +28,23 @@ def _validated_relative_path(value: str, *, label: str, filename: bool = False) 
         suffix = " file" if filename else " path"
         raise ValueError(f"provenance.{label} must be a confined relative{suffix}")
     return Path(*parts)
+
+
+def confined_project_path(project_dir: Path, value: str, *, label: str) -> Path:
+    """Resolve a project-relative artifact or store without following symlinks."""
+    root = project_dir.resolve()
+    relative = _validated_relative_path(value, label=label, trim=False)
+    target = root / relative
+    try:
+        target.resolve(strict=False).relative_to(root)
+    except ValueError as exc:
+        raise ValueError(f"{label} escapes the project root") from exc
+    current = root
+    for component in relative.parts:
+        current = current / component
+        if current.is_symlink():
+            raise ValueError(f"{label} may not contain symlinks: {current}")
+    return target
 
 
 @dataclass
@@ -52,18 +72,7 @@ class ProvenanceConfig:
         root = Path(project_dir).resolve()
         output_dir = _validated_relative_path(self.output_dir, label="output_dir")
         filename = _validated_relative_path(self.filename, label="filename", filename=True)
-        raw = root / output_dir / filename
-        resolved = raw.resolve(strict=False)
-        try:
-            resolved.relative_to(root)
-        except ValueError as exc:
-            raise ValueError("provenance DAG path escapes the project root") from exc
-        current = root
-        for component in (*output_dir.parts, filename.name):
-            current = current / component
-            if current.is_symlink():
-                raise ValueError(f"provenance DAG path may not contain symlinks: {current}")
-        return raw
+        return confined_project_path(root, (output_dir / filename).as_posix(), label="provenance DAG path")
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize this object to a plain dict for JSON output."""
