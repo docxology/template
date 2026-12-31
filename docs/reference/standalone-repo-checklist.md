@@ -120,6 +120,62 @@ Keep public citation and publication YAML unambiguous. Duplicate identity
 keys, including conflicting values inherited through YAML merges, fail
 validation. Unrelated rendering defaults can still use YAML merges.
 
+A standalone installation may have removed the bundled SDK from its two
+inventories and moved its manuscript under `docs/manuscript/`. When these
+changes are already recorded in Git, the maintainer can opt in to the
+[publication history check](../../infrastructure/project/standalone_conformance/publication_history.py).
+Keep the original inventory digests. Review the four existing commit IDs
+and track them in a separate `.template-publication-history.json` record
+with exactly these fields.
+
+| Field | Required evidence |
+| --- | --- |
+| `schema_version` | `template-publication-history/1` |
+| `release` | Commit of the published `v<edition>` tag, preserving the edition's original spelling |
+| `publisher` | Ancestor of the installation change containing the complete publisher export |
+| `projection` | Direct child that removed exactly the `_template_resources/` inventory entries |
+| `guide` | Most recent committed installation guide whose publication block maps the original manuscript link to `docs/manuscript/config.yaml` |
+
+Use full 40-character Git commit IDs. Retain the release tag and history in
+the audit checkout. The auditor reads local Git objects with lazy fetching
+disabled. A shallow checkout or missing tag cannot establish this exception.
+The three release sidecars must match the tag and publisher bytes. The
+auditor checks every original managed file and mode, compares both derived
+inventories with their retained Git blobs and requires the entire current
+guide to match its declared commit. Only the manuscript path may change
+inside its generated publication block. A revised guide needs a renewed
+review. This evidence does not change the installation projection or grant
+release authority.
+
+An older export may have used the metadata modification date as the
+software publication date. Before correcting it, review the actual GitHub
+release, the linked Zenodo version record and the original tag. Keep the
+existing inventories. An approved correction can use a separate
+[`template-release-evidence/1` profile](../../infrastructure/project/standalone_conformance/edition_evidence.py).
+The tracked `.template-release-evidence.json` has these fields.
+
+- `schema_version` identifies this profile. `release`, `publisher`,
+  `projection` and `guide` identify the tagged commit, original publisher
+  export, latest committed inventories and current standalone guide.
+- `github` records the exact `tag_name`, `html_url` and UTC `published_at`.
+- `zenodo` records `doi`, `version`, `publication_date` and the related
+  identifier for that GitHub release under `release`. Preserve a year-only
+  deposit date. The software date comes from the GitHub release.
+
+This profile verifies the complete publisher and installed inventories.
+They may be the same commit. Both must retain all bundled SDK entries.
+The current CodeMeta and Zenodo descriptors must match the publisher.
+Only the later `date-released` line in the exported citation may change,
+and the corrected date must agree with the GitHub release and the tag.
+This profile cannot be combined with the resource removal profile.
+
+For repositories requiring a complete new installation inventory, set
+`installation` to `reindexed` and retain the previous inventory commit as
+`projection`. The additional proof file must be covered by the new
+inventory. Verify the complete new snapshot at its own commit. A staged
+change alone cannot prove this case. Preserve the original publisher and
+all prior installation entries, including bundled SDK hashes.
+
 Treat this as an offline consistency check. The mirror controls the files
 and their hashes. Verify the original export and deposit independently
 before relying on the publication identity.

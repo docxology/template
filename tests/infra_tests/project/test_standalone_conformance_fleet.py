@@ -901,3 +901,284 @@ def test_pending_citation_cannot_disguise_a_software_doi(tmp_path: Path, value: 
     with (repo / "CITATION.cff").open("a", encoding="utf-8") as stream:
         stream.write(f"identifiers: [{{type: other, value: '{value}'}}]\n")
     assert "versioning.citation.fields" in _failed(audit_repo(repo, require_calver=True))
+
+
+def _history_fixture(
+    root: Path, *, altered_resource: bool = False, revised_plan: bool = False, invalid: str = ""
+) -> Path:
+    """Build and adapt a real four-commit mirror while leaving the published records intact."""
+    repo = _citation_repo(root)
+    _git(repo, "config", "user.name", "Example Author")
+    _git(repo, "config", "user.email", "example@example.org")
+
+    def save(label: str) -> str:
+        _git(repo, "add", "--all")
+        _git(repo, "commit", "-q", "-m", label)
+        return subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repo, text=True, timeout=15).strip()
+
+    release = save("Published metadata")
+    _git(repo, "tag", "v0.2.0")
+    guide = repo / "STANDALONE.md"
+    old = "[`manuscript/config.yaml`](manuscript/config.yaml)"
+    new = "[`docs/manuscript/config.yaml`](docs/manuscript/config.yaml)"
+    text = guide.read_text(encoding="utf-8").replace("<!-- END:", f"- Metadata source: {old}\n<!-- END:")
+    guide.write_text(text, encoding="utf-8")
+    _index_citation_edition(repo)
+    resource = repo / "_template_resources" / "payload"
+    resource.parent.mkdir()
+    resource.write_bytes(b"v1")
+    export = repo / ".template-export.json"
+    owner = repo / ".template-publication-tree.json"
+    data = json.loads(export.read_bytes())
+    inventory = json.loads(owner.read_bytes())
+    key = resource.relative_to(repo).as_posix()
+    digest = hashlib.sha256(resource.read_bytes()).hexdigest()
+    if invalid == "missing":
+        (resource.parent / "unlisted").write_bytes(b"not declared")
+    if invalid == "schema":
+        data["schema_version"] = 2.0
+    data["files"][key] = digest
+    export.write_text(json.dumps(data), encoding="utf-8")
+    inventory["files"][key] = {"mode": 0o644, "sha256": digest}
+    inventory["files"][export.name]["sha256"] = hashlib.sha256(export.read_bytes()).hexdigest()
+    owner.write_text(json.dumps(inventory), encoding="utf-8")
+    if altered_resource:
+        resource.write_bytes(b"changed")
+    publisher = save("Export from upstream")
+    del data["files"][key]
+    del inventory["files"][key]
+    if invalid != "retained":
+        resource.unlink()
+    data["schema_version"] = 2
+    if invalid == "mode":
+        inventory["files"]["CITATION.cff"]["mode"] = 420.0
+    export.write_text(json.dumps(data), encoding="utf-8")
+    owner.write_text(json.dumps(inventory), encoding="utf-8")
+    projection = save("Install independently")
+    text = text.replace(old, new)
+    if revised_plan:
+        text = text.replace("0.3.0 pending", "0.4.0 pending")
+    guide.write_text(text + "\nLocal installation instructions.\n", encoding="utf-8")
+    migrated = save("Move the manuscript guide")
+    proof = {
+        "schema_version": "template-publication-history/1",
+        "release": release,
+        "publisher": publisher,
+        "projection": projection,
+        "guide": migrated,
+    }
+    (repo / ".template-publication-history.json").write_text(json.dumps(proof), encoding="utf-8")
+    save("Reference the reviewed history")
+    return repo
+
+
+def _citation_rejected(repo: Path) -> bool:
+    report = audit_repo(repo, require_calver=True, respect_mirror_publications=True)
+    return "versioning.citation" in _failed(report)
+
+
+def test_history_projection_checks_tagged_and_generated_evidence(tmp_path: Path) -> None:
+    repo = _history_fixture(tmp_path)
+    assert not _citation_rejected(repo)
+    assert "versioning.citation" in _failed(audit_repo(repo, require_calver=True))
+    for name in (".template-export.json", ".template-publication-tree.json", "STANDALONE.md", "CITATION.cff"):
+        path = repo / name
+        old = path.read_bytes()
+        path.write_bytes(old + b"\n")
+        assert _citation_rejected(repo), name
+        path.write_bytes(old)
+    proof = repo / ".template-publication-history.json"
+    saved = proof.read_bytes()
+    proof.unlink()
+    assert _citation_rejected(repo)
+    proof.write_bytes(saved)
+    assert not _citation_rejected(repo)
+    _git(repo, "tag", "-d", "v0.2.0")
+    assert _citation_rejected(repo)
+    _git(repo, "branch", "refs/tags/v0.2.0", json.loads(saved)["release"])
+    assert _citation_rejected(repo)
+    _git(repo, "tag", "-a", "v0.2.0", "-m", "Published", json.loads(saved)["release"])
+    assert not _citation_rejected(repo)
+
+
+@pytest.mark.parametrize("invalid", ["missing", "retained", "mode", "schema"])
+def test_history_requires_exact_resources_and_integer_inventory(tmp_path: Path, invalid: str) -> None:
+    assert _citation_rejected(_history_fixture(tmp_path, invalid=invalid))
+
+
+@pytest.mark.parametrize("key", ["release", "publisher", "projection", "guide"])
+def test_history_requires_all_declared_commits(tmp_path: Path, key: str) -> None:
+    repo = _history_fixture(tmp_path)
+    proof = repo / ".template-publication-history.json"
+    data = json.loads(proof.read_bytes())
+    data[key] = "f" * 40
+    proof.write_text(json.dumps(data), encoding="utf-8")
+    _git(repo, "add", proof.name)
+    assert _citation_rejected(repo)
+
+
+@pytest.mark.parametrize("bad_input", ["resource", "guide"])
+def test_history_rejects_inconsistent_publisher_or_changed_plan(tmp_path: Path, bad_input: str) -> None:
+    repo = _history_fixture(tmp_path, altered_resource=bad_input == "resource", revised_plan=bad_input == "guide")
+    assert _citation_rejected(repo)
+
+
+def _edition_fixture(tmp_path: Path, *, reindex: bool = False, tagged_extra: str = "") -> Path:
+    """GitHub release, later metadata export and independently adapted installation."""
+    repo = _citation_repo(tmp_path)
+    _git(repo, "config", "user.name", "Example Author")
+    _git(repo, "config", "user.email", "example@example.org")
+
+    def save(label: str) -> str:
+        _git(repo, "add", "--all")
+        _git(repo, "commit", "-q", "-m", label)
+        return subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repo, text=True, timeout=15).strip()
+
+    citation = repo / "CITATION.cff"
+    old = citation.read_text(encoding="utf-8")
+    if tagged_extra:
+        citation.write_text(old + tagged_extra + "\n", encoding="utf-8")
+    released = save("Published edition")
+    _git(repo, "tag", "v0.2.0")
+    new = old.replace('date-released: "2026-01-01"', "date-released: '2026-01-10'")
+    assert new != old
+    citation.write_text(new, encoding="utf-8")
+    code = repo / "codemeta.json"
+    data = json.loads(code.read_bytes())
+    code.write_text(json.dumps({**data, "dateModified": "2026-01-10"}), encoding="utf-8")
+    guide = repo / "STANDALONE.md"
+    marker = "[`manuscript/config.yaml`](manuscript/config.yaml)"
+    initial = guide.read_text(encoding="utf-8").replace("<!-- END:", f"- Metadata source: {marker}\n<!-- END:")
+    guide.write_text(initial, encoding="utf-8")
+    _index_citation_edition(repo)
+    publisher = save("Publisher export")
+    guide.write_text(initial.replace("manuscript/config.yaml", "docs/manuscript/config.yaml"), encoding="utf-8")
+    migrated = save("Move the manuscript")
+    projection = publisher
+    if reindex:
+        citation.write_text(new.replace("0.2.0", "0.3.0"), encoding="utf-8")
+        _index_citation_edition(repo)
+        projection = save("Index the installed project")
+    citation.write_text(new.replace("2026-01-10", "2026-01-01"), encoding="utf-8")
+    url = "https://github.com/docxology/template_madlib/releases/tag/v0.2.0"
+    evidence = {
+        "schema_version": "template-release-evidence/1",
+        "release": released,
+        "publisher": publisher,
+        "projection": projection,
+        "guide": migrated,
+        "github": {"html_url": url, "tag_name": "v0.2.0", "published_at": "2026-01-01T00:04:17Z"},
+        "zenodo": {
+            "doi": "10.5281/zenodo.124",
+            "version": "0.2.0",
+            "publication_date": "2026",
+            "release": {"identifier": url, "relation": "isSupplementTo", "scheme": "url", "resource_type": "software"},
+        },
+    }
+    (repo / ".template-release-evidence.json").write_text(json.dumps(evidence), encoding="utf-8")
+    save("Correct the software release date")
+    return repo
+
+
+@pytest.mark.parametrize(
+    ("extra", "rejected"),
+    [
+        ("identifiers: [{type: doi, value: 10.5281/zenodo.124}]", False),
+        ("references: [{type: article, doi: 10.5281/zenodo.333}]", False),
+        ("identifiers: [{type: doi, value: 10.5281/zenodo.333}]", True),
+        ("identifiers: [{type: url, value: 'https://doi.org/10.5281/zenodo.333'}]", True),
+        ("identifiers: null", True),
+    ],
+)
+def test_release_tag_checks_software_identifiers_separately(tmp_path: Path, extra: str, rejected: bool) -> None:
+    repo = _edition_fixture(tmp_path, tagged_extra=extra)
+    assert extra not in (repo / "CITATION.cff").read_text(encoding="utf-8")
+    assert _citation_rejected(repo) is rejected
+
+
+def _require_exact_release_tag(repo: Path) -> None:
+    """An ordinary branch with a tag-shaped name cannot supply the missing release."""
+    release = json.loads((repo / ".template-release-evidence.json").read_bytes())["release"]
+    tag = "v0.2.0"
+    _git(repo, "tag", "-d", tag)
+    assert _citation_rejected(repo)
+    _git(repo, "branch", f"refs/tags/{tag}", release)
+    assert _citation_rejected(repo)
+    _git(repo, "tag", "-a", tag, "-m", "Published edition", release)
+    assert not _citation_rejected(repo)
+
+
+@pytest.mark.parametrize("reindex", [False, True])
+def test_reviewed_software_date_requires_unchanged_evidence(tmp_path: Path, reindex: bool) -> None:
+    repo = _edition_fixture(tmp_path, reindex=reindex)
+    assert not _citation_rejected(repo)
+    assert "versioning.citation" in _failed(audit_repo(repo, require_calver=True))
+    for name in (
+        "CITATION.cff",
+        "codemeta.json",
+        ".zenodo.json",
+        "STANDALONE.md",
+        ".template-export.json",
+        ".template-publication-tree.json",
+    ):
+        path = repo / name
+        raw = path.read_bytes()
+        path.write_bytes(raw + b"\n")
+        assert _citation_rejected(repo), name
+        path.write_bytes(raw)
+    assert not _citation_rejected(repo)
+    _require_exact_release_tag(repo)
+
+
+def test_software_date_is_independent_of_deposit_year_and_tag(tmp_path: Path) -> None:
+    repo = _edition_fixture(tmp_path)
+    path = repo / ".template-release-evidence.json"
+    raw = path.read_bytes()
+    for section, key, value in [
+        ("github", "published_at", "2026-01-10T00:04:17Z"),
+        ("github", "html_url", "https://github.com/docxology/template_madlib/releases/tag/v0.3.0"),
+        ("github", "tag_name", "v0.3.0"),
+        ("zenodo", "publication_date", "2025"),
+        ("zenodo", "doi", "10.5281/zenodo.123"),
+        ("zenodo", "version", "0.3.0"),
+        ("zenodo", "release", {}),
+    ]:
+        data = json.loads(raw)
+        data[section][key] = value
+        path.write_text(json.dumps(data), encoding="utf-8")
+        _git(repo, "add", path.name)
+        assert _citation_rejected(repo), key
+    path.write_bytes(raw)
+    _git(repo, "add", path.name)
+    assert not _citation_rejected(repo)
+    path.unlink()
+    assert _citation_rejected(repo)
+
+
+def test_reindexed_edition_requires_committed_inventory_and_evidence(tmp_path: Path) -> None:
+    repo = _edition_fixture(tmp_path, reindex=True)
+    evidence = repo / ".template-release-evidence.json"
+    proof = json.loads(evidence.read_bytes())
+    evidence.write_text(json.dumps({**proof, "installation": "reindexed"}), encoding="utf-8")
+    _index_citation_edition(repo)
+    manifest = repo / ".template-export.json"
+    owner = repo / ".template-publication-tree.json"
+    export = json.loads(manifest.read_bytes())
+    inventory = json.loads(owner.read_bytes())
+    digest = hashlib.sha256(evidence.read_bytes()).hexdigest()
+    export["files"][evidence.name] = digest
+    manifest.write_text(json.dumps(export), encoding="utf-8")
+    inventory["files"][evidence.name] = {"mode": 0o644, "sha256": digest}
+    inventory["files"][manifest.name]["sha256"] = hashlib.sha256(manifest.read_bytes()).hexdigest()
+    owner.write_text(json.dumps(inventory), encoding="utf-8")
+    _git(repo, "add", "--all")
+    assert _citation_rejected(repo)
+    _git(repo, "commit", "-q", "-m", "Refresh the full installed inventory")
+    assert not _citation_rejected(repo)
+    _require_exact_release_tag(repo)
+    original = evidence.read_bytes()
+    evidence.unlink()
+    assert _citation_rejected(repo)
+    evidence.write_bytes(original + b" ")
+    _git(repo, "add", evidence.name)
+    assert _citation_rejected(repo)

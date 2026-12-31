@@ -226,6 +226,23 @@ def software_doi(identifier: dict[str, Any]) -> str | None:
     return None
 
 
+def software_identifiers_match(citation: dict[str, Any], pub: dict[str, Any]) -> bool:
+    """Only check software identifiers, never DOIs in citations of other works."""
+    identifiers = citation.get("identifiers", [])
+    if not isinstance(identifiers, list):
+        return False
+    for item in identifiers:
+        if not isinstance(item, dict):
+            return False
+        kind, value = item.get("type"), item.get("value")
+        if not isinstance(kind, str) or not kind.strip() or not isinstance(value, str) or not value.strip():
+            return False
+        doi = software_doi(item)
+        if doi is not None and doi not in (pub["doi"], pub["version_doi"]):
+            return False
+    return True
+
+
 def _citation_claims_release(parsed: dict[str, Any]) -> bool:
     """Check the cited software itself, leaving DOIs of referenced works alone."""
     if "date-released" in parsed or "doi" in parsed:

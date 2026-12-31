@@ -103,12 +103,12 @@ Commit any subset of these caches to version control to freeze a run.
 
 ## Paperclip backend
 
-The [Paperclip backend](https://paperclip.gxl.ai) is opt-in. Enable it
-by:
+The [Paperclip backend](https://paperclip.gxl.ai) is optional.
 
-1. Creating `projects/templates/template_search_project/.env` (gitignored) with
-   your `PAPERCLIP_API_KEY=gxl_…` (template at `.env.example`).
-2. Including `paperclip` in `project_config.deep_search.sources`.
+1. Open the Search project directory under `projects/templates/`.
+2. Copy `.env.example` to `.env` if you do not already have that file.
+   Set `PAPERCLIP_API_KEY` in `.env` and keep the file out of Git.
+3. Add `paperclip` to `project_config.deep_search.sources`.
 
 The orchestrator scripts auto-load `.env` via the lightweight
 `src.dotenv` module before constructing the backend list. The
