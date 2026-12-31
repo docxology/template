@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 import re
 import subprocess
+from dataclasses import dataclass
+from functools import cached_property
 from pathlib import Path
 from typing import Any
 
@@ -63,6 +65,24 @@ def repository_slug(root: Path, repository_url: str | None = None) -> str | None
     if proc.returncode != 0:
         return None
     return parse_github_slug(proc.stdout)
+
+
+@dataclass(frozen=True)
+class RepositoryIdentity:
+    """One checkout per audit. A profile override can never prove publication ownership."""
+
+    root: Path
+
+    @cached_property
+    def origin(self) -> str | None:
+        """Look up the real Git remote once, including an absent remote."""
+        return repository_slug(self.root)
+
+    def expected(self, configured: object) -> str | None:
+        """Prefer a valid profile URL for URL consistency checks only."""
+        if configured and (slug := parse_github_slug(str(configured))):
+            return slug
+        return self.origin
 
 
 def workflow_states_from_payload(payload: Any) -> dict[str, dict[str, str]]:
@@ -163,6 +183,7 @@ def workflow_file_texts(root: Path) -> list[tuple[str, str]]:
 
 
 __all__ = [
+    "RepositoryIdentity",
     "actions_permissions_from_payload",
     "fetch_actions_permissions",
     "fetch_workflow_states",

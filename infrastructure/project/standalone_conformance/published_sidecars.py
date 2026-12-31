@@ -26,7 +26,7 @@ from infrastructure.project.standalone_conformance.metadata import (
     normalize_version,
     software_doi,
 )
-from infrastructure.project.standalone_conformance.remote import repository_slug
+from infrastructure.project.standalone_conformance.remote import RepositoryIdentity
 
 _ZENODO_DOI = re.compile(r"10\.5281/zenodo\.([1-9][0-9]*)")
 
@@ -277,7 +277,9 @@ def _exported_citation(
         return False
 
 
-def published_sidecars(root: Path, data: dict[str, Any], primary: str) -> dict[str, str]:
+def published_sidecars(
+    root: Path, data: dict[str, Any], primary: str, *, identity: RepositoryIdentity | None = None
+) -> dict[str, str]:
     """Return only sidecars bound to a distinct published edition of this mirror."""
     export, export_digest = _record(root / ".template-export.json")
     if type(export.get("schema_version")) is not int or export["schema_version"] != 2:
@@ -312,7 +314,8 @@ def published_sidecars(root: Path, data: dict[str, Any], primary: str) -> dict[s
         or doi == version_doi
         or not record
         or pub.get("version_record") != f"https://zenodo.org/records/{record[1]}"
-        or repository_slug(root) != slug
+        or (identity is not None and identity.root != root)
+        or (identity or RepositoryIdentity(root)).origin != slug
     ):
         return {}
     records = {}

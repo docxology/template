@@ -19,7 +19,7 @@ from infrastructure.project.standalone_conformance.models import (
     make_check,
     skipped,
 )
-from infrastructure.project.standalone_conformance.remote import parse_github_slug, repository_slug
+from infrastructure.project.standalone_conformance.remote import RepositoryIdentity, parse_github_slug
 
 _HTTP_URL_RE = re.compile(r"^https?://\S+$", re.IGNORECASE)
 _INLINE_CODE_RE = re.compile(r"`([^`\n]+)`")
@@ -144,13 +144,14 @@ def _github_slug(value: str) -> str | None:
 
 
 def _repository_url_check(
-    root: Path,
+    identity: RepositoryIdentity,
     profile: dict[str, Any],
     project: dict[str, Any] | None,
 ) -> Check:
     check_id = "versioning.repository-url"
     configured = profile.get("repository_url") or profile.get("repository")
-    expected = repository_slug(root, str(configured) if configured else None)
+    root = identity.root
+    expected = identity.expected(configured)
     if expected is None:
         return skipped(
             check_id,
@@ -536,12 +537,15 @@ def repository_checks(
     checks: list[Check],
     *,
     markdown: tuple[Path, ...] | None = None,
+    identity: RepositoryIdentity | None = None,
 ) -> None:
     """Append repository metadata, lockfile, rendering, and shipped-path checks."""
     root_path = Path(root)
     project, skip_reason = _project_context(root_path)
     checks.append(_pyproject_metadata_check(root_path, project, skip_reason))
-    checks.append(_repository_url_check(root_path, profile, project))
+    if identity is not None and identity.root != root_path:
+        raise ValueError("Repository identity belongs to a different checkout")
+    checks.append(_repository_url_check(identity or RepositoryIdentity(root_path), profile, project))
     checks.append(_uv_lock_check(root_path, project, skip_reason))
     checks.append(_render_formats_check(config_info))
     checks.append(_ignored_shipped_paths_check(root_path, profile, markdown=markdown))
