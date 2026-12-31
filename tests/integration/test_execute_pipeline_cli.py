@@ -5,13 +5,14 @@ from __future__ import annotations
 
 import os
 import subprocess
+import sys
 from pathlib import Path
 
 
 def test_execute_pipeline_help_includes_stage(repo_root: Path) -> None:
     script = repo_root / "scripts" / "runner" / "execute_pipeline.py"
     result = subprocess.run(
-        ["python3", str(script), "--help"],
+        [sys.executable, str(script), "--help"],
         cwd=str(repo_root),
         env=os.environ.copy(),
         capture_output=True,
@@ -25,7 +26,7 @@ def test_execute_pipeline_help_includes_stage(repo_root: Path) -> None:
 def test_execute_pipeline_unknown_stage_is_error(repo_root: Path) -> None:
     script = repo_root / "scripts" / "runner" / "execute_pipeline.py"
     result = subprocess.run(
-        ["python3", str(script), "--project", "project", "--stage", "not_a_stage"],
+        [sys.executable, str(script), "--project", "project", "--stage", "not_a_stage"],
         cwd=str(repo_root),
         env=os.environ.copy(),
         capture_output=True,
@@ -40,7 +41,7 @@ def test_execute_pipeline_missing_project_is_error(repo_root: Path) -> None:
     """Invoking without --project should fail through argparse's required flag."""
     script = repo_root / "scripts" / "runner" / "execute_pipeline.py"
     result = subprocess.run(
-        ["python3", str(script)],
+        [sys.executable, str(script)],
         cwd=str(repo_root),
         env=os.environ.copy(),
         capture_output=True,
@@ -56,7 +57,7 @@ def test_execute_pipeline_help_declares_modes(repo_root: Path) -> None:
     """Execution modes must be documented in help text."""
     script = repo_root / "scripts" / "runner" / "execute_pipeline.py"
     result = subprocess.run(
-        ["python3", str(script), "--help"],
+        [sys.executable, str(script), "--help"],
         cwd=str(repo_root),
         env=os.environ.copy(),
         capture_output=True,
