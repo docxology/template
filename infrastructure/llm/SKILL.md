@@ -180,17 +180,17 @@ prompt = composer.compose_template(
 
 ```bash
 # Query the LLM
-uv run python -m infrastructure.llm query "What is machine learning?"
+uv run python -m infrastructure.llm.cli query "What is machine learning?"
 
 # Check Ollama status
-uv run python -m infrastructure.llm check
+uv run python -m infrastructure.llm.cli check
 
 # List available models
-uv run python -m infrastructure.llm models
+uv run python -m infrastructure.llm.cli models
 
 # List available research templates
-uv run python -m infrastructure.llm template --list
+uv run python -m infrastructure.llm.cli template --list
 
 # Apply a research template (reads input from --input or stdin)
-uv run python -m infrastructure.llm template paper_summarization --input "Abstract text..."
+uv run python -m infrastructure.llm.cli template summarize_abstract --input "Abstract text..."
 ```

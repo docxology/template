@@ -8,7 +8,7 @@ Technical guide for `docs/operational/scripts/` — operational helper scripts r
 
 | File | Purpose |
 |------|---------|
-| `rotate-logs.sh` | Implements separate Hermes and project log retention. See the [archive move issue](../maintenance.md#log-rotation). |
+| `rotate-logs.sh` | Implements separate Hermes and project log retention. See the [retention checks](../maintenance.md#log-rotation). |
 
 ## Key Conventions
 

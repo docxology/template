@@ -150,7 +150,7 @@ def resolve_token_map(tokens: Mapping[str, Any], variables: Mapping[str, Any]) -
     """Resolve ``{{TOKEN}}`` placeholders in mapping values from tree variables.
 
     Raises:
-        KeyError: If a token has no tree-derived backing (fail closed).
+        KeyError: If a token is unclosed or has no tree-derived backing.
     """
     resolved: dict[str, Any] = {}
     for key, value in tokens.items():
@@ -158,8 +158,12 @@ def resolve_token_map(tokens: Mapping[str, Any], variables: Mapping[str, Any]) -
             out = value
             for token, replacement in variables.items():
                 out = out.replace("{{" + token.upper() + "}}", str(replacement))
-            if "{{" in out:
-                unknown = out[out.index("{{") : out.index("}}", out.index("{{")) + 2]
+            start = out.find("{{")
+            if start != -1:
+                end = out.find("}}", start + 2)
+                if end == -1:
+                    raise KeyError(f"unclosed manuscript token in {key!r}")
+                unknown = out[start : end + 2]
                 raise KeyError(f"manuscript token {unknown} has no tree-derived variable backing")
             resolved[key] = out
         else:

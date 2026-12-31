@@ -108,6 +108,68 @@ class TestNegativeControls:
         assert manifest["field_count"] == 0
         assert manifest["schema_fingerprint"] == report.schema_fingerprint
 
+    @pytest.mark.parametrize(
+        "primary",
+        ["sample_id", {"sample_id": 1}, 0, None, False, "", {}, [""], [" "], ["sample_id", 1], [[]], [{}]],
+    )
+    def test_malformed_primary_key_is_one_shape_error(self, primary: object) -> None:
+        descriptor = load_fixture()
+        descriptor["primary_key"] = primary
+        report = build_descriptor_report(descriptor)
+
+        assert not report.valid
+        assert [(item.severity, item.code) for item in report.findings] == [("error", "bad_primary_key")]
+
+    def test_empty_key_is_optional_and_composite_keys_check_each_field(self) -> None:
+        descriptor = load_fixture()
+        descriptor["primary_key"] = []
+        assert [(item.severity, item.code) for item in validate_descriptor(descriptor)] == [
+            ("warning", "missing_primary_key")
+        ]
+        descriptor["primary_key"] = ["sample_id", "subject_id"]
+        assert not validate_descriptor(descriptor)
+        descriptor["primary_key"].append("absent")
+        assert [item.code for item in validate_descriptor(descriptor)] == ["unknown_primary_key"]
+
+    @pytest.mark.parametrize("key", ["minimum", "maximum"])
+    @pytest.mark.parametrize("bound", [True, False, float("nan"), float("inf"), float("-inf")])
+    def test_invalid_bound_cannot_count_as_a_release_constraint(self, key: str, bound: object) -> None:
+        descriptor = load_fixture()
+        index = _field_index("value")
+        constraints: dict[str, object] = {"minimum": 1, "maximum": 0}
+        constraints[key] = bound
+        descriptor["fields"][index]["constraints"] = constraints
+
+        manifest = build_release_bundle_manifest(descriptor)
+
+        assert not manifest["valid"]
+        assert [finding["code"] for finding in manifest["findings"]] == ["bad_numeric_bound"]
+        assert key in manifest["findings"][0]["message"]
+        assert manifest["field_constraints"][index]["has_bounds"] is False
+
+    @pytest.mark.parametrize("bounds", [{"minimum": 0}, {"maximum": 0.5}, {"minimum": -1.5, "maximum": 10**350}])
+    def test_finite_numeric_bounds_are_valid(self, bounds: dict[str, int | float]) -> None:
+        descriptor = load_fixture()
+        index = _field_index("value")
+        descriptor["fields"][index]["constraints"] = bounds
+        assert build_descriptor_report(descriptor).valid
+        assert summarize_field_constraints(descriptor)[index].has_bounds
+
+    @pytest.mark.parametrize("value", [True, False, float("nan"), float("inf")])
+    def test_invalid_bound_on_text_field_is_still_an_error(self, value: object) -> None:
+        descriptor = load_fixture()
+        index = _field_index("sample_id")
+        descriptor["fields"][index]["constraints"] = {"minimum": value}
+        report = build_descriptor_report(descriptor)
+        assert not report.valid
+        assert ("error", "bad_numeric_bound") in {(item.severity, item.code) for item in report.findings}
+        assert not summarize_field_constraints(descriptor)[index].has_bounds
+
+        descriptor["fields"][index]["constraints"] = {"minimum": 1}
+        report = build_descriptor_report(descriptor)
+        assert report.valid
+        assert [(item.severity, item.code) for item in report.findings] == [("warning", "bounds_on_non_numeric_field")]
+
     def test_non_integer_rows_are_a_structural_error(self) -> None:
         descriptor = load_fixture()
         descriptor["files"][0]["rows"] = "twelve"

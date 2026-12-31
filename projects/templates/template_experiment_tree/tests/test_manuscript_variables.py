@@ -47,3 +47,9 @@ def test_missing_store_fails(tmp_path):
 def test_resolve_tokens_fail_closed():
     with pytest.raises(ManuscriptVariablesError, match="no tree-derived"):
         resolve_tokens({"x": "{{NOT_A_TOKEN}}"}, {"exp_wins": 1})
+
+
+def test_unclosed_token_preserves_typed_hydration_error() -> None:
+    with pytest.raises(ManuscriptVariablesError, match="unclosed manuscript token") as error:
+        resolve_tokens({"summary": "prefix {{UNCLOSED"}, {"exp_total": 4})
+    assert isinstance(error.value.__cause__, KeyError)

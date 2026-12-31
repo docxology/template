@@ -73,7 +73,7 @@ def _resolve_template_path(path_ref: str, repo_root: Path, source_file: Path | N
     """Resolve template paths like projects/{name}/ to actual paths."""
     try:
         scoped_root = _nearest_scoped_root(source_file, repo_root)
-        if scoped_root is not None and path_ref.startswith(("scripts/", "output/")):
+        if scoped_root is not None and path_ref.startswith(("scripts/", "output/", "tests/")):
             scoped_relative = scoped_root / path_ref
             if scoped_relative.exists():
                 return scoped_relative

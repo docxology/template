@@ -17,10 +17,11 @@ from pathlib import Path
 from typing import Any, Protocol, runtime_checkable
 
 from infrastructure.core.exceptions import PublishingError, UploadError
-from infrastructure.publishing._adapter_http import iter_bundle_files, lazy_session
+from infrastructure.publishing._adapter_http import lazy_session
 from infrastructure.publishing.preflight import PublicationPayloadManifest
 from infrastructure.publishing.zenodo.client import ZenodoClient
 from infrastructure.publishing.zenodo.config import ZenodoConfig
+from infrastructure.publishing.zenodo.publish import _discover_upload_files
 
 from .models import (
     ArchivalError,  # noqa: F401 — re-exported for convenience
@@ -101,7 +102,6 @@ class ZenodoProvider:
         """Deposit a payload to the archival service."""
         if manifest is not None:
             manifest.validate_current(bundle)
-        sha = _bundle_sha256(bundle)
 
         if dry_run:
             return ArchivalReceipt(
@@ -110,7 +110,7 @@ class ZenodoProvider:
                 identifier=None,
                 url=None,
                 timestamp_utc=_now_utc_iso(),
-                bundle_sha256=sha,
+                bundle_sha256=_bundle_sha256(bundle),
                 extra={"would_post_to": f"{self._base_url}/deposit/depositions"},
             )
 
@@ -120,11 +120,24 @@ class ZenodoProvider:
         import requests  # noqa: PLC0415 — deferred; see module docstring
 
         try:
+            files = _discover_upload_files(bundle, pdf_only=False)
+            sha = _bundle_sha256(bundle)
+        except (OSError, PublishingError) as exc:
+            return ArchivalReceipt(
+                provider=self.name,
+                status="error",
+                identifier=None,
+                url=None,
+                timestamp_utc=_now_utc_iso(),
+                error=f"Zenodo bundle inspection failed: {exc}",
+            )
+
+        try:
             client = ZenodoClient(ZenodoConfig(access_token=self._token, base_url=self._base_url))
             deposition = client.create_deposition()
 
-            for file_path in iter_bundle_files(bundle):
-                object_key = str(file_path.relative_to(bundle.parent))
+            for file_path in files:
+                object_key = file_path.relative_to(bundle.parent).as_posix()
                 client.upload_file(
                     deposition.bucket_url,
                     file_path,

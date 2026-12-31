@@ -16,7 +16,8 @@ uv run pytest projects/templates/template_pools_rules_tools/tests/ \
 
 ## Files
 
-The suite's project-owned test modules are:
+`test_script_imports.py` loads each numbered stage in a separate isolated
+interpreter and checks that it imports the project source package.
 
 Tests mirror the `src/` subpackage layout (SUBMODULAR): `tools/test_coverage_extras.py`,
 `tools/test_fonds_reader.py`, `tools/test_integration.py`, `tools/test_property_based.py`,

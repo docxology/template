@@ -83,6 +83,12 @@ Both `--repo` and `--fleet` accept these options independently.
 The Python API accepts `require_calver=True` and
 `respect_mirror_publications=True` on both `audit_repo` and `audit_fleet`.
 
+`ci.runs-tests` looks for a test command in `jobs.*.steps[].run`. For example,
+`uv run --with pytest pytest` counts. Installation, step names, printed commands,
+help, version queries and pytest collection alone leave this check unsatisfied.
+The offline check recognizes simple shell commands without executing scripts,
+expanding variables or following custom wrappers.
+
 ### Optional remote checks
 
 `--check-gh` enables `ci.workflow-enabled` (disabled workflow states) and

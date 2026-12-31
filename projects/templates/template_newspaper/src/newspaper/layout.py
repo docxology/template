@@ -188,7 +188,7 @@ def render_page(
     spot: object | None = None,
 ) -> PageRender:
     """Draw furniture and flow all content for a single page."""
-    cols = page.columns or config.columns_default
+    cols = config.columns_default if page.columns is None else page.columns
     gutter = config.gutter_points
     body_bottom = geom.content_bottom + F.FOLIO_HEIGHT + 6
 

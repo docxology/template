@@ -49,6 +49,12 @@ def test_page_validates_template_and_columns() -> None:
         Page(number=0)
 
 
+@pytest.mark.parametrize("columns", [0, -1, None, True, False, 1.5, "many"])
+def test_explicit_invalid_columns_do_not_inherit_the_default(columns: object) -> None:
+    with pytest.raises(ValueError, match="columns"):
+        _parse_page({"number": 1, "columns": columns})
+
+
 def test_edition_rejects_duplicate_page_numbers() -> None:
     with pytest.raises(ValueError, match="duplicate page number"):
         Edition(

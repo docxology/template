@@ -28,7 +28,7 @@ and the [pipeline guide](../RUN_GUIDE.md).
 | Python deps | `uv sync` from repo root |
 | Full PDF path | `pandoc` + `xelatex` on PATH (see [RUN_GUIDE.md](../RUN_GUIDE.md) if installs fail) |
 | LLM stages | Optional; local endpoint (e.g. Ollama) if you want reviews/translations live |
-| Shorter run | `uv run python scripts/runner/execute_pipeline.py --project <name> --core-only` skips LLM stages |
+| Shorter run | `uv run python scripts/runner/execute_pipeline.py --project template_code_project --mode core` skips LLM stages |
 
 **Host cue:** *“Type `1` if you’re here for the pipeline, `2` for stego, `3` for both — I’ll weight the demo.”*
 
@@ -78,7 +78,7 @@ and the [pipeline guide](../RUN_GUIDE.md).
 | 0:52 | Quality gates + docs map |
 | 1:02 | Paper pointer + Q&A |
 
-Adjust spacing if you run **`uv run python scripts/runner/execute_pipeline.py --project {name} --core-only`** for a shorter middle act.
+Adjust spacing if you run **`uv run python scripts/runner/execute_pipeline.py --project template_code_project --mode core`** for a shorter middle act.
 
 ---
 
@@ -89,7 +89,7 @@ Adjust spacing if you run **`uv run python scripts/runner/execute_pipeline.py --
 - **Interactive:** Running `./run.sh` with no pipeline flags opens the **menu** (environment, tests, analysis, render, validate, copy, optional LLM operations, full pipeline). Good for *showing* how operators slice the workflow.
 - **Non-interactive full pipeline:** `./run.sh --pipeline` runs the **full** sequence. Progress logs are generic **`[i/N]`** banners over the 10 default-run stages, clean included (`[1/10]` … `[10/10]`; see [run.sh](../../run.sh) help and the root `AGENTS.md` STAGE_SUMMARY).
 - **Resume:** `./run.sh --pipeline --resume` continues from checkpoint (mention if you hit a long build).
-- **Core-only + steganography:** `./secure_run.sh --project <name> --core-only` runs the core DAG (no LLM stages), then the steganography pass. **`--project` is required** whenever the pipeline phase runs.
+- **Core-only + steganography:** `./secure_run.sh --project template_code_project --mode core` runs the core DAG (no LLM stages), then the steganography pass. **`--project` is required** whenever the pipeline phase runs.
 
 **Host cues**
 

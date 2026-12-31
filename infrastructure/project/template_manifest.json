@@ -102,7 +102,7 @@
       "qualified_name": "templates/template_pools_rules_tools",
       "title": "template_pools_rules_tools",
       "use_when": "Use this project when you need to: - **Demonstrate** how a research project integrates multiple resource directories (fonds, tools, rules) in a single pipeline - **Validate** that your fonds, tools, and rule infrastructure modules are correctly wired and discoverable - **Onboard** new teams to the three-resource architecture with a concrete, runnable example - **Test** cross-cutting concern integration where fonds supply data, rules govern validation, and tools execute transforms - **Extend** the architecture by adding new resource types; copy this project as a starting point for integration testing This template is ideal for platform teams, CI engineers, and infrastructure maintainers who need a self-validating meta-project that exercises all three resource layers without coupling to a specific domain science.",
-      "test_file_count": 13,
+      "test_file_count": 14,
       "coverage_floor": 90
     },
     {
@@ -166,7 +166,7 @@
       "qualified_name": "templates/template_sia",
       "title": "template_sia",
       "use_when": "Use this template when you need a **self-improvement-agent evaluation harness**: Meta → Target → Feedback generation loops, public/private task splits to detect overfitting, deterministic fixture replay for testability, and fail-closed loop validation.",
-      "test_file_count": 16,
+      "test_file_count": 17,
       "coverage_floor": 90
     },
     {

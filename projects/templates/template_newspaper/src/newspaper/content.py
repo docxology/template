@@ -22,6 +22,8 @@ from typing import Any
 
 import yaml
 
+from .config import _column_count
+
 # Page templates select inside-page *furniture*. Only ``front`` (nameplate) and
 # ``classified`` (dense unboxed grid) change the layout path (see layout.py);
 # ``standard``/``opinion``/``feature`` share the standard inside-page furniture
@@ -146,7 +148,7 @@ class Page:
     section: str = "A"
     department: str = ""
     template: str = "standard"
-    columns: int = 5
+    columns: int | None = None  # Inherit the render configuration when omitted.
     rail: bool = False
     lead: Story | None = None
     rail_items: list[Box | Story | Ad] = field(default_factory=list)
@@ -159,7 +161,7 @@ class Page:
             raise ValueError(
                 f"page {self.number}: unknown template {self.template!r}; allowed: {sorted(VALID_TEMPLATES)}"
             )
-        if self.columns < 1:
+        if self.columns is not None and (type(self.columns) is not int or self.columns < 1):
             raise ValueError(f"page {self.number}: columns must be >= 1, got {self.columns}")
 
 
@@ -375,12 +377,14 @@ def _parse_page(raw: dict[str, Any]) -> Page:
     except (TypeError, ValueError) as exc:
         raise ValueError(f"page 'number' must be an integer, got {raw['number']!r}") from exc
 
+    columns = _column_count(raw["columns"], "page 'columns'") if "columns" in raw else None
+
     return Page(
         number=number,
         section=str(raw.get("section", "A")),
         department=str(raw.get("department", "")),
         template=str(raw.get("template", "standard")),
-        columns=int(raw.get("columns", 5)),
+        columns=columns,
         rail=bool(raw.get("rail_enabled", isinstance(raw.get("rail"), list))),
         lead=lead,
         rail_items=rail_items,

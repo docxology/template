@@ -17,6 +17,7 @@ from redacted_report import (
     REDACTION_VISUAL_STYLES,
     SECURITY_METHODS,
     RedactionDecision,
+    RedactionPolicy,
     RedactionSegment,
     ReviewRecord,
     audit_release_packet,
@@ -24,6 +25,7 @@ from redacted_report import (
     build_redaction_ledger,
     build_release_packet,
     build_visual_variant_matrix,
+    declared_release_policies,
     detect_residual_risks,
     evaluate_review_gate,
     intelligence_release_policy,
@@ -31,6 +33,7 @@ from redacted_report import (
     normalize_pdf_background,
     normalize_redaction_style,
     paragraph_audit_table,
+    public_records_release_policy,
     redact_text,
     redacted_segments,
     render_visual_redaction_text,
@@ -296,6 +299,79 @@ def test_valid_release_packet_is_releasable_with_warnings_for_residue() -> None:
     assert all(finding.severity == "warning" for finding in audit.findings)
 
 
+@pytest.mark.parametrize("policy", declared_release_policies(), ids=lambda policy: policy.name)
+def test_audit_defaults_to_selected_policy_ceiling(policy: RedactionPolicy) -> None:
+    classification = max(policy.taxonomy.order, key=policy.taxonomy.order.__getitem__)
+    segment = RedactionSegment("s1", classification, "Invented detail.")
+    segments = [segment]
+    audit = audit_release_packet(segments, [], release_authority="reviewer", policy=policy)
+    assert not audit.releasable
+    assert [finding.code for finding in audit.findings] == ["above_ceiling_unredacted"]
+    rows = paragraph_audit_table(segments, [], policy=policy)
+    assert rows[0]["above_ceiling"] is True
+    assert rows[0]["status"] == "blocked"
+
+    decisions = [RedactionDecision("s1", 0, len(segment.text), "privacy")]
+    packet = build_release_packet(segments, decisions, release_authority="reviewer", policy=policy)
+    assert packet["public_ceiling"] == policy.public_ceiling
+    assert packet["releasable"] is True
+    assert packet["paragraph_audit"] == paragraph_audit_table(segments, decisions, policy=policy)
+    assert packet["findings"] == ()
+
+
+@pytest.mark.parametrize("redact", [False, True])
+def test_incompatible_ceiling_blocks_paragraph_review(redact: bool) -> None:
+    policy = public_records_release_policy()
+    segment = RedactionSegment("s1", "NONPUBLIC", "Invented detail.")
+    decisions = [RedactionDecision("s1", 0, len(segment.text), "privacy")] if redact else []
+    packet = build_release_packet(
+        [segment], decisions, release_authority="reviewer", policy=policy, public_ceiling="UNCLASSIFIED"
+    )
+    assert packet["releasable"] is False
+    assert "unknown_classification" in {finding["code"] for finding in packet["findings"]}
+    assert packet["redaction_coverage"] == (1.0 if redact else 0.0)
+    row = packet["paragraph_audit"][0]
+    assert row["above_ceiling"] is True
+    assert row["status"] == "blocked"
+    assert (
+        row == paragraph_audit_table([segment], decisions, taxonomy=policy.taxonomy, public_ceiling="UNCLASSIFIED")[0]
+    )
+
+
+def test_explicit_ceiling_applies_to_coverage_and_paragraphs() -> None:
+    policy = public_records_release_policy()
+    segments = [RedactionSegment("s1", "PERSONAL_INFORMATION", "Invented detail.")]
+    packet = build_release_packet(
+        segments, [], release_authority="reviewer", policy=policy, public_ceiling="PERSONAL_INFORMATION"
+    )
+    assert packet["public_ceiling"] == "PERSONAL_INFORMATION"
+    assert packet["releasable"] is True
+    assert packet["redaction_coverage"] == 1.0
+    assert packet["paragraph_audit"][0]["above_ceiling"] is False
+
+
+def test_mosaic_limit_uses_policy_and_respects_explicit_overrides() -> None:
+    policy = intelligence_release_policy()
+    segments = [RedactionSegment("s1", "UNCLASSIFIED", "Source selector location 2030-06-01")]
+    audit = audit_release_packet(segments, [], release_authority="reviewer", policy=policy)
+    assert policy.mosaic_threshold < audit.mosaic_risk_score < 0.45
+    assert "mosaic_risk" in {finding.code for finding in audit.findings}
+    packet = build_release_packet(segments, [], release_authority="reviewer", policy=policy)
+    assert packet["findings"] == tuple(finding.__dict__ for finding in audit.findings)
+    at_limit = audit_release_packet(
+        segments, [], release_authority="reviewer", policy=policy, mosaic_threshold=audit.mosaic_risk_score
+    )
+    assert "mosaic_risk" not in {finding.code for finding in at_limit.findings}
+    strict = build_release_packet(
+        [RedactionSegment("s1", "UNCLASSIFIED", "Location")],
+        [],
+        release_authority="reviewer",
+        policy=policy,
+        mosaic_threshold=0.0,
+    )
+    assert "mosaic_risk" in {finding["code"] for finding in strict["findings"]}
+
+
 def test_release_packet_exports_redacted_text_and_paragraph_audit() -> None:
     authority, segments, decisions = load_packet()
 
@@ -549,15 +625,19 @@ def test_unknown_classification_and_high_mosaic_risk_are_reported() -> None:
     assert "mosaic_risk" in codes
 
 
-def test_paragraph_audit_keeps_original_text_when_decisions_are_invalid() -> None:
-    segment = RedactionSegment("s1", "UNCLASSIFIED", "Contact analyst@example.org for details.")
+@pytest.mark.parametrize("classification", ["UNCLASSIFIED", "SECRET"])
+def test_paragraph_audit_blocks_invalid_spans_and_retains_diagnostics(classification: str) -> None:
+    segment = RedactionSegment("s1", classification, "Contact analyst@example.org for details.")
     decisions = [RedactionDecision("s1", 5, 999, "privacy")]
 
     rows = paragraph_audit_table([segment], decisions)
 
+    assert rows[0]["status"] == "blocked"
+    assert rows[0]["above_ceiling"] is (classification == "SECRET")
     assert rows[0]["decision_count"] == 1
     assert rows[0]["redacted_length"] == len(segment.text)
     assert "email_address" in rows[0]["residual_markers"]
+    assert segment.text not in str(rows[0])
 
 
 def test_hash_manifest_uses_empty_public_hash_when_redaction_fails() -> None:

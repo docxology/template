@@ -10,9 +10,7 @@ autopoiesis:
   slots:                 # list of slot mappings
     domain: [a, b, c]    # shorthand: slot name → list of options
     section_set: [x, y]
-  deps:                  # list of vendorable dependency names
-    logging: template    # dep_name: mode (template|vendor)
-    glossary_gen: vendor
+  deps: [logging, glossary_gen]  # optional list of infrastructure modules
 ```
 
 ---
@@ -64,13 +62,17 @@ Reserved slots are included in the nominal product size but are not varied in th
 ## Deps Syntax
 
 ```yaml
-deps:
-  logging: template          # use template infrastructure seam
-  glossary_gen: vendor       # vendor as single-file stub
+deps: [glossary_gen, figure_manager]
+slots:
+  primitive_domain: [optimization]
+  dep_mode: [vendor]
 ```
 
 Valid dep names: `logging`, `glossary_gen`, `figure_manager`, `manuscript_injection`, `steganography`.
-Valid modes: `template`, `vendor`.
+The `dep_mode` slot applies to the entire list and defaults to `vendor`.
+Materialization copies each selected implementation and its internal imports
+under `vendored/`. Missing sources stop generation. Selecting `template`
+with a nonempty dependency list raises `NotImplementedError`.
 
 ---
 

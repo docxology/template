@@ -13,15 +13,22 @@ import requests
 from pytest_httpserver import HTTPServer
 from werkzeug.wrappers import Response
 
-from infrastructure.core.exceptions import PublishingError
+from infrastructure.core.exceptions import PublishingError, UploadError
 from infrastructure.publishing.config_doi import (
     read_publication_doi,
     read_publication_version_doi,
     update_publication_version_doi,
 )
 from infrastructure.publishing.github.release import create_github_release
+from infrastructure.publishing.models import PublicationMetadata
 from infrastructure.publishing.release.release_cli import build_release_parser
 from infrastructure.publishing.release.release_workflow import ReleaseRequest, run_release_workflow
+from infrastructure.publishing.zenodo.models import DepositionResult
+from infrastructure.publishing.zenodo.publish import (
+    publish_new_version_to_zenodo,
+    publish_reserved_deposition_to_zenodo,
+    reserve_zenodo_deposition,
+)
 
 CONCEPT = "10.5281/zenodo.11111"
 VERSION = "10.5281/zenodo.22222"
@@ -54,7 +61,11 @@ def series_http():
         "events": [],
         "metadata": {},
         "reserved": False,
-        "files": ["old-file"],
+        "files": {"old-file": "inherited.pdf"},
+        "stage_after_creation": False,
+        "ignore_delete": False,
+        "fail_upload": None,
+        "inventory_defect": None,
         "uploads": {},
         "missing_doi": False,
         "wrong_identity": False,
@@ -73,6 +84,20 @@ def series_http():
         state["events"].append("lookup")
         return respond({"hits": {"hits": [{"id": 7}]}})
 
+    def first_release(request):
+        state["events"].append("reserve-first")
+        state["files"].clear()
+        state["metadata"] = request.get_json()["metadata"]
+        state["reserved"] = True
+        return respond(
+            {
+                "id": 8,
+                "links": {"bucket": base + "/files/new-draft"},
+                "metadata": {"prereserve_doi": {"doi": VERSION}},
+                "conceptdoi": CONCEPT,
+            }
+        )
+
     def new_version(_request):
         state["events"].append("newversion")
         return respond(
@@ -89,6 +114,10 @@ def series_http():
 
     def get_draft(_request):
         state["events"].append("get-draft")
+        files = [{"id": key, "filename": name} for key, name in state["files"].items()]
+        if state["stage_after_creation"]:
+            state["files"]["user"] = "supplement.csv"
+            state["stage_after_creation"] = False
         metadata = dict(state["metadata"])
         if state["reserved"] and not state["missing_doi"]:
             metadata["prereserve_doi"] = {"doi": VERSION}
@@ -103,13 +132,14 @@ def series_http():
                 "submitted": False,
                 "conceptdoi": CONCEPT,
                 "metadata": metadata,
-                "files": [{"id": name} for name in state["files"]],
+                "files": files,
             }
         )
 
-    def delete_file(_request):
+    def delete_file(request):
         state["events"].append("delete-old-file")
-        state["files"] = []
+        if not state["ignore_delete"]:
+            del state["files"][request.path.rsplit("/", 1)[-1]]
         return respond({})
 
     def metadata(request):
@@ -124,8 +154,17 @@ def series_http():
 
     def zenodo_upload(request):
         state["events"].append("zenodo-upload")
+        name = request.path.rsplit("/", 1)[-1]
+        if name == state["fail_upload"]:
+            return Response(status=503)
         state["uploads"]["zenodo"] = request.get_data()
-        return respond({"key": request.path.rsplit("/", 1)[-1]})
+        if state["inventory_defect"] != "missing":
+            state["files"][f"upload-{len(state['files'])}"] = name
+        if state["inventory_defect"] == "extra":
+            state["files"]["extra"] = "unexpected.pdf"
+        if state["inventory_defect"] == "duplicate":
+            state["files"]["duplicate"] = name
+        return respond({"key": name})
 
     def publish(_request):
         state["events"].append("publish")
@@ -150,9 +189,12 @@ def series_http():
 
     server.expect_request("/records", method="GET").respond_with_handler(records)
     server.expect_request("/deposit/depositions", method="GET").respond_with_handler(lookup)
+    server.expect_request("/deposit/depositions", method="POST").respond_with_handler(first_release)
     server.expect_request("/deposit/depositions/7/actions/newversion", method="POST").respond_with_handler(new_version)
     server.expect_request("/deposit/depositions/8", method="GET").respond_with_handler(get_draft)
-    server.expect_request("/deposit/depositions/8/files/old-file", method="DELETE").respond_with_handler(delete_file)
+    server.expect_request(re.compile(r"/deposit/depositions/8/files/[\w-]+"), method="DELETE").respond_with_handler(
+        delete_file
+    )
     server.expect_request("/deposit/depositions/8", method="PUT").respond_with_handler(metadata)
     server.expect_request(re.compile(r"/files/new-draft/.+"), method="PUT").respond_with_handler(zenodo_upload)
     server.expect_request("/deposit/depositions/8/actions/publish", method="POST").respond_with_handler(publish)
@@ -257,17 +299,16 @@ def test_existing_series_final_pdf_matches_both_uploaded_and_retrieved_bytes(tmp
 
     assert result.doi == VERSION and result.concept_doi == CONCEPT and result.render_exit_code == 0
     assert (
-        state["events"].index("delete-old-file")
-        < state["events"].index("reserve-metadata")
+        state["events"].index("reserve-metadata")
         < state["events"].index("render")
-    )
-    assert (
-        state["events"].index("render")
+        < state["events"].index("delete-old-file")
         < state["events"].index("zenodo-upload")
+        < state["events"].index("publish")
         < state["events"].index("github-upload")
     )
     assert state["events"].index("records") < state["events"].index("lookup")
-    assert state["files"] == [] and state["github_payload"]["target_commitish"] == request.github_target_commit
+    assert list(state["files"].values()) == [Path(receipt["pdf_path"]).name]
+    assert state["github_payload"]["target_commitish"] == request.github_target_commit
     expected = hashlib.sha256(final).hexdigest()
     assert result.pdf_sha256 == expected
     assert receipt["final_rendered_pdf_sha256"] == receipt["pdf_sha256"] == expected
@@ -351,6 +392,176 @@ def test_render_failure_keeps_the_new_draft_unpublished(tmp_path, series_http):
     with pytest.raises(PublishingError, match="Pre-upload render"):
         run_release_workflow(_request(tmp_path, server), render_fn=lambda _root, _project: 1)
     assert not state["uploads"] and "publish" not in state["events"]
+    assert state["files"] == {"old-file": "inherited.pdf"}
+    assert "delete-old-file" not in state["events"]
+
+
+@pytest.mark.parametrize("route", ["reserve", "publish"])
+def test_new_version_checks_the_creation_inventory_before_metadata(tmp_path, series_http, route):
+    server, state = series_http
+    base = server.url_for("").rstrip("/")
+    metadata = PublicationMetadata("Paper", ["Author"], "Abstract.", [])
+    paper = tmp_path / "paper.pdf"
+    paper.write_bytes(b"paper")
+    state["stage_after_creation"] = True
+    with pytest.raises(PublishingError, match="inventory"):
+        if route == "reserve":
+            reserve_zenodo_deposition(metadata, "loopback-only", base_url=base, existing_doi=CONCEPT)
+        else:
+            publish_new_version_to_zenodo(metadata, [paper], "loopback-only", CONCEPT, base_url=base)
+    assert state["events"] == ["records", "lookup", "newversion", "get-draft", "get-draft"]
+    assert state["files"] == {"old-file": "inherited.pdf", "user": "supplement.csv"}
+    assert not state["uploads"]
+
+
+@pytest.mark.parametrize("staged_name", ["supplement.csv", "paper.pdf"])
+def test_first_reservation_refuses_staged_files_before_any_mutation(tmp_path, series_http, staged_name):
+    server, state = series_http
+    base = server.url_for("").rstrip("/")
+    metadata = PublicationMetadata("Paper", ["Author"], "Abstract.", [])
+    draft = reserve_zenodo_deposition(metadata, "loopback-only", base_url=base)
+    paper = tmp_path / "paper.pdf"
+    paper.write_bytes(b"paper")
+    state["files"]["staged"] = staged_name
+    state["fail_upload"] = paper.name
+
+    with pytest.raises(PublishingError, match="inventory"):
+        publish_reserved_deposition_to_zenodo(metadata, [paper], "loopback-only", draft, base_url=base)
+
+    assert state["events"] == ["reserve-first", "get-draft"]
+    assert state["files"] == {"staged": staged_name}
+    assert [request.method for request, _ in server.log] == ["POST", "GET"]
+    assert all(request.headers["Authorization"] == "Bearer loopback-only" for request, _ in server.log)
+
+
+def test_failed_first_upload_and_later_user_addition_leave_draft_unpublished(tmp_path, series_http):
+    server, state = series_http
+    base = server.url_for("").rstrip("/")
+    metadata = PublicationMetadata("Paper", ["Author"], "Abstract.", [])
+    draft = reserve_zenodo_deposition(metadata, "loopback-only", base_url=base)
+    paper = tmp_path / "paper.pdf"
+    paper.write_bytes(b"paper")
+    state["fail_upload"] = paper.name
+    with pytest.raises(UploadError):
+        publish_reserved_deposition_to_zenodo(metadata, [paper], "loopback-only", draft, base_url=base)
+    assert state["files"] == {}
+    assert state["events"] == ["reserve-first", "get-draft", "metadata", "zenodo-upload"]
+
+    state["files"]["user"] = "supplement.csv"
+    state["fail_upload"] = None
+    before = len(server.log)
+    with pytest.raises(PublishingError, match="inventory"):
+        publish_reserved_deposition_to_zenodo(metadata, [paper], "loopback-only", draft, base_url=base)
+    assert [request.method for request, _ in server.log[before:]] == ["GET"]
+    assert state["files"] == {"user": "supplement.csv"}
+    assert "publish" not in state["events"]
+
+
+@pytest.mark.parametrize(
+    "current_files",
+    [
+        {"old-file": "inherited.pdf", "user": "supplement.csv"},
+        {"different-id": "inherited.pdf"},
+        {},
+    ],
+    ids=["supplement", "changed-id", "removed"],
+)
+def test_render_cannot_expand_or_change_authorized_replacement(tmp_path, series_http, current_files):
+    server, state = series_http
+    _config, pdf = _project(tmp_path)
+
+    def render(_root, _project):
+        state["events"].append("render")
+        state["files"] = dict(current_files)
+        pdf.write_bytes(b"%PDF final " + VERSION.encode())
+        return 0
+
+    with pytest.raises(PublishingError, match="inventory"):
+        run_release_workflow(_request(tmp_path, server), render_fn=render)
+    assert state["events"][-2:] == ["render", "get-draft"]
+    assert state["files"] == current_files
+    assert not state["uploads"]
+    assert not {"metadata", "delete-old-file", "publish", "github-release"}.intersection(state["events"])
+    assert not (tmp_path / "output/test_release/release_bundle/RELEASE_RECEIPT.json").exists()
+
+
+def test_stale_same_name_cannot_stand_in_for_a_missing_upload(tmp_path, series_http):
+    server, state = series_http
+    base = server.url_for("").rstrip("/")
+    draft = DepositionResult("8", base + "/files/new-draft")
+    metadata = PublicationMetadata("Paper", ["Author"], "Abstract.", [])
+    paper = tmp_path / "inherited.pdf"
+    paper.write_bytes(b"replacement")
+    state["ignore_delete"] = True
+    state["inventory_defect"] = "missing"
+    with pytest.raises(PublishingError, match="inventory"):
+        publish_reserved_deposition_to_zenodo(
+            metadata,
+            [paper],
+            "loopback-only",
+            draft,
+            base_url=base,
+            replace_files={paper.name: "old-file"},
+        )
+    assert state["events"] == ["get-draft", "metadata", "delete-old-file", "get-draft"]
+    assert state["files"] == {"old-file": paper.name}
+    assert not state["uploads"]
+
+
+def test_reserved_draft_retry_replaces_partial_upload_after_rename(tmp_path, series_http):
+    server, state = series_http
+    base = server.url_for("").rstrip("/")
+    draft = DepositionResult("8", base + "/files/new-draft")
+    metadata = PublicationMetadata("Paper", ["Author"], "Abstract.", [])
+    first = tmp_path / "first.pdf"
+    second = tmp_path / "second.pdf"
+    first.write_bytes(b"initial")
+    second.write_bytes(b"appendix")
+    state["files"].clear()
+    state["fail_upload"] = second.name
+    with pytest.raises(UploadError):
+        publish_reserved_deposition_to_zenodo(metadata, [first, second], "loopback-only", draft, base_url=base)
+    assert state["files"] == {"upload-0": first.name}
+    assert "publish" not in state["events"]
+
+    renamed = first.rename(tmp_path / "renamed.pdf")
+    state["fail_upload"] = None
+    approved = {first.name: "upload-0"}
+    state["files"]["user"] = "supplement.csv"
+    before = len(server.log)
+    with pytest.raises(PublishingError, match="inventory"):
+        publish_reserved_deposition_to_zenodo(
+            metadata, [renamed, second], "loopback-only", draft, base_url=base, replace_files=approved
+        )
+    assert [request.method for request, _ in server.log[before:]] == ["GET"]
+    assert state["files"] == {"upload-0": first.name, "user": "supplement.csv"}
+
+    # The operator moves the supplementary file out of this draft before retrying.
+    del state["files"]["user"]
+    result = publish_reserved_deposition_to_zenodo(
+        metadata, [renamed, second], "loopback-only", draft, base_url=base, replace_files=approved
+    )
+    assert result.doi == VERSION
+    assert sorted(state["files"].values()) == [renamed.name, second.name]
+    assert state["events"][-2:] == ["get-draft", "publish"]
+    assert state["events"].count("delete-old-file") == 1
+    assert state["events"].count("publish") == 1
+
+
+@pytest.mark.parametrize("defect", ["missing", "extra", "duplicate"])
+def test_reserved_draft_requires_the_exact_file_inventory_before_publication(tmp_path, series_http, defect):
+    server, state = series_http
+    base = server.url_for("").rstrip("/")
+    draft = DepositionResult("8", base + "/files/new-draft")
+    paper = tmp_path / "paper.pdf"
+    paper.write_bytes(b"paper")
+    state["files"].clear()
+    state["inventory_defect"] = defect
+    metadata = PublicationMetadata("Paper", ["Author"], "Abstract.", [])
+    with pytest.raises(PublishingError, match="inventory"):
+        publish_reserved_deposition_to_zenodo(metadata, [paper], "loopback-only", draft, base_url=base)
+    assert state["uploads"]["zenodo"] == b"paper"
+    assert "publish" not in state["events"]
 
 
 def test_changed_final_pdf_cannot_reach_github_or_a_success_receipt(tmp_path, series_http):

@@ -31,6 +31,35 @@ from infrastructure.core.runtime.environment import (
 )
 
 
+@pytest.mark.parametrize("missing_dirs", [True, False])
+def test_shell_health_check_reports_all_errors(repo_root, tmp_path, missing_dirs):
+    # Fail the dependency probe locally, without discovering a parent project.
+    (tmp_path / "pyproject.toml").write_text("[invalid\n", encoding="utf-8")
+    if not missing_dirs:
+        for directory in ("infrastructure", "projects", "docs"):
+            (tmp_path / directory).mkdir()
+    result = subprocess.run(
+        ["bash", str(repo_root / "scripts/shell/health-check.sh")],
+        cwd=tmp_path,
+        env={
+            "PATH": os.environ["PATH"],
+            "HOME": str(tmp_path),
+            "UV_OFFLINE": "1",
+            "UV_PYTHON_DOWNLOADS": "never",
+            "UV_CACHE_DIR": str(tmp_path / "cache"),
+        },
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+    assert result.returncode == 1, result.stderr
+    for directory in ("infrastructure", "projects", "docs"):
+        assert (f"Missing {directory}/" in result.stdout) == missing_dirs
+    assert "run.sh not found or not executable" in result.stdout
+    assert "uv sync failed" in result.stdout
+    assert result.stdout.rstrip().endswith(f"=== {result.stdout.count('❌')} error(s) found ===")
+
+
 @pytest.mark.integration
 class TestEnvironmentSetupIntegration:
     """Integration tests for complete environment setup."""

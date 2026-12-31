@@ -504,8 +504,23 @@ class TestReleaseWorkflow:
                 {"id": 22222, "metadata": {"title": "Updated"}}
             )
 
+            draft_files = []
+
+            def _inventory(_request):
+                body = {
+                    "id": 22222,
+                    "links": {"bucket": f"{base}/files/bucket222"},
+                    "state": "unsubmitted",
+                    "submitted": False,
+                    "files": draft_files,
+                }
+                return Response(json.dumps(body), content_type="application/json")
+
+            server.expect_request("/deposit/depositions/22222", method="GET").respond_with_handler(_inventory)
+
             # Bucket upload: capture the actual uploaded bytes.
             def _capture_upload(request):
+                draft_files.append({"id": "uploaded", "filename": request.path.rsplit("/", 1)[-1]})
                 upload_seen.append(request.get_data())
                 return Response(json.dumps({"key": "uploaded"}), status=201, content_type="application/json")
 

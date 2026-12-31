@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import re
-from pathlib import Path
+import shlex
+from collections.abc import Iterator
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 import yaml
@@ -23,11 +25,6 @@ from infrastructure.project.standalone_conformance.remote import (
     repository_slug,
     workflow_file_texts,
     workflow_files,
-)
-
-_TEST_CMD_RE = re.compile(
-    r"\bpytest\b|python3?\s+-m\s+pytest|npm\s+(?:run\s+)?test|pnpm\s+test|bun\s+test|"
-    r"yarn\s+test|make\s+test|\bunittest\b|cargo\s+test|go\s+test|\btest_[A-Za-z0-9_]+\.py\b"
 )
 
 _CI_CHECKS_RE = re.compile(
@@ -299,7 +296,7 @@ def _ci_checks(
         )
     )
     combined = "\n".join(text for _, text in workflows)
-    runs_tests = bool(_TEST_CMD_RE.search(combined))
+    runs_tests = any(workflow_runs_tests(text) for _, text in workflows)
     checks.append(
         make_check(
             "ci.runs-tests",
@@ -526,3 +523,146 @@ __all__ = [
     "_test_suite",
     "_tests_checks",
 ]
+
+
+# Identify operators *before* unquoting words. shlex alone makes a quoted
+# '&&' argument indistinguishable from the operator between two commands.
+_TOKEN = re.compile(
+    r"""(?P<skip>[ \t\r]+|#[^\n]*)"""
+    r"""|(?P<separator>\n|&&|\|\||[;&|])"""
+    r"""|(?P<redirect><<<|<<-?|[<>]&?)"""
+    r"""|(?P<word>(?:[^'"\\\s;&|<>]|\\.|'[^']*'|"(?:[^"\\]|\\.)*")+)""",
+    re.DOTALL,
+)
+_UV_FLAGS = {"--no-sync", "--offline", "--locked", "--frozen", "--isolated", "--all-extras", "--no-project"}
+_UV_OPTIONS = {"--with", "--with-editable", "--with-requirements", "--group", "--extra", "--python", "--project"}
+
+
+def _commands(script: str) -> Iterator[list[str]]:
+    """Yield simple shell commands without evaluating expressions or here-document data."""
+    script = script.replace("\\\n", "") + "\n"
+    position = 0
+    argv: list[str] = []
+    redirect = ""
+    documents: list[tuple[str, bool]] = []
+    while position < len(script):
+        token = _TOKEN.match(script, position)
+        if token is None:  # For example, an unterminated quoted word.
+            return
+        position = token.end()
+        raw = token.group()
+        if token.lastgroup == "skip":
+            continue
+        if token.lastgroup == "redirect":
+            redirect = raw
+        elif token.lastgroup == "word":
+            word = shlex.split(raw)[0]
+            if redirect in {"<<", "<<-"}:
+                documents.append((word, redirect == "<<-"))
+            elif not redirect:
+                argv.append(word)
+            redirect = ""
+        else:
+            if redirect:
+                return
+            if argv:
+                yield argv
+                argv = []
+            if raw == "\n":
+                for delimiter, strip_tabs in documents:
+                    while True:
+                        end = script.find("\n", position)
+                        if end < 0:
+                            return
+                        line = script[position:end]
+                        position = end + 1
+                        if (line.lstrip("\t") if strip_tabs else line) == delimiter:
+                            break
+                documents.clear()
+
+
+def _runs_suite(runner: str, args: list[str]) -> bool:
+    """Exclude discovery and informational modes that exit without running tests."""
+    if runner not in {"pytest", "unittest"}:
+        return False
+    for arg in args:
+        if arg == "--":
+            break
+        if arg in {"-h", "--help", "-V", "--version"}:
+            return False
+        if runner == "pytest" and arg in {
+            "--co",
+            "--collect-only",
+            "--collectonly",
+            "--fixtures",
+            "--funcargs",
+            "--fixtures-per-test",
+            "--markers",
+        }:
+            return False
+    return True
+
+
+def _invokes_tests(argv: list[str]) -> bool:
+    """Recognize runners in executable position and consume options with their values."""
+    while argv and re.match(r"^[A-Za-z_]\w*=", argv[0]):
+        argv = argv[1:]
+    if argv[:2] == ["uv", "run"] or argv[:1] == ["uvx"]:
+        argv = argv[2:] if argv[0] == "uv" else argv[1:]
+        while argv and argv[0].startswith("-"):
+            option, equals, _ = argv[0].partition("=")
+            if option in _UV_OPTIONS:
+                argv = argv[1:] if equals else argv[2:]
+            elif option in _UV_FLAGS:
+                argv = argv[1:]
+            elif option == "--":
+                argv = argv[1:]
+                break
+            else:
+                return False
+    elif argv[:2] in (["poetry", "run"], ["pipenv", "run"]):
+        argv = argv[2:]
+    if not argv:
+        return False
+    program = PurePosixPath(argv[0]).name
+    args = argv[1:]
+    if program in {"pytest", "unittest"}:
+        return _runs_suite(program, args)
+    if program in {"npm", "pnpm", "bun", "yarn"}:
+        return args[:1] == ["test"] or args[:2] == ["run", "test"]
+    if program in {"make", "cargo", "go"}:
+        return args[:1] == ["test"]
+    if re.fullmatch(r"python(?:3(?:\.\d+)?)?", program):
+        while args and args[0].startswith("-"):
+            if args[0] == "-m":
+                return len(args) > 1 and _runs_suite(args[1], args[2:])
+            if args[0] in {"-W", "-X"}:
+                args = args[2:]
+            elif re.fullmatch(r"-(?:[bBdEiIOPqRsSuvx]+|[WX].+)", args[0]):
+                args = args[1:]
+            else:
+                return False
+        if not args:
+            return False
+        program = PurePosixPath(args[0]).name
+    return bool(re.fullmatch(r"test_[A-Za-z0-9_]+\.py", program))
+
+
+def workflow_runs_tests(text: str) -> bool:
+    """Look only at executable run steps, ignoring job names, comments and other metadata."""
+    try:
+        workflow = yaml.safe_load(text)
+    except yaml.YAMLError:
+        return False
+    jobs = workflow.get("jobs") if isinstance(workflow, dict) else None
+    if not isinstance(jobs, dict):
+        return False
+    for job in jobs.values():
+        steps = job.get("steps") if isinstance(job, dict) else None
+        if not isinstance(steps, list):
+            continue
+        for step in steps:
+            run = step.get("run") if isinstance(step, dict) else None
+            if isinstance(run, str) and any(_invokes_tests(argv) for argv in _commands(run)):
+                return True
+    return False

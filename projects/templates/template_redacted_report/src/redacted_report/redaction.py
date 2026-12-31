@@ -288,24 +288,36 @@ def redact_text(text: str, decisions: list[RedactionDecision]) -> str:
     return result
 
 
+def _audit_scope(
+    policy: RedactionPolicy | None,
+    taxonomy: ClassificationTaxonomy | None,
+    public_ceiling: str | None,
+) -> tuple[RedactionPolicy, ClassificationTaxonomy, str]:
+    """Resolve omitted settings consistently for both packet and paragraph audits."""
+    policy = policy or DEFAULT_POLICY
+    ceiling = policy.public_ceiling if public_ceiling is None else public_ceiling
+    return policy, taxonomy or policy.taxonomy, ceiling
+
+
 def audit_release_packet(
     segments: list[RedactionSegment],
     decisions: list[RedactionDecision],
     *,
     release_authority: str,
-    public_ceiling: str = "UNCLASSIFIED",
-    mosaic_threshold: float = 0.45,
+    public_ceiling: str | None = None,
+    mosaic_threshold: float | None = None,
     taxonomy: ClassificationTaxonomy | None = None,
     policy: RedactionPolicy | None = None,
 ) -> ReleaseAudit:
-    """Audit a proposed public release packet."""
+    """Audit a packet using the selected policy limits unless explicitly overridden."""
     findings: list[RedactionFinding] = []
-    policy = policy or DEFAULT_POLICY
-    taxonomy = taxonomy or policy.taxonomy
+    policy, taxonomy, public_ceiling = _audit_scope(policy, taxonomy, public_ceiling)
+    if mosaic_threshold is None:
+        mosaic_threshold = policy.mosaic_threshold
     if not release_authority.strip():
         findings.append(RedactionFinding("error", "missing_release_authority", "release authority is required"))
     _check_segment_and_decision_ids(segments, decisions, findings)
-    ceiling_rank = _classification_rank(public_ceiling, findings, taxonomy)
+    ceiling_rank = _classification_rank(public_ceiling, findings, taxonomy, ceiling=True)
     decision_map = _decisions_by_segment(decisions)
     for segment in segments:
         rank = _classification_rank(segment.classification, findings, taxonomy)
@@ -313,7 +325,7 @@ def audit_release_packet(
         _check_classification_ceiling(segment, rank, ceiling_rank, segment_decisions, findings)
         _check_decisions(segment, segment_decisions, findings)
         _check_sensitive_residue(segment, segment_decisions, findings, policy)
-    coverage = _redaction_coverage(segments, decision_map, policy)
+    coverage = _redaction_coverage(segments, decision_map, taxonomy, ceiling_rank)
     mosaic = _mosaic_risk(segments, decision_map, policy)
     if mosaic > mosaic_threshold:
         findings.append(RedactionFinding("warning", "mosaic_risk", "combined residual selectors exceed threshold"))
@@ -352,27 +364,27 @@ def paragraph_audit_table(
     segments: list[RedactionSegment],
     decisions: list[RedactionDecision],
     *,
-    public_ceiling: str = "UNCLASSIFIED",
+    public_ceiling: str | None = None,
     taxonomy: ClassificationTaxonomy | None = None,
     policy: RedactionPolicy | None = None,
 ) -> tuple[dict[str, object], ...]:
     """Build a paragraph/segment-level release audit table."""
-    policy = policy or DEFAULT_POLICY
-    taxonomy = taxonomy or policy.taxonomy
+    policy, taxonomy, public_ceiling = _audit_scope(policy, taxonomy, public_ceiling)
     findings: list[RedactionFinding] = []
-    ceiling_rank = _classification_rank(public_ceiling, findings, taxonomy)
+    ceiling_rank = _classification_rank(public_ceiling, findings, taxonomy, ceiling=True)
     decision_map = _decisions_by_segment(decisions)
     rows: list[dict[str, object]] = []
     for segment in segments:
         segment_findings: list[RedactionFinding] = []
         rank = _classification_rank(segment.classification, segment_findings, taxonomy)
         segment_decisions = decision_map.get(segment.id, [])
+        blocked = bool(findings or segment_findings) or (rank > ceiling_rank and not segment_decisions)
         try:
             redacted = redact_text(segment.text, segment_decisions)
-            residual = _residual_markers(redacted, policy)
         except ValueError:
+            blocked = True
             redacted = segment.text
-            residual = _residual_markers(redacted, policy)
+        residual = _residual_markers(redacted, policy)
         rows.append(
             {
                 "segment_id": segment.id,
@@ -382,7 +394,7 @@ def paragraph_audit_table(
                 "decision_count": len(segment_decisions),
                 "residual_markers": residual,
                 "redacted_length": len(redacted),
-                "status": "blocked" if rank > ceiling_rank and not segment_decisions else "reviewed",
+                "status": "blocked" if blocked else "reviewed",
             }
         )
     return tuple(rows)
@@ -393,14 +405,13 @@ def build_release_packet(
     decisions: list[RedactionDecision],
     *,
     release_authority: str,
-    public_ceiling: str = "UNCLASSIFIED",
-    mosaic_threshold: float = 0.45,
+    public_ceiling: str | None = None,
+    mosaic_threshold: float | None = None,
     taxonomy: ClassificationTaxonomy | None = None,
     policy: RedactionPolicy | None = None,
 ) -> dict[str, object]:
     """Build a JSON-ready sanitized release packet for publication review."""
-    policy = policy or DEFAULT_POLICY
-    taxonomy = taxonomy or policy.taxonomy
+    policy, taxonomy, public_ceiling = _audit_scope(policy, taxonomy, public_ceiling)
     audit = audit_release_packet(
         segments,
         decisions,
@@ -593,12 +604,15 @@ def _classification_rank(
     value: str,
     findings: list[RedactionFinding],
     taxonomy: ClassificationTaxonomy | None = None,
+    *,
+    ceiling: bool = False,
 ) -> int:
     taxonomy = taxonomy or DEFAULT_TAXONOMY
     normalized = _normalize_classification(value)
     if normalized not in taxonomy.order:
         findings.append(RedactionFinding("error", "unknown_classification", f"unknown classification: {value}"))
-        return 99
+        # An unknown ceiling must not grant every classification public status.
+        return min(taxonomy.order.values(), default=0) - 1 if ceiling else 99
     return taxonomy.order[normalized]
 
 
@@ -692,13 +706,13 @@ def _check_sensitive_residue(
 def _redaction_coverage(
     segments: list[RedactionSegment],
     decision_map: dict[str, list[RedactionDecision]],
-    policy: RedactionPolicy,
+    taxonomy: ClassificationTaxonomy,
+    ceiling_rank: int,
 ) -> float:
-    ceiling_rank = policy.taxonomy.order.get(policy.public_ceiling, 0)
     sensitive_segments = [
         segment
         for segment in segments
-        if policy.taxonomy.order.get(_normalize_classification(segment.classification), 99) > ceiling_rank
+        if taxonomy.order.get(_normalize_classification(segment.classification), 99) > ceiling_rank
         or segment.source_controls
     ]
     if not sensitive_segments:

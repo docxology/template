@@ -106,7 +106,7 @@ def sample_papers() -> list[Paper]:
 
 
 @pytest.fixture
-def llm_server() -> Iterator[str]:
+def llm_server(request: pytest.FixtureRequest) -> Iterator[str]:
     """Serve a real local Ollama-compatible response without external I/O."""
 
     class Handler(BaseHTTPRequestHandler):
@@ -115,7 +115,7 @@ def llm_server() -> Iterator[str]:
             payload = json.loads(self.rfile.read(length))
             assert self.path == "/api/generate"
             assert payload["stream"] is False
-            body = json.dumps({"response": '"yes".'}).encode()
+            body = json.dumps(getattr(request, "param", {"response": '"yes".'})).encode()
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(body)))
@@ -485,6 +485,105 @@ def test_llm_phase_filter_records_retained_provenance(
     assert runner.apply_llm_filters([paper], "unconfigured_phase") == [paper]
 
 
+@pytest.mark.parametrize("keep_key", ["keep_values", "keep_categories"])
+def test_failed_filter_retains_unclassified_cases_for_review(config_path: Path, keep_key: str) -> None:
+    runner = MultiPhaseSearchRunner(config_path, project_root=config_path.parent)
+    phase = "phase_1_foundation"
+    config = runner.llm_filters["test_filter"]
+    config[keep_key] = config.pop("keep_values")
+    missing = Paper(title="Missing abstract", abstract="   ")
+    unavailable = Paper(title="Unavailable provider", abstract="A real abstract.")
+
+    # The test configuration directs requests to the closed loopback port.
+    kept = runner.apply_llm_filters([missing, unavailable], phase)
+    assert kept == [missing, unavailable]
+    assert runner.llm_phase_status[phase] == "completed_with_errors"
+    assert runner.llm_unclassified[phase] == {
+        missing.canonical_id: {"test_filter": "no_abstract"},
+        unavailable.canonical_id: {"test_filter": "error"},
+    }
+    assert list(runner.all_phased_papers) == [missing.canonical_id, unavailable.canonical_id]
+    assert all(not item.llm_filters_passed for item in runner.all_phased_papers.values())
+    runner.phase_metadata[phase] = PhaseMetadata(phase, "Foundation", "", start_time=0)
+    assert runner._live_phase_metadata()[phase]["llm_unclassified"] == runner.llm_unclassified[phase]
+
+
+def test_real_rejection_is_distinct_from_missing_abstract(config_path: Path, llm_server: str) -> None:
+    runner = MultiPhaseSearchRunner(config_path, project_root=config_path.parent)
+    assert runner.llm_engine is not None
+    runner.llm_engine.base_url = llm_server
+    phase = "phase_1_foundation"
+    missing = Paper(title="Unclassified")
+    classified = Paper(title="Classified", abstract="A real abstract.")
+    runner.llm_filters["test_filter"]["keep_values"] = ["no"]
+
+    assert runner.apply_llm_filters([missing, classified], phase) == [missing]
+    assert runner.llm_unclassified[phase] == {missing.canonical_id: {"test_filter": "no_abstract"}}
+    assert classified.canonical_id not in runner.all_phased_papers
+
+    runner.llm_filters["test_filter"]["keep_values"] = ["yes"]
+    assert runner.apply_llm_filters([classified], phase) == [classified]
+    assert runner.llm_phase_status[phase] == "completed"
+    assert phase not in runner.llm_unclassified
+    assert runner.all_phased_papers[classified.canonical_id].llm_filters_passed == {"test_filter": "yes"}
+
+
+@pytest.mark.parametrize("llm_server", [{"response": " ... "}, {"response": None}, {}, []], indirect=True)
+def test_empty_provider_answer_requires_review(config_path: Path, llm_server: str) -> None:
+    runner = MultiPhaseSearchRunner(config_path, project_root=config_path.parent)
+    assert runner.llm_engine is not None
+    runner.llm_engine.base_url = llm_server
+    phase = "phase_1_foundation"
+    paper = Paper(title="Needs review", abstract="A real abstract.")
+
+    assert runner.apply_llm_filters([paper], phase) == [paper]
+    assert runner.llm_phase_status[phase] == "completed_with_errors"
+    assert runner.llm_unclassified[phase][paper.canonical_id] == {"test_filter": "error"}
+    assert not runner.all_phased_papers[paper.canonical_id].llm_filters_passed
+
+
+def test_retry_replaces_only_the_repeated_phases_decisions(config_path: Path, llm_server: str) -> None:
+    runner = MultiPhaseSearchRunner(config_path, project_root=config_path.parent)
+    assert runner.llm_engine is not None
+    unavailable = runner.llm_engine.base_url
+    phase = "phase_1_foundation"
+    paper = Paper(title="Repeated", abstract="A real abstract.")
+    runner.llm_engine.base_url = llm_server
+    assert runner.apply_llm_filters([paper], phase) == [paper]
+    assert runner.all_phased_papers[paper.canonical_id].llm_filters_passed == {"test_filter": "yes"}
+
+    runner.llm_engine.base_url = unavailable
+    assert runner.apply_llm_filters([paper], phase) == [paper]
+    assert runner.llm_unclassified[phase][paper.canonical_id] == {"test_filter": "error"}
+    assert not runner.all_phased_papers[paper.canonical_id].llm_filters_passed
+
+    runner.llm_engine.base_url = llm_server
+    runner.llm_filters["test_filter"]["apply_to_phases"].append("another_phase")
+    survivor = Paper(title=paper.title, abstract="Updated abstract from the other phase.")
+    assert survivor.canonical_id == paper.canonical_id
+    assert runner.apply_llm_filters([survivor], "another_phase") == [survivor]
+    assert runner.all_phased_papers[paper.canonical_id].paper is paper
+    runner.llm_filters["test_filter"]["keep_values"] = ["no"]
+    assert runner.apply_llm_filters([paper], phase) == []
+    retained = runner.all_phased_papers[paper.canonical_id]
+    assert retained.phases_found_in == ["another_phase"]
+    assert retained.discovered_in_phase == "another_phase"
+    assert retained.paper is survivor
+    assert retained.llm_filters_passed == {"test_filter": "yes"}
+    assert phase not in runner.llm_unclassified
+
+    # A successful retry joins after the surviving discovery. Removing that
+    # discovery should then promote the retry's own metadata.
+    runner.llm_filters["test_filter"]["keep_values"] = ["yes"]
+    retried = Paper(title=paper.title, abstract="Revised first-phase record.")
+    assert runner.apply_llm_filters([retried], phase) == [retried]
+    assert retained.paper is survivor
+    assert runner.apply_llm_filters([], "another_phase") == []
+    assert retained.phases_found_in == [phase]
+    assert retained.discovered_in_phase == phase
+    assert retained.paper is retried
+
+
 def test_no_llm_configuration_returns_original_list(tmp_path: Path) -> None:
     config_path = tmp_path / "config.yaml"
     config_path.write_text("project_config: {}\n", encoding="utf-8")
@@ -618,7 +717,9 @@ def test_empty_pipeline_writes_to_injected_output(tmp_path: Path) -> None:
     config_path.write_text("project_config: {}\n", encoding="utf-8")
     output_dir = tmp_path / "results"
     runner = MultiPhaseSearchRunner(config_path, output_dir=output_dir)
+    runner.apply_llm_filters([Paper(title="From an earlier run")], "earlier")
     runner.run()
+    assert not runner.all_phased_papers and not runner.llm_phase_status
     assert (output_dir / "combined_corpus.jsonl").read_text(encoding="utf-8") == ""
     metadata = json.loads((output_dir / "phase_metadata.json").read_text(encoding="utf-8"))
     assert metadata["total_unique_papers"] == 0
@@ -696,6 +797,20 @@ def test_fixture_replay_writes_deterministic_phase_artifacts(tmp_path: Path) -> 
     manifest = json.loads((output_dir / "phase_artifact_manifest.json").read_text(encoding="utf-8"))
     assert manifest["execution_mode"] == "fixture"
     assert manifest["phase_order"] == ["phase_1", "phase_2"]
+    assert manifest["schema_version"] == "advanced-literature-review/phase-artifact-manifest/1"
+    assert validate_phase_artifact_manifest(manifest, artifact_root=output_dir) == []
+    assert [
+        (entry["path"], entry["phases"], entry["paper_count"])
+        for entry in manifest["artifacts"]
+        if "paper_count" in entry
+    ] == [
+        ("phase_1_corpus.jsonl", ["phase_1"], 2),
+        ("phase_2_corpus.jsonl", ["phase_2"], 1),
+        ("combined_corpus.jsonl", ["phase_1", "phase_2"], 2),
+    ]
+    assert [
+        (row["phase"], row["source"]) for row in manifest["provenance"] if row["artifact"] == "combined_corpus.jsonl"
+    ] == [("phase_1", "fixture"), ("phase_2", "fixture")]
     assert all(len(entry["sha256"]) == 64 for entry in manifest["artifacts"])
 
 

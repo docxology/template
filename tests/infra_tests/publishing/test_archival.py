@@ -6,10 +6,13 @@ Uses ``pytest-httpserver`` (no mocks) for HTTP-backed providers.
 from __future__ import annotations
 
 import json
+import os
+import re
 from pathlib import Path
 
 import pytest
 from pytest_httpserver import HTTPServer
+from werkzeug.wrappers import Request, Response
 
 from infrastructure.publishing.archival import (
     ArchivalError,
@@ -169,14 +172,29 @@ def test_web3storage_missing_token_returns_error(bundle_dir: Path) -> None:
 
 
 def test_zenodo_success_against_local_server(httpserver: HTTPServer, bundle_dir: Path) -> None:
+    names = ["paper#1.pdf", "paper#2.pdf", "paper%231.pdf", "nested#1/paper%2F1.pdf", "nested#1/paper#1.pdf"]
+    if os.name != "nt":
+        names.append("paper?1.pdf")
+    for name in names:
+        path = bundle_dir / name
+        path.parent.mkdir(exist_ok=True)
+        path.write_bytes(name.encode("utf-8"))
+    expected = {
+        "/files/bucket-abc/" + path.relative_to(bundle_dir.parent).as_posix(): path.read_bytes()
+        for path in bundle_dir.rglob("*")
+        if path.is_file()
+    }
+    uploads: list[tuple[str, bytes]] = []
+
+    def receive(request: Request) -> Response:
+        uploads.append((request.path, request.get_data()))
+        return Response(status=200)
+
     bucket_url = httpserver.url_for("/files/bucket-abc")
     httpserver.expect_request("/deposit/depositions", method="POST").respond_with_json(
         {"id": 999, "links": {"bucket": bucket_url}}
     )
-    # Match the file upload endpoints under the bucket. The provider PUTs each file at
-    # f"{bucket_url}/{rel_path_to_bundle_parent}".
-    httpserver.expect_request("/files/bucket-abc/bundle/manuscript.pdf", method="PUT").respond_with_data(status=200)
-    httpserver.expect_request("/files/bucket-abc/bundle/manifest.json", method="PUT").respond_with_data(status=200)
+    httpserver.expect_request(re.compile(r"/files/bucket-abc/.*"), method="PUT").respond_with_handler(receive)
     httpserver.expect_request("/deposit/depositions/999/actions/publish", method="POST").respond_with_json(
         {
             "doi": "10.5281/zenodo.999999",
@@ -189,6 +207,26 @@ def test_zenodo_success_against_local_server(httpserver: HTTPServer, bundle_dir:
     assert receipt.status == "ok", receipt.error
     assert receipt.identifier == "10.5281/zenodo.999999"
     assert receipt.url == "https://doi.org/10.5281/zenodo.999999"
+    assert sorted(uploads) == sorted(expected.items())
+    assert [request.method for request, _ in httpserver.log] == ["POST", *(["PUT"] * len(expected)), "POST"]
+    assert httpserver.log[-1][0].path == "/deposit/depositions/999/actions/publish"
+
+
+@pytest.mark.parametrize("kind", ["empty", "symlink"])
+def test_zenodo_invalid_bundle_makes_no_requests(kind: str, httpserver: HTTPServer, tmp_path: Path) -> None:
+    bundle = tmp_path / "bundle"
+    bundle.mkdir()
+    if kind == "symlink":
+        if os.name == "nt":
+            pytest.skip("POSIX symlink semantics")
+        external = tmp_path / "original.pdf"
+        external.write_bytes(b"outside")
+        (bundle / "paper.pdf").write_bytes(b"inside")
+        (bundle / "linked.pdf").symlink_to(external)
+    provider = ZenodoProvider(token="loopback-only", base_url=httpserver.url_for(""))
+    receipt = provider.deposit(bundle, dry_run=False)
+    assert receipt.status == "error"
+    assert httpserver.log == []
 
 
 def test_zenodo_http_error_returns_error_receipt(httpserver: HTTPServer, bundle_dir: Path) -> None:

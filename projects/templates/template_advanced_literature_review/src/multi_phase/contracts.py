@@ -6,7 +6,10 @@ import hashlib
 import re
 from collections import defaultdict
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from multi_phase.models import PhasedPaper
 
 
 def validate_phase_boundaries(search_phases: Any) -> list[dict[str, str]]:
@@ -197,6 +200,66 @@ def score_llm_calibration(cases: list[dict[str, Any]], predictions: dict[str, st
         "n": len(expected),
         "correct": correct,
         "accuracy": correct / len(expected),
+    }
+
+
+def _build_phase_artifact_manifest(
+    output_dir: Path,
+    *,
+    phase_ids: list[str],
+    execution_mode: str,
+    phased_papers: dict[str, PhasedPaper],
+    schema_version: str,
+) -> dict[str, Any]:
+    """Bind each phase artifact to its contributing phases and current bytes."""
+    all_phases = list(phase_ids)
+    artifacts = [
+        {
+            "path": f"{phase_id}_corpus.jsonl",
+            "phases": [phase_id],
+            "paper_count": sum(1 for phased in phased_papers.values() if phase_id in phased.phases_found_in),
+        }
+        for phase_id in phase_ids
+    ]
+    artifacts.extend(
+        [
+            {
+                "path": "combined_corpus.jsonl",
+                "phases": all_phases,
+                "paper_count": len(phased_papers),
+            },
+            {"path": "phase_metadata.json", "phases": all_phases},
+            {"path": "phase_validation_report.json", "phases": all_phases},
+            {"path": "cross_phase_analysis.json", "phases": all_phases},
+        ]
+    )
+    for artifact in artifacts:
+        artifact_path = output_dir / str(artifact["path"])
+        if not artifact_path.is_file():
+            raise ValueError(f"phase artifact is missing before manifest write: {artifact_path}")
+        artifact["sha256"] = hashlib.sha256(artifact_path.read_bytes()).hexdigest()
+        artifact["size_bytes"] = artifact_path.stat().st_size
+    provenance: list[dict[str, str]] = []
+    for artifact in artifacts:
+        phases = artifact.get("phases")
+        if not isinstance(phases, list):
+            continue
+        for phase_id in phases:
+            provenance.append(
+                {
+                    "phase": str(phase_id),
+                    "artifact": str(artifact["path"]),
+                    "producer": "MultiPhaseSearchRunner",
+                    "source": execution_mode,
+                    "producer_revision": "working-tree",
+                }
+            )
+    return {
+        "schema_version": schema_version,
+        "execution_mode": execution_mode,
+        "phase_order": all_phases,
+        "artifacts": artifacts,
+        "provenance": provenance,
     }
 
 

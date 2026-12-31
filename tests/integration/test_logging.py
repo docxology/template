@@ -7,10 +7,143 @@ they produce correct output, handle ANSI codes properly, and write to files
 correctly.
 """
 
+import gzip
 import os
+import shutil
 import subprocess
+import sys
 
 import pytest
+
+
+@pytest.mark.parametrize("root_state", ["unset", "readonly"])
+def test_bash_utils_finds_its_own_checkout(bash_utils_path, tmp_path, root_state):
+    root = tmp_path / "checkout with spaces"
+    helper = root / "scripts/shell/bash_utils.sh"
+    helper.parent.mkdir(parents=True)
+    shutil.copyfile(bash_utils_path, helper)
+    python = root / ".venv/bin/python3"
+    python.parent.mkdir(parents=True)
+    python.symlink_to(sys.executable)
+    result = subprocess.run(
+        [
+            "bash",
+            "-euc",
+            'case "$2" in readonly) readonly REPO_ROOT="$3" ;; esac; '
+            'SCRIPT_DIR=caller; source "$1"; printf "%s\\n" "$SCRIPT_DIR" "$REPO_ROOT" "$PROJECT_ROOT"; '
+            "get_python_cmd; get_pytest_cmd",
+            "bash",
+            str(helper),
+            root_state,
+            str(root),
+        ],
+        cwd=tmp_path,
+        env={"PATH": os.environ["PATH"]},
+        capture_output=True,
+        text=True,
+        timeout=5,
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.splitlines() == [
+        str(root / "scripts/shell"),
+        str(root),
+        str(root),
+        str(python),
+        f"{python} -m pytest",
+    ]
+
+
+def test_bash_utils_harness_reaches_summary(repo_root, tmp_path):
+    result = subprocess.run(
+        ["bash", str(repo_root / "tests/integration/test_bash_utils.sh")],
+        cwd=tmp_path,
+        env={"PATH": os.environ["PATH"], "TMPDIR": str(tmp_path)},
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "=== Test Results ===" in result.stdout
+    assert "Tests failed: 0" in result.stdout
+    passed = result.stdout.count("✓ PASS")
+    assert passed > 0
+    assert f"Tests run: {passed}\n" in result.stdout
+    assert f"Tests passed: {passed}\n" in result.stdout
+
+
+@pytest.mark.parametrize("failure", [None, "collision", "no-mv", "no-gzip", "archive-link", "logs-link"])
+def test_log_rotation_confines_archives_and_propagates_failure(repo_root, tmp_path, failure):
+    home = tmp_path / "isolated [home]"
+    logs = home / ".hermes/logs"
+    archive = logs / "archive"
+    archive.mkdir(parents=True)
+    old = logs / "old run.log"
+    current = logs / "current.log"
+    project = tmp_path / "projects/demo/output/logs/expired.log"
+    project.parent.mkdir(parents=True)
+    sentinel = tmp_path / "unrelated/output/logs/expired.log"
+    sentinel.parent.mkdir(parents=True)
+    archived = archive / "keep.log"
+    current.write_bytes(b"recent")
+    for path in (old, project, sentinel, archived):
+        path.write_bytes(b"older message")
+        os.utime(path, (1, 1))
+    target = archive / "old run.log.gz"
+    path = os.environ["PATH"]
+    if failure == "collision":
+        target.write_bytes(b"prior archive")
+    elif failure in {"archive-link", "logs-link"}:
+        destination = tmp_path / "other archive"
+        directory = archive if failure == "archive-link" else logs
+        directory.rename(destination)
+        directory.symlink_to(destination, target_is_directory=True)
+    elif failure in {"no-mv", "no-gzip"}:
+        # Exercise real utilities with one executable unavailable.
+        tools = tmp_path / "bin"
+        tools.mkdir()
+        for name in ("bash", "mkdir", "find", "mktemp", "gzip", "mv", "rm"):
+            if failure == f"no-{name}":
+                continue
+            executable = shutil.which(name)
+            assert executable is not None, name
+            (tools / name).symlink_to(executable)
+        path = str(tools)
+
+    def rotate(search_path):
+        return subprocess.run(
+            ["bash", str(repo_root / "docs/operational/scripts/rotate-logs.sh")],
+            cwd=tmp_path,
+            env={"HOME": str(home), "PATH": search_path},
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+
+    result = rotate(path)
+    assert current.read_bytes() == b"recent"
+    assert archived.read_bytes() == sentinel.read_bytes() == b"older message"
+    if failure:
+        assert result.returncode != 0
+        assert "Rotated:" not in result.stdout and "Done." not in result.stdout
+        assert project.is_file()
+        assert old.read_bytes() == b"older message"
+        assert not old.with_suffix(".log.gz").exists()
+        assert not list(archive.glob(".rotate-logs.*"))
+        if failure == "collision":
+            assert target.read_bytes() == b"prior archive"
+            return
+        assert not target.exists()
+        if failure in {"archive-link", "logs-link"}:
+            return
+        assert failure.removeprefix("no-") in result.stderr
+        result = rotate(os.environ["PATH"])
+    assert result.returncode == 0, result.stderr
+    assert gzip.decompress(target.read_bytes()) == b"older message"
+    assert not old.exists() and not old.with_suffix(".log.gz").exists()
+    assert not project.exists()
+    assert archived.read_bytes() == sentinel.read_bytes() == b"older message"
+    assert not list(archive.glob(".rotate-logs.*"))
 
 
 class TestBashLogging:

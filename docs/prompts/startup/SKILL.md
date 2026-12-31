@@ -9,7 +9,7 @@ description: |
   of bootstrapping a fresh or unknown checkout.
 metadata:
   version: "1.0.0"
-  last_updated: "2026-06-30"
+  last_updated: "2026-12-29"
   status: active
   data_access_level: raw
   task_type: outcome-gradable
@@ -60,7 +60,7 @@ ls run.sh AGENTS.md infrastructure/ projects/templates/template_code_project/
 ```bash
 pandoc --version   # need any 2.x or 3.x
 xelatex --version  # need any version
-uv --version       # need 0.4.x or later
+uv --version       # CI and Docker use uv 0.13.12 for Python 3.14
 ```
 
 **If `xelatex` missing (macOS):**

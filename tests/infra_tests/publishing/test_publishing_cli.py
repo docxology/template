@@ -130,6 +130,125 @@ class TestGenerateCitationCommand:
 class TestPublishZenodoCommand:
     """Test suite for publish_zenodo_command argument validation."""
 
+    @pytest.mark.parametrize(
+        ("flags", "sandbox", "expected"),
+        [
+            ([], True, "rehearsal"),
+            (["--sandbox"], True, "rehearsal"),
+            (["--production"], False, "live"),
+            (["--token", "explicit"], True, "explicit"),
+            (["--production", "--token", "explicit"], False, "explicit"),
+        ],
+    )
+    def test_environment_and_token_agree(self, flags, sandbox, expected, tmp_path, monkeypatch, zenodo_test_server):
+        monkeypatch.setenv("ZENODO_SANDBOX_TOKEN", "rehearsal")
+        monkeypatch.setenv("ZENODO_PROD_TOKEN", "live")
+        monkeypatch.setenv("ZENODO_TOKEN", "fallback")
+        (tmp_path / "paper.pdf").write_bytes(b"%PDF")
+        args = cli.build_parser().parse_args(["publish-zenodo", str(tmp_path), *flags])
+
+        def loopback_config(**kwargs):
+            assert kwargs["sandbox"] is sandbox
+            return cli.ZenodoConfig(**kwargs, base_url=zenodo_test_server.url_for(""))
+
+        cli.publish_zenodo_command(args, config_factory=loopback_config)
+        requests = [request for request, _ in zenodo_test_server.log]
+        assert [request.method for request in requests] == ["POST", "PUT", "POST"]
+        assert all(request.headers["Authorization"] == f"Bearer {expected}" for request in requests)
+
+    @pytest.mark.parametrize("flags", [[], ["--production"]])
+    def test_never_uses_other_environments_token(self, flags, tmp_path, monkeypatch, zenodo_test_server):
+        selected = "ZENODO_PROD_TOKEN" if flags else "ZENODO_SANDBOX_TOKEN"
+        other = "ZENODO_SANDBOX_TOKEN" if flags else "ZENODO_PROD_TOKEN"
+        monkeypatch.delenv("ZENODO_TOKEN", raising=False)
+        monkeypatch.delenv(selected, raising=False)
+        monkeypatch.setenv(other, "wrong-environment")
+        (tmp_path / "paper.pdf").write_bytes(b"%PDF")
+        args = cli.build_parser().parse_args(["publish-zenodo", str(tmp_path), *flags])
+
+        def loopback_config(**kwargs):
+            return cli.ZenodoConfig(**kwargs, base_url=zenodo_test_server.url_for(""))
+
+        with pytest.raises(SystemExit) as exc:
+            cli.publish_zenodo_command(args, config_factory=loopback_config)
+        assert exc.value.code == 1
+        assert zenodo_test_server.log == []
+
+        monkeypatch.setenv("ZENODO_TOKEN", "fallback")
+        cli.publish_zenodo_command(args, config_factory=loopback_config)
+        assert zenodo_test_server.log[0][0].headers["Authorization"] == "Bearer fallback"
+
+    @staticmethod
+    def _assert_refused_before_creation(output_dir: Path, zenodo_test_server, reason: str) -> None:
+        args = cli.build_parser().parse_args(["publish-zenodo", str(output_dir), "--token", "loopback-only"])
+
+        def loopback_config(**kwargs):
+            return cli.ZenodoConfig(**kwargs, base_url=zenodo_test_server.url_for(""))
+
+        with pytest.raises(SystemExit) as exc:
+            cli.publish_zenodo_command(args, config_factory=loopback_config)
+        assert exc.value.code == 1
+        assert reason in str(exc.value.__cause__)
+        assert zenodo_test_server.log == []
+
+    def test_duplicate_pdf_names_refused_before_creation(self, tmp_path, zenodo_test_server):
+        for folder in ("first", "second"):
+            (tmp_path / folder).mkdir()
+            (tmp_path / folder / "paper.pdf").write_text(folder)
+        self._assert_refused_before_creation(tmp_path, zenodo_test_server, "duplicate filename")
+
+    @pytest.mark.skipif(os.name == "nt" or os.geteuid() == 0, reason="Requires unprivileged POSIX permissions")
+    def test_unreadable_subtree_cannot_publish_readable_sibling(self, tmp_path, zenodo_test_server):
+        (tmp_path / "paper.pdf").write_bytes(b"readable")
+        hidden = tmp_path / "restricted"
+        hidden.mkdir()
+        (hidden / "test.pdf").write_bytes(b"also required")
+        mode = hidden.stat().st_mode
+        try:
+            hidden.chmod(0)
+            with pytest.raises(PermissionError):
+                list(hidden.iterdir())
+            self._assert_refused_before_creation(tmp_path, zenodo_test_server, "Cannot inspect Zenodo upload tree")
+        finally:
+            hidden.chmod(mode)
+
+    @pytest.mark.skipif(os.name == "nt" or os.geteuid() == 0, reason="Requires unprivileged POSIX permissions")
+    def test_unreadable_pdf_refused_before_creation(self, tmp_path, zenodo_test_server):
+        (tmp_path / "paper.pdf").write_bytes(b"readable")
+        hidden = tmp_path / "test.pdf"
+        hidden.write_bytes(b"also required")
+        mode = hidden.stat().st_mode
+        try:
+            hidden.chmod(0)
+            with pytest.raises(PermissionError):
+                hidden.read_bytes()
+            self._assert_refused_before_creation(tmp_path, zenodo_test_server, "Zenodo upload cannot open")
+        finally:
+            hidden.chmod(mode)
+
+    @pytest.mark.skipif(os.name == "nt", reason="POSIX symlink semantics")
+    @pytest.mark.parametrize("kind", ["root", "parent", "subdirectory", "pdf", "dangling"])
+    def test_linked_uploads_refused_before_creation(self, kind, tmp_path, zenodo_test_server):
+        external = tmp_path / "external"
+        external.mkdir()
+        (external / "test.pdf").write_bytes(b"outside")
+        output = tmp_path / "output"
+        if kind in {"root", "parent"}:
+            output.symlink_to(external, target_is_directory=True)
+            if kind == "parent":
+                (external / "nested").mkdir()
+                (external / "nested" / "paper.pdf").write_bytes(b"outside")
+                output = output / "nested"
+        else:
+            output.mkdir()
+            (output / "paper.pdf").write_bytes(b"readable")
+            if kind == "subdirectory":
+                (output / "linked").symlink_to(external, target_is_directory=True)
+            else:
+                target = external / ("test.pdf" if kind == "pdf" else "missing.pdf")
+                (output / "test.pdf").symlink_to(target)
+        self._assert_refused_before_creation(output, zenodo_test_server, "symlink")
+
     def test_publish_zenodo_command_success(
         self,
         tmp_path,
@@ -160,24 +279,56 @@ class TestPublishZenodoCommand:
         captured = capsys.readouterr()
         assert "10.5281/zenodo.12345" in captured.out
 
-    def test_publish_zenodo_validates_pdf_files(self, tmp_path, capsys):
-        """Test that publish command finds PDF files."""
-        # Create test PDF
-        pdf_file = tmp_path / "paper.pdf"
-        pdf_file.write_bytes(b"%PDF-1.4")
+    def test_publish_zenodo_finds_nested_pdfs(self, tmp_path, zenodo_test_server):
+        (tmp_path / "paper.pdf").write_bytes(b"%PDF-1.4")
+        (tmp_path / "supplement").mkdir()
+        (tmp_path / "supplement/test.pdf").write_bytes(b"%PDF-1.7")
+        (tmp_path / "supplement/notes.md").write_text("Working notes")
+        args = cli.build_parser().parse_args(["publish-zenodo", str(tmp_path), "--token", "loopback-only"])
 
-        args = argparse.Namespace(
-            output_dir=str(tmp_path),
-            token="test_token",
-            title="Test Publication",
-            authors="Author One,Author Two",
-            description="Test description",
+        def loopback_config(**kwargs):
+            return cli.ZenodoConfig(**kwargs, base_url=zenodo_test_server.url_for(""))
+
+        cli.publish_zenodo_command(args, config_factory=loopback_config)
+        assert [(request.method, request.path) for request, _ in zenodo_test_server.log] == [
+            ("POST", "/deposit/depositions"),
+            ("PUT", "/files/bucket123/paper.pdf"),
+            ("PUT", "/files/bucket123/test.pdf"),
+            ("POST", "/deposit/depositions/12345/actions/publish"),
+        ]
+
+    @pytest.mark.parametrize(
+        "paper",
+        [
+            pytest.param("paper.pdf", id="lower-and-uppercase"),
+            pytest.param("paper.PDF", id="uppercase-only"),
+            pytest.param("paper.PdF", id="mixed-extension"),
+        ],
+    )
+    def test_publish_zenodo_preserves_pdf_extension_case(self, paper, tmp_path, httpserver):
+        """Upload each PDF with its original name and bytes before publishing."""
+        (tmp_path / "supplement").mkdir()
+        httpserver.expect_ordered_request("/deposit/depositions", method="POST").respond_with_json(
+            {"id": 12345, "links": {"bucket": httpserver.url_for("/files/bucket123")}}
         )
+        for pdf, content in (
+            (tmp_path / paper, b"%PDF-1.4\nMain paper"),
+            (tmp_path / "supplement/appendix.PDF", b"%PDF-1.7\nAppendix"),
+        ):
+            pdf.write_bytes(content)
+            httpserver.expect_ordered_request(
+                f"/files/bucket123/{pdf.name}", method="PUT", data=content
+            ).respond_with_json({"key": pdf.name})
+        httpserver.expect_ordered_request(
+            "/deposit/depositions/12345/actions/publish", method="POST"
+        ).respond_with_json({"doi": "10.5281/zenodo.12345"})
+        args = cli.build_parser().parse_args(["publish-zenodo", str(tmp_path), "--token", "loopback-only"])
 
-        # Test PDF file discovery (real file system operation)
-        pdfs = list(Path(args.output_dir).glob("*.pdf"))
-        assert len(pdfs) == 1
-        assert pdfs[0].name == "paper.pdf"
+        def loopback_config(**kwargs):
+            return cli.ZenodoConfig(**kwargs, base_url=httpserver.url_for(""))
+
+        cli.publish_zenodo_command(args, config_factory=loopback_config)
+        assert [request.method for request, _ in httpserver.log] == ["POST", "PUT", "PUT", "POST"]
 
     def test_publish_zenodo_no_token_exits(self, tmp_path, monkeypatch):
         """Missing token should exit before any network call."""
@@ -185,6 +336,7 @@ class TestPublishZenodoCommand:
         pdf_file.write_bytes(b"%PDF-1.4")
         monkeypatch.delenv("ZENODO_TOKEN", raising=False)
         monkeypatch.delenv("ZENODO_PROD_TOKEN", raising=False)
+        monkeypatch.delenv("ZENODO_SANDBOX_TOKEN", raising=False)
 
         args = argparse.Namespace(
             output_dir=str(tmp_path),

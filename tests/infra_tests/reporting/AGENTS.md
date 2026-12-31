@@ -516,14 +516,8 @@ def debug_error_categorization():
 # CI pipeline integration
 - name: Run Reporting Tests
   run: |
-    uv run pytest tests/infra_tests/reporting/ --cov=infrastructure.reporting --cov-report=xml
-
-- name: Generate Test Report
-  run: |
-    uv run python -m infrastructure.reporting.cli generate-report \
-      --input pytest-results.xml \
-      --format html \
-      --output test-report.html
+    uv run pytest tests/infra_tests/reporting/ --junitxml=pytest-results.xml \
+      --cov=infrastructure.reporting --cov-report=xml
 ```
 
 ### Coverage Tracking

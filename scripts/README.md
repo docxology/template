@@ -32,7 +32,7 @@ each table and in the generated stage documentation.
 
 ```bash
 uv run python scripts/runner/execute_pipeline.py --project template_code_project --mode core
-uv run python scripts/runner/execute_multi_project.py --no-llm
+uv run python scripts/runner/execute_multi_project.py --mode core
 uv run python scripts/pipeline/stage_07_executive_report.py
 ```
 

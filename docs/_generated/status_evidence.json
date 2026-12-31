@@ -232,7 +232,7 @@
       "verified_by": "Codex (agent session)"
     },
     {
-      "command": "`uv run pytest tests/infra_tests/rendering/test_slides_accessibility.py -m slow -q --no-cov --timeout=120`",
+      "command": "`uv run pytest tests/infra_tests/rendering/test_slides_real_pandoc_beamer_pair.py tests/infra_tests/rendering/test_slides_real_pandoc_reveal_pair.py tests/infra_tests/rendering/test_slides_real_pandoc_preflight.py tests/infra_tests/rendering/test_slides_real_pandoc_table_list_geometry.py -m slow -q --no-cov --timeout=120`",
       "health": "\ud83d\udfe1 Platform 4 acceptance pending",
       "id": "STATUS-RENDER-RECOVERY-1",
       "last_verified": "2026-09-05",
@@ -245,5 +245,5 @@
   ],
   "schema_version": "template-status-evidence/v1",
   "source_path": "STATUS.md",
-  "source_sha256": "363b57a45d1fe90ceda3e6a60184067553c354206a3c1e4bfd7775e182f04eaf"
+  "source_sha256": "7eece4ec524da882c612f61465adb4ccfadeb6e3c14e52c14c49d5ac8f9b8620"
 }

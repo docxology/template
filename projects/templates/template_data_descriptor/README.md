@@ -75,6 +75,8 @@ uv run pytest projects/templates/template_data_descriptor/tests --cov=projects/t
 
 ## Outputs and validation
 
+Declare `primary_key` as a list of nonblank field names, even for a single field such as `["sample_id"]`. An omitted or empty list produces a warning. Numeric `minimum` and `maximum` bounds must be finite numbers. Booleans are invalid bounds.
+
 The core validation output is a descriptor report containing schema fingerprint, field counts, file inventory checks, license status, field-level constraint checks, and quality-gate findings. Byte-level verification (`verify_descriptor_files`) recomputes each declared file's sha256 checksum and row count and reconciles them against the descriptor; JSON is supported, while other media require an explicit justification. The package also builds a deterministic metadata-only release manifest with file checksums, schema fingerprint, provenance steps, and unit/bounds/enumeration summaries for pre-publication review, written under `output/reports/` by `scripts/generate_release_artifacts.py`. A publication receipt additionally requires a real repository identity, matching descriptor digest, and explicit owner attestation. Stage 04 validation checks the rendered manuscript and publication boundary once outputs exist.
 
 ## Publication and boundaries
