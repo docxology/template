@@ -142,22 +142,22 @@
   "evidence_files": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "45efec40f6c6798361256f9e25f91f8827134b0ed3810ab3d9973c9b14a25634",
+      "sha256": "0e8ce35648c10ebcb81930c4a21a0e1971e19cff2b400a2cf71fdcc685ce9870",
       "size_bytes": 34071
     },
     "combined_manuscript": {
       "path": "output/web/_combined_manuscript.md",
-      "sha256": "ed5f2e1d00ed5c27a666fa56160f92fbdd8532d57075fd6ed6f1e004d66eea29",
-      "size_bytes": 75933
+      "sha256": "a77a98fd476bc90309e5043cd9465af1f9840d4151526860693de38d87e30faf",
+      "size_bytes": 75814
     },
     "composition_manifest": {
       "path": "output/reports/manuscript_composition.json",
-      "sha256": "e501e513e315514423e7116787c654055d608b20b43a3561d31ec7ee596b05ad",
+      "sha256": "0e64c39cae5e1ed3f93c51453982eb3341c1928a530eed0d39c20cc16476a48a",
       "size_bytes": 5251
     },
     "validation_report": {
       "path": "output/reports/validation_report.json",
-      "sha256": "9deabdce191e9111f025cf868fca4732dbf9559b350226d1bbef5181686b8b4f",
+      "sha256": "bd1cc537fc9ff7256d933ef1adc3a7ad81b75ac25cc3d1f2790cdbc8ca33316b",
       "size_bytes": 16093
     }
   },
@@ -165,19 +165,19 @@
   "fingerprints": {
     "config": {
       "file_count": 21,
-      "sha256": "6f97300b1710d64d2dc01bb5f10dc55176b6f6863ec956a1ee9b342e961cb014"
+      "sha256": "76d552aecdec3bd9c925328214ca1a01f4c3c5f58ec4a0a6e7569ca61c28c830"
     },
     "output": {
       "file_count": 103,
-      "sha256": "46aa2e833d1609db9b8373efccc4a502148fd71c077dde71ad058766a0397fae"
+      "sha256": "6af7192af80689f31a86d95bc16911a107377fbc4b412371d73091495b3978fd"
     },
     "source": {
       "file_count": 101,
       "sha256": "58f37b0351cbaeb3aaaab3cb14a71e7175cb3434f690a1928f3e2e054fa4964c"
     },
     "stage": {
-      "file_count": 1879,
-      "sha256": "119bb41516e0011ba600e58d4b08acee29c1e7cc239e99a57e1ecfc8998b6524"
+      "file_count": 1881,
+      "sha256": "a4804fa54130dcae1958fc3641b1e6e96802db7572992340ce274ba5f3dc7a4f"
     }
   },
   "project": "templates/template_advanced_literature_review",

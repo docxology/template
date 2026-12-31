@@ -168,7 +168,9 @@ the threat model and inventory, not manually maintained.
 
 : Local security artifacts generated for the bounded AutoResearch run. {#tbl:security-artifacts}
 
+```{=tex}
 \begingroup\footnotesize
+```
 
 | Threat | STRIDE | ATT&CK | Scenario | Residual risk |
 | --- | --- | --- | --- | --- |
@@ -182,7 +184,9 @@ the threat model and inventory, not manually maintained.
 
 : Threat-model rows from `output/data/autoresearch_threat_model.json`; ATT&CK labels scope supply-chain compromise analogies. {#tbl:security-threat-model}
 
+```{=tex}
 \endgroup
+```
 
 ## Positioning Against Autonomous Science Systems {#sec:positioning-autonomous-science}
 
@@ -240,7 +244,9 @@ source artifact, generated file, rendering method, and claim boundary. The
 rendered method table below is generated from that registry rather than
 maintained manually.
 
+```{=tex}
 \begingroup\footnotesize
+```
 
 | Figure | Source | Method | Scope |
 | --- | --- | --- | --- |
@@ -272,4 +278,6 @@ maintained manually.
 
 : Registry-backed figure methods from [`figure_registry.json`](../figures/figure_registry.json); full validation hooks, alt text, and claim boundaries remain in the registry. {#tbl:figure-methods}
 
+```{=tex}
 \endgroup
+```

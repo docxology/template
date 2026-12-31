@@ -2,13 +2,13 @@
   "exemplar_coverage": [
     [
       "template_madlib",
-      199,
-      99.11
+      221,
+      98.94
     ],
     [
       "template_newspaper",
       156,
-      99.08
+      98.72
     ],
     [
       "template_methods_paper",
@@ -33,22 +33,22 @@
     [
       "template_textbook",
       303,
-      96.07
+      96.18
     ],
     [
       "template_autoresearch_project",
       412,
-      95.99
-    ],
-    [
-      "template_storybook",
-      45,
-      95.57
+      96.0
     ],
     [
       "template_literature_meta_analysis",
       1258,
-      95.5
+      95.51
+    ],
+    [
+      "template_storybook",
+      45,
+      95.39
     ],
     [
       "template_registered_report",
@@ -58,7 +58,7 @@
     [
       "template_template",
       168,
-      95.12
+      95.11
     ],
     [
       "template_pools_rules_tools",
@@ -87,8 +87,8 @@
     ],
     [
       "template_sia",
-      130,
-      92.72
+      137,
+      92.77
     ],
     [
       "template_search_project",
@@ -101,19 +101,19 @@
       91.85
     ],
     [
+      "template_autopoiesis",
+      579,
+      91.77
+    ],
+    [
       "template_prose_project",
       189,
       91.67
     ],
     [
-      "template_autopoiesis",
-      579,
-      91.43
-    ],
-    [
       "template_active_inference",
-      991,
-      91.14
+      992,
+      91.51
     ],
     [
       "template_eda_notebook",
@@ -137,7 +137,7 @@
     ],
     [
       "project",
-      141
+      143
     ],
     [
       "rendering",

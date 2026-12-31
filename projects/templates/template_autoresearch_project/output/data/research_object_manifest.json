@@ -91,7 +91,7 @@
       "exists": true,
       "path": "output/data/benchmark_scores.json",
       "record_kind": "upstream_checksum",
-      "sha256": "2a403b32fce8af9f9c2351efa56da61a7cb7244676e93529333f27a2501f4c74",
+      "sha256": "01f6882c78a2b68cf0a44e67b18d67c3d413be1374a922e02e41650848584701",
       "size_bytes": 621
     },
     {
@@ -109,7 +109,7 @@
       "exists": true,
       "path": "output/data/idea_ledger.json",
       "record_kind": "upstream_checksum",
-      "sha256": "6bbf54f1a2841e625ea5f4cda6bd5fb5185316ed6fdf32f3cf3225ec7d9ed6f6",
+      "sha256": "2e9b194046ddd0507d50adab123ffc543b9aa9e88cf3bff011f71f0dd1645f5c",
       "size_bytes": 5306
     },
     {
@@ -164,7 +164,7 @@
       "exists": true,
       "path": "output/data/ml_candidate_ledger.json",
       "record_kind": "upstream_checksum",
-      "sha256": "7b358ca513ee74d36712319ac33dc9eb912b94c4341e3215ab4659350993e4b9",
+      "sha256": "e9bfb13d854d1dcdf04abd9f44f83e07f1435b758a7f1978f12a15ca379ce2ef",
       "size_bytes": 570872
     },
     {
@@ -313,7 +313,7 @@
       "exists": true,
       "path": "output/data/review_decisions.json",
       "record_kind": "upstream_checksum",
-      "sha256": "1a8815e8b85355df0fbb6977be1f67d4d1db3d06357f3db75701a3cb0a7969fd",
+      "sha256": "1f6ad87ff6fcde60a5dcf3f31c4edd70ab86caa00e1b68e96060756a8170d81f",
       "size_bytes": 669
     },
     {
@@ -713,7 +713,7 @@
     "path": "output/reports/evidence_registry.json",
     "record_kind": "derivative_reference"
   },
-  "generated_at": "2026-12-27T01:04:24+00:00",
+  "generated_at": "2026-12-31T10:06:40+00:00",
   "manuscript_outputs": [
     {
       "integrity_authority": "output/reports/artifact_manifest.json",

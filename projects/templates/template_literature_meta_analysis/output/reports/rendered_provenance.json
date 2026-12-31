@@ -130,42 +130,42 @@
   "evidence_files": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "49a0a54ddc41cd54f30f6653b0a0e7cd1b86de590b1d9675d3c33ddbb409fa92",
+      "sha256": "7b75ecb73adc23d4d9a52e13b8905ec8ba686e4e6d8d557ce58642d529dd129e",
       "size_bytes": 41689
     },
     "combined_manuscript": {
       "path": "output/web/_combined_manuscript.md",
-      "sha256": "626357152ad76f4ad274290fcf3d2f677a31c98202afbb4fb7a799406a0d217f",
-      "size_bytes": 76219
+      "sha256": "29f86e75ea578b1a29c491ddcccac05b1c296bf4066f92c51c4f543620c086b7",
+      "size_bytes": 76093
     },
     "composition_manifest": {
       "path": "output/reports/manuscript_composition.json",
-      "sha256": "9e59e2c6eee993285a71136730270da40112439e05aa6b4a771790993e419318",
+      "sha256": "285dd67bdec19c4de3be661d19934905e70c908792f1d4825de71ee2468f3dbf",
       "size_bytes": 4839
     },
     "validation_report": {
       "path": "output/reports/validation_report.json",
-      "sha256": "94878d84145a43aab004a8a7a71c3d83c9fe371618a5d952d2ba39e3bed078ba",
-      "size_bytes": 16489
+      "sha256": "ff8daeff755ceaac30dd0d76a405e519272e1b3b18dfab55170abefcc22fdef9",
+      "size_bytes": 16490
     }
   },
   "evidence_mode": "validated-co-snapshot-fingerprint-bridge",
   "fingerprints": {
     "config": {
       "file_count": 22,
-      "sha256": "f63ac595d4f458f88e051a083a4cd01bc5649902828408109ec806d8ffce0414"
+      "sha256": "013811f9f096ad3d77f2310e1be2740e84c7b1363c44b2d7401937f2c86ce628"
     },
     "output": {
       "file_count": 127,
-      "sha256": "df5509d40170e411af11bd8bd5f449517c6f89b64388b2131cad7b5279f5776a"
+      "sha256": "f8f48e842a0aba9e3c68bf70b4e44b3cf2ab304a37ecefc8cff1a5ad868ba2a4"
     },
     "source": {
       "file_count": 142,
       "sha256": "69c8c0122d12c7792e63772c084585f68ab2eff0762b54268d6716ea75159435"
     },
     "stage": {
-      "file_count": 1879,
-      "sha256": "119bb41516e0011ba600e58d4b08acee29c1e7cc239e99a57e1ecfc8998b6524"
+      "file_count": 1881,
+      "sha256": "a4804fa54130dcae1958fc3641b1e6e96802db7572992340ce274ba5f3dc7a4f"
     }
   },
   "project": "templates/template_literature_meta_analysis",

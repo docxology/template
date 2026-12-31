@@ -1,12 +1,12 @@
 # TEMPLATE SEARCH PROJECT — DEEP REVIEW REPORT
-**Generated:** 2026-12-27T01:04:24+00:00
+**Generated:** 2026-12-31T10:06:40+00:00
 **Project root:** `projects/templates/template_search_project`
 **Repository root:** `.` (portable report label)
 **Review orchestrator:** `scripts/review`
 **Purpose:** informational current-source findings; this report is not run or release acceptance.
 **Operational completion:** run `scripts/review`; local receipts are separate from this report.
 **Configured local summary:** `output/.pipeline/review/summary.json` (not public acceptance)
-**Consumed own-source and presence snapshot SHA-256:** `a94d1ba81309cccb5a3f0ed41d894bd6521003dd3f86bc017bd97bdc603810cf`
+**Consumed own-source and presence snapshot SHA-256:** `2856a9c170713351132b5678026c27077358fe30e80bdcff329423765825287f`
 ---------------------------------------------------------------------------
 ## 1.  PROJECT INVENTORY
   ▸ AGENTS.md  (12795 bytes)
@@ -56,8 +56,8 @@
   • Optional hardening
 
 **Internal-anchor validation**
-  AGENTS.md anchors broken: 5  ['7c2d12', '1e3a8a', '0f172a', 'fff', '0f766e']
-  README.md  anchors broken: 7  ['1e3a8a', 'permanent-canonical-exemplars', '0f172a', '7c2d12', 'fff', '0f766e', 'review-phase']
+  AGENTS.md anchors broken: 5  ['1e3a8a', 'fff', '7c2d12', '0f766e', '0f172a']
+  README.md  anchors broken: 7  ['permanent-canonical-exemplars', '1e3a8a', 'review-phase', 'fff', '7c2d12', '0f766e', '0f172a']
 
 ## 3.  BIBLIOGRAPHY AUDIT
 **references.bib** entries: 6

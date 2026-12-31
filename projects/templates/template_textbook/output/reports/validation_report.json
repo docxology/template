@@ -219,7 +219,7 @@
         "valid": true,
         "warnings": []
       },
-      "total_size_mb": 13.440900802612305
+      "total_size_mb": 13.440898895263672
     },
     "evidence_issues": [
       "appendix_format_gallery.md:327: unsupported number -8",
@@ -260,7 +260,7 @@
         },
         "epub": {
           "files": 1,
-          "size_bytes": 1938680
+          "size_bytes": 1938678
         },
         "figures": {
           "files": 130,
@@ -285,7 +285,7 @@
       },
       "mode": "stable-shippable-output-v1",
       "total_files": 194,
-      "total_size_bytes": 14093806
+      "total_size_bytes": 14093804
     }
   },
   "recommendations": [],
@@ -296,11 +296,11 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2026-12-27T01:04:24Z",
+  "timestamp": "2026-12-31T10:06:40Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "d5728f3e32b1ccc38fcb942e9b195632b0678ee2d209db315575e60f5cd78b40",
+      "sha256": "e51f3177378651ab61e010bf6596ec405ac817b4c824121b67c472383d665bdb",
       "size_bytes": 68522
     },
     "combined_manuscript": {
@@ -612,19 +612,19 @@
     "fingerprints": {
       "config": {
         "file_count": 18,
-        "sha256": "8ea1ede18d1662a9ccf2d7699665aa6cc138d6b0a949f9a271eab42c4e23f40d"
+        "sha256": "4b5a08708a3524401d19f6ed6ea99d42def8ba7621943798d8df84e55b4cb0ad"
       },
       "output": {
         "file_count": 194,
-        "sha256": "1acad3996804c73d9d2c7e5a5fc8f3602aa2b21de7336652b1d40f12349514c6"
+        "sha256": "cf09ffc70654012d8bab93e43533af27b5b13660258d43862e603f702ab7d48a"
       },
       "source": {
         "file_count": 94,
         "sha256": "350804c884b64c157f3d51e60a73ca72c8fe677822c74adf94b45df51343dadf"
       },
       "stage": {
-        "file_count": 1879,
-        "sha256": "119bb41516e0011ba600e58d4b08acee29c1e7cc239e99a57e1ecfc8998b6524"
+        "file_count": 1881,
+        "sha256": "a4804fa54130dcae1958fc3641b1e6e96802db7572992340ce274ba5f3dc7a4f"
       }
     },
     "project": "templates/template_textbook",

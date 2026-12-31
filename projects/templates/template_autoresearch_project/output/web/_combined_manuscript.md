@@ -1,5 +1,5 @@
 ```{=html}
-<!--template-web-source-82f7d3b84a39d3703a72489543f67aff950d1f4247f4b4f5dd80068d015bf7a7-0-start-->
+<!--template-web-source-fc83b7213ed63d88c3c35a9ee8de11254b084dda76b9b34e8965bbddf89875c2-0-start-->
 ```
 
 ```{=latex}
@@ -54,7 +54,7 @@ Structured manifest: `../data/transmission_manifest.json`
 <!-- BEGINNING OF TRANSMISSION -->
 
 ```{=html}
-<!--template-web-source-82f7d3b84a39d3703a72489543f67aff950d1f4247f4b4f5dd80068d015bf7a7-0-end-->
+<!--template-web-source-fc83b7213ed63d88c3c35a9ee8de11254b084dda76b9b34e8965bbddf89875c2-0-end-->
 ```
 
 
@@ -64,7 +64,7 @@ Structured manifest: `../data/transmission_manifest.json`
 
 
 ```{=html}
-<!--template-web-source-82f7d3b84a39d3703a72489543f67aff950d1f4247f4b4f5dd80068d015bf7a7-1-start-->
+<!--template-web-source-fc83b7213ed63d88c3c35a9ee8de11254b084dda76b9b34e8965bbddf89875c2-1-start-->
 ```
 
 # Abstract {#sec:abstract}
@@ -96,7 +96,7 @@ readiness status is `passed`, with review gates deferred to a
 human rather than self-approved by the generated run.
 
 ```{=html}
-<!--template-web-source-82f7d3b84a39d3703a72489543f67aff950d1f4247f4b4f5dd80068d015bf7a7-1-end-->
+<!--template-web-source-fc83b7213ed63d88c3c35a9ee8de11254b084dda76b9b34e8965bbddf89875c2-1-end-->
 ```
 
 
@@ -106,7 +106,7 @@ human rather than self-approved by the generated run.
 
 
 ```{=html}
-<!--template-web-source-82f7d3b84a39d3703a72489543f67aff950d1f4247f4b4f5dd80068d015bf7a7-2-start-->
+<!--template-web-source-fc83b7213ed63d88c3c35a9ee8de11254b084dda76b9b34e8965bbddf89875c2-2-start-->
 ```
 
 # Introduction {#sec:introduction}
@@ -345,7 +345,7 @@ artifact integrity: checksums, inventories, review gates, and explicit
 non-claims, not production deployment certification.
 
 ```{=html}
-<!--template-web-source-82f7d3b84a39d3703a72489543f67aff950d1f4247f4b4f5dd80068d015bf7a7-2-end-->
+<!--template-web-source-fc83b7213ed63d88c3c35a9ee8de11254b084dda76b9b34e8965bbddf89875c2-2-end-->
 ```
 
 
@@ -355,7 +355,7 @@ non-claims, not production deployment certification.
 
 
 ```{=html}
-<!--template-web-source-82f7d3b84a39d3703a72489543f67aff950d1f4247f4b4f5dd80068d015bf7a7-3-start-->
+<!--template-web-source-fc83b7213ed63d88c3c35a9ee8de11254b084dda76b9b34e8965bbddf89875c2-3-start-->
 ```
 
 # Methodology {#sec:methodology}
@@ -528,7 +528,9 @@ the threat model and inventory, not manually maintained.
 
 : Local security artifacts generated for the bounded AutoResearch run. {#tbl:security-artifacts}
 
+```{=tex}
 \begingroup\footnotesize
+```
 
 | Threat | STRIDE | ATT&CK | Scenario | Residual risk |
 | --- | --- | --- | --- | --- |
@@ -542,7 +544,9 @@ the threat model and inventory, not manually maintained.
 
 : Threat-model rows from `output/data/autoresearch_threat_model.json`; ATT&CK labels scope supply-chain compromise analogies. {#tbl:security-threat-model}
 
+```{=tex}
 \endgroup
+```
 
 ## Positioning Against Autonomous Science Systems {#sec:positioning-autonomous-science}
 
@@ -600,7 +604,9 @@ source artifact, generated file, rendering method, and claim boundary. The
 rendered method table below is generated from that registry rather than
 maintained manually.
 
+```{=tex}
 \begingroup\footnotesize
+```
 
 | Figure | Source | Method | Scope |
 | --- | --- | --- | --- |
@@ -632,10 +638,12 @@ maintained manually.
 
 : Registry-backed figure methods from [`figure_registry.json`](../figures/figure_registry.json); full validation hooks, alt text, and claim boundaries remain in the registry. {#tbl:figure-methods}
 
+```{=tex}
 \endgroup
+```
 
 ```{=html}
-<!--template-web-source-82f7d3b84a39d3703a72489543f67aff950d1f4247f4b4f5dd80068d015bf7a7-3-end-->
+<!--template-web-source-fc83b7213ed63d88c3c35a9ee8de11254b084dda76b9b34e8965bbddf89875c2-3-end-->
 ```
 
 
@@ -645,7 +653,7 @@ maintained manually.
 
 
 ```{=html}
-<!--template-web-source-82f7d3b84a39d3703a72489543f67aff950d1f4247f4b4f5dd80068d015bf7a7-4-start-->
+<!--template-web-source-fc83b7213ed63d88c3c35a9ee8de11254b084dda76b9b34e8965bbddf89875c2-4-start-->
 ```
 
 # Results {#sec:results}
@@ -989,7 +997,9 @@ surface supports and what it does not support.
 
 : Candidate-selection audit from `output/data/ml_candidate_selection_audit.json`; the objective metric ranks candidates, while probability diagnostics and parameter counts audit the chosen tie-break context. {#tbl:candidate-selection-audit}
 
+```{=tex}
 \begingroup\footnotesize
+```
 
 | Surface | Source | Method | Supports | Does not support |
 | --- | --- | --- | --- | --- |
@@ -1001,7 +1011,9 @@ surface supports and what it does not support.
 
 : Diagnostic claim-boundary table from `output/data/ml_diagnostic_boundary.json`. {#tbl:diagnostic-boundary}
 
+```{=tex}
 \endgroup
+```
 
 ## Readiness And Review Artifacts {#sec:readiness-review-artifacts}
 
@@ -1250,7 +1262,7 @@ recorded as deferred for human review rather than as self-approval.
 : Variable provenance summary from `output/data/manuscript_variable_provenance.json`. {#tbl:variable-provenance}
 
 ```{=html}
-<!--template-web-source-82f7d3b84a39d3703a72489543f67aff950d1f4247f4b4f5dd80068d015bf7a7-4-end-->
+<!--template-web-source-fc83b7213ed63d88c3c35a9ee8de11254b084dda76b9b34e8965bbddf89875c2-4-end-->
 ```
 
 
@@ -1260,7 +1272,7 @@ recorded as deferred for human review rather than as self-approval.
 
 
 ```{=html}
-<!--template-web-source-82f7d3b84a39d3703a72489543f67aff950d1f4247f4b4f5dd80068d015bf7a7-5-start-->
+<!--template-web-source-fc83b7213ed63d88c3c35a9ee8de11254b084dda76b9b34e8965bbddf89875c2-5-start-->
 ```
 
 # Conclusion {#sec:conclusion}
@@ -1305,7 +1317,7 @@ part of scientific automation that should not be optional: inspectable
 provenance, explicit limits, and human-governed publication judgment.
 
 ```{=html}
-<!--template-web-source-82f7d3b84a39d3703a72489543f67aff950d1f4247f4b4f5dd80068d015bf7a7-5-end-->
+<!--template-web-source-fc83b7213ed63d88c3c35a9ee8de11254b084dda76b9b34e8965bbddf89875c2-5-end-->
 ```
 
 
@@ -1315,7 +1327,7 @@ provenance, explicit limits, and human-governed publication judgment.
 
 
 ```{=html}
-<!--template-web-source-82f7d3b84a39d3703a72489543f67aff950d1f4247f4b4f5dd80068d015bf7a7-6-start-->
+<!--template-web-source-fc83b7213ed63d88c3c35a9ee8de11254b084dda76b9b34e8965bbddf89875c2-6-start-->
 ```
 
 # References
@@ -1323,7 +1335,7 @@ provenance, explicit limits, and human-governed publication judgment.
 References are managed in `references.bib`.
 
 ```{=html}
-<!--template-web-source-82f7d3b84a39d3703a72489543f67aff950d1f4247f4b4f5dd80068d015bf7a7-6-end-->
+<!--template-web-source-fc83b7213ed63d88c3c35a9ee8de11254b084dda76b9b34e8965bbddf89875c2-6-end-->
 ```
 
 
@@ -1333,7 +1345,7 @@ References are managed in `references.bib`.
 
 
 ```{=html}
-<!--template-web-source-82f7d3b84a39d3703a72489543f67aff950d1f4247f4b4f5dd80068d015bf7a7-7-start-->
+<!--template-web-source-fc83b7213ed63d88c3c35a9ee8de11254b084dda76b9b34e8965bbddf89875c2-7-start-->
 ```
 
 ```{=latex}
@@ -1362,5 +1374,5 @@ References are managed in `references.bib`.
 <!-- END OF TRANSMISSION -->
 
 ```{=html}
-<!--template-web-source-82f7d3b84a39d3703a72489543f67aff950d1f4247f4b4f5dd80068d015bf7a7-7-end-->
+<!--template-web-source-fc83b7213ed63d88c3c35a9ee8de11254b084dda76b9b34e8965bbddf89875c2-7-end-->
 ```

@@ -7,8 +7,8 @@ The protocol emits MadlibConfig, review scenario, explicit/default path inventor
 The copied root output is therefore a consequence of local source and config. Generated files remain disposable; the durable contract is the ability to regenerate them from the tracked project tree and to observe the same validation gates passing.
 
 - Config hash: `8dfe84fb88b2764a`
-- Generated: `2026-12-31T08:37:14Z` (derived from `SOURCE_DATE_EPOCH`; an
+- Generated: `2026-12-31T10:06:40Z` (derived from `SOURCE_DATE_EPOCH`; an
   explicit `not-recorded` marker is emitted when the reproducible timestamp is
   not supplied)
-- Python: `3.15.2`
-- Platform: `Darwin arm64`
+- Python: `3.14.10`
+- Platform: `Linux x86_64`
