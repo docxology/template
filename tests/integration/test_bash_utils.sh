@@ -26,18 +26,18 @@ TESTS_FAILED=0
 test_start() {
     local test_name="$1"
     echo -n "Testing $test_name... "
-    ((TESTS_RUN++))
+    TESTS_RUN=$((TESTS_RUN + 1))
 }
 
 test_pass() {
     echo "✓ PASS"
-    ((TESTS_PASSED++))
+    TESTS_PASSED=$((TESTS_PASSED + 1))
 }
 
 test_fail() {
     local message="$1"
     echo "✗ FAIL: $message"
-    ((TESTS_FAILED++))
+    TESTS_FAILED=$((TESTS_FAILED + 1))
 }
 
 test_equal() {
