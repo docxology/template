@@ -9,6 +9,9 @@ are excluded.
 
 ## [Unreleased]
 
+- Recognize CFF 1.2.0 license URLs for nonstandard licenses during standalone
+  citation checks. Release dates and historical publication rules are unchanged.
+
 - Keep selective output cleanup inside the project when an output child is a
   directory link. Preserve explicitly protected links without traversing them.
 - Allow the standard PDF Keywords field while retaining checks for sensitive

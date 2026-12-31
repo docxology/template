@@ -9,6 +9,7 @@ import tomllib
 from datetime import date
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 import yaml
 from markdown_it import MarkdownIt
@@ -235,6 +236,24 @@ def _citation_claims_release(parsed: dict[str, Any]) -> bool:
     )
 
 
+def _citation_license_url(parsed: dict[str, Any]) -> bool:
+    """Accept a CFF 1.2.0 nonstandard license reference without fetching it."""
+    if "license" in parsed or parsed.get("cff-version") != "1.2.0":
+        return False
+    value = parsed.get("license-url")
+    if not isinstance(value, str) or not re.fullmatch(r"(?:https?|s?ftp)://[!-~]+", value):
+        return False
+    if re.search(r'%(?![0-9a-fA-F]{2})|[<>"{}|\\^\x60]', value):
+        return False
+    try:
+        parts = urlsplit(value)
+        # Accessing port also validates its range and syntax.
+        _ = parts.port
+        return bool(parts.hostname)
+    except ValueError:
+        return False
+
+
 def citation_info(root: Path) -> dict[str, Any]:
     """Parse ``CITATION.cff`` fields without requiring a full CFF validator."""
     path = Path(root) / "CITATION.cff"
@@ -274,7 +293,12 @@ def citation_info(root: Path) -> dict[str, Any]:
     else:
         for key, pattern in _CITATION_FIELD_PATTERNS.items():
             fields[key] = bool(pattern.search(text))
-    missing = tuple(key for key in CITATION_REQUIRED_FIELDS if not fields.get(key, False))
+    alternate_license = parsed is not None and _citation_license_url(parsed)
+    missing = tuple(
+        key
+        for key in CITATION_REQUIRED_FIELDS
+        if not fields.get(key, False) and not (key == "license" and alternate_license)
+    )
     version = normalize_version(parsed.get("version")) if parsed is not None else None
     if parsed is None:
         match = re.search(r"^version:\s*[\"']?([^\"'\s#]+)", text, re.MULTILINE)
