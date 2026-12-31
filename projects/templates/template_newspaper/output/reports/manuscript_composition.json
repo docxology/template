@@ -1,5 +1,5 @@
 {
-  "algorithm": "web-renderer-source-context-v2",
+  "algorithm": "web-renderer-source-context-v3",
   "binding_sha256": "915b6154e0526b242d7d62589a8a4c84dcfeda000a0c2ec0bb299302a7100cdc",
   "combined_path": "output/web/_combined_manuscript.md",
   "combined_sha256": "2a3bc60dbb3d452584a2356aeb5fb2a61649a6fe1487f8a1eb69ca614303e456",

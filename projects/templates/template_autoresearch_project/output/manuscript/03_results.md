@@ -339,7 +339,9 @@ surface supports and what it does not support.
 
 : Candidate-selection audit from `output/data/ml_candidate_selection_audit.json`; the objective metric ranks candidates, while probability diagnostics and parameter counts audit the chosen tie-break context. {#tbl:candidate-selection-audit}
 
+```{=tex}
 \begingroup\footnotesize
+```
 
 | Surface | Source | Method | Supports | Does not support |
 | --- | --- | --- | --- | --- |
@@ -351,7 +353,9 @@ surface supports and what it does not support.
 
 : Diagnostic claim-boundary table from `output/data/ml_diagnostic_boundary.json`. {#tbl:diagnostic-boundary}
 
+```{=tex}
 \endgroup
+```
 
 ## Readiness And Review Artifacts {#sec:readiness-review-artifacts}
 

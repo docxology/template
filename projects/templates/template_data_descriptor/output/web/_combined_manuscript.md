@@ -110,7 +110,7 @@ plotted by the thin analysis script
 [`scripts/generate_figures.py`](../scripts/generate_figures.py). The quality
 gate in [@sec:quality] compares the declared counts with the rows in each file.
 
-![Declared row counts per file from `file_inventory_rows()`. The measurement table has more rows than its companion subject table. Both files have the declared media type `text/csv`. The bars show the counts recorded in the descriptor.](../output/figures/file_inventory.png){#fig:file_inventory}
+![Declared row counts per file from `file_inventory_rows()`. The measurement table has more rows than its companion subject table. Both files have the declared media type `text/csv`. The bars show the counts recorded in the descriptor.](../figures/file_inventory.png){#fig:file_inventory}
 
 Running the script regenerates the figures under `output/figures/`; the prose
 below and in later sections describes what those artifacts show. Because the
@@ -148,7 +148,7 @@ optional unit, and value constraints. [@fig:schema_overview] renders this
 dictionary directly from the descriptor via `schema_table_rows()` in
 `src/data_descriptor/figures.py`.
 
-![Field schema / data dictionary: one row per declared field, with type, nullability, unit, and a compact constraint label, from `schema_table_rows()`. Identifier fields carry regular-expression patterns; the categorical fields carry closed enumerations; the quantitative field carries a unit and numeric bounds. The table is generated from `data/example_descriptor.json` and cannot silently disagree with it.](../output/figures/schema_overview.png){#fig:schema_overview}
+![Field schema / data dictionary: one row per declared field, with type, nullability, unit, and a compact constraint label, from `schema_table_rows()`. Identifier fields carry regular-expression patterns; the categorical fields carry closed enumerations; the quantitative field carries a unit and numeric bounds. The table is generated from `data/example_descriptor.json` and cannot silently disagree with it.](../figures/schema_overview.png){#fig:schema_overview}
 
 ## Field contract
 
@@ -205,7 +205,7 @@ list is an ordered chain of steps, each naming the agent responsible.
 [@fig:provenance_flow] renders that chain via `provenance_steps()` in
 `src/data_descriptor/figures.py`.
 
-![Provenance chain: the ordered steps that produced the release, from `provenance_steps()`. Each box is a declared step; the label beneath is the responsible agent. The chain runs left to right from raw collection to the packaged, metadata-only release manifest.](../output/figures/provenance_flow.png){#fig:provenance_flow}
+![Provenance chain: the ordered steps that produced the release, from `provenance_steps()`. Each box is a declared step; the label beneath is the responsible agent. The chain runs left to right from raw collection to the packaged, metadata-only release manifest.](../figures/provenance_flow.png){#fig:provenance_flow}
 
 ## Methods: the provenance chain
 
@@ -270,7 +270,7 @@ against a deliberately-perturbed copy produced by `demo_broken_descriptor()`
 unit). The clean fixture produces zero findings; the perturbed demo produces
 several errors and warnings.
 
-![Quality gate: validation findings by severity for the clean fixture descriptor (left, zero findings) versus a deliberately-broken demonstration copy (right). The demonstration perturbation is clearly named in code and never treated as real data — it exists only to prove the gate reacts. Counts come from `severity_counts()`.](../output/figures/quality_gate.png){#fig:quality_gate}
+![Quality gate: validation findings by severity for the clean fixture descriptor (left, zero findings) versus a deliberately-broken demonstration copy (right). The demonstration perturbation is clearly named in code and never treated as real data — it exists only to prove the gate reacts. Counts come from `severity_counts()`.](../figures/quality_gate.png){#fig:quality_gate}
 
 ## Checking the descriptor against its files
 
@@ -286,7 +286,7 @@ is what makes the metadata-only release boundary honest.
 both files verify, declared and actual row counts agree, and each recomputed
 checksum matches its declaration, so the readiness score is unpenalised.
 
-![The chart compares declared and recomputed row counts and shows whether each checksum matches, using `verify_descriptor_files()`. Both fixture files match the descriptor. The title reports its readiness score. Editing a file without updating the descriptor would mark its row as a mismatch and fail the test suite.](../output/figures/checksum_verification.png){#fig:checksum_verification}
+![The chart compares declared and recomputed row counts and shows whether each checksum matches, using `verify_descriptor_files()`. Both fixture files match the descriptor. The title reports its readiness score. Editing a file without updating the descriptor would mark its row as a mismatch and fail the test suite.](../figures/checksum_verification.png){#fig:checksum_verification}
 
 ## Machine-readable release manifest
 

@@ -12,11 +12,15 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from matplotlib import pyplot as plt
+from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
+
 from infrastructure.validation.content.figure_validator import validate_figure_registry
 from template_sia.figures import write_all_figures
 from template_sia.figures.figure_registry import FIGURE_SPECS, write_figure_registry
 from template_sia.figures.sia_generation_heatmap import write_sia_generation_heatmap
 from template_sia.figures.sia_improvement_delta import write_sia_improvement_delta
+from template_sia.figures.sia_loop_diagram import _loop_figure
 from template_sia.figures.sia_metrics import _fmt, write_sia_metric_progression
 from template_sia.loop.loop import run_sia_loop_project
 
@@ -53,6 +57,30 @@ def _make_minimal_project(
     }
     (summary_dir / "run_summary.json").write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
     return project
+
+
+def test_loop_labels_and_arrowheads_clear_the_nodes() -> None:
+    """Measure real artist bounds at the publication resolution."""
+    fig = _loop_figure()
+    try:
+        fig.set_dpi(160)
+        fig.canvas.draw()
+        ax = fig.axes[0]
+        nodes = [p.get_window_extent() for p in ax.patches if isinstance(p, FancyBboxPatch)]
+        arrows = [p.get_window_extent() for p in ax.patches if isinstance(p, FancyArrowPatch)]
+        labels = {t.get_text(): t.get_window_extent() for t in ax.texts}
+        assert len(nodes) == len(arrows) == 3
+        for i, caption in enumerate(("gen n", "results.json")):
+            left, right = nodes[i].x1, nodes[i + 1].x0
+            text, arrow = labels[caption], arrows[i]
+            assert left < text.x0 < text.x1 < right
+            assert abs((text.x0 + text.x1) - (left + right)) < 2
+            assert left < arrow.x0 < arrow.x1 < right
+            assert arrow.y1 < text.y0
+        assert arrows[2].y1 < min(node.y0 for node in nodes)
+        assert arrows[2].y0 > labels["generation  n  →  n+1"].y1
+    finally:
+        plt.close(fig)
 
 
 def test_figures_are_deterministic_pngs(tmp_path: Path, copy_project_sandbox: Copy):

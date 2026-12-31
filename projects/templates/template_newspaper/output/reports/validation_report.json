@@ -219,7 +219,7 @@
         "valid": true,
         "warnings": []
       },
-      "total_size_mb": 2.932577133178711
+      "total_size_mb": 2.9294729232788086
     },
     "figures": {
       "files": 13,
@@ -258,12 +258,12 @@
         },
         "web": {
           "files": 10,
-          "size_bytes": 2153799
+          "size_bytes": 2150544
         }
       },
       "mode": "stable-shippable-output-v1",
       "total_files": 38,
-      "total_size_bytes": 3075030
+      "total_size_bytes": 3071775
     }
   },
   "recommendations": [],
@@ -274,11 +274,11 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2026-12-29T18:41:24Z",
+  "timestamp": "2026-12-31T10:06:40Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
-      "sha256": "50a2bc0c6465486ebd643e3ac2a26b8ca359523e9df94358e775ef5c1004da1d",
+      "sha256": "d89ddd78a8e726079819bd62fab5f83ec93199941d28adf3525d42dce358d1f9",
       "size_bytes": 12327
     },
     "combined_manuscript": {
@@ -288,7 +288,7 @@
     },
     "composition_manifest": {
       "path": "output/reports/manuscript_composition.json",
-      "sha256": "c3f7af84045ce0f9237ff3c770e68107bac38a3776e57693a620552fce4ece37",
+      "sha256": "c432e2aa0e8a208a1a467dec4870097918ead0331be30090f5235fb06cb8f085",
       "size_bytes": 1720
     },
     "consumed_manuscript": [
@@ -336,15 +336,15 @@
       },
       "output": {
         "file_count": 38,
-        "sha256": "3603a07cc27ac341c443a5ee29414a49211fc1e5f5658a4f4a1669263dea00bd"
+        "sha256": "1c7299c640550646b7c1cb66ccc945d5e58b298b7fc5984d679dd1c2f1efc68f"
       },
       "source": {
         "file_count": 28,
         "sha256": "3b00109e69a3c6cfd3f0fd83b818660ef4c1b920a164d5e1b9e6630c902abaeb"
       },
       "stage": {
-        "file_count": 1757,
-        "sha256": "68a2ae9a4445b575d7a0ac18b5a89a57206cd13c51e829e7b1820f7f123e2c4d"
+        "file_count": 1881,
+        "sha256": "a4804fa54130dcae1958fc3641b1e6e96802db7572992340ce274ba5f3dc7a4f"
       }
     },
     "project": "templates/template_newspaper",

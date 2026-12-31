@@ -34,31 +34,9 @@ from infrastructure.provenance import (  # noqa: E402
     ArtifactNode,
     EdgeRelation,
 )
+from infrastructure.provenance.config import confined_project_path  # noqa: E402
 
 logger = get_logger(__name__)
-
-
-def _confined_project_path(project_dir: Path, value: str, *, label: str) -> Path:
-    """Resolve a project-relative store or glob path without symlink escapes."""
-    if not isinstance(value, str) or not value or "\x00" in value or "\\" in value:
-        raise ValueError(f"{label} must be a non-empty relative POSIX path")
-    normalized = value.strip()
-    parts = PurePosixPath(normalized).parts
-    if normalized.startswith("/") or any(part in {"", ".", ".."} for part in parts):
-        raise ValueError(f"{label} must remain inside the project root")
-    root = project_dir.resolve()
-    raw = root.joinpath(*parts)
-    resolved = raw.resolve(strict=False)
-    try:
-        resolved.relative_to(root)
-    except ValueError as exc:
-        raise ValueError(f"{label} escapes the project root") from exc
-    current = root
-    for part in parts:
-        current = current / part
-        if current.is_symlink():
-            raise ValueError(f"{label} may not contain symlinks: {current}")
-    return raw
 
 
 def _validate_relative_pattern(value: str, *, label: str) -> str:
@@ -129,7 +107,7 @@ def main() -> int:
         store_path = ".provenance/graph.json"
 
     try:
-        store_path = str(_confined_project_path(project_dir, store_path, label="store path"))
+        store_path = str(confined_project_path(project_dir, store_path, label="store path"))
     except ValueError as exc:
         logger.error("Invalid provenance store path: %s", exc)
         return 1
@@ -141,7 +119,7 @@ def main() -> int:
             pattern = _validate_relative_pattern(args.inputs, label="inputs")
             matches = glob.glob(pattern, root_dir=project_dir, recursive=True)
             for relative in sorted(set(matches)):
-                path = _confined_project_path(project_dir, relative, label="input")
+                path = confined_project_path(project_dir, relative, label="input")
                 if path.is_file() and path != Path(store_path):
                     inputs.append(path)
         except ValueError as exc:
@@ -184,9 +162,7 @@ def main() -> int:
                     logger.error("Unsafe output path: symlinks are not recorded: %s", p)
                     return 1
                 try:
-                    _confined_project_path(
-                        project_dir, str(p.resolve().relative_to(project_dir.resolve())), label="output"
-                    )
+                    confined_project_path(project_dir, p.relative_to(project_dir).as_posix(), label="output")
                 except ValueError as exc:
                     logger.error("Unsafe output path: %s", exc)
                     return 1

@@ -15,6 +15,13 @@ are excluded.
 - Recognize CFF 1.2.0 license URLs for nonstandard licenses during standalone
   citation checks. Release dates and historical publication rules are unchanged.
 
+- Validate expanded and reserved manuscript variable names before Madlib
+  token selection, including programmatic plans. Track development with
+  CalVer and retain the deposited 0.1.1 citation and DOI records.
+
+- Center the SIA loop diagram labels between the visible box edges and keep
+  all three arrowheads clear of the outlines.
+
 - Keep selective output cleanup inside the project when an output child is a
   directory link. Preserve explicitly protected links without traversing them.
 - Allow the standard PDF Keywords field while retaining checks for sensitive

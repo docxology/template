@@ -4,7 +4,7 @@
 
 ## 168 tests
 
-95.12% coverage on template_template's own source — the same gate every exemplar in the repo must pass.
+95.11% coverage on template_template's own source — the same gate every exemplar in the repo must pass.
 
 ---
 

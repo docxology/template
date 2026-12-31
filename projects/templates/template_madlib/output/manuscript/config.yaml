@@ -1,7 +1,7 @@
 paper:
   title: "Template Madlib: Deterministic Token Injection for Conditional IMRAD Manuscripts"
   subtitle: "A public exemplar for source-owned lexical composition"
-  version: "0.2.0"
+  version: "2026.12.30"
   date: "2026-06-26"
   cover:
     image: "figures/madlib_cover_overview.png"
@@ -18,7 +18,7 @@ authors:
 
 publication:
   release_status: "unreleased"
-  intended_version: "0.2.0"
+  intended_version: "2026.12.30"
   platform_version: "5.3.0"
   last_published_version: "0.1.1"
   doi: "10.5281/zenodo.20786638"

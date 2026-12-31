@@ -10,8 +10,13 @@ from pathlib import Path
 
 import pytest
 
+from template_madlib.analysis import generate_artifacts
+from template_madlib.artifact_writers import StaleArtifactsError
 from template_madlib.config import load_madlib_config
+from template_madlib.config_models import RESERVED_VARIABLES
 from template_madlib.manuscript_variables import _build_timestamp, generate_variables, save_variables
+from template_madlib.tokens import generate_token_plan
+from helpers import base_payload, write_config
 
 DOC_ONLY = frozenset({"AGENTS.md", "README.md", "SYNTAX.md"})
 TOKEN_RE = re.compile(r"\{\{([A-Z][A-Z0-9_]*)\}\}")
@@ -62,6 +67,16 @@ def test_generate_variables_contains_sections_tables_and_provenance_tokens() -> 
     assert int(variables["CONFIGURED_FIELD_SLOT_LEVEL_COUNT"]) > 0
 
 
+def test_reserved_keys_match_every_non_slot_variable() -> None:
+    plan = generate_token_plan(load_madlib_config(PROJECT_ROOT))
+    keys = {choice.variable_name for choice in plan.choices}
+    variables = generate_variables(PROJECT_ROOT)
+
+    assert len(keys) == len(plan.choices)
+    assert keys.isdisjoint(RESERVED_VARIABLES)
+    assert set(variables) == RESERVED_VARIABLES | keys
+
+
 def test_all_manuscript_tokens_are_generated() -> None:
     variables = generate_variables(PROJECT_ROOT)
     found: set[str] = set()
@@ -72,6 +87,34 @@ def test_all_manuscript_tokens_are_generated() -> None:
 
     assert found
     assert found <= set(variables), sorted(found - set(variables))
+
+
+def test_verified_variables_require_intact_artifacts(tmp_path: Path) -> None:
+    write_config(tmp_path, base_payload())
+    with pytest.raises(StaleArtifactsError, match="absent or stale"):
+        generate_variables(tmp_path, verify_artifacts=True)
+
+    artifacts = generate_artifacts(tmp_path)
+    cover = artifacts["cover_overview"]
+    trace = artifacts["injection_trace"]
+    receipt = trace.read_bytes()
+    original = cover.read_bytes()
+    variables = generate_variables(tmp_path, verify_artifacts=True)
+    assert variables["CONFIG_HASH"] == json.loads(receipt)["config_sha256"][:16]
+
+    # A same-length change must fail on content alone, without repairing the evidence.
+    changed = original[:-1] + bytes([original[-1] ^ 1])
+    cover.write_bytes(changed)
+    with pytest.raises(StaleArtifactsError, match="absent or stale"):
+        generate_variables(tmp_path, verify_artifacts=True)
+    assert cover.read_bytes() == changed
+    assert trace.read_bytes() == receipt
+
+    cover.unlink()
+    with pytest.raises(StaleArtifactsError, match="Missing regular Madlib input"):
+        generate_variables(tmp_path, verify_artifacts=True)
+    assert not cover.exists()
+    assert trace.read_bytes() == receipt
 
 
 def test_save_variables_round_trip(tmp_path: Path) -> None:

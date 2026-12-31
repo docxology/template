@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "template_madlib"
-version = "0.2.0"
+version = "2026.12.30"
 license = {text = "MIT"}
 description = "Deterministic token-injection exemplar for conditional IMRAD manuscripts with cover, pipeline, and configured-field visualizations"
 authors = [
@@ -23,6 +23,9 @@ dependencies = [
     "pillow>=13.0.0",
     "pyyaml>=6.0",
 ]
+
+[project.urls]
+Repository = "https://github.com/docxology/template_madlib"
 
 [project.optional-dependencies]
 dev = [

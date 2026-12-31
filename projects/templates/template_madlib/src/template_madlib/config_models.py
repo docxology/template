@@ -19,6 +19,59 @@ SECTION_KEYS: tuple[str, ...] = (
     "scope",
     "authoring_contract",
 )
+# Every non-slot key emitted by generate_variables, including disabled sections.
+RESERVED_VARIABLES = frozenset(
+    {
+        *(f"{section.upper()}_BODY" for section in SECTION_KEYS),
+        *(f"TITLE_{section.upper()}" for section in SECTION_KEYS),
+        "AUDIT_RULE_COUNT",
+        "AUDIT_RULE_TABLE",
+        "AUTHORING_OBLIGATION_COUNT",
+        "AUTHORING_OBLIGATION_TABLE",
+        "COMPOSITION_DEPTH",
+        "CONFIGURATION_FIGURES",
+        "CONFIGURED_FIELD_DEFAULTED_COUNT",
+        "CONFIGURED_FIELD_EXPLICIT_COUNT",
+        "CONFIGURED_FIELD_LEXICON_LEVEL_COUNT",
+        "CONFIGURED_FIELD_SECTION_LEVEL_COUNT",
+        "CONFIGURED_FIELD_SLOT_LEVEL_COUNT",
+        "CONFIGURED_FIELD_SUMMARY_TABLE",
+        "CONFIGURED_FIELD_TABLE",
+        "CONFIGURED_FIELD_VISUALIZED_COUNT",
+        "CONFIG_HASH",
+        "CONFIG_SEED",
+        "CONTRIBUTION_CLAIM_COUNT",
+        "CONTRIBUTION_TABLE",
+        "DESIGN_PRINCIPLE_COUNT",
+        "DESIGN_PRINCIPLE_TABLE",
+        "ENABLED_SECTION_COUNT",
+        "EVALUATION_CRITERIA_TABLE",
+        "EVALUATION_CRITERION_COUNT",
+        "EVALUATION_FIGURES",
+        "FAILURE_MODE_COUNT",
+        "FAILURE_MODE_TABLE",
+        "GENERATION_TIMESTAMP",
+        "LEXICON_CATEGORY_COUNT",
+        "METHODS_FIGURES",
+        "METHOD_PROTOCOL_TABLE",
+        "METHOD_STEP_COUNT",
+        "NARRATIVE_MOVE_COUNT",
+        "PIPELINE_PHASE_COUNT",
+        "PIPELINE_PHASE_TABLE",
+        "PLATFORM",
+        "PROJECT_TITLE",
+        "PROVENANCE_MATRIX_TABLE",
+        "PYTHON_VERSION",
+        "QUALITY_PROBE_COUNT",
+        "QUALITY_PROBE_TABLE",
+        "RESULTS_FIGURES",
+        "SECTION_PLAN_TABLE",
+        "SECTION_TITLE_TABLE",
+        "SLOT_RULE_COUNT",
+        "TOKEN_CHOICE_COUNT",
+        "TOKEN_INVENTORY_TABLE",
+    }
+)
 DEFAULT_SECTION_TITLES: dict[str, str] = {
     "abstract": "Abstract",
     "introduction": "Introduction: Lexicon as Data and Manuscript as Build Artifact",
@@ -134,6 +187,11 @@ class SlotSpec:
     category: str
     section: str
     count: int = 1
+
+    def variable_name(self, ordinal: int) -> str:
+        """Return the manuscript key for a one-based slot ordinal."""
+        base = self.name.upper()
+        return base if self.count == 1 else f"{base}_{ordinal}"
 
 
 @dataclass(frozen=True)

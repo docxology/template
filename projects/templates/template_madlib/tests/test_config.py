@@ -202,6 +202,95 @@ def test_missing_slot_category_rejected(tmp_path: Path) -> None:
         load_madlib_config(tmp_path)
 
 
+def test_duplicate_slot_name_rejected(tmp_path: Path) -> None:
+    payload = base_payload()
+    payload["madlib"]["slots"].append({"name": "first_adjective", "category": "adjectives", "section": "abstract"})
+    write_config(tmp_path, payload)
+
+    with pytest.raises(MadlibConfigError, match=r"madlib\.slots\[3\]\.name duplicates slot 'first_adjective'"):
+        load_madlib_config(tmp_path)
+
+
+def test_case_colliding_slot_name_rejected(tmp_path: Path) -> None:
+    payload = base_payload()
+    payload["madlib"]["slots"].append({"name": "FIRST_ADJECTIVE", "category": "adjectives", "section": "abstract"})
+    write_config(tmp_path, payload)
+
+    with pytest.raises(MadlibConfigError, match="unique case-insensitively"):
+        load_madlib_config(tmp_path)
+
+
+@pytest.mark.parametrize("ordinal", [1, 2])
+@pytest.mark.parametrize("reverse", [False, True])
+def test_expanded_slot_name_collision_rejected(tmp_path: Path, ordinal: int, reverse: bool) -> None:
+    payload = base_payload()
+    slots = [
+        {"name": "foo", "category": "nouns", "count": 2},
+        {"name": f"Foo_{ordinal}", "category": "verbs", "section": "discussion"},
+    ]
+    payload["madlib"]["slots"] = slots[::-1] if reverse else slots
+    write_config(tmp_path, payload)
+
+    with pytest.raises(MadlibConfigError, match=rf"madlib\.slots\[1\].*duplicate variable 'FOO_{ordinal}'"):
+        load_madlib_config(tmp_path)
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "project_title",
+        "Config_Seed",
+        "platform",
+        "token_choice_count",
+        "discussion_body",
+        "title_methods",
+        "token_inventory_table",
+        "results_figures",
+    ],
+)
+def test_slot_cannot_overwrite_manuscript_variables(tmp_path: Path, name: str) -> None:
+    payload = base_payload()
+    payload["madlib"]["slots"].append({"name": name, "category": "nouns"})
+    write_config(tmp_path, payload)
+
+    with pytest.raises(MadlibConfigError, match=rf"madlib\.slots\[3\].*reserved variable '{name.upper()}'"):
+        load_madlib_config(tmp_path)
+
+
+def test_large_slot_count_checks_last_ordinal_without_building_the_plan(tmp_path: Path) -> None:
+    payload = base_payload()
+    payload["madlib"]["slots"] = [
+        {"name": "item", "category": "nouns", "count": 10**12},
+        {"name": "item_1000000000000", "category": "verbs"},
+    ]
+    write_config(tmp_path, payload)
+
+    with pytest.raises(MadlibConfigError, match="duplicate variable 'ITEM_1000000000000'"):
+        load_madlib_config(tmp_path)
+
+
+def test_only_keys_actually_generated_by_a_slot_are_reserved(tmp_path: Path) -> None:
+    from template_madlib.tokens import generate_token_plan
+
+    payload = base_payload()
+    payload["madlib"]["slots"] = [
+        {"name": "config_seed", "category": "nouns", "count": 2},
+        {"name": "config_seed_3", "category": "verbs"},
+        {"name": "config_seed_01", "category": "verbs"},
+        {"name": "config_seed_0", "category": "nouns"},
+    ]
+    write_config(tmp_path, payload)
+
+    plan = generate_token_plan(load_madlib_config(tmp_path))
+    assert [choice.variable_name for choice in plan.choices] == [
+        "CONFIG_SEED_1",
+        "CONFIG_SEED_2",
+        "CONFIG_SEED_3",
+        "CONFIG_SEED_01",
+        "CONFIG_SEED_0",
+    ]
+
+
 def test_unknown_section_condition_rejected(tmp_path: Path) -> None:
     payload = base_payload()
     payload["madlib"]["section_conditions"]["appendix"] = True

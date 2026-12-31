@@ -3,7 +3,9 @@ from __future__ import annotations
 from dataclasses import replace
 from pathlib import Path
 
-from template_madlib.config import load_madlib_config
+import pytest
+
+from template_madlib.config import MadlibConfigError, load_madlib_config
 from template_madlib.tokens import generate_token_plan
 from helpers import base_payload, write_config
 
@@ -399,3 +401,22 @@ def test_reordering_single_value_lexicon_does_not_change_plan(tmp_path: Path) ->
 
     assert plan_a.values_for_category("adjectives") == ("only",)
     assert plan_a.values_for_category("adjectives") == plan_b.values_for_category("adjectives")
+
+
+@pytest.mark.parametrize(
+    ("literal", "message"),
+    [
+        ("Foo_1", "duplicate variable 'FOO_1'"),
+        ("CONFIG_SEED", "reserved variable 'CONFIG_SEED'"),
+        ("project_title", "reserved variable 'PROJECT_TITLE'"),
+        ("FOO", "unique case-insensitively"),
+    ],
+)
+def test_replaced_slots_cannot_collide_in_a_token_plan(tmp_path: Path, literal: str, message: str) -> None:
+    write_config(tmp_path, base_payload())
+    config = load_madlib_config(tmp_path)
+    repeated = replace(config.slots[0], name="foo", count=2)
+    single = replace(repeated, name=literal, count=1)
+    for slots in ((repeated, single), (single, repeated)):
+        with pytest.raises(MadlibConfigError, match=message):
+            generate_token_plan(replace(config, slots=slots))
