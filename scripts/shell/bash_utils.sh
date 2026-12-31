@@ -44,11 +44,10 @@ readonly BOX_X='┼'
 sourcing_script="${BASH_SOURCE[1]:-${BASH_SOURCE[0]}}"
 SCRIPT_DIR="$(cd "$(dirname "$sourcing_script")" && pwd)"
 
-# Determine repo root: if script is in root, use it; if in scripts/, go up one level
-if [[ "$(basename "$SCRIPT_DIR")" == "scripts" ]]; then
-    REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
-else
-    REPO_ROOT="$SCRIPT_DIR"
+# Keep a caller's explicit root. This helper lives in scripts/shell/ regardless
+# of the working directory or the location of the script sourcing it.
+if [[ -z "${REPO_ROOT:-}" ]]; then
+    REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 fi
 
 # Export for subprocess use
