@@ -4,7 +4,7 @@ import hashlib
 from collections import Counter
 from dataclasses import asdict, dataclass
 
-from .config import MadlibConfig, SlotSpec
+from .config import MadlibConfig, SlotSpec, _validate_slot_variables
 
 
 @dataclass(frozen=True)
@@ -83,17 +83,18 @@ def generate_token_plan(config: MadlibConfig) -> TokenPlan:
     """Deterministically resolve every configured slot into a concrete token choice.
 
     For each slot in `config.slots` and each of its `count` ordinals, derives
-    a stable variable name (`_variable_name`) and picks a lexicon value via
+    a stable variable name (`SlotSpec.variable_name`) and picks a lexicon value via
     the seeded digest in `_choose_value` (see that function's docstring for
     why a hash digest is used instead of a random generator). The resulting
     `TokenPlan` is the single source of truth consumed by manuscript
     hydration, the composition tables, and the analysis figures — it is
     computed once per run and never mutated.
     """
+    _validate_slot_variables(config.slots)
     choices: list[TokenChoice] = []
     for slot in config.slots:
         for ordinal in range(1, slot.count + 1):
-            variable_name = _variable_name(slot, ordinal)
+            variable_name = slot.variable_name(ordinal)
             value, index = _choose_value(config, slot, ordinal)
             choices.append(
                 TokenChoice(
@@ -107,11 +108,6 @@ def generate_token_plan(config: MadlibConfig) -> TokenPlan:
                 )
             )
     return TokenPlan(seed=config.seed, choices=tuple(choices))
-
-
-def _variable_name(slot: SlotSpec, ordinal: int) -> str:
-    base = slot.name.upper()
-    return base if slot.count == 1 else f"{base}_{ordinal}"
 
 
 def _choose_value(config: MadlibConfig, slot: SlotSpec, ordinal: int) -> tuple[str, int]:

@@ -9,6 +9,7 @@ from pathlib import Path
 
 from .artifact_writers import require_current_artifacts
 from .composition import section_title_variables
+from .config import MadlibConfigError
 from .markdown_tables import artifact_markdown_tables_from_run
 from .run import build_run
 
@@ -56,6 +57,10 @@ def generate_variables(project_root: Path | str, *, verify_artifacts: bool = Fal
         "PLATFORM": f"{platform.system()} {platform.machine()}",
     }
     for choice in plan.choices:
+        if choice.variable_name in variables:
+            raise MadlibConfigError(
+                f"madlib.slots entry {choice.slot_name!r} would overwrite variable {choice.variable_name!r}"
+            )
         variables[choice.variable_name] = choice.value
     return variables
 
