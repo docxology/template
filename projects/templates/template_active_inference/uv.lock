@@ -987,7 +987,6 @@ steganography = [
     { name = "qrcode", extras = ["pil"], specifier = ">=8.2" },
 ]
 timeseries-bench = [
-    { name = "lightgbm", specifier = ">=4.0.0" },
     { name = "scikit-learn", specifier = ">=1.3.0" },
     { name = "statsmodels", specifier = ">=0.14.0" },
 ]

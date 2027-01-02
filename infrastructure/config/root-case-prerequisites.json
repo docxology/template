@@ -136,8 +136,8 @@
         "tests/fixtures/timeseries"
       ],
       "packages": [
-        "statsmodels",
-        "lightgbm"
+        "scikit-learn",
+        "statsmodels"
       ]
     },
     {
