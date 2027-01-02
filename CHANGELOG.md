@@ -9,6 +9,17 @@ are excluded.
 
 ## [Unreleased]
 
+- Speed up standalone repository audits by skipping Markdown patterns on
+  lines without the required delimiters. Keep link targets and line numbers
+  unchanged across code fences and inline code.
+- Report stale artifacts for each affected project during parallel validation
+  so the remaining projects can still finish.
+- Align the 25 public project locks with the root Hatchling requirement so
+  locked development installs can run without changing resolved dependencies.
+  Check each lock offline and compare the build export with the declared pins.
+- Allow 45 seconds for the two-consumer wheel installation test. The global
+  per-test timeout remains 10 seconds.
+
 - Use 2026.12.31 for SIA and Storybook development. Keep the published
   SIA 0.1.2 and Storybook 0.1.0 citations and DOIs unchanged.
 - Test SIA preflight and artifact manifest failures. Refresh both exemplars’

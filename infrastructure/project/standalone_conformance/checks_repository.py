@@ -501,6 +501,8 @@ def _ignored_shipped_paths_check(
         except ValueError:
             rel = path.name
         for line_no, line in enumerate(text.splitlines(), start=1):
+            if "`" not in line:
+                continue
             for claimed in _line_claimed_paths(line):
                 flagged = cache.get(claimed)
                 if flagged is None:

@@ -430,6 +430,24 @@ def test_remote_workflow_state_helpers() -> None:
     assert workflow_states_from_payload([]) == {}
 
 
+def test_markdown_links_keep_line_numbers_and_fence_state() -> None:
+    lines = [
+        "Prose without markup",
+        "   ~~~text",
+        "[hidden](one)",
+        "```",
+        "[still hidden](two)",
+        " ~~~",
+        "[label]`removed`(joined.md) and ![alt](plot.png)",
+        "`[hidden](three)` [shown](last.md)",
+        "\t```",
+        "[hidden](four)",
+        "```",
+        "[final](done.md)",
+    ]
+    assert iter_links("\n".join(lines)) == [(7, "joined.md"), (7, "plot.png"), (8, "last.md"), (12, "done.md")]
+
+
 def test_links_relative_absolute_escape_placeholder_and_generated(tmp_path: Path) -> None:
     repo = make_conforming_repo(tmp_path)
     docs = repo / "docs"

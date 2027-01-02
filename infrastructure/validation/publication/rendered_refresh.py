@@ -156,7 +156,11 @@ def rebind_project(name: str, root: Path) -> tuple[bool, str]:
     with project_output_lock(project_root):
         if resolve_project_root(root, name) != project_root:
             return False, "[VALIDATION_FAILED] project moved before rebind acquired its output lock"
-        return _rebind_locked(name, root, project_root)
+        try:
+            return _rebind_locked(name, root, project_root)
+        except RenderedProvenanceError as error:
+            # Return the diagnostic here so one invalid project cannot break the process pool.
+            return False, f"[{error.code}] {error}"
 
 
 def _rebind_locked(name: str, root: Path, project_root: Path) -> tuple[bool, str]:
