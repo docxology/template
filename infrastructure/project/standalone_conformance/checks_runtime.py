@@ -552,6 +552,7 @@ _UV_OPTIONS = {"--with", "--with-editable", "--with-requirements", "--group", "-
 _PYTHON_SELECTOR = re.compile(r"\$\{\{matrix\.py(?:thon(?:[-_]version)?)?\}\}")
 _RUN_ID = re.compile(r"\$\{\{github\.run_(?:id|number|attempt)\}\}")
 _JUNIT_OUTPUT = {"--junitxml", "--junit-xml"}
+_PYTEST_INI_OVERRIDE = re.compile(r"--override-ini(?==|\Z)|-[qvsxl]*o")
 _SHORT_HELP = {"pytest": re.compile(r"-[qvsxl]*[hV]"), "unittest": re.compile(r"-[vqfcb]*[hV]")}
 
 
@@ -626,6 +627,23 @@ def _runs_suite(runner: str, args: list[str]) -> bool:
             continue
         if "$" in arg or "`" in arg:
             return False
+        override = _PYTEST_INI_OVERRIDE.match(arg) if runner == "pytest" else None
+        if override:
+            # A quoted operand can span lines. Slice the entire remaining word.
+            suffix = arg[override.end() :]
+            if suffix:
+                value = suffix.removeprefix("=")
+            else:
+                index += 1
+                value = args[index] if index < len(args) else ""
+                if value.startswith("-"):
+                    return False
+            key, separator, _ = value.partition("=")
+            # Pytest injects an addopts override into its runner arguments.
+            if not separator or not key.strip() or key.strip() == "addopts" or "$" in value or "`" in value:
+                return False
+            index += 1
+            continue
         # -ch asks unittest for help but supplies a config path to pytest.
         if option in {"--help", "--version"} or _SHORT_HELP[runner].match(arg):
             return False
