@@ -730,7 +730,7 @@ def test_real_locked_exports_consume_private_metadata_despite_checkout_aba(tmp_p
         observed_root.write_bytes(original_root)
         observed_project.write_bytes(original_project)
     assert snapshot.unchanged()
-    assert "hatchling==1.32.4" in (scratch / "build.txt").read_text()
+    assert "hatchling==1.33.0" in (scratch / "build.txt").read_text()
     runtime = (scratch / "runtime.txt").read_text()
     assert "requests==" in runtime and "--hash=sha256:" in runtime
     assert str(repository) not in runtime and "-e " not in runtime

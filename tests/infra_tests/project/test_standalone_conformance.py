@@ -134,6 +134,24 @@ def test_citation_missing_fields_fail_for_public(tmp_path: Path) -> None:
         assert field in detail
 
 
+@pytest.mark.parametrize(
+    ("status", "conflicts"),
+    [
+        ("Intended release: v0.1.0 — unreleased.", True),
+        ("**Demo** · intended v0.1.0 (unreleased) · MIT", True),
+        ("Intended release: v0.2.0 — unreleased.", False),
+        ("Current release: v0.1.0.", False),
+    ],
+)
+def test_public_citation_release_state(tmp_path: Path, status: str, conflicts: bool) -> None:
+    repo = make_conforming_repo(tmp_path)
+    readme = repo / "README.md"
+    readme.write_text(readme.read_text(encoding="utf-8") + f"\n\n{status}\n", encoding="utf-8")
+
+    report = audit_repo(repo, as_of=date(2026, 12, 25))
+    assert ("versioning.citation.release-state" in _failed_ids(report)) == conflicts
+
+
 def test_changelog_and_format_version_rules(tmp_path: Path) -> None:
     repo = make_conforming_repo(tmp_path)
     (repo / "CHANGELOG.md").write_text("# Changelog\n\n## [Unreleased]\n\n- No release yet.\n", encoding="utf-8")
