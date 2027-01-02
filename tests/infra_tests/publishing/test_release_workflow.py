@@ -34,6 +34,7 @@ def _write_minimal_project(
     project_name: str = "test_release",
     *,
     doi: str | None = None,
+    paper_date: str | None = None,
     transmission_bookends: bool = False,
 ) -> Path:
     manuscript = repo_root / "projects" / project_name / "manuscript"
@@ -41,6 +42,7 @@ def _write_minimal_project(
     (manuscript / "00_abstract.md").write_text("# Abstract\n\nTest abstract for release workflow.\n", encoding="utf-8")
 
     doi_line = f'  doi: "{doi}"\n' if doi else ""
+    date_line = f'  date: "{paper_date}"\n' if paper_date else ""
     bookend_block = ""
     if transmission_bookends:
         bookend_block = """
@@ -51,7 +53,7 @@ def _write_minimal_project(
     config = f"""paper:
   title: "Release Test Paper"
   version: "1.0"
-
+{date_line}
 authors:
   - name: "Test Author"
     email: "test@example.com"
@@ -324,7 +326,8 @@ class TestReleaseWorkflow:
         zenodo_release_test_server,
         github_test_server,
     ) -> None:
-        _write_minimal_project(tmp_path)
+        # Match the fixed 2026 upload name expected by the localhost fixture.
+        _write_minimal_project(tmp_path, paper_date="2026-01-01")
         render_calls: list[str] = []
         stage_order: list[str] = []
 
@@ -423,7 +426,7 @@ class TestReleaseWorkflow:
         zenodo_version_test_server,
         github_test_server,
     ) -> None:
-        _write_minimal_project(tmp_path, doi="10.5281/zenodo.11111")
+        _write_minimal_project(tmp_path, doi="10.5281/zenodo.11111", paper_date="2026-01-01")
         request = ReleaseRequest(
             repo_root=tmp_path,
             project_name="test_release",
