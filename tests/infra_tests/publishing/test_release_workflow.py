@@ -50,6 +50,7 @@ def _write_minimal_project(
 """
     config = f"""paper:
   title: "Release Test Paper"
+  date: "2026-01-01"
   version: "1.0"
 
 authors:
