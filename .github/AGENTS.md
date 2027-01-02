@@ -136,7 +136,7 @@ flowchart TB
 ### Infrastructure coverage
 
 The separate [infrastructure coverage workflow](workflows/infrastructure-coverage.yml)
-measures one reviewed tree. Follow the [CI guide](../docs/development/ci.md#infrastructure-coverage)
+measures one reviewed tree. Follow the [workflow guide](workflows/README.md#infrastructure-coverage)
 for owner dispatch, the head-specific PR body edit and required evidence.
 Keep CI and manual hardening independent.
 
