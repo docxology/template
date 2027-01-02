@@ -534,13 +534,39 @@ _TOKEN = re.compile(
     r"""|(?P<word>(?:[^'"\\\s;&|<>]|\\.|'[^']*'|"(?:[^"\\]|\\.)*")+)""",
     re.DOTALL,
 )
-_UV_FLAGS = {"--no-sync", "--offline", "--locked", "--frozen", "--isolated", "--all-extras", "--no-project"}
+_UV_FLAGS = {
+    "--no-progress",
+    "--no-sync",
+    "--offline",
+    "--locked",
+    "--frozen",
+    "--isolated",
+    "--all-extras",
+    "--no-project",
+}
 _UV_OPTIONS = {"--with", "--with-editable", "--with-requirements", "--group", "--extra", "--python", "--project"}
+
+
+# Preserve only selectors with a known operand position. A matrix entry supplied
+# to pytest itself can contain flags such as --collect-only.
+_PYTHON_SELECTOR = re.compile(r"\$\{\{matrix\.py(?:thon(?:[-_]version)?)?\}\}")
+_RUN_ID = re.compile(r"\$\{\{github\.run_(?:id|number|attempt)\}\}")
+_JUNIT_OUTPUT = {"--junitxml", "--junit-xml"}
+_SHORT_HELP = {"pytest": re.compile(r"-[qvsxl]*[hV]"), "unittest": re.compile(r"-[vqfcb]*[hV]")}
+
+
+def _expression_word(match: re.Match[str]) -> str:
+    """Keep expressions opaque so their operators never split a shell command."""
+    word = "${{" + match[0][3:-2].strip() + "}}"
+    if _PYTHON_SELECTOR.fullmatch(word) or _RUN_ID.fullmatch(word):
+        return word
+    return "${{?}}"
 
 
 def _commands(script: str) -> Iterator[list[str]]:
     """Yield simple shell commands without evaluating expressions or here-document data."""
     script = script.replace("\\\n", "") + "\n"
+    script = re.sub(r"\$\{\{.*?\}\}", _expression_word, script, flags=re.DOTALL)
     position = 0
     argv: list[str] = []
     redirect = ""
@@ -566,7 +592,8 @@ def _commands(script: str) -> Iterator[list[str]]:
             if redirect:
                 return
             if argv:
-                yield argv
+                if not any("${{?}}" in word for word in argv):
+                    yield argv
                 argv = []
             if raw == "\n":
                 for delimiter, strip_tabs in documents:
@@ -585,12 +612,25 @@ def _runs_suite(runner: str, args: list[str]) -> bool:
     """Exclude discovery and informational modes that exit without running tests."""
     if runner not in {"pytest", "unittest"}:
         return False
-    for arg in args:
+    index = 0
+    while index < len(args):
+        arg = args[index]
         if arg == "--":
             break
-        if arg in {"-h", "--help", "-V", "--version"}:
+        option = arg.partition("=")[0]
+        if runner == "pytest" and option in _JUNIT_OUTPUT:
+            width = _option_width(args, index)
+            if not width:
+                return False
+            index += width
+            continue
+        if "$" in arg or "`" in arg:
             return False
-        if runner == "pytest" and arg in {
+        # -ch asks unittest for help but supplies a config path to pytest.
+        if option in {"--help", "--version"} or _SHORT_HELP[runner].match(arg):
+            return False
+        if runner == "pytest" and option in {
+            "--cache-show",
             "--co",
             "--collect-only",
             "--collectonly",
@@ -598,9 +638,49 @@ def _runs_suite(runner: str, args: list[str]) -> bool:
             "--funcargs",
             "--fixtures-per-test",
             "--markers",
+            "--setupplan",
+            "--setuponly",
+            "--setup-plan",
+            "--setup-only",
         }:
             return False
+        index += 1
     return True
+
+
+def _option_width(args: list[str], index: int) -> int:
+    """Count a valued option and its operand. Zero means missing or ambiguous."""
+    option, joined, value = args[index].partition("=")
+    if not joined:
+        value = args[index + 1] if index + 1 < len(args) else ""
+    if not value.strip() or value.startswith("-"):
+        return 0
+    if option in _JUNIT_OUTPUT:
+        value = _RUN_ID.sub("0", value)
+    if ("$" in value or "`" in value) and not (option == "--python" and _PYTHON_SELECTOR.fullmatch(value)):
+        return 0
+    return 1 if joined else 2
+
+
+def _coverage_runs_suite(args: list[str]) -> bool:
+    """Recognize coverage run -m without treating script arguments as programs."""
+    if args[:1] != ["run"]:
+        return False
+    index = 1
+    while index < len(args):
+        option = args[index].partition("=")[0]
+        if args[index] in {"-m", "--module"}:
+            return index + 1 < len(args) and _runs_suite(args[index + 1], args[index + 2 :])
+        if args[index] in {"-a", "--append", "--branch", "-p", "--parallel-mode"}:
+            index += 1
+        elif option in {"--source", "--include", "--omit", "--rcfile", "--data-file", "--context"}:
+            width = _option_width(args, index)
+            if not width:
+                return False
+            index += width
+        else:
+            return False
+    return False
 
 
 def _invokes_tests(argv: list[str]) -> bool:
@@ -612,20 +692,25 @@ def _invokes_tests(argv: list[str]) -> bool:
         while argv and argv[0].startswith("-"):
             option, equals, _ = argv[0].partition("=")
             if option in _UV_OPTIONS:
-                argv = argv[1:] if equals else argv[2:]
-            elif option in _UV_FLAGS:
+                width = _option_width(argv, 0)
+                if not width:
+                    return False
+                argv = argv[width:]
+            elif option in _UV_FLAGS and not equals:
                 argv = argv[1:]
-            elif option == "--":
+            elif argv[0] == "--":
                 argv = argv[1:]
                 break
             else:
                 return False
     elif argv[:2] in (["poetry", "run"], ["pipenv", "run"]):
         argv = argv[2:]
-    if not argv:
+    if not argv or "$" in argv[0] or "`" in argv[0]:
         return False
     program = PurePosixPath(argv[0]).name
     args = argv[1:]
+    if program == "coverage":
+        return _coverage_runs_suite(args)
     if program in {"pytest", "unittest"}:
         return _runs_suite(program, args)
     if program in {"npm", "pnpm", "bun", "yarn"}:
@@ -635,6 +720,8 @@ def _invokes_tests(argv: list[str]) -> bool:
     if re.fullmatch(r"python(?:3(?:\.\d+)?)?", program):
         while args and args[0].startswith("-"):
             if args[0] == "-m":
+                if args[1:2] == ["coverage"]:
+                    return _coverage_runs_suite(args[2:])
                 return len(args) > 1 and _runs_suite(args[1], args[2:])
             if args[0] in {"-W", "-X"}:
                 args = args[2:]
@@ -642,7 +729,7 @@ def _invokes_tests(argv: list[str]) -> bool:
                 args = args[1:]
             else:
                 return False
-        if not args:
+        if not args or "$" in args[0] or "`" in args[0]:
             return False
         program = PurePosixPath(args[0]).name
     return bool(re.fullmatch(r"test_[A-Za-z0-9_]+\.py", program))
