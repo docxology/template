@@ -147,11 +147,12 @@ discopy = [
 active-inference = [
     "inferactively-pymdp==1.0.5",
 ]
-# Opt-in timeseries forecasting benchmarks (tests/integration/test_timeseries_benchmarks.py)
+# Opt-in timeseries forecasting benchmarks (tests/integration/test_timeseries_benchmarks.py).
+# The gradient-boosted tree model uses scikit-learn's HistGradientBoostingRegressor;
+# LightGBM is not a dependency (GHSA-fhjh-xqqj-cjf5 has no patched release).
 timeseries-bench = [
     "statsmodels>=0.14.0",
-    "lightgbm>=4.0.0",
-    "scikit-learn>=1.3.0",  # required by lightgbm.sklearn for bench forecasts
+    "scikit-learn>=1.3.0",
 ]
 # Development dependencies (replaces deprecated tool.uv.dev-dependencies)
 dev = [
