@@ -506,6 +506,28 @@ def versioning_checks(
                 )
             )
         cited = citation.get("version")
+        if visibility == "public" and cited == primary and citation.get("claims_release") is True:
+            readme = read_text(root / "README.md") or ""
+            version_pattern = re.escape(primary)
+            status_line = re.compile(
+                rf"^Intended release:\s*v?{version_pattern}\s*[—–-]\s*unreleased\.?[ \t]*$",
+                re.IGNORECASE | re.MULTILINE,
+            )
+            pending_edition = re.compile(
+                rf"·\s*intended\s+v?{version_pattern}\s*\(unreleased\)",
+                re.IGNORECASE,
+            )
+            if status_line.search(readme) or pending_edition.search(readme):
+                checks.append(
+                    make_check(
+                        "versioning.citation.release-state",
+                        "versioning",
+                        REQUIRED,
+                        False,
+                        f"CITATION.cff asserts a release for {primary}, which README.md marks as unreleased",
+                        "Verify the release record and reconcile README.md and CITATION.cff for this version.",
+                    )
+                )
         exported = (
             visibility == "public"
             and not citation.get("missing")
