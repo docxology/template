@@ -506,7 +506,12 @@ def versioning_checks(
                 )
             )
         cited = citation.get("version")
-        if visibility == "public" and cited == primary and citation.get("claims_release") is True:
+        if (
+            visibility == "public"
+            and citation.get("parsed") is True
+            and citation.get("fields", {}).get("date-released")
+            and cited == primary
+        ):
             readme = read_text(root / "README.md") or ""
             version_pattern = re.escape(primary)
             status_line = re.compile(
@@ -524,7 +529,7 @@ def versioning_checks(
                         "versioning",
                         REQUIRED,
                         False,
-                        f"CITATION.cff asserts a release for {primary}, which README.md marks as unreleased",
+                        f"CITATION.cff dates the release of {primary}, which README.md marks as unreleased",
                         "Verify the release record and reconcile README.md and CITATION.cff for this version.",
                     )
                 )
