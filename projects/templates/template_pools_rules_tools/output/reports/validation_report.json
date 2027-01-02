@@ -310,7 +310,7 @@
     "passed": 9,
     "total_checks": 9
   },
-  "timestamp": "2027-01-02T02:40:40Z",
+  "timestamp": "2027-01-02T03:30:53Z",
   "validated_inputs": {
     "artifact_manifest": {
       "path": "output/reports/artifact_manifest.json",
@@ -380,7 +380,7 @@
     "fingerprints": {
       "config": {
         "file_count": 15,
-        "sha256": "595af143ac79e3c9eb34f390484b8b2854d1756f7853b6d12505f53333b0ed2f"
+        "sha256": "d774ed696429db0a169d5a7e7bc0210f855540d0f00d2bf41a671c136467a8a8"
       },
       "output": {
         "file_count": 60,
@@ -392,7 +392,7 @@
       },
       "stage": {
         "file_count": 1883,
-        "sha256": "89715760b4f46a9200040dce590d5bf121b319f0f7581c3b9ccd3420e5350360"
+        "sha256": "e0af0587453051bb99df2a38f1d119d0f8ab63b6d9ccc74e43092d27e35f8c5b"
       }
     },
     "project": "templates/template_pools_rules_tools",

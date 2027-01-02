@@ -313,7 +313,7 @@
     },
     "validation_report": {
       "path": "output/reports/validation_report.json",
-      "sha256": "c4eda7ed358d9f57c3c692ba087875363277ff42571a0a715429d04b503d4943",
+      "sha256": "30124ad02e4ce7fa123a49ceeb3d514499ea427ebb241eba618e5ca37b377795",
       "size_bytes": 26048
     }
   },
@@ -321,7 +321,7 @@
   "fingerprints": {
     "config": {
       "file_count": 18,
-      "sha256": "23cad7a1f7d4eba31444fcfa7af45db94c4fed61446403903ad202d8ace02bde"
+      "sha256": "218c249ab65336e01234406776707bd0e1462465d4d6ea6145982dbd6d302694"
     },
     "output": {
       "file_count": 194,
@@ -333,7 +333,7 @@
     },
     "stage": {
       "file_count": 1883,
-      "sha256": "89715760b4f46a9200040dce590d5bf121b319f0f7581c3b9ccd3420e5350360"
+      "sha256": "e0af0587453051bb99df2a38f1d119d0f8ab63b6d9ccc74e43092d27e35f8c5b"
     }
   },
   "project": "templates/template_textbook",
