@@ -100,10 +100,10 @@ def test_contiguous_ranges_keep_source_words_and_utf16_offsets() -> None:
         for name, text, space in (("one", "𝑥 ", " "), ("two", "<2", ""))
     ]
     markup = line_markup(words)
-    assert "𝑥 &lt;2<i>" in markup
+    assert "<span>𝑥 &lt;2</span><i></i></span>" in markup
     assert json.loads(html.unescape(markup.split('data-source-line="')[1].split('"')[0])) == [
-        ["one", 3, True],
-        ["two", 2, False],
+        ["one", 3, " "],
+        ["two", 2, ""],
     ]
     line = {"text": "𝑥 <2", "segments": [{"text": "𝑥 "}, {"text": "<2"}]}
     assert [row[3] for row in observed_segments(words, [line])] == [4, 4]

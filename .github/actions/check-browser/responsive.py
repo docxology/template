@@ -23,7 +23,11 @@ from infrastructure.reporting.native_format_html_glyph_reference import GLYPH_RE
 from infrastructure.reporting.native_format_html_image_alt import compile_original_image_alt, inspect_original_image_alt
 from infrastructure.reporting.native_format_html_image_layout import natural_aspect
 from infrastructure.reporting.native_format_html_image_order import ordered_browser_images
-from infrastructure.reporting.native_format_html_responsive import compare_paint, reference_image
+from infrastructure.reporting.native_format_html_responsive import (
+    _source_image_paint_bounds,
+    compare_paint,
+    reference_image,
+)
 from infrastructure.reporting.native_format_semantic_source import semantic_lua_filters
 from infrastructure.reporting.release_readiness_snapshot import SnapshotReader
 
@@ -93,11 +97,11 @@ def _documents(tmp_path):
     page.write_bytes(doc.replace(b"</head>", b"<style>" + css + b"</style></head>"))
     add_full_resolution_figure_links(page)
     assert b'aria-label="Open full-size figure, Visible caption"' in page.read_bytes()
-    return page, contract, alternatives
+    return page, contract, alternatives, css
 
 
 def test_large_png_last_pixel_and_source_declarations(tmp_path: Path) -> None:
-    page, contract, alternatives = _documents(tmp_path)
+    page, contract, alternatives, _ = _documents(tmp_path)
     assert len(contract.browser_images()) == len(alternatives["images"]) == 5
     with Image.open(page.parent / alternatives["images"][0]["native_target"]) as original:
         assert original.width * original.height > 4_000_000
@@ -141,7 +145,7 @@ class _ImageTags(HTMLParser):
 
 
 def test_ordered_images_including_unwrapped_mermaid_and_repeated_gallery(tmp_path: Path) -> None:
-    page, contract, alternatives = _documents(tmp_path)
+    page, contract, alternatives, _ = _documents(tmp_path)
     markup = page.read_text()
     actual = _ImageTags(markup)
     assert inspect_original_image_alt(alternatives, {"images": actual.images})["status"] == "pass"
@@ -193,7 +197,9 @@ def _capture(page, observer, viewport, deadline, profile):
 @pytest.mark.parametrize("viewport", [390, 1280])
 def test_declared_and_contained_image_paint(tmp_path: Path, viewport: int) -> None:
     deadline = time.monotonic() + 170
-    page, contract, alternatives = _documents(tmp_path)
+    page, contract, alternatives, css = _documents(tmp_path)
+    # Match the production reference layer using the exact stylesheet embedded above.
+    image_paint_css = _source_image_paint_bounds(css.decode("utf-8"))
     reader = SnapshotReader(tmp_path)
     artifact = reader.read(page.relative_to(tmp_path).as_posix())
     observer = (
@@ -206,7 +212,18 @@ def test_declared_and_contained_image_paint(tmp_path: Path, viewport: int) -> No
         asset = reader.read((page.parent / native["src"]).resolve().relative_to(tmp_path).as_posix())
 
         def repaint(image, web=True, row=row, index=index, asset=asset):
-            return reference_image(row, image, index, asset, "#f8f8f8", viewport, web_comparison=web)
+            return reference_image(
+                row,
+                image,
+                index,
+                asset,
+                "#f8f8f8",
+                viewport,
+                web_comparison=web,
+                image_paint_css=image_paint_css,
+                dom=dom,
+                candidate_pixels=pixels,
+            )
 
         figure = repaint(native)
         assert figure, (native["src"], native["box"], native["layout"])
