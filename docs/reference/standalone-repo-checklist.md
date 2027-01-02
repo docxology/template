@@ -238,6 +238,22 @@ detail retained.
 - **Non-Python stacks**: override `required_files` in the profile and document
   the equivalent manifest (for example `package.json`); the checker still reads
   every present version source.
+- **npm calendar versions**. [npm](https://docs.npmjs.com/cli/v11/configuring-npm/package-json/#version)
+  follows [SemVer](https://semver.org/spec/v2.0.0.html), which disallows leading
+  zeroes in numeric components. Keep the canonical date (for example
+  `2027.01.02`) in pyproject.toml, the changelog, citation and manuscript.
+  Put `2027.1.2` in package.json. To require this mapping in the checker,
+  declare both fields in `compliance_profile.yaml`.
+
+  ```yaml
+  versioning:
+    scheme: calver
+    package_json_format: npm
+  ```
+
+  This profile supports one version per day. Use a commit SHA to distinguish
+  builds on the same day. A missing package, different date or additional
+  component fails validation. Other profiles retain literal version matching.
 
 ## Running the audit
 

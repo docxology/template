@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import shutil
 import subprocess
 from datetime import date
@@ -451,3 +452,61 @@ def test_ignored_shipped_paths_uses_git_check_ignore_and_ls_files_when_git_prese
     report = audit_repo(repo, as_of=AS_OF)
     item = _check(report, "docs.ignored-shipped-paths")
     assert item["status"] == "pass", item
+
+
+def test_npm_calendar_version_is_an_explicit_exact_mapping(tmp_path: Path) -> None:
+    repo = make_conforming_repo(tmp_path)
+    package = repo / "package.json"
+    spec = "versioning:\n  scheme: calver\n  package_json_format: npm\n"
+
+    def status(primary: str, version: object, profile: str = spec) -> str:
+        _write_profile(repo, profile)
+        (repo / "pyproject.toml").write_text(f'[project]\nname = "demo"\nversion = "{primary}"\n', encoding="utf-8")
+        package.write_text(json.dumps({"version": version}), encoding="utf-8")
+        report = audit_repo(repo, as_of=AS_OF, require_calver=True)
+        return _check(report, "versioning.package-json")["status"]
+
+    assert status("2027.01.02", "2027.1.2") == "pass"
+    assert _check(audit_repo(repo, as_of=AS_OF), "versioning.package-json")["status"] == "pass"
+    for invalid in ('{"version": "0.1.0", "version": "2027.1.2"}', "{", "[]", "null"):
+        package.write_text(invalid, encoding="utf-8")
+        assert _check(audit_repo(repo, as_of=AS_OF), "versioning.package-json")["status"] == "fail"
+    assert status("2027.01.02", "2027.01.02", spec.replace("npm", "nmp")) == "fail"
+    assert status("2027.01.02", "2027.01.02", spec.replace("calver", "semver")) == "fail"
+    assert status("2024.02.29", "2024.2.29") == "pass"
+    assert status("2026.12.31", "2026.12.31") == "pass"
+    assert status("2027.01.02", "2027.1.2", "") == "fail"
+    assert status("2027.01.02", "2027.01.02", "") == "pass"
+    assert status("2027.01.02", "2027.1.2", spec.replace("calver", "semver")) == "fail"
+    assert status("2027.02.29", "2027.2.29") == "fail"
+    assert status("2027.01.02.1", "2027.1.2") == "fail"
+    assert status("2027.01.02.1", "2027.01.02.1") == "fail"
+    for bad in ("2027.01.02", "2027.1.3", "2027.1.2.1", "v2027.1.2", "2027.1.2+build", " 2027.1.2", 2027, None):
+        assert status("2027.01.02", bad) == "fail"
+    package.unlink()
+    assert _check(audit_repo(repo, as_of=AS_OF), "versioning.package-json")["status"] == "fail"
+    package.mkdir()
+    assert _check(audit_repo(repo, as_of=AS_OF), "versioning.package-json")["status"] == "fail"
+
+
+def test_npm_calendar_policy_rejects_ambiguous_inputs(tmp_path: Path) -> None:
+    repo = make_conforming_repo(tmp_path)
+    spec = "versioning:\n  scheme: calver\n  package_json_format: npm\n"
+    _write_profile(repo, spec)
+    (repo / "pyproject.toml").write_text('[project]\nname = "demo"\nversion = "2027.01.02"\n', encoding="utf-8")
+    package = repo / "package.json"
+    for constant in ("NaN", "Infinity", "-Infinity", "0.125"):
+        package.write_text('{"version":"2027.1.2","other":' + constant + "}", encoding="utf-8")
+        report = audit_repo(repo, as_of=AS_OF, require_calver=True)
+        expected = "pass" if constant == "0.125" else "fail"
+        assert _check(report, "versioning.package-json")["status"] == expected
+    for invalid in (
+        "versioning: {scheme: semver}\n" + spec,
+        spec.replace("scheme:", "scheme: semver\n  scheme:"),
+        spec.replace("package_json_format:", "package_json_format: other\n  package_json_format:"),
+        "policy: &base {scheme: semver}\n" + spec.replace("scheme:", "<<: *base\n  scheme:"),
+        "policy: &base {package_json_format: other}\n" + spec.replace("scheme:", "<<: *base\n  scheme:"),
+    ):
+        _write_profile(repo, invalid)
+        report = audit_repo(repo, as_of=AS_OF, require_calver=True)
+        assert _check(report, "profile.valid")["status"] == "fail"

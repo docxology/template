@@ -103,12 +103,36 @@ def _profile_path(root: Path, profile_path: Path | None) -> Path:
     return Path(profile_path) if profile_path is not None else Path(root) / "compliance_profile.yaml"
 
 
+def _parse_profile(text: str) -> Any:
+    """Reject ambiguous version policy keys before constructing the profile."""
+    loader = yaml.SafeLoader(text)
+    try:
+        root = loader.get_single_node()
+        if root is None:
+            return None
+        if isinstance(root, yaml.MappingNode):
+            loader.flatten_mapping(root)
+            policies = [value for key, value in root.value if key.value == "versioning"]
+            if len(policies) > 1:
+                raise ValueError("duplicate versioning declaration")
+            if policies and isinstance(policies[0], yaml.MappingNode):
+                policy = policies[0]
+                loader.flatten_mapping(policy)
+                names = [key.value for key, _ in policy.value]
+                for field in ("scheme", "package_json_format"):
+                    if names.count(field) > 1:
+                        raise ValueError(f"duplicate versioning.{field} declaration")
+        return loader.construct_document(root)
+    finally:
+        loader.dispose()
+
+
 def _read_profile_yaml(path: Path) -> tuple[dict[str, Any] | None, str | None]:
     if not path.is_file():
         return None, None
     try:
-        loaded = yaml.safe_load(path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeError, yaml.YAMLError) as exc:
+        loaded = _parse_profile(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError, RecursionError, yaml.YAMLError) as exc:
         return None, f"cannot parse {path.name}: {exc}"
     if loaded is None:
         return {}, None

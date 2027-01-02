@@ -59,6 +59,12 @@ Both `--repo` and `--fleet` accept these options independently.
   source package's literal `__version__`, the manuscript edition, any declared
   intended release version, and present version sidecars against the primary
   version. The default still supports SemVer.
+- A repository with a calendar version in pyproject.toml can explicitly set
+  `versioning.scheme` to `calver` and `versioning.package_json_format` to
+  `npm` in its profile. Then `2027.01.02` requires exactly `2027.1.2` in
+  package.json. Missing manifests, duplicate keys, invalid format declarations
+  and fourth components fail this check.
+  The citation, changelog and manuscript keep the padded date.
 - `--respect-mirror-publications` recognizes historical `.zenodo.json` and
   `codemeta.json` versions for unreleased exemplars with an aligned intended
   version. The mirror's origin, schema-2 export identity, sidecar digests,
