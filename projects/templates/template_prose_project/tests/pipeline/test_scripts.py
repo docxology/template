@@ -19,6 +19,43 @@ def _setup_isolated(tmp_path: Path) -> Path:
     return iso
 
 
+def test_pipeline_uses_selected_project_config(tmp_path: Path):
+    iso = _setup_isolated(tmp_path)
+    config = iso / "manuscript" / "config.yaml"
+    config.write_text("paper:\n  title: Selected project\n", encoding="utf-8")
+    result = subprocess.run(
+        [sys.executable, str(PROJECT_ROOT / "scripts/run_prose_pipeline.py"), "--project-root", str(iso)],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stderr
+    summary = json.loads((iso / "output/run_summary.json").read_text(encoding="utf-8"))
+    assert summary["title"] == "Selected project"
+    assert (iso / "output/review_report.md").read_text(encoding="utf-8").startswith("# Selected project\n")
+
+
+def test_explicit_config_is_caller_relative(tmp_path: Path):
+    iso = _setup_isolated(tmp_path)
+    (tmp_path / "override.yaml").write_text("paper:\n  title: Explicit override\n", encoding="utf-8")
+    result = subprocess.run(
+        [
+            sys.executable,
+            str(PROJECT_ROOT / "scripts/run_prose_pipeline.py"),
+            "--project-root",
+            str(iso),
+            "--config",
+            "override.yaml",
+        ],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stderr
+    summary = json.loads((iso / "output/run_summary.json").read_text(encoding="utf-8"))
+    assert summary["title"] == "Explicit override"
+
+
 def test_run_prose_pipeline_offline(tmp_path: Path):
     iso = _setup_isolated(tmp_path)
     result = subprocess.run(

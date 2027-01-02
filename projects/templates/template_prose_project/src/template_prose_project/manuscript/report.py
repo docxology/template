@@ -18,11 +18,18 @@ The only public entry point is :func:`write_review_report`.
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Iterable
 
 from ..pipeline import CheckResult
 from ..pipeline.prose_facade import ManuscriptReportLike, render_outline
+
+
+def _table_cell(value: str) -> str:
+    """Keep text on one row and escape pipes, including those inside code spans."""
+    # Double preceding backslashes so the final escape always belongs to the pipe.
+    return re.sub(r"(\\*)\|", r"\1\1\\|", " ".join(value.splitlines()))
 
 
 def write_review_report(
@@ -85,7 +92,7 @@ def write_review_report(
     lines.append("|---|---|---|")
     for c in checks:
         emoji = "✅" if c.passed else "❌"
-        lines.append(f"| `{c.name}` | {emoji} | {c.message} |")
+        lines.append(f"| `{_table_cell(c.name)}` | {emoji} | {_table_cell(c.message)} |")
     lines.append("")
 
     if include_per_file_table and manuscript_report.files:
@@ -97,7 +104,7 @@ def write_review_report(
             m = f.metrics
             q = f.quality
             lines.append(
-                f"| `{f.name}` | {m.word_count} | {m.sentence_count} | "
+                f"| `{_table_cell(f.name)}` | {m.word_count} | {m.sentence_count} | "
                 f"{m.flesch_reading_ease} | {m.flesch_kincaid_grade} | "
                 f"{m.gunning_fog} | {q.citation_count} | "
                 f"{q.hedge_count} | {q.passive_count} |"
