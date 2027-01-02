@@ -33,6 +33,20 @@ _CANONICAL_DECLARATIONS = [
 ]
 
 
+@pytest.mark.parametrize("project", PUBLIC_PROJECT_NAMES)
+def test_project_lock_matches_sdk_metadata(project: str) -> None:
+    """Catch stale embedded SDK requirements even when the SDK version is unchanged."""
+    result = subprocess.run(
+        ["uv", "lock", "--check", "--offline", "--no-python-downloads", "--python", sys.executable],
+        cwd=REPO_ROOT / "projects" / project,
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
 def test_every_canonical_exemplar_satisfies_the_configuration_contract() -> None:
     report = validate_exemplar_configs(REPO_ROOT)
     assert report.projects == 25

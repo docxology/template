@@ -11,6 +11,7 @@ import subprocess
 import stat
 import sys
 import time
+import tomllib
 import zipfile
 import uuid
 from dataclasses import asdict
@@ -730,7 +731,11 @@ def test_real_locked_exports_consume_private_metadata_despite_checkout_aba(tmp_p
         observed_root.write_bytes(original_root)
         observed_project.write_bytes(original_project)
     assert snapshot.unchanged()
-    assert "hatchling==1.33.0" in (scratch / "build.txt").read_text()
+    declared = tomllib.loads(original_root.decode("utf-8"))["dependency-groups"]["installed-build"]
+    exported = (scratch / "build.txt").read_text(encoding="utf-8").splitlines()
+    pins = {line.split()[0] for line in exported if line and not line[0].isspace()}
+    assert any(pin.startswith("hatchling==") for pin in declared)
+    assert set(declared) <= pins
     runtime = (scratch / "runtime.txt").read_text()
     assert "requests==" in runtime and "--hash=sha256:" in runtime
     assert str(repository) not in runtime and "-e " not in runtime
@@ -844,6 +849,8 @@ def test_local_provider_cycles_and_private_paths_are_refused(tmp_path: Path) -> 
         local_dependency_closure(tmp_path, consumer)
 
 
+# Each consumer installs and probes a real wheel in a separate environment.
+@pytest.mark.timeout(45)
 @pytest.mark.parametrize("mutated", [False, True])
 def test_actual_namespaced_engine_wheel_is_consumed_and_bound(tmp_path: Path, mutated: bool) -> None:
     root = tmp_path / "repository"

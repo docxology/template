@@ -133,6 +133,13 @@ flowchart TB
 
 ## Continuous Integration (CI/CD)
 
+### Infrastructure coverage
+
+The separate [infrastructure coverage workflow](workflows/infrastructure-coverage.yml)
+measures one reviewed tree. Follow the [workflow guide](workflows/README.md#infrastructure-coverage)
+for owner dispatch, the head-specific PR body edit and required evidence.
+Keep CI and manual hardening independent.
+
 ### Optional exhaustive hardening (`workflows/hardening.yml`)
 
 **Triggers:** manual **`workflow_dispatch`** only.

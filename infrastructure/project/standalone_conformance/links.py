@@ -33,7 +33,7 @@ def _strip_code(text: str) -> list[str]:
     in_fence = False
     fence_marker = ""
     for line in text.splitlines():
-        match = _FENCE_RE.match(line)
+        match = _FENCE_RE.match(line) if "```" in line or "~~~" in line else None
         if match:
             marker = match.group(1)
             if not in_fence:
@@ -44,7 +44,10 @@ def _strip_code(text: str) -> list[str]:
                 fence_marker = ""
             lines.append("")
             continue
-        lines.append("" if in_fence else _INLINE_CODE_RE.sub("", line))
+        if in_fence:
+            lines.append("")
+        else:
+            lines.append(_INLINE_CODE_RE.sub("", line) if "`" in line else line)
     return lines
 
 
@@ -52,6 +55,9 @@ def iter_links(text: str) -> list[tuple[int, str]]:
     """Return ``(line_number, raw_target)`` pairs for Markdown links outside code."""
     found: list[tuple[int, str]] = []
     for line_no, line in enumerate(_strip_code(text), start=1):
+        # Removing inline code can join a label and target. Check the stripped line.
+        if "](" not in line or "[" not in line:
+            continue
         for match in _LINK_RE.finditer(line):
             found.append((line_no, match.group(1)))
     return found

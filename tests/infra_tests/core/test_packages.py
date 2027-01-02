@@ -1,6 +1,10 @@
 """Tests for infrastructure.core.runtime._packages."""
 
 import os
+import tempfile
+from collections.abc import Iterator
+
+import pytest
 
 from infrastructure.core.runtime._packages import (
     check_build_tools,
@@ -10,12 +14,30 @@ from infrastructure.core.runtime._packages import (
 
 
 class TestSetEnvironmentVariables:
+    @pytest.fixture(autouse=True)
+    def restore_pipeline_environment(self) -> Iterator[None]:
+        """Keep the worker's prepared offline cache and caller settings intact."""
+        keys = ("MPLBACKEND", "PYTHONIOENCODING", "PROJECT_ROOT", "MPLCONFIGDIR", "UV_CACHE_DIR")
+        previous = {key: os.environ.get(key) for key in keys}
+        try:
+            yield
+        finally:
+            for key, value in previous.items():
+                if value is None:
+                    os.environ.pop(key, None)
+                else:
+                    os.environ[key] = value
+
     def test_sets_variables(self, tmp_path):
+        os.environ["MPLCONFIGDIR"] = str(tmp_path / "plots")
+        os.environ["UV_CACHE_DIR"] = str(tmp_path / "prepared wheels")
         result = set_environment_variables(tmp_path)
         assert result is True
         assert os.environ.get("MPLBACKEND") == "Agg"
         assert os.environ.get("PYTHONIOENCODING") == "utf-8"
         assert os.environ.get("PROJECT_ROOT") == str(tmp_path)
+        assert os.environ["MPLCONFIGDIR"] == str(tmp_path / "plots")
+        assert os.environ["UV_CACHE_DIR"] == str(tmp_path / "prepared wheels")
 
     def test_sets_cache_dirs(self, tmp_path):
         # Remove if previously set so setdefault works
@@ -23,8 +45,8 @@ class TestSetEnvironmentVariables:
         os.environ.pop("UV_CACHE_DIR", None)
         result = set_environment_variables(tmp_path)
         assert result is True
-        assert "MPLCONFIGDIR" in os.environ
-        assert "UV_CACHE_DIR" in os.environ
+        assert os.environ["MPLCONFIGDIR"] == os.path.join(tempfile.gettempdir(), "matplotlib")
+        assert os.environ["UV_CACHE_DIR"] == os.path.join(tempfile.gettempdir(), "uv_cache")
 
 
 class TestValidateUvSyncResult:

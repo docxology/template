@@ -7,8 +7,8 @@
     ],
     [
       "template_newspaper",
-      156,
-      98.72
+      170,
+      98.61
     ],
     [
       "template_methods_paper",
@@ -16,13 +16,8 @@
       98.21
     ],
     [
-      "template_sia",
-      162,
-      97.2
-    ],
-    [
       "template_redacted_report",
-      156,
+      165,
       97.03
     ],
     [
@@ -32,8 +27,8 @@
     ],
     [
       "template_data_descriptor",
-      85,
-      96.27
+      115,
+      96.32
     ],
     [
       "template_textbook",
@@ -46,14 +41,14 @@
       96.0
     ],
     [
-      "template_storybook",
-      45,
-      95.57
-    ],
-    [
       "template_literature_meta_analysis",
       1258,
       95.51
+    ],
+    [
+      "template_storybook",
+      45,
+      95.39
     ],
     [
       "template_registered_report",
@@ -67,18 +62,18 @@
     ],
     [
       "template_pools_rules_tools",
-      308,
+      313,
       94.67
     ],
     [
       "template_advanced_literature_review",
-      171,
-      94.31
+      179,
+      94.53
     ],
     [
       "template_code_project",
       299,
-      93.63
+      93.72
     ],
     [
       "template_autoscientists",
@@ -87,8 +82,13 @@
     ],
     [
       "template_gold_refinement",
-      338,
-      92.81
+      339,
+      92.91
+    ],
+    [
+      "template_experiment_tree",
+      36,
+      91.98
     ],
     [
       "template_search_project",
@@ -96,14 +96,9 @@
       91.89
     ],
     [
-      "template_experiment_tree",
-      32,
-      91.85
-    ],
-    [
       "template_autopoiesis",
-      579,
-      91.77
+      593,
+      91.67
     ],
     [
       "template_prose_project",
@@ -113,12 +108,17 @@
     [
       "template_active_inference",
       992,
-      91.51
+      91.49
     ],
     [
       "template_eda_notebook",
       132,
       91.01
+    ],
+    [
+      "template_sia",
+      162,
+      90.69
     ],
     [
       "template_formal",

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import stat
 import sys
@@ -28,6 +29,20 @@ PRINT_WITNESS_FAULTS = {
 }
 
 
+def _runtime_bytecode(path: Path) -> bool:
+    """Identify only regenerable CPython cache files and their temporary writes."""
+    if path.parent.name != "__pycache__":
+        return False
+    match = re.fullmatch(r"(.+)\.cpython-\d+t?(?:\.opt-\d+)?\.pyc(?:\.\d+)?", path.name)
+    if not match or path.is_symlink() or path.is_dir():
+        return False
+    return (path.parent.parent / f"{match[1]}.py").is_file()
+
+
+def _ignore_runtime_bytecode(directory: str, names: list[str]) -> set[str]:
+    return {name for name in names if _runtime_bytecode(Path(directory) / name)}
+
+
 def _copy_prepared_runtime_file(original: str, copied: str) -> str:
     """Copy bytes, mode and timestamps, never foreign BSD flags or source links."""
     with open(original, "rb") as source:
@@ -41,6 +56,32 @@ def _copy_prepared_runtime_file(original: str, copied: str) -> str:
 
 @pytest.mark.skipif(os.name != "posix" or os.geteuid() == 0, reason="requires actual nonroot POSIX file ownership")
 def test_prepared_runtime_copy_preserves_owned_and_foreign_file_boundaries(tmp_path: Path) -> None:
+    import py_compile
+
+    runtime = tmp_path / "prepared"
+    runtime.mkdir()
+    module = runtime / "example.py"
+    module.write_text("result = 42\n", encoding="utf-8")
+    cache = runtime / "__pycache__"
+    cache.mkdir()
+    cached = cache / f"example.{sys.implementation.cache_tag}.pyc"
+    py_compile.compile(str(module), cfile=str(cached), doraise=True)
+    orphan = cache / f"orphan.{sys.implementation.cache_tag}.pyc"
+    orphan.write_bytes(cached.read_bytes())
+    transient = cached.with_name(f"{cached.name}.{os.getpid()}")
+    transient.write_bytes(cached.read_bytes())
+    standalone = runtime / "standalone.pyc"
+    standalone.write_bytes(cached.read_bytes())
+    other = cached.with_name("metadata.json")
+    other.write_bytes(b"{}")
+    assert _ignore_runtime_bytecode(str(cached.parent), os.listdir(cached.parent)) == {cached.name, transient.name}
+    snapshot = tmp_path / "retained"
+    shutil.copytree(runtime, snapshot, copy_function=_copy_prepared_runtime_file, ignore=_ignore_runtime_bytecode)
+    for retained in (module, standalone, orphan, other):
+        assert (snapshot / retained.relative_to(runtime)).read_bytes() == retained.read_bytes()
+    for disposable in (cached, transient):
+        assert not (snapshot / disposable.relative_to(runtime)).exists()
+
     owned = tmp_path / "owned-runtime"
     owned.write_bytes(b"actual owned prepared runtime")
     owned.chmod(0o640)
@@ -473,23 +514,34 @@ def test_real_process_readback_after_producer_root_and_wrapper_deleted(tmp_path:
     prefix = Path(sys.base_prefix).resolve()
     binary = Path(sys.executable).resolve()
     assert binary.is_relative_to(prefix)
-    members = list(prefix.rglob("*"))
+    # Other workers can replace source-backed bytecode while this reader is prepared.
+    # Snapshot and copy the same distribution, retaining standalone bytecode modules.
+    members = [item for item in prefix.rglob("*") if not _runtime_bytecode(item)]
     assert len(members) <= 100_000
     assert sum(item.lstat().st_size for item in members if item.is_file() and not item.is_symlink()) <= 2 * 1024**3
     reader_runtime = tmp_path / "reader-python"
     # A fresh reader must not add links to the shared interpreter distribution.
     # Retain exact ABI bytes in independent files and keep its original metadata.
     metadata_fields = ("st_dev", "st_ino", "st_nlink", "st_size", "st_mtime_ns", "st_ctime_ns")
+
+    def identity(item: Path) -> tuple[int, ...]:
+        metadata = item.stat()
+        return tuple(getattr(metadata, field) for field in metadata_fields)
+
     originals = {
-        item.relative_to(prefix): tuple(getattr(item.stat(), field) for field in metadata_fields)
-        for item in members
-        if item.is_file() and not item.is_symlink()
+        item.relative_to(prefix): identity(item) for item in members if item.is_file() and not item.is_symlink()
     }
-    shutil.copytree(prefix, reader_runtime, copy_function=_copy_prepared_runtime_file, symlinks=True)
+    shutil.copytree(
+        prefix,
+        reader_runtime,
+        copy_function=_copy_prepared_runtime_file,
+        ignore=_ignore_runtime_bytecode,
+        symlinks=True,
+    )
     for relative, expected in originals.items():
         original = prefix / relative
         copied = reader_runtime / relative
-        assert tuple(getattr(original.stat(), field) for field in metadata_fields) == expected
+        assert identity(original) == expected, relative
         assert (copied.stat().st_dev, copied.stat().st_ino) != (expected[0], expected[1])
         assert copied.stat().st_nlink == 1
     alternate = reader_runtime / binary.relative_to(prefix)
@@ -603,7 +655,7 @@ print(json.dumps(report))
     result = subprocess.run(
         [
             str(alternate),
-            "-I",
+            "-IB",
             "-c",
             script,
             str(reader_root),

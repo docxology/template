@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 import json
+import shutil
 import subprocess
 from pathlib import Path
 import pytest
@@ -15,6 +16,7 @@ from infrastructure.validation.publication.rendered_provenance import (
     validate_rendered_provenance,
     write_rendered_provenance_receipt,
 )
+from infrastructure.validation.publication.rendered_refresh import run as refresh_publications
 from infrastructure.validation.rendered_snapshot import (
     RenderedSnapshotError,
     _output_records,
@@ -221,3 +223,25 @@ def test_manifest_and_validation_report_digests_are_bound_separately(tmp_path: P
     assert [issue.code for issue in validate_rendered_provenance(tmp_path, PROJECT).issues] == [
         "VALIDATION_REPORT_DRIFT"
     ]
+
+
+@pytest.mark.parametrize("jobs", [1, 2])
+def test_rebind_reports_stale_artifacts_per_project_without_replacing_receipts(tmp_path: Path, jobs: int) -> None:
+    project = _green_project(tmp_path, track_sources=True)
+    write_rendered_provenance_receipt(tmp_path, PROJECT)
+    sibling = shutil.copytree(project, project.with_name("template_sibling"))
+    subprocess.run(["git", "add", "--", str(sibling)], cwd=tmp_path, check=True)
+    names = [PROJECT, "templates/template_sibling"]
+    receipts = [root / RECEIPT_RELATIVE_PATH for root in (project, sibling)]
+    before = [path.read_bytes() for path in receipts]
+    for root in (project, sibling):
+        (root / "output/data/result.json").write_text('{"count":8}\n', encoding="utf-8")
+
+    results = refresh_publications(tmp_path, names, jobs=jobs, rebind=True)
+
+    assert sorted(name for name, _, _ in results) == sorted(names)
+    for _, passed, message in results:
+        assert not passed
+        assert message.startswith("[ARTIFACT_MANIFEST_INVALID]")
+        assert "result.json" in message
+    assert [path.read_bytes() for path in receipts] == before
