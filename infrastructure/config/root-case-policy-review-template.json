@@ -45177,15 +45177,15 @@
     },
     {
       "path": "tests/integration/test_timeseries_benchmarks.py",
-      "source_sha256": "7ae070963e862cab9de528dfe96fa5675a4f9df1d134de9497b0a26d5f585770",
+      "source_sha256": "7312d1860117362a6da336a39b4549f3052fd3baf56fb905507e332c30ac2bc5",
       "families": [
         "tests/integration/test_timeseries_benchmarks.py::TestTimeseriesBenchmarks::test_m4_monthly_available",
         "tests/integration/test_timeseries_benchmarks.py::TestTimeseriesBenchmarks::test_smape_threshold_arima",
         "tests/integration/test_timeseries_benchmarks.py::TestTimeseriesBenchmarks::test_smape_threshold_ets",
-        "tests/integration/test_timeseries_benchmarks.py::TestTimeseriesBenchmarks::test_smape_threshold_lightgbm",
+        "tests/integration/test_timeseries_benchmarks.py::TestTimeseriesBenchmarks::test_smape_threshold_gradient_boosting",
         "tests/integration/test_timeseries_benchmarks.py::TestTimeseriesBenchmarks::test_smape_threshold_theta"
       ],
-      "family_observations_sha256": "db022c145923313646c7624c6f9a3f1b69dae635ed00b70e15a114635b6647e6",
+      "family_observations_sha256": "a5460992891611f06be5f3cba0735312579a477796e2af617e3379aa63b64342",
       "decision": {
         "lane": "external-fixture",
         "obligations": [
@@ -45197,7 +45197,7 @@
         {
           "line": 1,
           "path": "tests/integration/test_timeseries_benchmarks.py",
-          "source_sha256": "7ae070963e862cab9de528dfe96fa5675a4f9df1d134de9497b0a26d5f585770"
+          "source_sha256": "7312d1860117362a6da336a39b4549f3052fd3baf56fb905507e332c30ac2bc5"
         }
       ]
     },

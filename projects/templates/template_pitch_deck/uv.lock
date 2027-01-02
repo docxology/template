@@ -938,7 +938,7 @@ dev = [
 discopy = [{ name = "discopy", specifier = ">=1.0.0" }]
 dotenv = [{ name = "python-dotenv", specifier = ">=1.2.2" }]
 installed-build = [
-    { name = "hatchling", specifier = "==1.32.4" },
+    { name = "hatchling", specifier = "==1.33.0" },
     { name = "setuptools", specifier = "==84.2.1" },
     { name = "wheel", specifier = "==0.48.0" },
 ]
@@ -990,7 +990,6 @@ steganography = [
     { name = "qrcode", extras = ["pil"], specifier = ">=8.2" },
 ]
 timeseries-bench = [
-    { name = "lightgbm", specifier = ">=4.0.0" },
     { name = "scikit-learn", specifier = ">=1.3.0" },
     { name = "statsmodels", specifier = ">=0.14.0" },
 ]

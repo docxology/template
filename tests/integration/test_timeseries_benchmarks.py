@@ -1,8 +1,9 @@
 """Integration test: backtest forecasting models on timeseries benchmarks.
 
 Loads M4 monthly and/or synthetic timeseries fixtures and evaluates
-ARIMA, ETS, Theta, and LightGBM forecasts. Computes SMAPE on holdout
-and asserts overall error < 0.5 (50%).
+ARIMA, ETS, Theta, and gradient-boosted tree forecasts (scikit-learn
+HistGradientBoostingRegressor). Computes SMAPE on holdout and asserts
+overall error < 0.5 (50%).
 
 Marked as integration and benchmark; deselected from the default public gate.
 Requires optional deps: ``uv sync --group timeseries-bench``.
@@ -30,8 +31,8 @@ MIN_HOLDOUT = 12
 def _has_required_libs() -> bool:
     """Check if required libraries for forecasting are available."""
     try:
+        import sklearn  # noqa: F401
         import statsmodels  # noqa: F401
-        import lightgbm  # noqa: F401
 
         return True
     except ImportError:
@@ -125,9 +126,9 @@ def forecast_theta(train: np.ndarray, h: int) -> np.ndarray:
     return np.asarray(pred)
 
 
-def forecast_lightgbm(train: np.ndarray, h: int) -> np.ndarray:
-    """LightGBM regression on lag features."""
-    import lightgbm as lgb
+def forecast_gradient_boosting(train: np.ndarray, h: int) -> np.ndarray:
+    """Histogram gradient-boosted tree regression (scikit-learn) on lag features."""
+    from sklearn.ensemble import HistGradientBoostingRegressor
 
     # Create lag features (use up to 12 lags)
     max_lag = 12
@@ -145,7 +146,7 @@ def forecast_lightgbm(train: np.ndarray, h: int) -> np.ndarray:
     y = np.array(y)
 
     # Train/validation split not needed; we just fit on all available
-    model = lgb.LGBMRegressor(n_estimators=50, random_state=42)
+    model = HistGradientBoostingRegressor(max_iter=50, early_stopping=False, random_state=42)
     model.fit(X, y)
 
     # Recursive forecasting
@@ -189,11 +190,11 @@ def backtest_series(series: List[float]) -> dict[str, float]:
         results["theta"] = np.nan
 
     try:
-        f = forecast_lightgbm(train_arr, h)
-        results["lightgbm"] = smape(test_arr, f)
+        f = forecast_gradient_boosting(train_arr, h)
+        results["gradient_boosting"] = smape(test_arr, f)
     except Exception as e:
-        warnings.warn(f"LightGBM failed: {e}")
-        results["lightgbm"] = np.nan
+        warnings.warn(f"Gradient boosting failed: {e}")
+        results["gradient_boosting"] = np.nan
 
     return results
 
@@ -207,7 +208,7 @@ class TestTimeseriesBenchmarks:
     def require_libs(self):
         """Fail fast if optional forecasting libraries are missing in an opt-in run."""
         if not _has_required_libs():
-            pytest.fail("Requires statsmodels and lightgbm for forecasting benchmark models")
+            pytest.fail("Requires statsmodels and scikit-learn for forecasting benchmark models")
 
     def test_m4_monthly_available(self):
         """Check M4 monthly data is present or synthetic fallback."""
@@ -230,7 +231,7 @@ class TestTimeseriesBenchmarks:
             all_series.extend(load_series_from_dir(SYNTH_DIR))
         assert len(all_series) > 0, "No series loaded for backtesting"
 
-        per_model: dict[str, list[float]] = {"arima": [], "ets": [], "theta": [], "lightgbm": []}
+        per_model: dict[str, list[float]] = {"arima": [], "ets": [], "theta": [], "gradient_boosting": []}
         for s in all_series:
             scores = backtest_series(s)
             for model, val in scores.items():
@@ -265,11 +266,11 @@ class TestTimeseriesBenchmarks:
         print(f"\nTheta mean SMAPE: {mean_smape:.4f}")
         assert mean_smape < 0.5, f"Theta SMAPE {mean_smape:.4f} >= 0.5"
 
-    def test_smape_threshold_lightgbm(self):
-        """Assert LightGBM SMAPE < 0.5 across benchmarks."""
+    def test_smape_threshold_gradient_boosting(self):
+        """Assert gradient-boosting SMAPE < 0.5 across benchmarks."""
         per_model = self._run_backtest_on_all()
-        smapes = per_model["lightgbm"]
-        assert len(smapes) > 0, "LightGBM produced no valid forecasts"
+        smapes = per_model["gradient_boosting"]
+        assert len(smapes) > 0, "Gradient boosting produced no valid forecasts"
         mean_smape = float(np.mean(smapes))
-        print(f"\nLightGBM mean SMAPE: {mean_smape:.4f}")
-        assert mean_smape < 0.5, f"LightGBM SMAPE {mean_smape:.4f} >= 0.5"
+        print(f"\nGradient boosting mean SMAPE: {mean_smape:.4f}")
+        assert mean_smape < 0.5, f"Gradient boosting SMAPE {mean_smape:.4f} >= 0.5"
