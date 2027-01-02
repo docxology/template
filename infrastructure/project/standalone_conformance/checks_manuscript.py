@@ -342,6 +342,21 @@ def _version_check(
     )
 
 
+def _npm_calendar_check(version: str | None, primary: str) -> Check:
+    """Require the exact npm spelling of a three-component calendar date."""
+    expected = None
+    if is_valid_calver(primary) and primary.count(".") == 2:
+        expected = ".".join(str(int(part)) for part in primary.split("."))
+    return make_check(
+        "versioning.package-json",
+        "versioning",
+        REQUIRED,
+        expected is not None and version == expected,
+        f"package.json version={version!r}, expected npm spelling {expected!r} for {primary!r}",
+        "Use a YYYY.MM.DD primary date and the same three numbers without padding in package.json.",
+    )
+
+
 def _unreleased_publication(publication: object, primary: str) -> bool:
     """A planned version must not carry a conflicting manuscript release claim."""
     if publication is None:
@@ -369,7 +384,9 @@ def versioning_checks(
     checks: list[Check] = []
     visibility = str(profile.get("visibility", "public"))
     py_version, py_error, py_present = pyproject_version(root)
-    pkg_json = package_json_info(root)
+    policy = profile.get("versioning")
+    declared = isinstance(policy, dict) and "package_json_format" in policy
+    pkg_json = package_json_info(root, exact=declared)
     ver_file = version_file_info(root)
     raw_data = config_info.get("data")
     data: dict[str, Any] = raw_data if isinstance(raw_data, dict) else {}
@@ -439,9 +456,24 @@ def versioning_checks(
         return checks
 
     missing_level = REQUIRED if require_calver else RECOMMENDED
-    checks.append(
-        _version_check("versioning.package-json", "package.json", primary, pkg_json, missing_level=missing_level)
-    )
+    if declared:
+        if isinstance(policy, dict) and policy.get("scheme") == "calver" and policy.get("package_json_format") == "npm":
+            checks.append(_npm_calendar_check(pkg_json[0], primary))
+        else:
+            checks.append(
+                make_check(
+                    "versioning.package-json",
+                    "versioning",
+                    REQUIRED,
+                    False,
+                    "Invalid package_json_format or versioning scheme.",
+                    "Choose the npm format with the calver scheme, or omit the format.",
+                )
+            )
+    else:
+        checks.append(
+            _version_check("versioning.package-json", "package.json", primary, pkg_json, missing_level=missing_level)
+        )
     checks.append(_version_check("versioning.version-file", "VERSION", primary, ver_file))
 
     if ms_version is not None or config_info.get("present"):

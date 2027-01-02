@@ -154,15 +154,41 @@ def pyproject_version(root: Path) -> tuple[str | None, str | None, bool]:
     return version, None, True
 
 
-def package_json_info(root: Path) -> tuple[str | None, str | None, bool]:
+def _reject_json_constant(token: str) -> None:
+    """The JSON format does not include NaN or infinity."""
+    raise ValueError(f"invalid JSON constant {token}")
+
+
+def _unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    """Reject repeated JSON keys before an npm manifest loses their original values."""
+    values = dict(pairs)
+    if len(values) != len(pairs):
+        raise ValueError("duplicate JSON key")
+    return values
+
+
+def package_json_info(root: Path, *, exact: bool = False) -> tuple[str | None, str | None, bool]:
     """Return ``(version, error, file_present)`` for ``package.json``."""
     path = Path(root) / "package.json"
     if not path.is_file():
         return None, None, False
-    data = json_object(path)
-    if data is None:
+    if exact:
+        try:
+            data = json.loads(
+                path.read_text(encoding="utf-8"), object_pairs_hook=_unique_object, parse_constant=_reject_json_constant
+            )
+        except (OSError, ValueError, RecursionError):
+            data = None
+    else:
+        data = json_object(path)
+    if not isinstance(data, dict):
         return None, "package.json is unreadable or invalid JSON", True
-    version = normalize_version(data.get("version"))
+    raw = data.get("version")
+    if exact:
+        if not isinstance(raw, str) or not raw:
+            return None, "package.json version must be a nonempty string", True
+        return raw, None, True
+    version = normalize_version(raw)
     if version is None:
         return None, "package.json version is missing", True
     return version, None, True
