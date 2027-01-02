@@ -9,6 +9,9 @@ are excluded.
 
 ## [Unreleased]
 
+- Let the owner request Linux 3.14 infrastructure coverage by dispatch
+  or a new PR description comment naming the exact reviewed head.
+  Keep the 60% union floor, functional CI and manual hardening unchanged.
 - Speed up standalone repository audits by skipping Markdown patterns on
   lines without the required delimiters. Keep link targets and line numbers
   unchanged across code fences and inline code.

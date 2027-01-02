@@ -1,3 +1,10 @@
+## Infrastructure coverage
+
+The owner can [measure infrastructure](../../docs/development/ci.md#infrastructure-coverage)
+on a reviewed revision with [infrastructure-coverage.yml](infrastructure-coverage.yml).
+The owner can dispatch or add the exact reviewed commit to the PR description
+as documented in the guide. Routine edits and pushes skip coverage.
+
 ## Fast functional CI
 
 `ci.yml` runs on main pushes, pull requests and manual dispatch. It uses Linux

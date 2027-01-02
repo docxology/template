@@ -1,0 +1,323 @@
+name: Infrastructure coverage
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: Full reviewed commit at the selected ref
+        required: true
+        type: string
+  pull_request:
+    types: [edited]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: infrastructure-coverage-${{ github.run_id }}
+  cancel-in-progress: false
+
+env:
+  UV_FROZEN: "true"
+  MPLBACKEND: Agg
+
+jobs:
+  admit:
+    name: Check reviewed source and partition
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'pull_request' && github.event.action == 'edited' &&
+       github.repository == 'docxology/template' && github.actor == github.repository_owner &&
+       github.event.pull_request.base.ref == 'main' &&
+       github.event.pull_request.head.repo.full_name == github.repository &&
+       github.event.pull_request.draft == false && github.event.changes.body != null &&
+       github.event.changes.body.from != null &&
+       contains(github.event.pull_request.body, format('<!-- measure-infrastructure {0} -->', github.event.pull_request.head.sha)) &&
+       !contains(github.event.changes.body.from, format('<!-- measure-infrastructure {0} -->', github.event.pull_request.head.sha)))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.select.outputs.matrix }}
+      source: ${{ steps.source.outputs.source }}
+      tree: ${{ steps.source.outputs.tree }}
+    steps:
+      - name: Require one original owner invocation
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REPOSITORY" == docxology/template ]] || exit 1
+          [[ "$GITHUB_ACTOR" == docxology ]] || exit 1
+          [[ "$GITHUB_RUN_ATTEMPT" == 1 ]] || exit 1
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            # Actions comparisons ignore case. Require one literal request in the
+            # new body and none in the old one before checking out any code.
+            jq -e '
+              .pull_request as $pr | .changes.body as $edit |
+              $pr.head.sha as $sha | "<!-- measure-infrastructure \($sha) -->" as $marker |
+              .action == "edited" and .sender.login == "docxology"
+              and .repository.full_name == "docxology/template"
+              and $pr.head.repo.full_name == .repository.full_name
+              and $pr.base.ref == "main" and $pr.draft == false
+              and ($sha | type == "string" and length == 40 and (test("[^0-9a-f]") | not))
+              and ($edit.from | type == "string" and (contains($marker) | not))
+              and ($pr.body | type == "string" and (split($marker) | length == 2))
+            ' "$GITHUB_EVENT_PATH" >/dev/null
+          elif [[ "$GITHUB_EVENT_NAME" != workflow_dispatch ]]; then
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Refuse a changed dispatch or a merge differing from the reviewed tree
+        id: source
+        env:
+          REQUESTED: ${{ inputs.source_sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]] || exit 1
+          tree=$(git rev-parse 'HEAD^{tree}')
+          case "$GITHUB_EVENT_NAME" in
+            workflow_dispatch)
+              [[ "$REQUESTED" == "$GITHUB_SHA" ]] || exit 1
+              source="$REQUESTED"
+              ;;
+            pull_request)
+              [[ "$(git log -1 --format=%P)" == "$PR_BASE $PR_HEAD" ]] || exit 1
+              [[ "$(git rev-parse 'HEAD^2^{tree}')" == "$tree" ]] || exit 1
+              source="$PR_HEAD"
+              ;;
+            *) exit 1 ;;
+          esac
+          printf 'source=%s\ntree=%s\n' "$source" "$tree" >> "$GITHUB_OUTPUT"
+      - uses: ./.github/actions/setup-python-env
+      - run: uv sync --locked
+      - run: uv run python scripts/audit/verify_no_mocks.py
+      - run: uv run python scripts/audit/verify_no_mocks.py --inventory --max-dependency-replacements 0
+      - name: Require all four instrumented cells from the hardening matrix
+        id: select
+        run: |
+          set -euo pipefail
+          matrix=$(uv run python scripts/gates/infra_ci_partition.py --matrix | jq -ce '
+            {include: [.include[] | select(.os == "ubuntu-24.04" and .["python-version"] == "3.14")]}
+            | select((.include | map(.shard) | sort) == [0,1,2,3])')
+          printf 'matrix=%s\n' "$matrix" >> "$GITHUB_OUTPUT"
+
+  prepare-linux-documents:
+    needs: admit
+    if: github.run_attempt == '1'
+    uses: ./.github/workflows/prepare-linux-documents.yml
+
+  test-infra:
+    name: "Measure infrastructure shard ${{ matrix.shard }}"
+    needs: [admit, prepare-linux-documents]
+    if: github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix: ${{ fromJSON(needs.admit.outputs.matrix) }}
+    env:
+      UV_PYTHON: ${{ matrix.python-version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          submodules: true
+          persist-credentials: false
+      - uses: ./.github/actions/setup-python-env
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Sync dependencies (dev + optional test groups)
+        run: uv sync --locked --group public-exemplars --group installed-build
+
+      - name: Prepare exact Source-locked PDFium wheel fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          wheel=$(.venv/bin/python -B -m infrastructure.project.pdfium_fixture_preparation \
+            --repo-root "$PWD" --temporary-root "$RUNNER_TEMP")
+          echo "TEMPLATE_TEST_PDFIUM_WHEEL=$wheel" >> "$GITHUB_ENV"
+
+      - name: Warm locked offline wheels for fresh-environment tests
+        # A restored `.venv` can satisfy the sync above without downloading,
+        # and setup-uv prunes registry wheels from its cache. Infra tests that
+        # build fresh environments with `uv sync --locked --offline` need every
+        # locked default-group wheel for this interpreter, so warm them through
+        # the same lockfile installer while the network is allowed. The root
+        # project's editable build backend resolves through build isolation and
+        # is not hash-pinned by uv.lock. The scratch environment is discarded;
+        # only the cache remains.
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          scratch=$(mktemp -d "$RUNNER_TEMP/uv-offline-warm.XXXXXX")
+          UV_PROJECT_ENVIRONMENT="$scratch/venv" uv sync --frozen --no-python-downloads \
+            --python .venv/bin/python
+          uv export --locked --only-group installed-build --no-emit-project \
+            --no-header --no-annotate --output-file "$scratch/native-build-requirements.txt"
+          .venv/bin/python -B - "$scratch/native-runtime-requirements.txt" <<'PYTHON'
+          import shutil
+          import subprocess
+          import sys
+          from pathlib import Path
+          from infrastructure.project.locked_dependency_export import normalize_locked_dependency_export
+          from infrastructure.reporting.native_installed_preparation import native_runtime_export_command
+
+          root = Path.cwd()
+          requirements = Path(sys.argv[1])
+          uv = shutil.which("uv")
+          assert uv is not None, "native runtime preparation requires uv"
+          command = native_runtime_export_command(Path(uv), root, requirements, python=Path(sys.executable))
+          subprocess.run(command, check=True)
+          normalize_locked_dependency_export(
+              root, requirements, minor=f"{sys.version_info.major}.{sys.version_info.minor}"
+          )
+          PYTHON
+          uv venv --no-project --no-python-downloads --python .venv/bin/python \
+            "$scratch/native-build-environment"
+          uv pip sync --no-config --no-build --require-hashes \
+            --python "$scratch/native-build-environment/bin/python" \
+            "$scratch/native-build-requirements.txt"
+          # Match native cache preparation: only Source-locked build tools are
+          # importable by sdist backends; runtime packages go to a separate target.
+          uv pip install --no-config --no-build-isolation --no-deps --require-hashes \
+            --python "$scratch/native-build-environment/bin/python" \
+            --target "$scratch/prepared-dependencies" \
+            --requirements "$scratch/native-runtime-requirements.txt"
+          rm -rf "$scratch"
+
+      - name: Verify selected Python minor
+        run: |
+          uv run python -c \
+            'import sys; expected=tuple(map(int, "${{ matrix.python-version }}".split("."))); assert sys.version_info[:2] == expected, (sys.version, expected)'
+
+      - name: Require this attempt's Linux document store
+        env:
+          SNAPSHOT_ID: ${{ needs.prepare-linux-documents.outputs.snapshot-id }}
+          MANIFEST_SHA256: ${{ needs.prepare-linux-documents.outputs.manifest-sha256 }}
+        run: |
+          set -euo pipefail
+          [[ "$SNAPSHOT_ID" =~ ^[1-9][0-9]*$ ]] || exit 1
+          [[ "$MANIFEST_SHA256" =~ ^[0-9a-f]{64}$ ]] || exit 1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.prepare-linux-documents.outputs.snapshot-id }}
+          path: ${{ runner.temp }}/template-linux-document-store
+          digest-mismatch: error
+      - uses: ./.github/actions/setup-acceptance-documents
+        with:
+          mode: native
+          nix-store-snapshot: ${{ runner.temp }}/template-linux-document-store
+          nix-store-manifest-sha256: ${{ needs.prepare-linux-documents.outputs.manifest-sha256 }}
+      - name: Prepare locked archives on the native browser semantics shard
+        env:
+          INFRA_SHARD: ${{ matrix.shard }}
+        run: |
+          .venv/bin/python -B - <<'PYTHON'
+          import os
+          from pathlib import Path
+          from infrastructure.core.testing.ci_infra_partition import module_shard
+          from infrastructure.reporting.native_dependency_preparation import prepare
+
+          module = "tests/infra_tests/reporting/test_native_browser_semantics.py"
+          if int(os.environ["INFRA_SHARD"]) == module_shard(module):
+              prepare(Path.cwd())
+          PYTHON
+
+      - uses: ./.github/actions/setup-ci-execution-user
+      - name: Measure the ordinary infrastructure selection as the execution user
+        run: |
+          set -euo pipefail
+          executor=(.venv/bin/python -m infrastructure.core.testing.ci_execution_user run
+            --state "$RUNNER_TEMP/template-ci-execution/state.json" --)
+          "${executor[@]}" /usr/bin/env COVERAGE_FILE=.coverage.infra UV_PYTHON="$PWD/.venv/bin/python" \
+            .venv/bin/python -m pytest tests/infra_tests/ \
+            -p infrastructure.core.testing.ci_infra_shard_plugin \
+            --infra-ci-shard "${{ matrix.shard }}" \
+            -n auto --dist load --maxschedchunk=1 --benchmark-disable \
+            --cov=infrastructure --cov-report= --cov-fail-under=0 \
+            --junitxml="output/readiness/ordinary-infra-ci/junit/shard-${{ matrix.shard }}.xml" \
+            --durations=10 \
+            -m "not requires_ollama and not requires_docker and not network and not slow and not bench and not benchmark and not performance" \
+            --timeout=120
+          "${executor[@]}" .venv/bin/python scripts/gates/infra_ci_partition.py --export-shard "${{ matrix.shard }}"
+      - name: Export original readiness bytes
+        if: always()
+        run: >-
+          .venv/bin/python -m infrastructure.core.testing.ci_execution_user export
+          --state "$RUNNER_TEMP/template-ci-execution/state.json"
+      - name: Retain bounded controller diagnostics
+        if: always() && env.TEMPLATE_CI_ARTIFACT_DIRECTORY != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: infra-diagnostics-${{ matrix.shard }}
+          path: ${{ env.TEMPLATE_CI_ARTIFACT_DIRECTORY }}/ordinary-infra-ci/diagnostics/shard-${{ matrix.shard }}.json
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Preserve original selection and coverage bytes
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: infra-coverage-shard-${{ matrix.shard }}
+          path: ${{ env.TEMPLATE_CI_ARTIFACT_DIRECTORY }}/ordinary-infra-ci/coverage-data/infra-coverage-shard-${{ matrix.shard }}/
+          if-no-files-found: error
+          retention-days: 7
+
+  coverage-infra:
+    name: Infrastructure coverage (four-shard union)
+    needs: [admit, prepare-linux-documents, test-infra]
+    if: always() && needs.admit.result != 'skipped'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      UV_PYTHON: "3.14"
+    steps:
+      - name: Refuse a retry or any missing result before reading artifacts
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_RUN_ATTEMPT" == 1 ]] || exit 1
+          jq -e 'length == 3 and all(.[]; .result == "success")' <<< "$RESULTS" >/dev/null
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          submodules: true
+          persist-credentials: false
+      - uses: ./.github/actions/setup-python-env
+        with:
+          python-version: "3.14"
+      - run: uv sync --locked
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: infra-coverage-shard-*
+          path: output/readiness/ordinary-infra-ci/coverage-data
+          digest-mismatch: error
+      - name: Verify the complete selection and require at least 60% union coverage
+        env:
+          REVIEWED_SOURCE: ${{ needs.admit.outputs.source }}
+          REVIEWED_TREE: ${{ needs.admit.outputs.tree }}
+        run: |
+          set -euo pipefail
+          [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]] || exit 1
+          [[ "$(git rev-parse 'HEAD^{tree}')" == "$REVIEWED_TREE" ]] || exit 1
+          uv run python scripts/gates/infra_ci_partition.py --merge-coverage
+          printf 'reviewed=%s\nmeasured=%s\ntree=%s\nrun=%s\nattempt=%s\n' \
+            "$REVIEWED_SOURCE" "$GITHUB_SHA" "$REVIEWED_TREE" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" > coverage-source.txt
+          sha256sum coverage-infra.xml output/readiness/ordinary-infra-ci/union.json \
+            output/readiness/ordinary-infra-ci/coverage-data/infra-coverage-shard-*/{selection.json,coverage.data} \
+            >> coverage-source.txt
+      - name: Retain the measured union and original input digests
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: infrastructure-union-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            coverage-source.txt
+            coverage-infra.xml
+            output/readiness/ordinary-infra-ci/union.json
+          if-no-files-found: error
+          retention-days: 7

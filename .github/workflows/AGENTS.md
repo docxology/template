@@ -85,6 +85,15 @@ flowchart LR
     class META doc
 ```
 
+## Infrastructure coverage
+
+Use [the dedicated workflow](infrastructure-coverage.yml) only on reviewed
+source. The [CI guide](../../docs/development/ci.md#infrastructure-coverage)
+describes owner dispatch and the head-specific PR body edit, tree checks,
+artifact verification and costs.
+Keep the complete Linux 3.14 selection and union verifier aligned with
+hardening. Preserve its independent manual matrix and both existing gates.
+
 ## Optional exhaustive hardening (`hardening.yml`)
 
 ### Triggers

@@ -233,6 +233,43 @@ updating the snapshot and provenance together. Until then, retain the dated
 measurement and report the outstanding verification. Release's exact-source
 acceptance and coverage custody still apply independently.
 
+## Infrastructure coverage
+
+The owner of `docxology/template` can request [Infrastructure coverage](../../.github/workflows/infrastructure-coverage.yml)
+after reviewing a revision. For workflow changes record independent adversarial
+review and require green blocking CI before integration.
+
+- Dispatch on the reviewed ref with its full commit ID as `source_sha`. This
+  route requires the workflow to be registered on the default branch.
+- For a non-draft PR from this repository to `main`, review the exact head.
+  As `docxology`, edit the existing PR description to add one literal comment
+  `<!-- measure-infrastructure HEADSHA -->`. Replace `HEADSHA` with all 40
+  lowercase hexadecimal characters of that commit ID. If the description
+  was empty, save ordinary text first so the edit has a previous body.
+  Title edits, removals and edits that retain the comment request no work.
+  To request another run, remove the comment and save before adding it back.
+  A later push requires a fresh review and a comment for the new head.
+  GitHub's temporary merge commit must have the event's base and head as
+  parents and exactly the head tree. If they differ, update the branch
+  and review the new revision.
+
+Only attempt 1 qualifies. Start a new run after failure. Allow up to five
+minutes for admission, 300 for a fresh Linux document store, 90 per parallel
+shard and 15 for aggregation. These job limits total 680 runner minutes at
+most across seven Linux jobs, excluding queue time. The four Python 3.14
+shards use hardening's ordinary infrastructure marker selection. A complete,
+disjoint, successful union must reach 60% with branch coverage.
+
+Require a successful union job and the matching
+`infrastructure-union-<commit>-<run>-1` artifact. Check the measured commit,
+reviewed commit, shared tree, run and attempt in `coverage-source.txt`
+against the event. Retrieve all four `infra-coverage-shard-<n>` artifacts
+under `output/readiness/ordinary-infra-ci/coverage-data/` with their directory
+names intact. Check every SHA-256 in the manifest against the union JSON, XML
+and original shard files. These artifacts expire after seven days.
+The workflow uses read-only repository access and skips Codecov. Functional
+CI, complete hardening, exemplar coverage and release acceptance remain separate.
+
 ## Further hardening
 
 `platform-native-preflight.yml` runs for relevant native/dependency pull-request
