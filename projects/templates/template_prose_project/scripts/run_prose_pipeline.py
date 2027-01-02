@@ -37,13 +37,12 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument(
         "--config",
-        default=str(_project_root / "manuscript" / "config.yaml"),
-        help="Path to manuscript/config.yaml",
+        help="Config path (default: manuscript/config.yaml under the selected project root)",
     )
     parser.add_argument(
         "--project-root",
         default=str(_project_root),
-        help="Project root for relative output paths",
+        help="Project root for the default config, manuscript and output paths",
     )
     parser.add_argument(
         "--strict",
@@ -53,7 +52,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     project_root = Path(args.project_root).resolve()
-    config = load_project_config(args.config)
+    config_path = project_root / "manuscript" / "config.yaml" if args.config is None else args.config
+    config = load_project_config(config_path)
 
     logger.info("Running prose pipeline for: %s", config.title)
     manuscript_dir = (project_root / config.manuscript_dir).resolve()

@@ -49,6 +49,30 @@ def test_basic_report(tmp_path: Path):
     assert "❌" in text
 
 
+def test_report_preserves_table_cells(tmp_path: Path) -> None:
+    report = analyze_files({"01_alpha|beta.md": "# Alpha\n\nA short paragraph."})
+    out = write_review_report(
+        tmp_path / "review.md",
+        title="Cell safety",
+        manuscript_report=report,
+        checks=[
+            CheckResult(name="left|right", passed=False, message="alpha|beta\r\nnext\nlast\rdone"),
+            CheckResult(name="path", passed=True, message=r"left\|right"),
+            CheckResult(name="ordinary", passed=True, message="A normal detail."),
+        ],
+        include_outline=False,
+        include_quality_flags=False,
+    )
+    lines = out.read_text(encoding="utf-8").splitlines()
+    start = lines.index("| Check | Result | Detail |") + 2
+    assert lines[start : start + 3] == [
+        r"| `left\|right` | ❌ | alpha\|beta next last done |",
+        r"| `path` | ✅ | left\\\|right |",
+        "| `ordinary` | ✅ | A normal detail. |",
+    ]
+    assert any(row.startswith(r"| `01_alpha\|beta.md` | ") for row in lines)
+
+
 def test_per_file_table(tmp_path: Path):
     report = _sample_report()
     out = write_review_report(
